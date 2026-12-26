@@ -4,6 +4,7 @@
 """
 import re
 
+DATA = {}                    # {variable without a name: what m2c takes it for}
 TYPE = r"`((?:[^'`]|'(?!\s|$))*)'"
 
 
@@ -66,6 +67,11 @@ def one(L, n, msg, known, decls):
                 if re.match(r'    %s\s?%s;$' % (re.escape(t), v[1]), x):
                     L[i] = '    const %s%s;' % (t, v[1])
                     return True
+        if v and ty.startswith('enum ') and re.match(r'\s*\w+ = [\w.\->]+\(.*\);$', l) and 'from `int' in msg:     # the function gives a number
+            for i, x in enumerate(L):
+                if re.match(r'    %s %s;$' % (re.escape(ty), v[1]), x):
+                    L[i] = '    int %s;' % v[1]
+                    return True
         if '(' not in ty:
             L[n] = cast(l, ty)
             if L[n] != l:
@@ -122,6 +128,9 @@ def one(L, n, msg, known, decls):
         if re.match(r'D_[0-9A-F]{8}$', v):
             size = 'f32' if re.search(r'(?:[-+*/] |= )%s\b' % v, l) and 'f32' in l else 's32'
             whole = not re.search(r'&%s\b' % v, text) or re.search(r'(?<!&)\b%s\b(?!\[)' % v, text)
+            if '*' in DATA.get(v, ''):
+                decls['extern "C" %s%s;' % ('u8 *' if DATA[v] in ('void *', '? *') else DATA[v].replace('?', 's32').rstrip('*') + '*' * DATA[v].count('*'), v)] = 1
+                return True
             decls['extern "C" %s %s%s;' % (size, v, '' if whole else '[]')] = 1
             if not whole:
                 for i, x in enumerate(L):

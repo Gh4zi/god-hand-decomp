@@ -263,9 +263,11 @@ class Known:
             a = ['%s %s' % (re.sub(r'^void \*$', 'u8 *', x.replace('M2C_UNK', 's32')), f.names[i] if i < len(f.names) else '') if x != '...' else x for i, x in enumerate(f.args)]
             if mine or getattr(f, 'member', False):
                 own.append('%s%s %s(%s)%s;' % ('static ' if f.static else '', f.ret, f.base, ', '.join(a), ' const' if f.const else ''))
+            elif not f.cls and f.g in self.funcs and dm.parse(f.mangled) is not None and not re.search(r'\b%s\s*\(' % re.escape(f.base), self.pretext):
+                free.append('%s %s(%s);' % (f.ret, f.base, ', '.join(a)))
             elif not f.cls and dm.parse(f.mangled) is None and not re.search(r'\b%s\s*\(' % re.escape(f.base), self.pretext):
                 known = f.g in self.funcs or 'f32' in f.args
-                free.append('extern "C" %s %s(%s);' % (f.ret, f.base, ', '.join(a) if known else '...'))
+                free.append('extern "C" %s %s(%s);' % (f.ret, f.base, (', '.join(a) or 'void') if known else '...'))
         return free, own
 
     # ---- types as C for m2c
@@ -390,16 +392,21 @@ class Known:
                 self.ctext(f.cls + ' *')
                 a.append(self.ctext(f.cls + ' *', 'this')[0])
             f.refs = []
+            f.hidden = self.byaddress(f.ret) if f.kind != 'ctor' else ''
+            if f.hidden:                                     # its result goes to an address that the caller gives in $a0
+                self.ctext(f.hidden + ' *')
+                a.insert(0, self.ctext(f.hidden + ' *', 'result')[0])
             for i, x in enumerate(f.args):
                 nm = f.names[i] if i < len(f.names) and f.names[i] else ''
                 if f.g in self.funcs and not nm and x != '...':
                     nm = 'arg%d' % (i + 1)
                     f.names = f.names + [''] * (i + 1 - len(f.names))
                     f.names[i] = nm
-                c, r = self.ctext(x, nm if f.g in self.funcs else '')
+                copied = bool(self.byaddress(x))             # by value: the caller makes a copy and gives its address
+                c, r = self.ctext(x + '&' if copied else x, nm if f.g in self.funcs else '')
                 a.append(c)
                 f.refs.append(r)
-            r, f.retref = self.ctext(f.ret)
+            r, f.retref = self.ctext(f.ret) if not f.hidden else ('void', False)
             protos.append('%s%s(%s);' % (r + ' ' if r[-1] not in '*' else r, n, ', '.join(a) or 'void'))
         for g in list(self.globals):
             no = self.db.vars.get('probe__' + g)
@@ -465,15 +472,30 @@ class Known:
             a = list(p.args or []) if p and m.args and not m.args.startswith('_$_') else []
             if m.args.startswith('_$_'):
                 a = ['int']
-            q = [self.ctext(x) for x in a]
+            q = [self.ctext(x + '&' if self.byaddress(x) else x) for x in a]
             r = self.c(self.db.types[m.of].of) if self.db.types[m.of].of is not None else 'void'
-            s.append('%s(*v%d_%s)(void *%s);' % (r + ' ' if r[-1] != '*' else r, i, 'dtor' if m.args.startswith('_$_') else ident(m.name), ''.join(', ' + x[0] for x in q)))
+            h = self.byaddress(r)
+            s.append('%s(*v%d_%s)(%svoid *%s);' % ('void ' if h else r + ' ' if r[-1] != '*' else r, i, 'dtor' if m.args.startswith('_$_') else ident(m.name), h and h + ' *, ', ''.join(', ' + x[0] for x in q)))
             f = Fn()
             f.mangled, f.cls, f.base, f.kind, f.static, f.args, f.refs, f.ret, f.retref = '', '', m.name, 'virt', False, a, [x[1] for x in q], r, self.isref(m)
+            f.hidden = h
             if m.args.startswith('_$_'):
                 f.kind = 'vdtor'
             self.vfn['v%d_%s' % (i, 'dtor' if m.args.startswith('_$_') else ident(m.name))] = f
         out.append('struct %s_vt { %s };' % (n, ' '.join(s)))
+
+    def byaddress(self, t):
+        """The class, when a value of this type is given by its address: it has a copy constructor or a destructor."""
+        t = re.sub(r'\b(const|struct|class)\b', '', t or '').strip()
+        s = self.db.structs.get(t)
+        if s is None or not re.fullmatch(r'\w+', t):
+            return ''
+        for b in [s] + [self.db.get(x) for _, x in s.bases]:
+            for ms in (b.methods.values() if b is not None and b.kind == 'struct' else ()):
+                for m in ms:
+                    if m.args.startswith('_$_') or m.args.startswith('_%d%s' % (len(t), t)) or re.match(r'(?:__\d+\w+?)?RC%d%s$' % (len(t), t), m.args) and m.name in (t, '__ct', '__base_ctor'):
+                        return t
+        return ''
 
     def isref(self, m):
         t = self.db.get(self.db.types[m.of].of) if self.db.types[m.of].of is not None else None

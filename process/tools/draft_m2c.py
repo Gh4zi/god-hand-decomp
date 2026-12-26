@@ -3,6 +3,7 @@
     text = decompile(known, func)        C++ statements, still with the names temp_.., var_.. of m2c
 """
 import contextlib
+import copy
 import inspect
 import io
 import os
@@ -29,6 +30,7 @@ import funcasm  # noqa: E402
 import switches  # noqa: E402
 
 mm.MipseeArch = am.MipseeArch
+FUNCTIONS = set()                                            # the names of all functions of the image
 KNOWN = None                                                 # draft_types.Known of this run
 
 # ---------------------------------------------------------------- the vector unit
@@ -249,6 +251,11 @@ def argument(e, i, f, fmt):
             s = x.format(fmt)
             return s[1:] if s.startswith('&') else '*' + s
         s = tr.format_expr(x, fmt)
+        g = x.expr if isinstance(x, tr.AddressOf) else x
+        if isinstance(g, tr.GlobalSymbol) and g.c_symbol_name in FUNCTIONS:                       # a function handed on
+            import demangle as dm
+            q = dm.parse(g.c_symbol_name)
+            return ('(void *)' if 'void' in cxx else '') + ('%s%s' % (q.cls + '::' if q.cls else '', q.base) if q and q.base else g.c_symbol_name)
         if re.search(r'f32|float', cxx) and tname(x.type) in ('cVec', 'cMatrix'):
             return s[1:] if s.startswith('&') else '*' + paren(s)
         return s
@@ -275,20 +282,40 @@ def call(self, fmt):
         target = tr.late_unwrap(target.expr)
     if isinstance(target, tr.AddressOf):
         target = target.expr
+    while isinstance(target, tr.EvalOnceExpr):               # the address of the function in a local
+        target = tr.late_unwrap(target.wrapped_expr)
     if isinstance(target, tr.StructAccess) and target.late_field_path():
         n = target.late_field_path()[-1]
         f = KNOWN.vfn.get(n)
         if f and self.args:
-            t = StructAccessBase(target)
-            a = ', '.join(argument(x, i, f, fmt) for i, x in enumerate(self.args[1:1 + len(f.args)]))
+            rest = list(self.args)
+            to = result_place(rest.pop(0), fmt) if getattr(f, 'hidden', '') and len(rest) > 1 else ''
+            t = receiver(rest[0]) or StructAccessBase(target)
+            a = ', '.join(argument(x, i, f, fmt) for i, x in enumerate(rest[1:1 + len(f.args)]))
             if f.kind == 'vdtor':
                 return 'delete %s' % t
             s = '%s%s(%s)' % ('' if t == 'this' else t[1:] + '.' if t.startswith('&') else paren(t) + '->', f.base, a)
+            if to:
+                return '%s = %s' % (to, s)
             return ('&' if f.retref else '') + s
     f = KNOWN.fn.get(target.c_symbol_name) if isinstance(target, tr.GlobalSymbol) else None
     if not f:
+        m = re.match(r'pmf_(\d+)$', target.c_symbol_name) if isinstance(target, tr.GlobalSymbol) else None
+        if m and len(self.args) > 1:
+            o = strip_cast(self.args[0]).format(fmt)
+            i = tr.format_expr(self.args[1], fmt)
+            return '(%s->*PMF_%s[%s])(%s)' % (paren(o), m[1], re.sub(r'^\(\w+\) ', '', i), ', '.join(tr.format_expr(x, fmt) for x in self.args[2:]))
         return _call(self, fmt)
     a = list(self.args)
+    if getattr(f, 'hidden', '') and a and f.kind != 'ctor':
+        to = result_place(a.pop(0), fmt)
+        f2 = copy.copy(f)
+        f2.hidden = ''
+        try:
+            KNOWN.fn[target.c_symbol_name] = f2
+            return '%s = %s' % (to, call(tr.FuncCall(self.function, a, self.type), fmt))
+        finally:
+            KNOWN.fn[target.c_symbol_name] = f
     if '...' not in f.args:
         a = a[:len(f.args) + bool(f.cls and not f.static)]
     if f.cls and not f.static:
@@ -319,6 +346,29 @@ def call(self, fmt):
         n = f.base if f.cls == '' or f.decl or f.kind != 'func' else f.base
         s = '%s%s(%s)' % (f.cls + '::' if f.cls else '', n, ', '.join(argument(x, i, f, fmt) for i, x in enumerate(a)))
     return ('&' if f.retref else '') + s
+
+
+def result_place(e, fmt):
+    """Where a function writes the object that it returns."""
+    s = tr.format_expr(strip_cast(e), fmt)
+    return s[1:] if s.startswith('&') else '*' + paren(s)
+
+
+def receiver(e):
+    """object + table->d5, the first argument of a virtual call : the object"""
+    e = tr.late_unwrap(e)
+    while isinstance(e, tr.Cast):
+        e = tr.late_unwrap(e.expr)
+    if isinstance(e, tr.BinaryOp) and e.op == '+':
+        for a, b in ((e.left, e.right), (e.right, e.left)):
+            b = tr.late_unwrap(b)
+            while isinstance(b, (tr.Cast, tr.EvalOnceExpr)):
+                b = tr.late_unwrap(b.expr if isinstance(b, tr.Cast) else b.wrapped_expr)
+            if isinstance(b, tr.StructAccess) and re.fullmatch(r'd\d+', str((b.late_field_path() or [''])[-1])):
+                o = strip_cast(a)
+                s = o.format(tr.Formatter())
+                return '(%s)' % s if isinstance(o, tr.Cast) else s
+    return ''
 
 
 def StructAccessBase(target):
@@ -479,15 +529,22 @@ def stack_of(text, name):
             if o[1] == 'sp':
                 n = int(o[0] or '0', 16)
                 at[n] = max(at.get(n, 0), 64 if op in ('vunit', 'mcopy') else 16)
+    kind = {}
+    for a, (t, n) in OBJECTS.get(name, {}).items():
+        if n >= at.get(a, 0) and not any(a < b < a + n and at[b] > n for b in at):
+            at[a], kind[a] = n, t
     for a in EXTRA.get(name, ()):
         at.setdefault(a, 16)
+    if KNOWN_ROWS is not None:
+        KNOWN_ROWS[name] = {o: sorted((b - o) // 16 for b, k in ALL.get(name, {}).items() if k == 'cVec' and o <= b < o + 64) for o in at if at[o] == 64}
     out, p = [], 0
     for o in sorted(at):
         if o < p or o + at[o] > size:
             continue
         if o > p:
             out.append('u8 _sp%X[%d];' % (p, o - p) if False else pad(p, o))
-        out.append('%s %s%X;' % ('cVec' if at[o] == 16 else 'cMatrix', 'v' if at[o] == 16 else 'm', o))
+        t = kind.get(o) or ('cVec' if at[o] == 16 else 'cMatrix')
+        out.append('%s %s%X;' % (t, {'cVec': 'v', 'cMatrix': 'm'}.get(t, 'o'), o))
         p = o + at[o]
     if not out:
         return ''
@@ -500,7 +557,83 @@ def pad(a, b):
     return ' '.join('s32 sp%X;' % x for x in range(a, b, 4))
 
 
-EXTRA = {}
+EXTRA, OBJECTS, ALL = {}, {}, {}
+KNOWN_ROWS = None                                            # {function: {place of a matrix: [rows that are vectors in another block]}}
+
+
+def objects(known, f, text):
+    """{place in the frame: (class, size)}, from the functions that get the address"""
+    import draft_types as dt
+    L = [bare(l) for l in text.split('\n')]
+    end = [int(m[1] or '0', 16) for l in L for m in [re.match(r's[dq] \$(?:s\d|ra|fp|gp), (0x\w+)?\(\$sp\)$', l)] if m]
+    end = min(end) if end else 1 << 16
+    size = {dt.ident(n): t.size for n, t in known.db.structs.items() if n}
+    regs, out = {}, {}
+
+    every = ALL.setdefault(am_name(f.name), {})
+
+    def note(r, t, floats=False):
+        n = size.get(t, 0)
+        o = regs.get(r)
+        if o is not None and t == 'cVec' and not floats:
+            every[o] = t
+        if o is None or not n or o + n > end or o % 16 and t in ('cVec', 'cMatrix'):
+            return
+        if o not in out or n > out[o][1] or n == out[o][1] and not floats:
+            out[o] = t, n
+
+    def step(l):
+        m = re.match(r'(\S+) (\$\w+)(?:, (.*))?$', l)
+        if not m or re.match(r's[bhwdq]\b|s[wd]c|b|jr|c\.|mult|div$|mt', m[1]):
+            return
+        op, d, a = m[1], m[2], (m[3] or '').split(', ')
+        o = None
+        if op == 'addiu' and a[0] == '$sp':
+            o = int(a[1], 0)
+        elif op == 'move' or op in ('daddu', 'addu') and a[-1] == '$zero':
+            o = 0 if a[0] == '$sp' else regs.get(a[0])
+        elif op == 'addiu' and a[0] in regs:
+            o = regs[a[0]] + int(a[1], 0)
+        if o is None:
+            regs.pop(d, None)
+        else:
+            regs[d] = o
+    i = 0
+    while i < len(L):
+        l = L[i]
+        m = re.match(r'(jalr?) (\S+)$', l)
+        if not m:
+            step(l)
+            i += 1
+            continue
+        if i + 1 < len(L):
+            step(L[i + 1])
+        g = known.fn.get(am_name(m[2])) if m[1] == 'jal' else None
+        if g:
+            k = 0
+            if getattr(g, 'hidden', ''):
+                note('$a0', g.hidden)
+                k = 1
+            if g.cls and not g.static:
+                note('$a%d' % k, dt.ident(g.cls))
+                k += 1
+            for x in g.args:
+                if re.fullmatch(r'(?:const )?(?:float|f32)', x):
+                    continue
+                r = '$a%d' % k if k < 8 else ''
+                k += 1
+                t = re.sub(r'\b(?:const|struct|class)\b', '', x).strip()
+                if 'MTX_ROWS' in t or re.search(r'(?:float|f32) ?\((?:[*&]|const|\s)*\) ?\[4\]', t):
+                    note(r, 'cMatrix')
+                elif re.fullmatch(r'(?:float|f32) ?[*&]', t):
+                    note(r, 'cVec', True)
+                elif re.fullmatch(r'\w+ ?[*&]?', t) and ('*' in t or '&' in t or known.byaddress(t)):
+                    note(r, t.rstrip('*& '))
+        for r in list(regs):
+            if not re.match(r'\$(?:s\d|fp)$', r):
+                del regs[r]
+        i += 2
+    return out
 
 
 def asm(known, f):
@@ -518,6 +651,7 @@ def asm(known, f):
         text = switches.rewrite(text, void)
     except Exception as e:
         print('switches: %r' % e, file=sys.stderr)
+    OBJECTS[am_name(f.name)] = objects(known, f, text)
     # a vector whose address goes to a function
     ex, regs = set(), {}
     for l in text.split('\n'):
@@ -571,6 +705,8 @@ def am_name(n):
 def decompile(known, f, text, context, extra=()):
     global KNOWN
     KNOWN = known
+    if not FUNCTIONS:
+        FUNCTIONS.update(f.name for f in known.img.funcs)
     CALLED.clear()
     CALLED.update(re.findall(r'jal\s+(\S+)', text))
     CALLED.update(x.mangled for n, x in known.fn.items() if n in CALLED)

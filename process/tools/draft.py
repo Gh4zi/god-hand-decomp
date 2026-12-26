@@ -18,7 +18,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -81,32 +80,15 @@ def definitions(text):
     return out
 
 
-def syntax(path, image):
-    """Only what the compiler says about the text, without writing code: '' when it is right."""
-    _, prof, fl = cc.settings(path, image=image)
-    cpp, step = prof['steps'][0], next(x for x in prof['steps'] if x['name'] == 'cc1plus')
-    with tempfile.TemporaryDirectory(prefix='draft') as d:
-        a, b = os.path.join(d, 'a.ii'), os.path.join(d, 'a.s')
-        try:
-            open(b, 'w').close()
-            cc.run_step(cpp, prof, fl, path, a)
-            cc.run_step(step, prof, dict(fl, cflags=[x for x in fl['cflags'] if not x.startswith('-g')] + ['-fsyntax-only']), a, b)
-        except cc.CompileError as e:
-            return str(e)
-    return ''
-
-
 def compile_all(path, image, blocks, head):
     """Compile; what the compiler says about a function is put right (draft_fix.py) or the function goes.
     -> ({name: error}, the object); blocks gets the text that compiles"""
     bad, rounds = {}, {}
     for _ in range(60):
-        log = syntax(path, image)
-        if not log or 'exit -' in log and not re.search(r'(?m)^[^\s:]+:\d+: (?!warning|In )', log):
-            try:
-                return bad, cc.compile(path, image=image).obj
-            except cc.CompileError as e:
-                log = str(e)
+        try:
+            return bad, cc.compile(path, image=image).obj
+        except cc.CompileError as e:
+            log = str(e)
         L = open(path, encoding='utf8').read().split('\n')
         where, name, first = {}, None, 0
         for n, l in enumerate(L, 1):
@@ -119,7 +101,7 @@ def compile_all(path, image, blocks, head):
         got = {}
         for f, n, msg in re.findall(r'(?m)^([^\s:]+):(\d+): (.*)$', log):
             w, k = where.get(int(n), (None, 0)) if os.path.basename(f) == os.path.basename(path) else (None, 0)
-            if w and not msg.startswith(('warning', 'In ', '(Each', 'for each')):
+            if w and not msg.startswith(('warning', 'confused by', 'In ', '(Each', 'for each')):
                 got.setdefault(w, []).append((k, msg.strip()))
         if not got and 'exit -' in log:                       # the compiler itself ends: which function does it?
             live = [x for x in blocks if blocks[x]]
@@ -155,7 +137,7 @@ def compile_all(path, image, blocks, head):
     return bad, None
 
 
-DECLS, LAST = [], {}
+DECLS, LAST, DATA = [], {}, {}
 FIELD = '#define FIELD(type, object, offset) (*(type *) ((char *) (object) + (offset)))     /* a place that the class has no member for yet */\n'
 
 
@@ -171,7 +153,10 @@ def signature(f, raw):
         t = q[1].strip().replace('?', 's32') if q else 's32'
         if q and t in ('void *', 's32'):
             at = set(re.findall(r'\b%s->unk([0-9A-F]+)__(\w+)' % q[2], m[2]))
-            if len(at) > 1 and {x for x, _ in at} <= {'0', '4', '8', 'C'} and {y for _, y in at} <= {'f32', 'cVec'}:
+            of = re.findall(r'\(+(\w+) \*\) %s\)+->' % q[2], m[2])      # methods of a class are called for it
+            if of and dt.ident(of[0]) in {dt.ident(x) for x in K.db.structs if x}:
+                t = of[0] + ' *'
+            elif len(at) > 1 and {x for x, _ in at} <= {'0', '4', '8', 'C'} and {y for _, y in at} <= {'f32', 'cVec'}:
                 t = 'cVec *'
         out.append(t)
     fn = K.fn[dt.cname(f.name)]
@@ -217,6 +202,8 @@ def main():
             open('build/draft/%s.h' % own, 'w', encoding='utf8', newline='\n').write(h)
     K = dt.Known(src, image, FS)
     import draft_m2c
+    draft_m2c.KNOWN_ROWS = K.rows = {}
+    K.objects = draft_m2c.OBJECTS
     texts = [draft_m2c.asm(K, f) for f in FS]
 
     def run(which):
@@ -226,11 +213,21 @@ def main():
         with multiprocessing.get_context('fork').Pool(a.j) as pool:
             for n, raw, body, why, s in pool.imap_unordered(draft_one, sorted(which, key=lambda x: -len(x[1])), 1):
                 res[n] = (raw, body, why)
+            pool.close()                                    # leaving the block ends the pool by force, which takes 5 seconds
+            pool.join()
     res = {}
     vague = [(i, t) for i, t in enumerate(texts) if 'M2C_UNK' in K.fn[dt.cname(FS[i].name)].args]
     if vague:                                               # what their parameters are, m2c finds out; then everything with that
-        run(vague)
-        K.learn({FS[i].name: signature(FS[i], res[FS[i].name][0]) for i, _ in vague})
+        for _ in range(2):                                  # twice: what one of them takes says what another one hands on
+            before = {FS[i].name: list(K.fn[dt.cname(FS[i].name)].args) for i, _ in vague}
+            run(vague)
+            new = {FS[i].name: signature(FS[i], res[FS[i].name][0]) for i, _ in vague}
+            if _ == 0:
+                first = before
+            else:
+                for n, x in first.items():
+                    K.fn[dt.cname(n)].args = list(x)
+            K.learn(new)
     run(list(enumerate(texts)))
     t1 = time.time()
     if a.raw:
@@ -238,6 +235,11 @@ def main():
             print(r[0])
         return
     blocks = {n: r[1] for n, r in res.items()}
+    for r in res.values():                                  # what m2c takes the variables without a name for
+        for ty, n in re.findall(r'(?m)^extern ([\w ?]+?[ *]+)(D_[0-9A-F]{8});', r[0]):
+            if '*' in ty or n not in DATA:
+                DATA[n] = ty.strip()
+    draft_fix.DATA = DATA
     known_inc = set(re.findall(r'(?m)^#include\s*"(.*?)"', text))
     more = ''.join('#include "%s"\n' % h for h in K.more if h not in known_inc)
     text = re.sub(r'(?m)^((?:#include.*\n)+)', lambda m: m[1] + more, text, count=1)
@@ -286,6 +288,9 @@ def main():
             else:
                 s += '' if a.test else 'INCLUDE_ASM(%s);' % x
         i = max([m.end() for m in re.finditer(r'(?m)^#include.*\n', s)] or [0])
+        if '"bit.h"' not in s and re.search(r'\b(?:bitTest|flagTest|bitOn|bitOff|bitCk)\(', s):
+            s = s[:i] + '#include "bit.h"\n' + s[i:]
+            i += len('#include "bit.h"\n')
         s = s[:i] + ''.join(d + '\n' for d in DECLS) + s[i:]
         return s.replace('DECLARATIONS', '', 1)
     path = 'build/draft/%s.cpp' % os.path.basename(a.unit)

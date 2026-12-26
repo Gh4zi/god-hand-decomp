@@ -4,6 +4,8 @@
 """
 import re
 
+import draft_shape as shape
+
 MEMBER = r'[A-Za-z_]\w*(?:(?:->|\.)\w+|\[\w+\])*'
 PURE = {'fabsf', 'cVec', 'fpuSqrt', 'ftoi', 'fpuMin', 'fpuMax', 'if', 'while', 'switch', 'for', 'return', 'fpuTruncate', 'sizeof'}
 
@@ -51,11 +53,11 @@ def fold(t, decl):
     t = re.sub(r'(?m)^' + three % ' *', same, t)
     # a = cVec(b); a += c; d = cVec(a)
     for _ in range(3):
-        t = re.sub(r'(?m)^( *)([vm][0-9A-F]+) = cVec\(\);\n( *)\2 = ', r'\1\2 = ', t)
-        t = re.sub(r'(?m)^( *)([vm][0-9A-F]+) = cVec\((%s)\);\n *\2 ([-+*])= (.*);\n' % N, r'\1\2 = \3 \4 \5;\n', t)
-        t = re.sub(r'(?m)^( *)([vm][0-9A-F]+) = (.*);\n( *)(\S+) = cVec\(\2\);\n', lambda m: m[0] if m[5] == m[2] else '%s%s = %s;\n' % (m[1], m[5], m[3] if ' ' in m[3] and not m[3].startswith('cVec(') else m[3])
+        t = re.sub(r'(?m)^( *)([vmo][0-9A-F]+) = cVec\(\);\n( *)\2 = ', r'\1\2 = ', t)
+        t = re.sub(r'(?m)^( *)([vmo][0-9A-F]+) = cVec\((%s)\);\n *\2 ([-+*])= (.*);\n' % N, r'\1\2 = \3 \4 \5;\n', t)
+        t = re.sub(r'(?m)^( *)([vmo][0-9A-F]+) = (.*);\n( *)(\S+) = cVec\(\2\);\n', lambda m: m[0] if m[5] == m[2] else '%s%s = %s;\n' % (m[1], m[5], m[3] if ' ' in m[3] and not m[3].startswith('cVec(') else m[3])
                    if not re.search(r'\b%s\b' % m[2], t[m.end():].split('\n%s}' % m[1][:-4])[0].split(m[2] + ' = ')[0]) else m[0], t)
-    t = re.sub(r'(?m)^( *)([vm][0-9A-F]+) = cVec\(([\w>\-.\[\]*]+)\);$', r'\1\2 = COPY(\3);', t)
+    t = re.sub(r'(?m)^( *)([vmo][0-9A-F]+) = cVec\(([\w>\-.\[\]*]+)\);$', r'\1\2 = COPY(\3);', t)
     return t
 
 
@@ -124,7 +126,7 @@ def temps(t, decl):
             m = re.match(r'\s*(%s) = %s;$' % (MEMBER, n), L[i + 1])
             if m and uses[0] == i + 1 and '->' not in m[1].replace('this->', ''):
                 d = m[1]
-                if clear(L, i + 1, uses[1:], d) and not re.match(r'[vm][0-9A-F]+\b', d):
+                if clear(L, i + 1, uses[1:], d) and not re.match(r'[vmo][0-9A-F]+\b', d):
                     # n = d + 1; d = n;
                     k = re.match(r'%s ([-+*/&|^]|<<|>>) (.*)$' % re.escape(d), e)
                     L[i] = re.match(r' *', L[i])[0] + ('%s %s= %s;' % (d, k[1], k[2]) if k else '%s = %s;' % (d, e))
@@ -133,7 +135,7 @@ def temps(t, decl):
                     del L[i + 1]
                     changed = True
                     break
-            simple = re.fullmatch(r'(?:\(\w+ ?\**\) )?&?\*?%s' % MEMBER, e) is not None
+            simple = e.startswith('"') and e.count('"') == 2 or re.fullmatch(r'(?:\(\w+ ?\**\) )?&?\*?%s' % MEMBER, e) is not None
             few = sum(len(w.findall(L[u])) for u in uses)
             if simple and clear(L, i, uses, e) and all(u in tree_after(L, i) for u in uses):
                 for u in uses:
@@ -200,7 +202,7 @@ def loops(t):
             if j is not None and c:
                 v = c[1]
                 s = next((k for k in range(i - 1, j, -1) if ind(L[k]) == d + 4 and re.match(r'\s*%s [-+]= ' % v, L[k])), None)
-                a = next((k for k in range(j - 1, max(-1, j - 8), -1) if ind(L[k]) == d and re.match(r'\s*%s = ' % v, L[k])), None)
+                a = next((k for k in range(j - 1, max(-1, j - 30), -1) if ind(L[k]) == d and re.match(r'\s*%s = ' % v, L[k])), None)
                 body = '\n'.join(L[j + 1:i])
                 if s is not None and a is not None and not re.search(r'\bcontinue;', body):
                     between = L[a + 1:j]
@@ -313,27 +315,60 @@ def function(known, f, text):
     t = re.sub(r'\b([A-Za-z]\w*?)__Q__(\w)', r'\1::\2', t)
     for g, n in known.accessor.items():
         t = re.sub(r'(?<![\w.>])%s\b' % re.escape(g), n + '()', t)
-    t = re.sub(r'\(bitwise f32\) ([vm][0-9A-F]+)\b', r'\1.x', t)
+    t = re.sub(r'\(bitwise f32\) ([vmo][0-9A-F]+)\b', r'\1.x', t)
     for i, r in enumerate(fn.refs):                          # a reference is a pointer for m2c
         n = fn.names[i] if i < len(fn.names) else ''
         if r and n:
             t = re.sub(r'(?<![\w.>])%s->' % n, n + '.', t)
             t = re.sub(r'(?<![\w)] )(?<![\w)])\*%s\b' % n, '@' + n, t)
             t = re.sub(r'(?<![\w.>@&])%s\b(?!\.)' % n, '&' + n, t).replace('@' + n, n)
-    v0 = next((n for n in decl if re.fullmatch(r'[vm]0', n)), None)
+    o = getattr(known, 'objects', {}).get(fn_key(f.name), {}).get(0)
+    if o and re.search(r'(?<![\w.>])sp\b', t) and not any(re.fullmatch(r'[vmo]0', n) for n in decl):       # it is used only by its address
+        decl[{'cVec': 'v', 'cMatrix': 'm'}.get(o[0], 'o') + '0'] = (o[0], '')
+    if not any(re.fullmatch(r'[vmo]0', n) for n in decl) and re.search(r'(?<![\w.>])sp\b', t):      # the first thing in the frame has no class
+        decl.setdefault('sp0', ('s32', ''))
+        t = re.sub(r'(?<![\w.>])\*sp\b', 'sp0', t)
+        t = re.sub(r'(?<![\w.>])sp\b', '&sp0', t)
+    v0 = next((n for n in decl if re.fullmatch(r'[vmo]0', n)), None)
     if v0:
         t = re.sub(r'(?<![\w.>])\*sp\b', v0, t)
         t = re.sub(r'(?<![\w.>])sp->', v0 + '.', t)
         t = re.sub(r'(?<![\w.>])sp\b', '&' + v0, t)
+    for x, rows in getattr(known, 'rows', {}).get(fn_key(f.name), {}).items():      # vectors where a matrix of another block stands
+        for k in rows:
+            v = 'v%X' % (x + 16 * k)
+            decl.setdefault(v, ('cVec', ''))
+            t = re.sub(r'\bm%X\.m\[%d\]\[0\]\.unk([4-8C])__f32' % (x, k), lambda m: '%s.%s' % (v, 'xyzw'[int(m[1], 16) // 4]), t)
+            t = re.sub(r'\bm%X\.m\[%d\]\[(\d)\]' % (x, k), lambda m: v if m[1] == '0' else '%s.%s' % (v, 'xyzw'[int(m[1])]), t)
+            if not k:
+                t = re.sub(r'\*\(cVec \*\) &m%X\b|\*\(\(cVec \*\) &m%X\)' % (x, x), v, t)
+                t = re.sub(r'\(cVec \*\) &m%X\b' % x, '&' + v, t)
+    t = re.sub(r'(?m)\} else \{\n *default:\n *\}', '}', t)
+    t = shape.globals_(shape.names(t), set(known.accessor.values()))
+    t = shape.loops(t)
+    if any(shape.LABEL.match(l) and l.startswith('loop') for l in t.split('\n')):
+        t = jumps(t)
+        t = shape.loops(t)
     t = jumps(t)
+    t = shape.loops(t)
+    t = shape.vectors(t)
     t = fold(t, decl)
     t = once(t)
+    t = temps(t, decl)
+    t = shape.vectors(t)
+    t = shape.small(t)
     t = temps(t, decl)
     t = fold(t, decl)
     t = once(t)
     t = steps(known, t, decl)
     t = loops(t)
     t = finish(known, fn, t)
+    if not hasattr(known, 'inlines'):
+        known.inlines = shape.Inlines(known)
+    t = known.inlines.fold(t, fn.cls)
+    t = shape.ramps(t)
+    t = rooms(known, t, decl)
+    t = shape.rows(t)
     t = locals_(known, fn, t, decl)
     return head(fn) + ' {\n' + t.strip('\n') + '\n}\n', ''
 
@@ -374,11 +409,66 @@ def fields(t):
         t = t[:i] + s + t[m.end():]
 
 
+def rooms(known, t, decl):
+    """Objects of the frame with a constructor: T o0(3); several of them side by side are an array."""
+    for n in [x for x in decl if re.fullmatch(r'o[0-9A-F]+', x)]:
+        c = decl[n][0]
+        s = next((x for k, x in known.db.structs.items() if re.sub(r'\W+', '_', k) == c), None)
+        if not s or not s.fields:
+            continue
+        first = s.fields[0][0]
+        t = re.sub(r'\((?:u8|s8|u16|s16|s32|u32)\) %s\b(?!\.)' % n, '%s.%s' % (n, first), t)
+        at = int(n[1:], 16)
+        more = []
+        while 'sp%X' % (at + s.size * (len(more) + 1)) in decl and re.search(r'(?m)^ *sp%X = [-\w]+;$' % (at + s.size * (len(more) + 1)), t):
+            more.append('sp%X' % (at + s.size * (len(more) + 1)))
+        if more and not any(re.search(r'\b%s\b(?! = )' % x, t) for x in more):
+            n0 = n
+            while True:                                      # every time that all of them are set
+                m = re.search(r'(?m)^( *)%s = ([-\w]+);\n' % n, t)
+                if not m:
+                    break
+                got = {n: m[2]}
+                L = t.split('\n')
+                i = t[:m.start()].count('\n')
+                drop = [i]
+                for k in list(range(i + 1, min(i + 9, len(L)))) + list(range(i - 1, max(-1, i - 9), -1)):
+                    q = re.match(r'%s(sp\w+) = ([-\w]+);$' % m[1], L[k])
+                    if q and q[1] in more and q[1] not in got:
+                        got[q[1]] = q[2]
+                        drop.append(k)
+                if len(got) != len(more) + 1:
+                    break
+                L[i] = '%s%s %s[] = {%s};' % (m[1], c, n, ', '.join(got[x] for x in [n] + more))
+                L = [l for k, l in enumerate(L) if k == i - sum(x < i for x in drop) + sum(x < i for x in drop) or k not in drop]
+                i -= sum(x < i for x in drop)
+                a, b = '\n'.join(L[:i]), '\n'.join(L[i:])
+                if ' %s[] = {' % n0 in a:                    # the same place again: another array of another block
+                    n1 = n0 + 'bcdefgh'[a.count('[] = {%s' % '') - 1]
+                    b = b.replace(' %s[] = {' % n0, ' %s[] = {' % n1, 1)
+                    b = re.sub(r'(?<![\w.>])&?%s\b(?! = )' % n0, n1, b)
+                else:
+                    b = re.sub(r'&%s\b' % n0, n0, b)
+                t = a + '\n' + b
+        elif len(re.findall(r'(?m)^ *%s = ' % n, t)) == 1:
+            t = re.sub(r'(?m)^( *)%s = ([-\w.]+);$' % n, r'\1%s %s(\2);' % (c, n), t)
+    for n in decl:
+        if n.startswith('o') and re.search(r'(?m)^ *%s %s[(\[]' % (decl[n][0], n), t):
+            decl[n] = ('', '')
+    return t
+
+
+def fn_key(n):
+    return re.sub(r'[$.]', '_', n)
+
+
 def finish(known, fn, t):
     t = fields(t)
+    t = shape.flags(t)
+    t = re.sub(r'(?<![\w.>)])\(\((\(\w+ \*\) [^()]*(?:\([^()]*\))?)\)\)->', r'(\1)->', t)
     t = re.sub(r'\(bitwise (\w+)\) (FIELD\([^()]*\)|%s)' % MEMBER, r'*(\1 *)&\2', t)
     t = re.sub(r'\(bitwise (\w+)\) ', r'(\1) /* the bits */ ', t)
-    t = re.sub(r'\((s32|u32|f32)\) ([vm][0-9A-F]+)\b(?!\.|\[)', r'*(\1 *)&\2', t)
+    t = re.sub(r'\((s32|u32|f32)\) ([vmo][0-9A-F]+)\b(?!\.|\[)', r'*(\1 *)&\2', t)
     t = re.sub(r'\bM2C_ERROR\(([^()]*(?:\([^()]*\))*[^()]*)\)', lambda m: '0 /* M2C_ERROR: %s */' % re.sub(r'/\*|\*/', '', m[1]).strip(), t)
     if fn.kind in ('ctor', 'dtor'):
         t = re.sub(r'(?m)^ *(?:vtbl|\w+(?:->\w+)?) = [^\n]*_vt_\w+;\n|^ *vtbl = .*;\n', '', t)
@@ -421,7 +511,10 @@ def finish(known, fn, t):
         x = [y for y in x if y]
         return '\n'.join(sorted(x, key=lambda y: re.search(r'm_Rno(\d)', y)[1])) + '\n'
     t = re.sub(r'(?m)(?:^ *(?:\w+->)?m_Rno\d = \w+;\n){2,}', states, t)
-    t = re.sub(r'(?m)^ *[\w.>()-]*vtbl;\n', '', t)
+    t = re.sub(r'(?m)^ *[\w.>()-]*vtbl(?:->\w+)?;\n', '', t)
+    t = re.sub(r'\*&(?=\w)', '', t)
+    t = re.sub(r'(?<![\w.>)])\(((?:[\w.\[\]]|->)+\((?:[^()]|\([^()]*\))*\))\)->', r'\1->', t)
+    t = re.sub(r'(?<=[(,] )0x([0-9A-F]{2})(?=[,)])|(?<=\w\()0x([0-9A-F]{2})(?=[,)])', lambda m: str(int(m[1] or m[2], 16)), t)
     t = conditions(t)
     t = re.sub(r'\n    return;\n*\s*$', '\n', '\n' + t)
     t = re.sub(r'(?m)^( *)\} else \{\n\1    if (.*\{)\n((?:\1    .*\n)*?)\1    \}\n\1\}$', lambda m: m[0] if re.search(r'(?m)^%s    \}' % m[1], m[3]) else '%s} else if %s\n%s%s}' % (
@@ -432,7 +525,7 @@ def finish(known, fn, t):
 def locals_(known, fn, t, decl):
     out = []
     for n, (ty, tail) in decl.items():
-        if not re.search(r'\b%s\b' % n, t):
+        if not ty or not re.search(r'\b%s\b' % n, t):
             continue
         if re.fullmatch(r'v[0-9A-F]+', n) and ty == 'cVec' and not tail:
             # its first line declares it, if it stands in a block that holds all uses
