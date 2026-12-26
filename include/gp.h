@@ -30,9 +30,15 @@ public:
 struct GP_POLY4_WORK;
 struct GP_FAN_WORK;
 
-void Gp_draw_line(const f32 (*pos)[4], u32 color, u32 num, eOtType otType, u32 otNo, const GP_INFO *info);
+/* These give the packet, 0: there is no room for one */
+void *Gp_draw_line(const f32 (*pos)[4], u32 color, u32 num, eOtType otType, u32 otNo, const GP_INFO *info);
+void Gp_init();
+void Gp_reset(); /* the packets of a new frame. GUESS: the names of these three */
+void *Gp_allocPacket(u32 size); /* the same as Gp_alloc */
 void *Gp_alloc(u32 size); /* room for a packet of this frame, 0: none is left. GUESS: the name */
-void Gp_draw_poly3(const f32 (*pos)[4], u32 color, u32 num, eOtType otType, u32 otNo);
+void *Gp_draw_poly3(const f32 (*pos)[4], u32 color, u32 num, eOtType otType, u32 otNo);
+/* one colour for each corner */
+void *Gp_draw_polyG4(const f32 (*pos)[4], const u32 *color, u32 isScreen, eOtType otType, u32 otNo);
 /* gives the packet, 0: there is no room for one */
 GP_POLY4_WORK *Gp_draw_poly4(const f32 (*pos)[4], u32 color, u32 num, const GP_INFO *info, eOtType otType, u32 otNo);
 /* returns the packet, 0: there was no room for it */
@@ -49,6 +55,10 @@ void Gp_draw_rect(f32 x, f32 y, f32 z, f32 w, f32 h, u32 color, f32 angle, const
 GP_FAN_WORK *Gp_draw_fan(const f32 (*pos)[4], const f32 *s, const f32 *t, u32 num, u32 color, int isScreen, u32 *pTex, u32 texAddr, u32 clutAddr,
                          const GP_INFO *info, eOtType otType, u32 otNo);
 
+
+enum { GP_WORK_SIZE = 0x60000 }; /* room for the packets of a frame */
+extern u8 g_GpWork[2][GP_WORK_SIZE]; /* GUESS: the names of both */
+extern u8 *g_pGpWork; /* the next free place */
 
 extern u32 STENCIL_COCKPIT_ADDR; /* where the texture of the cockpit lies in the memory of the GS */
 

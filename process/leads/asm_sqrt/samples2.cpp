@@ -39,7 +39,7 @@ void sceVu0RotMatrixY(Mtx d, Mtx s, f32 a);
 void sceVu0MulMatrix(Mtx d, Mtx a, Mtx b);
 void sceVu0ApplyMatrix(f32 *d, Mtx m, const f32 *v);
 void sceVu0RotMatrixZ(Mtx d, Mtx s, f32 a);
-void func_0030A3B0(Mtx d, Mtx s);
+void sceVu0TransposeMatrix(Mtx d, Mtx s);
 void sceVu0RotMatrixX(Mtx d, Mtx s, f32 a);
 bool ObbCheckObb(const f32 *a, const f32 *b, f32 *d);
 extern Mtx D_003C3C40;
@@ -193,7 +193,7 @@ extern "C" void throwBomb(Thrower *t, int no) {
 }
 
 /* 6 */
-extern "C" void func_0015AF30(Mtx d, const cVec &dir, const f32 *at, f32 roll) {
+extern "C" void MtxInitRotAxis(Mtx d, const cVec &dir, const f32 *at, f32 roll) {
     Mtx m;
     f32 v[4];
     Mtx t;
@@ -204,7 +204,7 @@ extern "C" void func_0015AF30(Mtx d, const cVec &dir, const f32 *at, f32 roll) {
         f32 l = Sq(dir.x * dir.x + dir.z * dir.z);
         sceVu0RotMatrixZ(m, m, -capVu0Atan2(dir.y, l));
     }
-    func_0030A3B0(t, m);
+    sceVu0TransposeMatrix(t, m);
     sceVu0RotMatrixX(m, m, roll);
     sceVu0MulMatrix(d, t, m);
     sceVu0ApplyMatrix(v, d, at);

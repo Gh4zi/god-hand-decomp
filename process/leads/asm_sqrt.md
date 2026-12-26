@@ -46,7 +46,7 @@ So in the game a local or an inline function stands between the root and a call:
 - The name of the function is not known.
 
 ## Where
-- `Quaternion_2`: func_0015AF30
+- `Quaternion_2`: MtxInitRotAxis
 - `cArea`: capVu0Acos__Ff, cArea::hitCheckCircle, cArea::hitCheckCircle
 - `cCamera`: LineSphere
 - `cCollisionScroll`: cCollisionScroll::checkSphereFace, cCollisionScroll::checkSphereSolid (2)

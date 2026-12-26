@@ -96,3 +96,5 @@ So ask for each wrong register: does the value live in one block or in the whole
   or one direct call with the local makes the register again (`MtxInitUnit`, `MtxRotVec`, `MtxMul` of `mtx.h`).
 - `movz a1,s0,v0` or a saved address where the game branches and loads the argument in both arms (`bne; b; addiu a1; addiu a1`) -> the whole call stands in both arms: `if (x) ang = Turn_dest(.., a, PI); else ang = Turn_dest(.., b, PI);`.
 - `mov.s f1,f0; .. mov.s f20,f1; neg.s f1,f0` -> the result goes into the variable that was also an argument, its absolute value into a new one: `ang = Turn_dest_dir(x, ang, PI); f32 absAng = absF(ang);`.
+- The square of a distance: `(a.x - b.x) * (a.x - b.x) + ..` written out in the inline function; with `x`, `y`, `z` in locals the second difference has other registers.
+- `swc1` of a constant that nobody loads again (a place on the stack for each call) -> `limit()` / `limit2()` of `range.h`: the limits are `const f32 &`.

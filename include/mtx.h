@@ -28,6 +28,11 @@ void MtxMulScaleVec(cMatrix &dst, const cMatrix &src, const cVec &scale);
 
 void MtxMulVec(cVec &dst, const cMatrix &mtx, const cVec &src); /* GUESS: the name */
 
+/* a rotation by ang around the axis through pos. GUESS: the name */
+void MtxInitRotAxis(cMatrix &mtx, const cVec &axis, const cVec &pos, f32 ang);
+
+extern f32 UnitMtx[4][4]; /* GUESS: the name */
+
 void MtxSetTrans(cMatrix &mtx, const cVec &trans);
 void MtxGetTrans(cVec &trans, const cMatrix &mtx);
 void MtxGetRotVec(cVec &rot, const cMatrix &mtx, u8 order); /* GUESS: the name; the three angles of a matrix */
@@ -43,6 +48,7 @@ void MtxInitRotY(cMatrix &m, f32 ang);
 /* GUESS: the names of these; the game only shows their code */
 inline void MtxInitUnit(cMatrix &mtx) { sceVu0UnitMatrix(mtx.m); }
 inline void MtxRotVec(cMatrix &mtx, const cVec &rot) { sceVu0RotMatrix(mtx.m, mtx.m, rot.v); }
+inline void MtxApply(f32 (&dst)[4], const cMatrix &mtx, const cVec &src) { sceVu0ApplyMatrix(dst, mtx, src); }
 inline void MtxMul(cMatrix &mtx, const cMatrix &o) { sceVu0MulMatrix(mtx.m, mtx.m, o.m); }
 
 inline cVec &cVec::operator*=(const cMatrix &m) {

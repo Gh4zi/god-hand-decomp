@@ -8,6 +8,10 @@
   0x424 first sound; 0x428 the motion (MOTION_DATA), 0x42C its sounds and effects; 0x430 frame; 0x434 mode: 1 stays in its frame, 2 mirrored, 4 backwards, 8 no jump back to the start value, 0x10 the way goes into the first part, 0x40 no way in the first frame;
   0x436 how often it ended; 0x438/0x43C frames of the blend that are left, and all; 0x440 speed; 0x444 step.
 - `swap` in `initMotionCurves`: `int swap = 0; if (a && b) { swap = isFlagClear(flag, bit); } if (swap)` where `a && b && !(flag & bit)` gives 88%.
+- The product of two quaternions and `Conjugate()` give their four results to the constructor, and the class has a copy constructor of its own that copies number by number
+  (`Quaternion::Rotate` matches with them): try `R0_wait` of cOl0c, cOl1c, cOl30, cOm57 with that, the inverse as an expression too (`rot = parent.Inverse() * rot`).
+- `Quaternion_2`: 0x4a6e10 is its `.bss`: the two buffers of packets and the next free place. Not begun: `Gp_draw_polyFT4`, `Gp_draw_fan`, `Gp_draw_sprite`, 0x15d168 to 0x15e8b8; the packets of the first four are in `process/parked/Quaternion_2/`.
+- An angle that is an argument beside the address of a global matrix goes into a local first, else the address is made in front of the call that gives the angle.
 - `operator-` of Quaternion: the four results are the arguments of a constructor; `cVec = (const f32 *)quaternion` leaves w out.
 - `R0_wait` of cOl0c, cOl1c, cOl30, cOm57: a product and an inverse built with that constructor give 69% too.
 - `IK::setMotion` (0x152448), `isSeqData` (0x2c7f88), `unpackF16`, `unpackF16x4` (0x156508, 0x156550) are names of ours.

@@ -1,5 +1,15 @@
 image,addr,name,from
+main,0x15a6a0,Interpolate__10QuaternionRC10QuaternionT1f,ours
+main,0x15aba0,SetCoordinateRotationXZ__10QuaternionRC4cVecT1,ours
+main,0x15ada0,Rotate__C10QuaternionRC4cVec,ours
+main,0x15af30,MtxInitRotAxis__FR7cMatrixRC4cVecT1f,ours
+main,0x15b080,Gp_allocPacket__FUi,ours
+main,0x15b0a0,Gp_init__Fv,ours
+main,0x15b0c0,Gp_reset__Fv,ours
 main,0x15b0f0,Gp_alloc__FUi,ours
 main,0x15c410,Gp_draw_fan__FPA3_CfPCfT1UiUiiPUiUiUiPC7GP_INFO7eOtTypeUi,ours
 main,0x15c928,Gp_draw_rect__FfffffUifPC7GP_INFO7eOtTypeUiUi,ours
 main,0x15db30,Gp_draw_sprite__FPA3_CfUiUiPC7GP_INFO7eOtTypeUi,ours
+main,0x3c3c40,UnitMtx,ours
+main,0x4a6e10,g_GpWork,ours
+main,0x566e10,g_pGpWork,ours
