@@ -200,14 +200,14 @@ main,0x24c0f0,R0_damage__5cEm00,ours
 main,0x0024c3c8,func_0024C3C8__5cEm00,ours
 main,0x0024da80,func_0024DA80__5cEm00,ours
 main,0x0024f050,func_0024F050__5cEm00,ours
-main,0x0024f638,func_0024F638__5cEm00,ours
-main,0x002508d8,func_002508D8__5cEm00,ours
+main,0x24f638,R1_damageBlowBack__5cEm00,ours
+main,0x2508d8,R1_damageBlowFar__5cEm00,ours
 main,0x00252070,func_00252070__5cEm00,ours
 main,0x00253048,func_00253048__5cEm00,ours
 main,0x00253de8,func_00253DE8__5cEm00,ours
-main,0x00254450,func_00254450__5cEm00,ours
+main,0x254450,R1_damageLaunch__5cEm00,ours
 main,0x002557f8,func_002557F8__5cEm00,ours
-main,0x00255eb0,func_00255EB0__5cEm00,ours
+main,0x255eb0,R1_damageSlam__5cEm00,ours
 main,0x00256898,func_00256898__5cEm00,ours
 main,0x257560,R1_damageHead__5cEm00,ours
 main,0x257948,R1_damageStandUp__5cEm00,ours
@@ -367,5 +367,7 @@ main,0x276618,__static_initialization_and_destruction_0$cEm00,static
 main,0x2767e0,getDamageTake__5cEm00,ours
 main,0x2767e8,_GLOBAL_$I$src_cEm00.cpp,static
 main,0x3bf1c8,R1_act_func,ours
+main,0x3bf738,R1_damage_func,ours
+main,0x3bf878,R1_die_func,ours
 main,0x585040,PlaceTbl,static
 main,0x5850b0,ArenaCenter,static

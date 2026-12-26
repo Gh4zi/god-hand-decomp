@@ -403,14 +403,14 @@ public:
     void func_0024C3C8();
     void func_0024DA80();
     void func_0024F050();
-    void func_0024F638();
-    void func_002508D8();
+    void R1_damageBlowBack(); /* GUESS: the name; thrown back by a blow, until he lies or hits a wall */
+    void R1_damageBlowFar(); /* GUESS: the name; the same with a hard blow; he sweeps others with him */
     void func_00252070();
     void func_00253048();
     void func_00253DE8();
-    void func_00254450();
+    void R1_damageLaunch(); /* GUESS: the name; thrown up into the air; m_Rno3: how high */
     void func_002557F8();
-    void func_00255EB0();
+    void R1_damageSlam(); /* GUESS: the name; struck down to the ground, he bounces and goes on in R1_damageLaunch */
     void func_00256898();
     void R1_damageHead(); /* 12, a blow that can take the head off */
     void R1_damageStandUp(); /* 13 */

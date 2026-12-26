@@ -23,7 +23,10 @@ INCLUDE_ASM(func_001C2280);
 
 INCLUDE_ASM(func_001C2308);
 
-INCLUDE_ASM(func_001C2318);
+void cOmItem::setDrop() {
+    m_Rno2 = 2;
+    m_pParent = 0;
+}
 
 INCLUDE_ASM(func_001C2328);
 

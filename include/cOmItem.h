@@ -16,6 +16,7 @@ public:
     void setParent(cObj *pParent, int partsNo, const cVec &pos, const cVec &rot); /* it hangs on this part */
     void clearParent(); /* GUESS: the name; it hangs on nothing any more */
     bool isTaken();     /* GUESS: the name; m_IsTaken */
+    void setDrop(); /* GUESS: the name; it leaves the enemy that has carried it */
     void setTaken(); /* GUESS: the name; the state after an enemy has picked it up */
 
     u8 field_0x600[0x30]; /* 0x600 */
