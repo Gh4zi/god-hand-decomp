@@ -2,7 +2,7 @@
    the same form fits 0x24c0f0 (table 0x3bf738). */
 extern void (cEm00::*DieTbl[])(); /* by m_Rno1 */
 
-void cEm00::func_0025E600() {
+void cEm00::R0_die() {
     dropBomb(0, 0);
     dropBomb(1, 0);
     dropWeapon();

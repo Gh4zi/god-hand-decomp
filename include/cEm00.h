@@ -399,7 +399,7 @@ public:
     int ckClimbWall();
     int ckJumpUp();
     int ckHitBackWall();
-    void func_0024C0F0();
+    void R0_damage(); /* its states by m_Rno1 from 0 on. GUESS: the names; the number of R1_catched is m_Rno1: the player has seized him, he moves along with the blows of the player */
     void func_0024C3C8();
     void func_0024DA80();
     void func_0024F050();
@@ -412,40 +412,40 @@ public:
     void func_002557F8();
     void func_00255EB0();
     void func_00256898();
-    void func_00257560();
-    void func_00257948();
-    void func_00257E90();
-    void func_002580B8();
+    void R1_damageHead(); /* 12, a blow that can take the head off */
+    void R1_damageStandUp(); /* 13 */
+    void R1_damageLie(); /* 14, OBJ_ID_EM20 to OBJ_ID_EM22: lies for a while, stands up */
+    void R1_damageDizzy(); /* 15, setDizzy */
     void func_00258C40();
-    void func_00258D80();
-    void func_002591F8();
-    void func_00259548();
-    void func_00259A88();
-    void func_0025A3E8();
-    void func_0025A920();
-    void func_0025AB70();
-    void func_0025ADC0();
-    void func_0025B158();
-    void func_0025B5A8();
-    void func_0025B6E8();
-    void func_0025B9F0();
-    void func_0025BCC0();
-    void func_0025C010();
-    void func_0025C1D0();
-    void func_0025C5D8();
-    void func_0025C830();
-    void func_0025CCC0();
-    void func_0025D0B8();
-    void func_0025D678();
-    void func_0025DB70();
-    void func_0025DE58();
-    void func_0025E248();
-    void func_0025E600();
-    void func_0025E790();
-    void func_0025ED00();
+    void R1_damageAnger(); /* 17, turns to who has hit him and becomes angry */
+    void R1_damageTurn(); /* 18, turns to who has hit him */
+    void R1_damageFlat(); /* 19, m_Rno3: pressed flat */
+    void R1_damageRecover(); /* 20, gets up again at once */
+    void R1_damageEscaped(); /* 21, the player has freed himself from his hold */
+    void R1_damageLieLong(); /* 22, falls and lies for 150 frames */
+    void R1_damageWall(); /* 23, ckHitBackWall */
+    void R1_damageFlyAway(); /* 24, flies until he meets the ground */
+    void R1_damageEm75(); /* 25, OBJ_ID_EM75 and OBJ_ID_EM76: vanishes and comes back */
+    void R1_damageEm6a(); /* 26 */
+    void R1_damageEm6aDir(); /* 27, m_Rno3 from 2 on: the side from which the blow came */
+    void R1_catched28();
+    void R1_catched29();
+    void R1_catched30();
+    void R1_catched31();
+    void R1_catched32();
+    void R1_catched33();
+    void R1_catched34();
+    void R1_damageThrown(); /* 35, flies through the room up to a wall */
+    void R1_catched36();
+    void R1_catched37();
+    void R1_catched38();
+    void R1_catched39();
+    void R0_die(); /* its states by m_Rno1 from 0 on. GUESS: the names */
+    void R1_die(); /* 0 */
+    void R1_dieLying(); /* 1 */
     void func_0025F1F0();
-    void func_0025FA18();
-    void func_0025FCF8();
+    void R1_dieDevilEvent(); /* 3, SET_FLAG_DEVIL_EVENT */
+    void R1_dieCatched(); /* 4, killed by R1_catched30 */
     int func_0025FE30(u32 a, int b);
     void createEm20(); /* GUESS: the name; OBJ_ID_EM6A lets one of three kinds out */
     void createEm0F(); /* GUESS: the name; OBJ_ID_EM78 lets one come, if there is none */
@@ -502,10 +502,10 @@ public:
     int moveFadeIn(); /* 1: he is still becoming visible */
     void startFadeIn();
     void moveSlopeAng();
-    void func_0026EC60();
+    void startPartner(); /* GUESS: the name; the other of his kind in field_0x17a0 begins the state 101 */
     void startAnger(int a);
     void setAttackWait(int wait, int waitAll); /* frames until it, and until every enemy, may attack again; less at the higher levels */
-    int func_0026EF60();
+    int isSeenOrMoving(); /* GUESS: the name; 0: he stands still, far away behind the camera */
     int ckStun(); /* GUESS: the name; 1: m_Stun was high enough, m_DizzyTime begins */
     int isDizzy(); /* m_DizzyTime */
     int func_0026F308();

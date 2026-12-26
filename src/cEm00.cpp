@@ -9157,7 +9157,7 @@ void cEm00::func_00230F20() {
     }
     if ((field_0x3ac & SEQ_BLOW2) && (m_WorkI[1] == 0)) {
         m_WorkI[1] = 1;
-        func_0026EC60();
+        startPartner();
         field_0x17a0 = NULL;
     }
     if (field_0x3ac & 0x20) {
@@ -11867,7 +11867,7 @@ int cEm00::ckHitBackWall() {
     }
 }
 
-INCLUDE_ASM(func_0024C0F0__5cEm00);
+INCLUDE_ASM(R0_damage__5cEm00);
 
 /* ---- hurt: states 0 and 1 ---- */
 
@@ -12947,7 +12947,7 @@ void cEm00::func_00256898() {
 
 /* ---- hurt: states 12 to 20 ---- */
 
-void cEm00::func_00257560() {
+void cEm00::R1_damageHead() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -13122,7 +13122,7 @@ void cEm00::func_00257560() {
     }
 }
 
-void cEm00::func_00257948() {
+void cEm00::R1_damageStandUp() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -13379,7 +13379,7 @@ void cEm00::func_00257948() {
     }
 }
 
-void cEm00::func_00257E90() {
+void cEm00::R1_damageLie() {
     u32 motion;
     u32 seq;
     u16 flag;
@@ -13437,7 +13437,7 @@ void cEm00::func_00257E90() {
     }
 }
 
-void cEm00::func_002580B8() {
+void cEm00::R1_damageDizzy() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -13982,7 +13982,7 @@ void cEm00::func_00258C40() {
     }
 }
 
-void cEm00::func_00258D80() {
+void cEm00::R1_damageAnger() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -14186,7 +14186,7 @@ void cEm00::func_00258D80() {
     }
 }
 
-void cEm00::func_002591F8() {
+void cEm00::R1_damageTurn() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -14336,7 +14336,7 @@ void cEm00::func_002591F8() {
     }
 }
 
-void cEm00::func_00259548() {
+void cEm00::R1_damageFlat() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -14566,7 +14566,7 @@ void cEm00::func_00259548() {
     }
 }
 
-void cEm00::func_00259A88() {
+void cEm00::R1_damageRecover() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -14925,7 +14925,7 @@ void cEm00::func_00259A88() {
 
 /* ---- hurt: states 21 to 34 ---- */
 
-void cEm00::func_0025A3E8() {
+void cEm00::R1_damageEscaped() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -15111,7 +15111,7 @@ void cEm00::func_0025A3E8() {
     }
 }
 
-void cEm00::func_0025A920() {
+void cEm00::R1_damageLieLong() {
     g_CollSolidManage.SetActive(this, 0);
     switch (m_Rno2) {
     case 0:
@@ -15154,7 +15154,7 @@ void cEm00::func_0025A920() {
     field_0x3ac |= 0x400;
 }
 
-void cEm00::func_0025AB70() {
+void cEm00::R1_damageWall() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -15260,7 +15260,7 @@ void cEm00::func_0025AB70() {
     }
 }
 
-void cEm00::func_0025ADC0() {
+void cEm00::R1_damageFlyAway() {
     u32 motion;
     u32 seq;
     u16 flag;
@@ -15381,7 +15381,7 @@ void cEm00::func_0025ADC0() {
     }
 }
 
-void cEm00::func_0025B158() {
+void cEm00::R1_damageEm75() {
     u32 motion;
     u32 seq;
 
@@ -15476,7 +15476,7 @@ void cEm00::func_0025B158() {
     }
 }
 
-void cEm00::func_0025B5A8() {
+void cEm00::R1_damageEm6a() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -15517,7 +15517,7 @@ void cEm00::func_0025B5A8() {
     }
 }
 
-void cEm00::func_0025B6E8() {
+void cEm00::R1_damageEm6aDir() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -15608,7 +15608,7 @@ void cEm00::func_0025B6E8() {
     }
 }
 
-void cEm00::func_0025B9F0() {
+void cEm00::R1_catched28() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -15684,7 +15684,7 @@ void cEm00::func_0025B9F0() {
     }
 }
 
-void cEm00::func_0025BCC0() {
+void cEm00::R1_catched29() {
     cPlBase *pPl = Getplayer();
     g_CollSolidManage.SetActive(this, 0);
     m_MutekiTime = 3.0f;
@@ -15755,7 +15755,7 @@ void cEm00::func_0025BCC0() {
     }
 }
 
-void cEm00::func_0025C010() {
+void cEm00::R1_catched30() {
     cPlBase *pPl = Getplayer();
     g_CollSolidManage.SetActive(this, 0);
     m_MutekiTime = 3.0f;
@@ -15793,7 +15793,7 @@ void cEm00::func_0025C010() {
     field_0x3ac |= 0x400;
 }
 
-void cEm00::func_0025C1D0() {
+void cEm00::R1_catched31() {
     cPlBase *pPl = Getplayer();
     m_MotionSpeed = pPl->m_MotionSpeed;
     SetMotionStep(this, m_MotionSpeed);
@@ -15865,7 +15865,7 @@ void cEm00::func_0025C1D0() {
     }
 }
 
-void cEm00::func_0025C5D8() {
+void cEm00::R1_catched32() {
     cPlBase *pPl = Getplayer();
     g_CollSolidManage.SetActive(this, 0);
     m_MutekiTime = 3.0f;
@@ -15913,7 +15913,7 @@ void cEm00::func_0025C5D8() {
     }
 }
 
-void cEm00::func_0025C830() {
+void cEm00::R1_catched33() {
     cPlBase *pPl = Getplayer();
     m_MotionSpeed = pPl->m_MotionSpeed;
     SetMotionStep(this, m_MotionSpeed);
@@ -16009,7 +16009,7 @@ void cEm00::func_0025C830() {
     }
 }
 
-void cEm00::func_0025CCC0() {
+void cEm00::R1_catched34() {
     cPlBase *pPl = Getplayer();
     m_MotionSpeed = pPl->m_MotionSpeed;
     SetMotionStep(this, m_MotionSpeed);
@@ -16082,7 +16082,7 @@ void cEm00::func_0025CCC0() {
 
 /* ---- hurt: states 35 to 39; dying (m_Rno0 2): states 0 to 4 ---- */
 
-void cEm00::func_0025D0B8() {
+void cEm00::R1_damageThrown() {
     u16 flag;
     m_Flag |= 0x1000;
     if (m_Rno2 == 2 && !(m_Flag & 0x4000000)) {
@@ -16191,7 +16191,7 @@ void cEm00::func_0025D0B8() {
     }
 }
 
-void cEm00::func_0025D678() {
+void cEm00::R1_catched36() {
     cPlBase *pPl = Getplayer();
     m_MotionSpeed = pPl->m_MotionSpeed;
     SetMotionStep(this, m_MotionSpeed);
@@ -16302,7 +16302,7 @@ void cEm00::func_0025D678() {
     }
 }
 
-void cEm00::func_0025DB70() {
+void cEm00::R1_catched37() {
     cPlBase *pPl = Getplayer();
     m_MotionSpeed = pPl->m_MotionSpeed;
     SetMotionStep(this, m_MotionSpeed);
@@ -16383,7 +16383,7 @@ void cEm00::func_0025DB70() {
     }
 }
 
-void cEm00::func_0025DE58() {
+void cEm00::R1_catched38() {
     cPlBase *pPl = Getplayer();
     m_MotionSpeed = pPl->m_MotionSpeed;
     SetMotionStep(this, m_MotionSpeed);
@@ -16459,7 +16459,7 @@ void cEm00::func_0025DE58() {
     }
 }
 
-void cEm00::func_0025E248() {
+void cEm00::R1_catched39() {
     cPlBase *pPl = Getplayer();
     m_MotionSpeed = pPl->m_MotionSpeed;
     SetMotionStep(this, m_MotionSpeed);
@@ -16551,9 +16551,9 @@ void cEm00::func_0025E248() {
     }
 }
 
-INCLUDE_ASM(func_0025E600__5cEm00);
+INCLUDE_ASM(R0_die__5cEm00);
 
-void cEm00::func_0025E790() {
+void cEm00::R1_die() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -16736,7 +16736,7 @@ void cEm00::func_0025E790() {
     }
 }
 
-void cEm00::func_0025ED00() {
+void cEm00::R1_dieLying() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -16921,7 +16921,7 @@ void cEm00::func_0025ED00() {
 
 INCLUDE_ASM(func_0025F1F0__5cEm00);
 
-void cEm00::func_0025FA18() {
+void cEm00::R1_dieDevilEvent() {
     cPlBase *pPl = Getplayer();
     cDamageTake *pTake = getDamageTake();
     m_MutekiTime = 3.0f;
@@ -16991,7 +16991,7 @@ void cEm00::func_0025FA18() {
     }
 }
 
-void cEm00::func_0025FCF8() {
+void cEm00::R1_dieCatched() {
     u16 flag;
     u32 motion;
     u32 seq;
@@ -18656,7 +18656,7 @@ void cEm00::moveSlopeAng() {
     }
 }
 
-void cEm00::func_0026EC60() {
+void cEm00::startPartner() {
     if (field_0x17a0 && field_0x17a0->m_Id == m_Id && field_0x17a0->m_Rno0 == 0 && !(field_0x17a0->m_MutekiTime > 0.0f)) {
         ::setRno(field_0x17a0, 0, 101, 0, 0);
     }
@@ -18764,7 +18764,7 @@ void cEm00::setAttackWait(int wait, int waitAll) {
     }
 }
 
-int cEm00::func_0026EF60() {
+int cEm00::isSeenOrMoving() {
     cVec pos;
     cVec dir;
 
