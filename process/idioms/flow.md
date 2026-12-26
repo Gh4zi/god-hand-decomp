@@ -94,6 +94,8 @@
 - `r = 0; slti v0,id,LO; bnez; slti v0,id,HI; r = v0; andi v0,r,0xff` (or `bltz` / `slt` with a 0 in a register, the upper bound stored to the stack) -> `isInRange(no, min, max)` of `include/range.h` (min in, max out).
   The cause is `bool` with one byte (`-fbyte-bool`, live; `process/leads/byte_bool.md`). Object numbers use `isIdInRange` of `objId.h`.
   It takes `const int &`: a number of another type is stored to the stack. No store in the game -> an inline function around it that takes the number by value: `inline int isEnemy(int id) { return isInRange(id, 0x200, 0x300); }`.
+
+- **`beqz p; move $v0, $zero; lhu $v0`: `p ? p->x : 0` whose value comes from an inline getter** (`p ? p->getX() : 0`); with the member itself the zero is loaded earlier, with an `if` and two `return`s a `b` is added.
 - The game jumps back to an early `return 0` (`beqzl` over it, tables and tests lead there), ours to the last one -> the function does not end with `return 0`: `if (!isOk) { return 0; } ..; return 1;` (0x20d398).
 - A test on the same member in every `case` that looks half merged (`sltiu 3` in front of a jump into the next test) -> it stands once behind the `switch` (0x211c08).
 - `if (cond) return 1; .. return 1;` against `if .. else ..; return 1;`: with one `return` for both arms the `li v0,1` comes behind the last store, with a `return` in each arm in front of it.

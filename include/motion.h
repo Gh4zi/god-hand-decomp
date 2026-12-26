@@ -18,6 +18,8 @@ struct MOTION_TRACK {
 
 /* the head of a motion file. GUESS: the names of this type and of its members */
 struct MOTION_DATA {
+    u16 getFrameNum() const { return m_FrameNum; } /* GUESS: the name */
+
     u8 field_0x00[0x4];      /* 0x00 */
     u16 m_FrameNum;          /* 0x04 */
     u8 m_TrackNum;           /* 0x06 */

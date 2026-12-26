@@ -11,7 +11,10 @@
 - The 6 drafts of `cScenario` that are left were not tried yet with what `cEvent` showed: flags by mask against number, a test written the other way round (`if (a) { .. } else { quit; }`), the order of `bitOn` / `bitOff`.
 
 ## The parts of a scene (module `Event`)
-- `cEventActor`: 51 of 61 functions, the whole draft with the reasons in `process/parked/cEventActor/`. A range of numbers is `bool isMin = id >= min; return isMin && id < max;` there (`xori` in front of the branch); a pointer to the figure and the cut written out (`pWork->m_pCut[cut].x`) gives the small functions.
+- `cEventActor`: 58 of 61 functions; `moveCreateObj` and the pair `suspendUnneededObj`, `unsuspendAllObj` with their reasons in `process/parked/cEventActor/`. What solved the others: **one variable for the whole function that several `case`s share**
+  (`pJacket`, `pPl`, `costume`): a register copy or $v1 in place of $v0 that no form of the single block gives; `MOTION_DATA::getFrameNum()`, a getter inside `? :` (`beqz; move $v0, $zero; lhu`); two pointers `&pCut[i]` and `&pCut[i - 1]`, not `p - 1`;
+  a small inline member that calls the function (`getMotMainPassing()`): "this" is copied first; stores of 0 in the loop of `allocateWork`: the store with a calculation is the first statement.
+  A range of numbers is `bool isMin = id >= min; return isMin && id < max;` there (`xori` in front of the branch).
 - Left in the others: `cEventMessage::initPlay`, `cEventSeqPlayer<cEventSeqScrLayer>::getInitSeqPtr`, `cEventEnv::calcObjSync`, `ClutColorSetWorkInterpolate` (`process/parked/`); `checkNotMotion` still has its `goto`.
 - What gave the last matches: an inline function that returns `u16` (`getMainLength`) gives `beql; move; lhu`; `u32 length = getCutLength()` (the function returns `int`) gives the two ways to `f32`; one `return 1;` for each `case` stops the compiler from joining cases that stand side by side;
   an `if` whose two arms are the same leaves its test in the code (`setQuitFadeOut`); a flag that is written as `lui symbol+offset`, not through the object: `bitOn(s_Light.m_Flag, n)`.

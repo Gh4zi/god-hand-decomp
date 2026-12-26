@@ -82,6 +82,8 @@ public:
     void quitPlay();
     int isMotionFrame(u8 cut, u8 type, f32 frame) const;
     f32 getMotMainPassing(u8 cut, u8 type, f32 frame) const;
+    /* GUESS: the name; that of the motion that is played */
+    f32 getMotMainPassing() const { return getMotMainPassing(m_MotionNo, m_MotionType, m_MotionFrame); }
     s16 getMainMotionLength(int cut) const;
     s16 getLoopMotionLength(int cut) const;
     s16 getMainColorLength(int cut) const;

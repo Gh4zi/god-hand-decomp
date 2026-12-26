@@ -1,12 +1,20 @@
+#include "include_asm.h"
 #include <new>
 #include <stl_algobase.h>
 
 #include "cEventActor.h"
+#include "capVu0.h"
+#include "cCoreSave.h"
 #include "cDataManager.h"
+#include "cEm12.h"
+#include "cEm53.h"
+#include "cEm57.h"
 #include "cEventCamera.h"
 #include "cEventEnv.h"
 #include "cHeap.h"
 #include "cObjPtrArrayWrapper.h"
+#include "cOmWeapon.h"
+#include "cScenario.h"
 #include "cTaskManager.h"
 #include "dbObj.h"
 #include "memory.h"
@@ -15,8 +23,8 @@
 #include "cOmWeapon.h"
 #include "pl00.h"
 #include "pl01.h"
+#include "setScrollFlagScrollLayer.h"
 #include "string.h"
-#include "include_asm.h"
 
 /* the names of the kinds of hanging in cObjSimple::m_ParentType. GUESS: the names */
 enum eParentType {
@@ -94,6 +102,9 @@ static int linkType5(cObjBase *pParent, cObjSimple *pObj) {
     return 1;
 }
 
+/* GUESS: the name */
+static inline bool isIdUsed(int id) { return id != OBJ_ID_NONE; }
+
 /* min is in the range, max is not. GUESS: the name */
 static inline bool isIdBetween(int id, int min, int max) {
     bool isMin = id >= min;
@@ -109,7 +120,163 @@ static int isPackEm(int id) {
     return isIdBetween(id, OBJ_ID_EM, OBJ_ID_OM);
 }
 
-INCLUDE_ASM(func_000004D0);
+/* the model that a figure has instead, by the clothes that the player wears; OBJ_ID_NONE: its own */
+static int getCostumeModelId(int id) {
+    int event = EventEnv.m_EventNo;
+    int model = OBJ_ID_NONE;
+    int costume;
+
+    switch (id) {
+    case 0x600:
+        costume = CoreSave.getCostumeNo();
+        switch (costume) {
+        case 0:
+        case 1:
+            break;
+        case 2:
+        case 3:
+            model = 0x6F0;
+            break;
+        case 4:
+        case 5:
+            model = 0x6F2;
+            break;
+        case 6:
+        case 7:
+            model = 0x6F6;
+            break;
+        }
+        break;
+    case 0x602:
+        costume = CoreSave.getCostumeNo();
+        switch (costume) {
+        case 0:
+        case 1:
+            break;
+        case 2:
+        case 3:
+            model = 0x6F1;
+            break;
+        case 4:
+        case 5:
+            model = 0x6F3;
+            break;
+        case 6:
+        case 7:
+            model = 0x6F7;
+            break;
+        }
+        break;
+    case 0x603:
+        costume = CoreSave.getCostumeNo();
+        switch (costume) {
+        case 0:
+        case 1:
+            break;
+        case 2:
+        case 3:
+            model = 0x69A;
+            break;
+        case 4:
+        case 5:
+            model = 0x69B;
+            break;
+        case 6:
+        case 7:
+            model = 0x69C;
+            break;
+        }
+        break;
+    case 0x605:
+        costume = CoreSave.getCostumeNo();
+        switch (costume) {
+        case 0:
+        case 1:
+            break;
+        case 2:
+        case 3:
+            model = 0x690;
+            break;
+        case 4:
+        case 5:
+            model = 0x693;
+            break;
+        case 6:
+        case 7:
+            model = 0x696;
+            break;
+        }
+        break;
+    case 0x607:
+        costume = CoreSave.getCostumeNo();
+        switch (costume) {
+        case 0:
+        case 1:
+            break;
+        case 2:
+        case 3:
+            model = 0x691;
+            break;
+        case 4:
+        case 5:
+            model = 0x694;
+            break;
+        case 6:
+        case 7:
+            model = 0x697;
+            break;
+        }
+        break;
+    case 0x60A:
+        if (event == 0x24) {
+            model = 0x609;
+        } else {
+            costume = (u8)CoreSave.GetOliviaCostumeNo();
+            switch (costume) {
+            case 0:
+                break;
+            case 1:
+                model = 0x6F4;
+                break;
+            }
+        }
+        break;
+    case 0x625:
+        if (event == 0x34) {
+            model = 0x62B;
+        }
+        break;
+    case 0x652:
+        costume = CoreSave.getCostumeNo();
+        switch (costume) {
+        case 0:
+        case 1:
+            break;
+        case 2:
+        case 3:
+            model = 0x692;
+            break;
+        case 4:
+        case 5:
+            model = 0x695;
+            break;
+        case 6:
+        case 7:
+            model = 0x698;
+            break;
+        }
+        break;
+    case OBJ_ID_EMA0:
+        if (event == 0x24) {
+            model = 0x2A1;
+        }
+        break;
+    case OBJ_ID_EM76:
+        model = 0x64D;
+        break;
+    }
+    return model;
+}
 
 /* the enemy whose file has the data of this one; OBJ_ID_NONE: its own */
 static int getBaseEmId(int id) {
@@ -181,9 +348,83 @@ void cEventActor::setActorCut(cEventActorCut *pCut, u32 base) {
     }
 }
 
-INCLUDE_ASM(mapActorCut__11cEventActorP14cEventActorCutiUi);
+void cEventActor::mapActorCut(cEventActorCut *pCut, int num, u32 base) {
+    int loop = -1;
+    int colorLoop = -1;
+    cEventActorCut *p = pCut;
 
-INCLUDE_ASM(allocateWork__11cEventActor);
+    for (int i = 0; i < num; i++, p++) {
+        cEventActorCut *pOld = &pCut[i - 1];
+        if (p->m_pMain) {
+            p->m_pMain = (MOTION_DATA *)((u32)p->m_pMain + base);
+        }
+        if (p->m_pLoop) {
+            p->m_pLoop = (MOTION_DATA *)((u32)p->m_pLoop + base);
+            p->m_LoopNo = i;
+            p->m_LoopStartCut = i;
+            p->m_LoopStartFrame = p->m_pMain ? p->m_pMain->getFrameNum() : 0;
+            loop = i;
+        }
+        if (p->m_Flag & cEventActorCut::FLAG_REPEAT_MOTION) {
+            if (p->m_pMain == 0 && pOld->m_pLoop) {
+                p->m_LoopNo = pOld->m_LoopNo;
+                p->m_pLoop = pOld->m_pLoop;
+                p->m_LoopStartCut = pOld->m_LoopStartCut;
+                p->m_LoopStartFrame = pOld->m_LoopStartFrame;
+            } else {
+                p->m_LoopNo = loop;
+                p->m_pLoop = pCut[loop].m_pLoop;
+                p->m_LoopStartCut = i;
+                p->m_LoopStartFrame = p->m_pMain ? p->m_pMain->getFrameNum() : 0;
+            }
+        }
+        if (p->m_pMainColor) {
+            p->m_pMainColor = (MOTION_DATA *)((u32)p->m_pMainColor + base);
+        }
+        if (p->m_pLoopColor) {
+            p->m_pLoopColor = (MOTION_DATA *)((u32)p->m_pLoopColor + base);
+            p->m_ColorLoopNo = i;
+            p->m_ColorLoopStartCut = i;
+            p->m_ColorLoopStartFrame = p->m_pMainColor ? p->m_pMainColor->getFrameNum() : 0;
+            colorLoop = i;
+        }
+        if (p->m_Flag & cEventActorCut::FLAG_REPEAT_COLOR) {
+            if (p->m_pMainColor == 0 && pOld->m_pLoopColor) {
+                p->m_ColorLoopNo = pOld->m_ColorLoopNo;
+                p->m_pLoopColor = pOld->m_pLoopColor;
+                p->m_ColorLoopStartCut = pOld->m_ColorLoopStartCut;
+                p->m_ColorLoopStartFrame = pOld->m_ColorLoopStartFrame;
+            } else {
+                p->m_ColorLoopNo = colorLoop;
+                p->m_pLoopColor = pCut[colorLoop].m_pLoopColor;
+                p->m_ColorLoopStartCut = i;
+                p->m_ColorLoopStartFrame = p->m_pMainColor ? p->m_pMainColor->getFrameNum() : 0;
+            }
+        }
+    }
+}
+
+int cEventActor::allocateWork() {
+    if (m_WorkNum == 0) {
+        m_pWork = 0;
+    } else {
+        m_pWork = (cEventActorWork *)_MemoryAlloc(m_WorkNum * sizeof(cEventActorWork), 0x10, *MemDefalutHeapPtr);
+        if (m_pWork) {
+            memset(m_pWork, 0, m_WorkNum * sizeof(cEventActorWork));
+            int num = EventEnv.m_CutNum;
+            for (int i = 0; i < m_WorkNum; i++) {
+                cEventActorWork *pWork = &m_pWork[i];
+                pWork->m_pCut = &m_pCut[i * num];
+                pWork->m_pChildParent = 0;
+                pWork->m_pChild = 0;
+                pWork->m_pPaper = 0;
+            }
+        } else {
+            return 0;
+        }
+    }
+    return 1;
+}
 
 INCLUDE_ASM(suspendUnneededObj__11cEventActor);
 
@@ -306,7 +547,12 @@ f32 cEventActor::getMotMainPassing(s8 actor, u8 cut, u8 type, f32 frame) const {
     return m_pWork[actor].getMotMainPassing(cut, type, frame);
 }
 
-INCLUDE_ASM(getMotMainPassing__C11cEventActorSc);
+f32 cEventActor::getMotMainPassing(s8 actor) const {
+    if (actor >= m_WorkNum) {
+        return 0.0f;
+    }
+    return m_pWork[actor].getMotMainPassing();
+}
 
 cObj *cEventActor::searchObj(eObjId id) {
     for (cObj **p = objArray.begin(); p != objArray.end(); p++) {
@@ -374,9 +620,512 @@ int cEventActor::debugGetLoopMotionNo(s8 actor, int cut) const {
     return m_pWork[actor].m_pCut[cut].m_LoopNo;
 }
 
-INCLUDE_ASM(ExtraInitialize__11cEventActor6eObjIdi);
+int cEventActor::ExtraInitialize(eObjId id, int no) {
+    int isBust;
+    int isNoMesh = 0;
+    cVec pos;
+    cVec rot;
+    cEventActorWork *pWork = &m_pWork[no];
+    int event = EventEnv.m_EventNo;
+    int otOffset = 0;
+    isBust = 0;
+    int ret = 0;
+    cObj *pParent = 0;
+    int texNo = -1;
+    int isOneBody = 0;
+    cPlBase *pPl;
+    cObj *pChild;
 
-INCLUDE_ASM(ExtraRelease__11cEventActori);
+    pWork->m_PendulumId = OBJ_ID_NONE;
+    pWork->m_pHide = 0;
+    if (isIdBetween(id, OBJ_ID_EM, OBJ_ID_OM)) {
+        isOneBody = 1;
+    }
+    if (isIdBetween(id, OBJ_ID_OM, OBJ_ID_EF)) {
+        isNoMesh = 1;
+        isOneBody = 0;
+    }
+    if (isIdBetween(id, 0x630, 0x640)) {
+        isOneBody = 1;
+    }
+    if (isIdUsed(id)) {
+        pWork->m_pObj->setId(id);
+    }
+
+    switch (id) {
+    case 0x600: {
+        pPl = Getplayer();
+        pl01 *pJacket = (pl01 *)GetJacket();
+        if (!pJacket) {
+            break;
+        }
+        pJacket->m_ModelFlag &= ~cObj::MODEL_SUSPEND;
+        pJacket->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+        pJacket->SetParent(pWork->m_pObj, 17);
+        pJacket->field_0x2f0 |= cObj::CLOTH_RESET;
+        pJacket->m_ModelFlag |= cModel::MODEL_CLIP_OFF;
+        cOmWeapon *pPaper = (cOmWeapon *)((pl00 *)pPl)->m_pPaper;
+        if (pPaper) {
+            pPaper->m_ModelFlag &= ~cObj::MODEL_SUSPEND;
+            pPaper->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+            pos.x = 0.0f;
+            pos.y = 0.047f;
+            switch (CoreSave.getCostumeNo()) {
+            case 2:
+            case 3:
+            case 4:
+            case 5:
+                pos.z = -0.155f;
+                break;
+            default:
+                pos.z = -0.14f;
+                break;
+            }
+            rot.set(0.0f, 0.0f, 0.0f);
+            pPaper->setParent((cGameObj *)(cObj *)pWork->m_pObj, 2, pos, rot);
+        }
+        pWork->m_ChildId = OBJ_ID_PL01;
+        pWork->m_pChild = pJacket;
+        pWork->m_pChildParent = pPl;
+        pWork->m_pPaper = pPaper;
+        if (pWork->m_pObj) {
+            pWork->m_pObj->setMeshDisplay("RH_01", false);
+            pWork->m_pObj->setMeshDisplay("LH_01", false);
+            pWork->m_pObj->setMeshDisplay("LH_02", false);
+        }
+        ret = 1;
+        break;
+    }
+    case 0x601:
+        ret = linkType2(getObjPtr(0x600, 0), pWork->m_pObj);
+        break;
+    case 0x602:
+        if (!pWork->m_pObj) {
+            break;
+        }
+        pWork->m_pObj->setMeshDisplay("RH_01", false);
+        pWork->m_pObj->setMeshDisplay("LH_01", false);
+        pWork->m_pObj->setMeshDisplay("LH_02", false);
+        ret = linkType1(getObjPtr(0x600, 0), pWork->m_pObj);
+        break;
+    case 0x603:
+        if (CoreSave.getCostumeNo() != 4 && CoreSave.getCostumeNo() != 5) {
+            pWork->m_pHide = GetJacket();
+        }
+        ret = 1;
+        break;
+    case 0x605: {
+        pPl = Getplayer();
+        pl01 *pJacket = (pl01 *)GetJacket();
+        if (!pJacket) {
+            break;
+        }
+        pJacket->m_ModelFlag &= ~cObj::MODEL_SUSPEND;
+        pJacket->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+        pJacket->SetParent(pWork->m_pObj, 17);
+        pJacket->field_0x2f0 |= cObj::CLOTH_RESET;
+        pJacket->m_ModelFlag |= cModel::MODEL_CLIP_OFF;
+        pWork->m_ChildId = 0x102;
+        pWork->m_pChild = pJacket;
+        pWork->m_pChildParent = pPl;
+        if (pWork->m_pObj) {
+            pWork->m_pObj->setMeshDisplay("RH_01", false);
+        }
+        ret = 1;
+        break;
+    }
+    case 0x606:
+        ret = linkType2(getObjPtr(0x605, 0), pWork->m_pObj);
+        break;
+    case 0x607:
+        ret = linkType1(getObjPtr(0x605, 0), pWork->m_pObj);
+        break;
+    case 0x60A:
+        if (pWork->m_ModelId == id) {
+            pChild = CreateEventObj((eObjId)0x60D, OBJ_ID_NONE);
+            if (pChild) {
+                if (pChild->Initialize()) {
+                    if (!linkParts(pWork->m_pObj, 2, (cObjBase *)pChild, 0)) {
+                        break;
+                    }
+                    if (!linkParts(pWork->m_pObj, 5, (cObjBase *)pChild, 1)) {
+                        break;
+                    }
+                    if (!linkParts(pWork->m_pObj, 6, (cObjBase *)pChild, 2)) {
+                        break;
+                    }
+                    if (!linkParts(pWork->m_pObj, 7, (cObjBase *)pChild, 3)) {
+                        break;
+                    }
+                    if (!linkParts(pWork->m_pObj, 11, (cObjBase *)pChild, 4)) {
+                        break;
+                    }
+                    if (!linkParts(pWork->m_pObj, 12, (cObjBase *)pChild, 5)) {
+                        break;
+                    }
+                    if (!linkParts(pWork->m_pObj, 13, (cObjBase *)pChild, 6)) {
+                        break;
+                    }
+                    ((cObjSimple *)pChild)->SetParentInfo(pWork->m_pObj, -1, ZeroVec, ZeroVec);
+                    ((cObjSimple *)pChild)->m_ParentType = PARENT_TYPE_4;
+                    pChild->m_OtOffset = -3;
+                    pWork->m_ChildId = 0x60D;
+                    pWork->m_pChild = pChild;
+                }
+            }
+        }
+        otOffset = event == 0x24 ? 4 : 0;
+        isBust = 1;
+        ret = 1;
+        break;
+    case 0x60B:
+        otOffset = event != 0x24 ? -2 : 2;
+        pParent = getObjPtr(0x60A, 0);
+        ret = linkType2((cObjBase *)pParent, pWork->m_pObj);
+        pWork->m_PendulumId = OBJ_ID_EMA0;
+        break;
+    case 0x60C:
+        otOffset = event == 0x24 ? 4 : 0;
+        ret = linkType1(getObjPtr(0x60A, 0), pWork->m_pObj);
+        break;
+    case 0x610:
+        pWork->m_PendulumId = OBJ_ID_EM50;
+        if (event != 0x22) {
+            pWork->m_pObj->SetRingFlag(true);
+        }
+        ret = 1;
+        break;
+    case 0x611:
+        ret = linkType2(getObjPtr(0x610, 0), pWork->m_pObj);
+        break;
+    case 0x612:
+        ret = linkType1(getObjPtr(0x610, 0), pWork->m_pObj);
+        break;
+    case 0x61A:
+        isOneBody = 1;
+    case 0x615:
+        pChild = CreateEventObj(OBJ_ID_EM53, OBJ_ID_NONE);
+        if (pChild) {
+            if (!pChild->Initialize()) {
+                break;
+            }
+            ((cEm53 *)pChild)->SetParent(pWork->m_pObj, 2);
+            pChild->field_0x2f0 |= cObj::CLOTH_RESET;
+            pChild->m_ModelFlag |= cModel::MODEL_CLIP_OFF;
+        }
+        pWork->m_ChildId = OBJ_ID_EM53;
+        pWork->m_pChild = pChild;
+        isBust = 1;
+        ret = 1;
+        break;
+    case 0x616:
+        otOffset = -2;
+        pWork->m_PendulumId = OBJ_ID_EM52;
+        pParent = getObjPtr(0x615, 0);
+        ret = linkType2((cObjBase *)pParent, pWork->m_pObj);
+        break;
+    case 0x617:
+        ret = linkType1(getObjPtr(0x615, 0), pWork->m_pObj);
+        break;
+    case 0x618: {
+        int index = getObjIndex(0x615, 0);
+        if (index != INDEX_NONE) {
+            pWork->m_pHide = m_pWork[index].m_pChild;
+            ret = 1;
+        }
+        break;
+    }
+    case 0x621:
+        ret = linkType2(getObjPtr(0x620, 0), pWork->m_pObj);
+        break;
+    case 0x622:
+        ret = linkType1(getObjPtr(0x620, 0), pWork->m_pObj);
+        break;
+    case 0x625:
+        pChild = CreateEventObj((eObjId)0x628, OBJ_ID_NONE);
+        if (pChild) {
+            if (!pChild->Initialize()) {
+                break;
+            }
+            ((cEm57 *)pChild)->SetParent(pWork->m_pObj, 17);
+            pChild->field_0x2f0 |= cObj::CLOTH_RESET;
+            pChild->m_ModelFlag |= cModel::MODEL_CLIP_OFF;
+        }
+        pWork->m_ChildId = OBJ_ID_EM57;
+        pWork->m_pChild = pChild;
+        if (pWork->m_pObj) {
+            pWork->m_pObj->setMeshDisplay("LH_01", false);
+            pWork->m_pObj->setMeshDisplay("LH_02", false);
+        }
+        ret = 1;
+        break;
+    case 0x626:
+        otOffset = -2;
+        pWork->m_PendulumId = OBJ_ID_EM56;
+        pParent = getObjPtr(0x625, 0);
+        ret = linkType2((cObjBase *)pParent, pWork->m_pObj);
+        if (pWork->m_pObj) {
+            pWork->m_pObj->setMeshDisplay("z_10", false);
+        }
+        break;
+    case 0x627:
+        if (!pWork->m_pObj) {
+            break;
+        }
+        pWork->m_pObj->setMeshDisplay("LH_01", false);
+        ret = linkType1(getObjPtr(0x625, 0), pWork->m_pObj);
+        break;
+    case 0x642:
+        ret = linkType1(getObjPtr(0x641, 0), pWork->m_pObj);
+        break;
+    case 0x647:
+        ret = linkType1(getObjPtr(0x646, 0), pWork->m_pObj);
+        break;
+    case 0x64A:
+        pWork->m_PendulumId = OBJ_ID_EM1C;
+        isOneBody = 1;
+        isBust = 1;
+        ret = 1;
+        break;
+    case 0x650:
+    case 0x676:
+        otOffset = -10;
+        ret = 1;
+        break;
+    case 0x66E:
+        ret = linkType3(getObjPtr(0x634, pWork->m_ObjNo), pWork->m_pObj);
+        break;
+    case OBJ_ID_EM11:
+        pChild = CreateEventObj(OBJ_ID_EM12, OBJ_ID_NONE);
+        if (pChild) {
+            if (!pChild->Initialize()) {
+                break;
+            }
+            ((cEm12 *)pChild)->SetParent(pWork->m_pObj, 2);
+            pChild->field_0x2f0 |= cObj::CLOTH_RESET;
+            pChild->m_ModelFlag |= cModel::MODEL_CLIP_OFF;
+        }
+        pWork->m_ChildId = OBJ_ID_EM12;
+        pWork->m_pChild = pChild;
+        ret = 1;
+        break;
+    case OBJ_ID_EM14:
+    case OBJ_ID_EM15:
+    case OBJ_ID_EM70:
+    case OBJ_ID_EM74:
+        pWork->m_PendulumId = id;
+        ret = 1;
+        break;
+    case OBJ_ID_EM27:
+    case OBJ_ID_EM28:
+    case OBJ_ID_EM29:
+    case OBJ_ID_EM2A:
+    case OBJ_ID_EM2B:
+    case OBJ_ID_EM2C:
+    case OBJ_ID_EM2D:
+    case OBJ_ID_EM2E:
+    case OBJ_ID_EM43:
+    case OBJ_ID_EM4A:
+    case OBJ_ID_EM4B:
+    case OBJ_ID_EM4C:
+    case OBJ_ID_EM4D:
+    case OBJ_ID_EM4E:
+        texNo = 0;
+        ret = 1;
+        break;
+    case OBJ_ID_EM60:
+        pChild = CreateEventObj((eObjId)0x374, OBJ_ID_NONE);
+        if (pChild) {
+            if (!pChild->Initialize()) {
+                break;
+            }
+            pos.set(0.0f, 0.0f, 0.0f);
+            rot.set(0.0f, 0.0f, 0.0f);
+            if (pWork->m_pObj) {
+                ((cOmWeapon *)pChild)->setParent((cGameObj *)(cObj *)pWork->m_pObj, 2, pos, rot);
+            }
+            ((cOmWeapon *)pChild)->setWing();
+        }
+        pWork->m_ChildId = 0x374;
+        pWork->m_pChild = pChild;
+    case OBJ_ID_EM65:
+    case OBJ_ID_EM66:
+    case OBJ_ID_EM6A:
+        isOneBody = 0;
+        ret = 1;
+        break;
+    case OBJ_ID_EM6B:
+    case OBJ_ID_EM6C:
+        isOneBody = 0;
+        ret = linkType5(getObjPtr(OBJ_ID_EM6A, 0), pWork->m_pObj);
+        break;
+    case OBJ_ID_EM71:
+        pWork->m_PendulumId = id;
+        texNo = 0;
+        ret = 1;
+        break;
+    case OBJ_ID_EM72:
+        pWork->m_PendulumId = id;
+        texNo = 1;
+        ret = 1;
+        break;
+    case OBJ_ID_EM73:
+        pWork->m_PendulumId = id;
+        texNo = 2;
+        ret = 1;
+        break;
+    case OBJ_ID_EM76:
+        if (pWork->m_pObj) {
+            pWork->m_pObj->setMeshDisplay("magic-h", false);
+        }
+        pChild = CreateEventObj((eObjId)0x36E, OBJ_ID_NONE);
+        if (pChild) {
+            if (!pChild->Initialize()) {
+                break;
+            }
+            pos.set(0.0f, 0.0f, 0.0f);
+            rot.set(0.0f, 0.0f, 0.0f);
+            if (pWork->m_pObj) {
+                ((cOmWeapon *)pChild)->setParent((cGameObj *)(cObj *)pWork->m_pObj, 4, pos, rot);
+            }
+        }
+        pWork->m_ChildId = 0x36E;
+        pWork->m_pChild = pChild;
+    case OBJ_ID_EM75:
+        if (pWork->m_pObj) {
+            pWork->m_pObj->setMeshDisplay("misso_h", false);
+            pWork->m_pObj->setMeshDisplay("misso_1", false);
+            pWork->m_pObj->setMeshDisplay("misso_2", false);
+            pWork->m_pObj->setMeshDisplay("misso_3", false);
+            pWork->m_pObj->setMeshDisplay("misso_4", false);
+            pWork->m_pObj->setMeshDisplay("dolil1", false);
+            pWork->m_pObj->setMeshDisplay("dolil2", false);
+            pWork->m_pObj->setMeshDisplay("Z_te_DR", true);
+            pWork->m_pObj->setMeshDisplay("A_te_DR", true);
+            pWork->m_pObj->setMeshDisplay("Z_te_DL", true);
+            pWork->m_pObj->setMeshDisplay("A_te_DL", true);
+        }
+        ret = 1;
+        break;
+    case OBJ_ID_EM1C:
+        pWork->m_PendulumId = id;
+        isBust = 1;
+        ret = 1;
+        break;
+    case 0x366:
+        pWork->m_pObj->m_ModelFlag |= cModel::MODEL_40000;
+        ret = 1;
+        break;
+    case OBJ_ID_EM63:
+    case OBJ_ID_EM64:
+        isOneBody = 0;
+        ret = 1;
+        break;
+    case 0x3B8:
+    case 0x3B9:
+    case 0x3BA:
+        isNoMesh = 0;
+        ret = 1;
+        break;
+    default:
+        ret = 1;
+        break;
+    }
+
+    if (pWork->m_PendulumId != OBJ_ID_NONE) {
+        if (pParent) {
+            pWork->m_pObj->SetPendulum((eObjId)pWork->m_PendulumId, pParent);
+        } else {
+            pWork->m_pObj->SetPendulum((eObjId)pWork->m_PendulumId, 0);
+        }
+    }
+    if (isBust) {
+        pWork->m_pObj->SetBustFlag(true);
+        pWork->m_Flag |= cEventActorWork::FLAG_BUST;
+    }
+    if (isOneBody) {
+        pWork->m_pObj->SetOneBodyFlag(true);
+    }
+    if (texNo != -1) {
+        pWork->m_pObj->SetTexChange(texNo);
+    }
+    if (otOffset) {
+        pWork->m_pObj->m_OtOffset = otOffset;
+    }
+    if (isNoMesh) {
+        MESH *pMesh = pWork->m_pObj->getMeshPtr(0);
+        while (pMesh) {
+            if (pMesh->m_Layer >= 0x40) {
+                pMesh->m_Flag |= MESH::NO_DISP;
+            }
+            pMesh = pMesh->m_pNext;
+        }
+    }
+    return ret;
+}
+
+/* GUESS: the name */
+static inline void hangJacket(pl01 *pJacket, cObj *pParent) {
+    pJacket->SetParent(pParent, 17);
+    pJacket->field_0x2f0 |= cObj::CLOTH_RESET;
+}
+
+void cEventActor::ExtraRelease(int no) {
+    cVec pos;
+    cVec rot;
+    cEventActorWork *pWork = &m_pWork[no];
+    pl01 *pJacket;
+
+    switch (pWork->m_Id) {
+    case OBJ_ID_PL00:
+    case 0x600:
+        if (pWork->m_pChild) {
+            pJacket = (pl01 *)pWork->m_pChild;
+            hangJacket(pJacket, pWork->m_pChildParent);
+            pJacket->m_ModelFlag &= ~cModel::MODEL_CLIP_OFF;
+        }
+        if (pWork->m_pPaper) {
+            cOmWeapon *pPaper = (cOmWeapon *)pWork->m_pPaper;
+            pos.x = 0.0f;
+            pos.y = 0.047f;
+            switch (CoreSave.getCostumeNo()) {
+            case 2:
+            case 3:
+            case 4:
+            case 5:
+                pos.z = -0.155f;
+                break;
+            default:
+                pos.z = -0.14f;
+                break;
+            }
+            rot.set(0.0f, 0.0f, 0.0f);
+            pPaper->setParent((cGameObj *)pWork->m_pChildParent, 2, pos, rot);
+        }
+        break;
+    case 0x605:
+        if (pWork->m_pChild) {
+            pJacket = (pl01 *)pWork->m_pChild;
+            hangJacket(pJacket, pWork->m_pChildParent);
+        }
+        break;
+    case OBJ_ID_EM11:
+    case OBJ_ID_EM60:
+    case 0x60A:
+    case 0x615:
+    case 0x61A:
+    case 0x625:
+        if (pWork->m_pChild) {
+            ReleaseObj(pWork->m_pChild);
+        }
+        break;
+    case OBJ_ID_EM76:
+        if (pWork->m_pChild) {
+            ReleaseObj(pWork->m_pChild);
+        }
+        break;
+    }
+}
 
 void cEventActorWork::initPlay() {
 }
@@ -398,7 +1147,49 @@ void cEventActorWork::movePlay(int cut, f32 frame) {
     m_pMotionOld = m_pMotion;
 }
 
-INCLUDE_ASM(movePlaySetMotionParam__15cEventActorWorkif);
+void cEventActorWork::movePlaySetMotionParam(int cut, f32 frame) {
+    MOTION_DATA *pMain = m_pCut[cut].m_pMain;
+    MOTION_DATA *pLoop = m_pCut[cut].m_pLoop;
+    u16 length = getMainMotionLength(cut);
+    u32 cutLength = EventCamera.getCutLength(cut);
+
+    if (pMain) {
+        f32 last = length - 1.0f;
+        if (frame <= last) {
+            m_MotionFrame = frame;
+            m_MotionNo = cut;
+            m_pMotion = pMain;
+            m_LoopTimes = 0;
+            m_MotionType = MOTION_MAIN;
+            return;
+        } else if (!pLoop && length >= cutLength) {
+            m_MotionFrame = last;
+            m_MotionNo = cut;
+            m_pMotion = pMain;
+            m_LoopTimes = 0;
+            m_MotionType = MOTION_MAIN;
+            return;
+        }
+    }
+    if (pLoop) {
+        int startCut = m_pCut[cut].m_LoopStartCut;
+        int startFrame = m_pCut[cut].m_LoopStartFrame;
+        int loopLength = getLoopMotionLength(cut);
+        f32 pass = EventEnv.getPassFrameFrom(startCut, startFrame);
+        m_MotionType = MOTION_LOOP;
+        m_MotionNo = m_pCut[cut].m_LoopNo;
+        m_pMotion = pLoop;
+        int times = (int)pass / loopLength;
+        m_LoopTimes = times;
+        m_MotionFrame = pass - (f32)(loopLength * times);
+    } else {
+        m_MotionFrame = 0.0f;
+        m_MotionNo = 0;
+        m_pMotion = 0;
+        m_LoopTimes = 0;
+        m_MotionType = MOTION_NONE;
+    }
+}
 
 void cEventActorWork::movePlaySetColorParam(int cut, f32 frame) {
     MOTION_DATA *pMain = m_pCut[cut].m_pMainColor;

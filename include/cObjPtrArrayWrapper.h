@@ -20,10 +20,12 @@ public:
     cObj **begin() { return m_pList->m_pBegin; }
     cObj **end() { return m_pList->m_pEnd; }
     cObj **insert(cObj **ppPos, cObj *pObj); /* in front of ppPos */
+    /* GUESS: the name; from pFirst to in front of pLast */
+    static void copy(cObj **pFirst, cObj **pLast, cObj **pTo) { memmove(pTo, pFirst, (pLast - pFirst) * sizeof(cObj *)); }
     void erase(cObj **ppPos) {
         LIST *pList = m_pList;
         if (ppPos + 1 != pList->m_pEnd) {
-            memmove(ppPos, ppPos + 1, (pList->m_pEnd - (ppPos + 1)) * sizeof(cObj *));
+            copy(ppPos + 1, pList->m_pEnd, ppPos);
         }
         pList->m_pEnd--;
     }

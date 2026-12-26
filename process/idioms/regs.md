@@ -87,5 +87,8 @@ So ask for each wrong register: does the value live in one block or in the whole
   (`cOm4f *lever = Room()->m_pLever; lever->setLock(true);`), also far from the place that differs (r608 `taskBridge`; `permute.py` found it in a second).
 - `mov.s b,a; neg.s b,a` (the first variable is read again), ours `neg.s b,b` with one register less -> the first variable is mentioned once more behind the last use of the second one,
   also in a store that is thrown away: the next result goes into the same variable (`ang = Turn_dest(..); if (absF(ang) < x) { ang = capVu0MagnitudeSqXZ(..); if (ang < 1.0f)`).
+
+- **`lw $a0; beqz $a0; move $s0, $a0` where ours loads $s0 and copies to $a0, or $v1 in place of $v0 in one `case`**: the variable is declared once at the top of the
+  function and several `case`s set it (`pl01 *pJacket;`), not one variable per block. Solved three functions of `cEventActor` that the permuter could not.
 - The game copies a loaded pointer (`lw v0,..; daddu a1,v0`) and uses the copy much later, ours loads the member again -> `gcse` keeps a value only if no call stands in front of the load in its block. A test without an effect ended that
   block in the source: `ang = Turn_dest(..); ang = absF(ang);` with `ang` not used (nothing of it is left in the code; `cEm00::ckDamageEm75`).
