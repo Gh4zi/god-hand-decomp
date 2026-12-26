@@ -32,7 +32,7 @@ only the file for the class of difference that `try.py` names.
 
 1. **Draft the whole file, then compile.** `tools/card.py FUNC` is one call for everything about a
    function. A name that the game has is used exactly (`cppscan.py`, `refs.py`, `demangle.py` know them); the others: "Names" below.
-   **Begin with the drafts of the script**, for any file of `src/` (5 to 80 s; rooms: not tried yet):
+   **Begin with the drafts of the script**, for any file of `src/` (5 to 80 s; rooms too, after `newunit.py`: `--unit modules/r505`, 5 s; hardly one compiles, but the text shows the whole room: write the file from it in one go):
    - `tools/dk.sh python3 process/tools/draft.py --unit cCamera` writes `scratch/draft/cCamera.cpp`: your file, with a draft for each `INCLUDE_ASM` line; what does not compile stands under `#if 0` with the first error.
      One line per function: MATCH, score or error. `-f NAME` only these, `--show` prints the drafts, `--raw` what m2c wrote. Copy function by function into `src/`, never the whole file.
    - On finished files with complete headers about three of ten small functions match untouched; on files that are still open almost none (pl00 1 of 63, cSnd 1 of 17, cCamera 0 of 26): there a draft

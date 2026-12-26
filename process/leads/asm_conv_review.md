@@ -80,3 +80,8 @@ Not done: 0x2951b0 with the new form; `setEmAll` (95.6 with `itof`, 92.8 at best
 ## The place in r505 (26 December 2026, read only, nothing compiled)
 `cR505::ElectricTask` 0xcc4: `mtc1 $v0, $f12; cvt.s.w; div.s $f12, $f12, $f1; cvt.w.s $f0, $f12; cvt.s.w $f0, $f0; sub.s $f12, $f12, $f0`, then the constants 2 pi and pi: a counter (+0x14 of a small object, one more in each frame)
 divided by its period (+0x18, only when it is above 0) and the fraction of it as an angle from -pi to pi. That is the picture of `fpuFraction` (3a) with the result in the register of the number. The function is not written yet; it decides the question.
+
+Compiled on 27 December 2026 (`process/parked/r505/ElectricTask.cpp`). **No full match yet, so the question is not decided.** The function is at 90.3% for another reason (constants of a loop, far from this place).
+Of the block itself, from `mtc1` to the call of `capVu0Sin`, all 17 instructions with their registers are equal with
+`"cvt.w.s $f0, %1; cvt.s.w $f0, $f0; sub.s %0, %1, $f0" : "=f"(r) : "f"(x) : "$f0", "memory"`. In its place `x - fpuTruncate(x)` gives `cvt.s.w $f1, $f0; sub.s $f12, $f12, $f1` (89.6),
+`x - (f32)(int)x` and `x -= (int)x` go through a general register (435 instructions for 431; 87.1), `x - (f32)ftoi(x)` too (437; 87.6).

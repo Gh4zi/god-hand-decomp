@@ -125,7 +125,7 @@ r04e, r400, r023, r202, r401, r704 match complete with stand-ins; r801 lacks one
 - A class of a room can have a constructor of its own (r003 `new cR003`: the three values are stored after the pointer).
 - A float loop whose start is copied to its end (r205 `taskOpenDoor`): the step is one local (`f32 speed = 0.1f; f32 way = speed;`), and the wait stands in a `do { } while (0)`, which stops the compiler from turning the loop round.
 - Address of a local that the game makes anew at every call instead of keeping it in a register: the call goes through a small inline function with a `const cVec &` (r003 `addWind`).
-- Next: r505, r105, r200, r101, r001, then the battle of r103 (0x670): not begun.
+- Next: r101, r001, r701, r604, then the battle of r103 (0x670): not begun (files with `INCLUDE_ASM` lines are there).
 
 ## Near-copies among the rooms that are left (26 December 2026)
 
@@ -169,3 +169,14 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - A timer that is tested before it counts: `if (timer-- < 0)` (r206). An even number of a free word: `(u32)getFree(n) % 2 == 0`.
 - r305: `cVec`s in blocks of their own give the places on the stack (`SetParam`); the speed of a turn is a local in front of `SetTgtTurn`; `a = b = pos` for `m_PosOld` and `*m_pPos`; a `switch` with an empty last case. `(int)(Rnd() % 20) * 0.01f`: without the cast the compiler converts from `u32`.
 - New: `cOm5e.h` (a statue that slides, only what r206 uses), `cOm71::isMotionEnd`. r105, r505, r200, r101 and r001 have their source files with `INCLUDE_ASM` lines; not begun. r505: declare the class first (`this`), then the drafts compile; there is the one place for the question of `fpuFraction` (`ElectricTask` or `Move`), not looked at yet.
+
+## r505, r105, r200 (each lacks one function)
+
+- Parked: r505 `ElectricTask` (90%), r105 `MoveFlag` (the same as in r003: solve both at once), r200 `R200Move` (two registers).
+- In the drafts of the rooms the members of `Sys` between 0x55C and 0x600 are named 0x10 too early: `m_SpeedRate` is `m_Flag584`, `m_NextPos.z` is `m_StopFlag[0]`, `m_StopFlag[1]` is `m_Flag5ec`, `m_Unknown564` is `m_SpeedRate`. The address in `card.py` is right.
+- A loop over `scrArray.m_pList`, or a wait with several tests, whose first test the compiler doubles in front: `if (...) continue;` in the body (r505 constructor), or `while (1) { ...; if (a && b && c) break; sleep(1); }` with the count written in the body (r105 `taskGate`).
+  With `while (a || b || c)` and an inline function for the count the addresses of the `cEmWrap`s get other registers.
+- The class of a room that has a `cOmSub` as a member needs a constructor of its own (`cR105() {}`): without it the compiler writes a function and calls it.
+- `flag` words of a room counted from the top: `bitOnTop(&Sys.m_Flag5ec, no)` (r200); the numbers stand in the units of `cSceAtManager` (`FLAG_KIND_ROOM`) too.
+- A step function that is a task (r200 `taskOutRow`): `Sce()->sleep(5); step++;`, not the other way round.
+- New: `cOmb0.h` (the ball of r505, only what the room uses). `(eObjId)0xA2E` (r200, dropped by the enemy 12) has no name yet.
