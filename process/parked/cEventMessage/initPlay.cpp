@@ -1,5 +1,6 @@
 /* 92.7%. Stuck: the number is cut to 16 bits in its own register (`andi v1,v1,0xffff`), ours into $v0. Excluded: getMessNo() as u16 or int,
-   by `if` or `? :`, `no` as u16, u32, int. Next: a u16 variable that is set twice. */
+   by `if` or `? :`, `no` as u16, u32, int. Also excluded: a variable that is set twice (u16 or int, 92.7), s16 (90.7), the test in a bool
+   (95.2: right registers, but `xori; beqz` in place of `bnel $v1, $s1`). Next: what keeps `no` alive behind the test. */
 void cEventMessage::initPlay() {
     m_MessNo = EventConfig.m_pConfig->m_MessNo;
 

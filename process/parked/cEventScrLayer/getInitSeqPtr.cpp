@@ -1,5 +1,6 @@
 /* 95.1% in cEventScrLayer. Stuck: the compiler makes `movz` of the last test, the game has a branch over a move (`beql v0,zero; daddu a1,v1`).
    Excluded: the test nested, by `continue`, written out in both arms (70.7%), `continue` behind the store.
+   Also excluded: the row through an inline function (95.1), &m_pSeq[i] in place of pSeq (39 to 61), the number kept in place of the row (42).
    Next: pRet in a small object or set by an inline function; belongs into include/cEventSeqPlayer.h behind getPrevSeqPtr. */
 /* the row that holds when the scene begins */
 template <class T>
