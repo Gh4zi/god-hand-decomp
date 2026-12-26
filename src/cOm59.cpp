@@ -1,47 +1,380 @@
+#include <new>
 #include "include_asm.h"
+#include "cOm59.h"
+#include "bit.h"
+#include "cCollisionScroll.h"
+#include "cCollisionSolidManage.h"
+#include "cCoreSave.h"
+#include "cDamageUnit.h"
+#include "cEmManage.h"
+#include "cPlBase.h"
+#include "cSnd.h"
+#include "espSys.h"
+#include "motion.h"
+#include "mtx.h"
+#include "rnd.h"
 
-INCLUDE_ASM(__5cOm59);
+void func_003063B8(cObj *obj, int no, int mode, u8 time);
 
-INCLUDE_ASM(_$_5cOm59);
+cOm59::cOm59() {
+    m_ArmFlag = 0;
+    m_Wait = 0;
+    m_EffType = (eEffDataType)0x4E2;
+    m_EffId = (eEffId)0x101;
+    m_EffType2 = (eEffDataType)0x4E2;
+    m_EffId2 = (eEffId)0x101;
+    m_pDamageTake = 0;
+    m_pDamageGive = 0;
+    for (int i = 0; i < REACH_NUM; i++) {
+        m_pObjColl[i] = 0;
+    }
+}
+
+cOm59::~cOm59() {
+    if (m_pDamageTake) {
+        g_DmgManage.ReleaseDamageTake(m_pDamageTake);
+        m_pDamageTake = 0;
+    }
+    if (m_pDamageGive) {
+        g_DmgManage.ReleaseDamageGive(m_pDamageGive);
+        m_pDamageGive = 0;
+    }
+    for (int i = 0; i < REACH_NUM; i++) {
+        if (m_pObjColl[i]) {
+            g_CollScr.release(m_pObjColl[i]);
+        }
+    }
+    KillEffect(this, 3, eEspEraseMode_2);
+    KillEffect(this, 11, eEspEraseMode_2);
+    KillEffect(this, 10, eEspEraseMode_2);
+}
 
 INCLUDE_ASM(Initialize__5cOm59);
 
 INCLUDE_ASM(getLockOnPos__5cOm59);
 
-INCLUDE_ASM(Move__5cOm59);
+void cOm59::Move() {
+    if (moveBegin()) {
+        g_CollSolidManage.ChkHit(this);
+        m_MotionSpeed = g_EmManage.GetSpeedRate() * Sys.m_SpeedRate;
+        SetMotionStep(this, m_MotionSpeed);
+        OM_FUNC R0_func[] = {
+            (OM_FUNC)&cOm59::R0_wait,
+            (OM_FUNC)&cOm59::R0_break,
+            (OM_FUNC)&cOm59::R0_die
+        };
+        (this->*R0_func[m_Rno0])();
+        moveBlink();
+        moveParent();
+        for (int i = PIECE_BEGIN; i < PIECE_BEGIN + PIECE_NUM && m_PartsNum != i; i++) {
+            m_Piece[i - PIECE_BEGIN].move();
+        }
+        SetSeqEffect();
+        calcParts();
+        calcWorldParts();
+    }
+}
 
-INCLUDE_ASM(func_001AA478);
+/* red and white in turn */
+void cOm59::moveBlink() {
+    if (m_BlinkTime) {
+        if (--m_BlinkTime) {
+            if (m_BlinkTime & 1) {
+                setMeshColorFromLayer(1, 1.0f, 1.0f, 1.0f);
+            } else {
+                setMeshColorFromLayer(1, 1.0f, 0.0f, 0.0f);
+            }
+        } else {
+            setMeshColorFromLayer(1, 1.0f, 1.0f, 1.0f);
+        }
+    }
+}
 
-INCLUDE_ASM(func_001AA500);
+void cOm59::startBlink() {
+    m_BlinkTime = 8;
+}
 
-INCLUDE_ASM(func_001AA510);
+void cOm59::R0_wait() {
+    if (checkDamage(m_pDamageTake) == 1) {
+        if (m_Hp <= 0) {
+            m_Rno0 = R0_BREAK;
+            m_Rno1 = 0;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+            bitOn(m_OmStat, OM_STAT_BREAK);
+            return;
+        }
+        startBlink();
+        cParts *pParts = getParts(5);
+        Snd.SeCall(SE_BLK_2, 0x8C, *this, 0, pParts, 0, 0);
+    }
+    OM_FUNC R1_func[] = {
+        (OM_FUNC)&cOm59::R1_stay,
+        (OM_FUNC)&cOm59::R1_strike,
+        (OM_FUNC)&cOm59::R1_pullBack,
+        (OM_FUNC)&cOm59::R1_sweep,
+        (OM_FUNC)&cOm59::R1_appear
+    };
+    (this->*R1_func[m_Rno1])();
+    setPickUpButton(3.0f);
+}
 
-INCLUDE_ASM(func_001AA6C0);
+void cOm59::R0_break() {
+    switch (m_Rno1) {
+    case BREAK_INIT: {
+        KillEffect(this, 11, eEspEraseMode_0);
+        func_003063B8(this, 3, 2, 30);
+        cVec pos;
+        pos = *getPos();
+        SetEffectPos(eEffDataType_0, eEffId_7, 0, pos, 1.0f, -1);
+        cParts *pParts = getParts(5);
+        Snd.SeCall(SE_BLK_0, 0x5B, *this, 0, pParts, 0, 0);
+        pParts = getParts(5);
+        Snd.SeCall(SE_BLK_2, 0x87, *this, 0, pParts, 0, 0);
+        setAllPiece();
+        breakCommon();
+        m_Timer = 30;
+        m_Rno1 = BREAK_FLY;
+        m_Rno2 = 0;
+        m_Rno3 = 0;
+    }
+    case BREAK_FLY:
+        if (--m_Timer <= 0) {
+            m_Timer = 15;
+            m_Rno1 = BREAK_FADE;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+        }
+        break;
+    case BREAK_FADE:
+        if (--m_Timer <= 0) {
+            m_Rno1 = BREAK_END;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+        }
+        break;
+    case BREAK_END:
+        m_Rno0 = R0_WAIT;
+        m_Rno1 = 0;
+        m_Rno2 = 0;
+        m_Rno3 = 0;
+        break;
+    }
+}
 
-INCLUDE_ASM(func_001AA8B8);
+void cOm59::R0_die() {
+    dieCommon();
+}
 
-INCLUDE_ASM(func_001AA8D8);
+void cOm59::setPiece(int no, const cVec &speed, const cVec &rotSpeed) {
+    bitOn(getParts(no)->m_PartsFlag, cParts::PARTS_NO_CALC_LOCAL);
+    bitOn(getParts(no)->m_PartsFlag, cParts::PARTS_NO_CALC_WORLD);
+    cVec s = speed;
+    cVec r = rotSpeed;
+    s.x += fRand1_1() * 0.1f;
+    s.y += fRand0_1() * 0.3f;
+    s.z += fRand1_1() * 0.1f;
+    r.x += fRand1_1() * 0.1f;
+    r.y += fRand1_1() * 0.1f;
+    r.z += fRand1_1() * 0.1f;
+    m_Piece[no - PIECE_BEGIN].start(&getParts(no)->m_Mtx, s, r, -0.02f);
+}
 
-INCLUDE_ASM(func_001AAB10);
+void cOm59::setAllPiece() {
+    if (m_pDamageGive) {
+        m_pDamageGive->SetDamageCollActive(false);
+    }
+    if (m_pDamageTake) {
+        m_pDamageTake->SetDamageCollActive(false);
+    }
+    if (m_pObjColl[0]) {
+        bitOff(m_pObjColl[0]->m_Flag, cCollisionScrollSolid::FLAG_ACTIVE);
+    }
+    if (m_pObjColl[1]) {
+        bitOff(m_pObjColl[1]->m_Flag, cCollisionScrollSolid::FLAG_ACTIVE);
+    }
+    if (m_pObjColl[2]) {
+        bitOff(m_pObjColl[2]->m_Flag, cCollisionScrollSolid::FLAG_ACTIVE);
+    }
+    g_CollSolidManage.SetActive(this, false);
+    cVec speed = m_BreakSpeed;
+    cVec rotSpeed(0.0f, 0.0f, 0.0f);
+    speed *= 0.005f;
+    speed.y += 0.02f * 5.0f;
+    for (u32 i = PIECE_BEGIN; i < PIECE_BEGIN + PIECE_NUM && m_PartsNum != i; i++) {
+        setPiece(i, speed, rotSpeed);
+    }
+    SetEffect(eEffDataType_1, (eEffId)10, this, 0, 10, this);
+    m_ArmFlag |= ARM_BROKEN;
+}
 
-INCLUDE_ASM(setBreak__5cOm59);
+void cOm59::setBreak() {
+    if (m_pDamageGive) {
+        m_pDamageGive->SetDamageCollActive(false);
+    }
+    if (m_pDamageTake) {
+        m_pDamageTake->SetDamageCollActive(false);
+    }
+    if (m_pObjColl[0]) {
+        bitOff(m_pObjColl[0]->m_Flag, cCollisionScrollSolid::FLAG_ACTIVE);
+    }
+    if (m_pObjColl[1]) {
+        bitOff(m_pObjColl[1]->m_Flag, cCollisionScrollSolid::FLAG_ACTIVE);
+    }
+    if (m_pObjColl[2]) {
+        bitOff(m_pObjColl[2]->m_Flag, cCollisionScrollSolid::FLAG_ACTIVE);
+    }
+    g_CollSolidManage.SetActive(this, false);
+    m_ArmFlag |= ARM_BROKEN;
+    KillEffect(this, 3, eEspEraseMode_2);
+    KillEffect(this, 11, eEspEraseMode_2);
+    setMeshDispFromLayer(1, false);
+    setRno(this, R0_WAIT, R1_STAY, 2, 0);
+}
 
-INCLUDE_ASM(setParent__5cOm59P8cGameObjiRC4cVecT3);
+void cOm59::setParent(cGameObj *pParent, int partsNo, const cVec &pos, const cVec &rot) {
+    m_pParent = pParent;
+    m_ParentPartsNo = partsNo;
+    m_ParentPos = pos;
+    m_ParentRot = rot;
+}
 
-INCLUDE_ASM(func_001AADE0);
+INCLUDE_ASM(moveParent__5cOm59);
 
-INCLUDE_ASM(func_001AAFC8);
+void cOm59::R1_stay() {
+    if (m_Wait) {
+        m_Wait--;
+    }
+    switch (m_Rno2) {
+    case 0:
+        m_ArmFlag &= ~ARM_READY;
+        SetMotion(this, m_pData[3] + (u32)m_pData, m_pData[27] + (u32)m_pData, 10, 0.0f, 0, 0);
+        m_Rno2++;
+    case 1:
+        if (moveMotion(this) && (m_ArmFlag & ARM_BROKEN)) {
+            m_Rno2++;
+            m_Rno3 = 0;
+            m_BrokenTime = 0;
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    case 2:
+        setMotionInfo(this, m_pData[3] + (u32)m_pData, 0, 0, 0.0f, 0.0f, 0);
+        moveMotion(this);
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        if (m_BrokenTime++ < 300) {
+            if (m_Rno3 == 0) {
+                KillEffect(this, 10, eEspEraseMode_2);
+                m_Rno3++;
+            }
+        }
+        break;
+    }
+}
 
-INCLUDE_ASM(func_001AB168);
+INCLUDE_ASM(R1_strike__5cOm59);
 
-INCLUDE_ASM(func_001AB730);
+void cOm59::R1_sweep() {
+    CoreSave.getGameLevel();
+    switch (m_Rno2) {
+    case 0:
+        m_ArmFlag |= ARM_READY;
+        g_CollSolidManage.SetActive(this, false);
+        SetMotion(this, m_pData[13] + (u32)m_pData, 0, 10, 0.0f, 0, 0);
+        m_Rno2++;
+    case 1:
+        if (moveMotion(this)) {
+            m_ArmFlag &= ~ARM_READY;
+            u32 motion = m_pData[14] + (u32)m_pData;
+            if (m_pDamageGive) {
+                m_pDamageGive->m_Damage = 60;
+                m_pDamageGive->SetDamageCollFlashActive(m_GiveCollBoxNo, true, 60);
+            }
+            SetMotion(this, motion, 0, 10, 0.0f, 0, 0);
+            m_Rno2++;
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    case 2:
+        moveMotion(this);
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    case 3:
+        if (moveMotion(this)) {
+            m_Wait = 30;
+            g_CollSolidManage.SetActive(this, true);
+            setRno(this, R0_WAIT, R1_STAY, 0, 0);
+        }
+        break;
+    }
+}
 
-INCLUDE_ASM(func_001AB8F8);
+void cOm59::R1_pullBack() {
+    u32 pull[] = { m_pData[6] + (u32)m_pData, m_pData[9] + (u32)m_pData, m_pData[12] + (u32)m_pData };
+    switch (m_Rno2) {
+    case 0:
+        if (!(m_ArmFlag & ARM_READY)) {
+            m_Wait = 60;
+            setRno(this, R0_WAIT, R1_STAY, 0, 0);
+            break;
+        }
+        SetMotion(this, pull[m_Rno3], 0, 10, 0.0f, 0, 0);
+        m_Rno2++;
+    case 1:
+        if (moveMotion(this)) {
+            setRno(this, R0_WAIT, R1_STAY, 0, 0);
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    }
+}
 
-INCLUDE_ASM(func_001ABA20);
+void cOm59::R1_appear() {
+    if (m_Wait) {
+        m_Wait--;
+    }
+    switch (m_Rno2) {
+    case 0:
+        m_ArmFlag &= ~ARM_READY;
+        setMotionInfo(this, m_pData[16] + (u32)m_pData, m_pData[26] + (u32)m_pData, 0, 0.0f, 0.0f, 0);
+        moveMotion(this);
+        m_Rno2++;
+    case 1:
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    case 2:
+        m_Rno2++;
+    case 3:
+        if (moveMotion(this)) {
+            setRno(this, R0_WAIT, R1_STAY, 0, 0);
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    }
+}
 
-INCLUDE_ASM(func_001ABB58);
+int cOm59::isKeepDown(int level) {
+    int rate[LEVEL_NUM] = { 0, 0, 0, 6, 6, 3 };
+    if (level < 3) {
+        return 1;
+    }
+    return (int)Rnd() % rate[level] == 0;
+}
 
-INCLUDE_ASM(func_001ABBE8);
-
-INCLUDE_ASM(__tf5cOm59);
+int cOm59::isStrikeAgain(int level) {
+    if (m_ArmFlag & ARM_AGAIN) {
+        return 0;
+    }
+    int rate[LEVEL_NUM] = { 0, 0, 0, 6, 6, 3 };
+    if (level == 1) {
+        return 0;
+    }
+    return (int)Rnd() % rate[level] == 0;
+}

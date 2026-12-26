@@ -1,62 +1,75 @@
-/* An enemy (kind OBJ_ID_EMA5); the members are read from the code, not named yet. */
+/* A woman of the town (OBJ_ID_EMA5 to EMAB). She stands at her place, can be hurt and dies; m_Set.field_0x28 chooses the kind. */
 #ifndef CEMA5_H
 #define CEMA5_H
 
 #include "types.h"
 #include "cEmBase.h"
+#include "cEmManage.h"
 #include "cObjBase.h"
 #include "vec.h"
 
 class cDamageTake;
+class cOmItem;
+struct MESH;
 
 class cEma5 : public cEmBase {
 public:
+    /* m_EmaFlag */
+    enum {
+        EMA_FAR_FADE = 1,         /* it fades out when it is far away */
+        EMA_NO_WALL = 0x20,       /* no check of the walls in this frame */
+        EMA_40 = 0x40,
+        EMA_NO_GROUND = 0x10000   /* no check of the ground in this frame */
+    };
+    /* m_Rno0 */
+    enum {
+        R0_MOVE = 0,
+        R0_DAMAGE = 1,
+        R0_DIE = 2
+    };
+    /* m_Rno1 in R0_die */
+    enum {
+        DIE_MOTION = 0,
+        DIE_FADE = 1
+    };
+
     cEma5();
     virtual ~cEma5();
     virtual int setup(const SET_EM_DATA *pSet, cEmBase *pParent);
     virtual void Release();
     virtual void Move();
+    /* GUESS: the names of the functions that are not virtual */
+    void checkDamage();
+    void R0_move();
+    void R1_move_wait();
+    void R0_damage();
+    void R1_damage_motion();
+    void R0_die();
+    void R1_die_motion();
+    void R1_die_fade();
     virtual bool isClip() const;
     virtual void vfunc_20();
+    int initModel();
+    void moveHang(); /* a part that hangs loosely */
 
     cDamageTake *m_pDamageTake; /* 0x670 */
-    int m_DamageTakeColl;     /* 0x674 */
-    int field_0x678;          /* 0x678 ? */
-    int field_0x67c;          /* 0x67C ? */
-    int field_0x680;          /* 0x680 ? */
-    u8 field_0x684[0xC];      /* 0x684 */
-    GP_KAGE_WORK field_0x690; /* 0x690 */
-    u8 field_0xde0[0x750];    /* 0xDE0 */
-    int field_0x1530;         /* 0x1530 ? */
-    u8 field_0x1534[0xC];     /* 0x1534 */
-    cVec field_0x1540;         /* 0x1540 ? */
-    f32 field_0x1550;         /* 0x1550 ? */
-    int field_0x1554;         /* 0x1554 ? */
-    int field_0x1558;         /* 0x1558 ? */
-    int field_0x155c;         /* 0x155C */
-    u8 field_0x1560;          /* 0x1560 ? */
-    u8 field_0x1561;          /* 0x1561 ? */
-    u8 field_0x1562[0xE];     /* 0x1562 */
-    cVec field_0x1570;         /* 0x1570 ? */
-    cVec field_0x1580;         /* 0x1580 ? */
-    cVec field_0x1590;         /* 0x1590 ? */
-    int field_0x15a0;         /* 0x15A0 */
-    f32 field_0x15a4;         /* 0x15A4 */
-    f32 field_0x15a8;         /* 0x15A8 */
-    f32 field_0x15ac;         /* 0x15AC */
-    int field_0x15b0;         /* 0x15B0 ? */
-    void *field_0x15b4;       /* 0x15B4 ? */
-    void *field_0x15b8;       /* 0x15B8 ? */
-    void *field_0x15bc;       /* 0x15BC ? */
-    void *field_0x15c0;       /* 0x15C0 ? */
-    int field_0x15c4;         /* 0x15C4 ? */
-    void *field_0x15c8;       /* 0x15C8 ? */
-    void *field_0x15cc;       /* 0x15CC ? */
-    void *field_0x15d0;       /* 0x15D0 ? */
-    u8 field_0x15d4[0xC];     /* 0x15D4 */
-    cVec field_0x15e0;         /* 0x15E0 ? */
-    f32 field_0x15f0;         /* 0x15F0 ? */
-    u8 field_0x15f4;          /* 0x15F4 */
+    int m_DamageTakeColl[4];    /* 0x674 */
+    u8 field_0x684[0xC];        /* 0x684 */
+    GP_KAGE_WORK m_KageWork[2]; /* 0x690 */
+    SET_EM_DATA m_Set;          /* 0x1530 */
+    cVec field_0x1570;          /* 0x1570 */
+    cVec field_0x1580;          /* 0x1580 */
+    cVec m_StartPos;            /* 0x1590 */
+    u32 m_EmaFlag;              /* 0x15A0 */
+    f32 m_Gravity;              /* 0x15A4 */
+    f32 m_FallSpeed;            /* 0x15A8 */
+    f32 m_Timer;                /* 0x15AC: 90 to 180 frames at the start, counted down; nothing reads it */
+    cOmItem *m_pItem;           /* 0x15B0 */
+    MESH *m_pHandR[4];          /* 0x15B4 */
+    MESH *m_pHandL[4];          /* 0x15C4 */
+    cVec m_HangPos;             /* 0x15E0: where the end of the loose part is */
+    f32 m_HangSpeed;            /* 0x15F0 */
+    u8 m_IsFadeOut;             /* 0x15F4: with EMA_FAR_FADE */
     /* size 0x1600 */
 };
 

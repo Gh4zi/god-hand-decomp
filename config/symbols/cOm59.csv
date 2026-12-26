@@ -1,0 +1,16 @@
+image,addr,name,from
+main,0x1aa478,moveBlink__5cOm59,ours
+main,0x1aa500,startBlink__5cOm59,ours
+main,0x1aa510,R0_wait__5cOm59,ours
+main,0x1aa6c0,R0_break__5cOm59,ours
+main,0x1aa8b8,R0_die__5cOm59,ours
+main,0x1aa8d8,setPiece__5cOm59iRC4cVecT2,ours
+main,0x1aab10,setAllPiece__5cOm59,ours
+main,0x1aade0,moveParent__5cOm59,ours
+main,0x1aafc8,R1_stay__5cOm59,ours
+main,0x1ab168,R1_strike__5cOm59,ours
+main,0x1ab730,R1_sweep__5cOm59,ours
+main,0x1ab8f8,R1_pullBack__5cOm59,ours
+main,0x1aba20,R1_appear__5cOm59,ours
+main,0x1abb58,isKeepDown__5cOm59i,ours
+main,0x1abbe8,isStrikeAgain__5cOm59i,ours

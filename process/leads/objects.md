@@ -65,7 +65,10 @@
   Flags at 0x600: bit 0 = backwards, 1 = to and fro, 2, 4 = hit (red). 0x64C the `cCollisionScrollBox`, 0x650 damage taken, 0x654 and 0x658 blows, 0x648 the sound, 0x660 eight `cScrPiece`, 0x960 `s16` timer, 0x964 how far it leans.
   0x1b51b0 goes to the next point, 0x1b5430 hit, 0x1b54e8 end of the hit, 0x1b55a0 releases everything (its destructor and the end of 0x1b4f48 call it).
 - `cOm1f`, `cOl0e`, `cOm5d` are complete but for `cOm5d::R1_hide` (`process/parked/cOm5d/`). Models: `cOm1f` press that follows the player (range, `cOmSub`), `cOl0e` pillar that falls (`cOl12` with a fade by distance), `cOm5d` comes out of the ground.
-  `cOm59`, `cOl40`, `cOm5a`, `cOmb3`: source files with their `INCLUDE_ASM` lines only, no headers for `cOm59`, `cOl40`, `cOmb3` yet. `cOm59` begins like `cOm5d`: take `setPiece`, `setAllPiece`, `Move`, `R0_break` from there.
+  `cOl40`, `cOm5a`, `cOmb3`: source files with their `INCLUDE_ASM` lines only, no headers for `cOl40`, `cOmb3` yet.
+- `cOm59` (an arm of `cOm5c`, header complete): open are `Initialize`, `moveParent`, `R1_strike` (all parked) and `getLockOnPos`. `R1_strike` waits for a header of `cOm5c`.
+- Drafts for an object: `process/tools/em_draft.py --class cOm59 0x1aa478 ...` works for `cOm..` and `cOl..` too; write a header with the members first, then run it. `python3 tools/funcasm.py` prints one function whole into `build/last/funcasm.txt` only when it is cut.
+- `Move`: `m_MotionSpeed = g_EmManage.GetSpeedRate() * Sys.m_SpeedRate;`. A part that is given to `SeCall` stands in a local before it (`cParts *pParts = getParts(5);`).
 - A table of states of its own class as `static void (cX::*R0_func[])()` at the top of the file is in `.data`; a local `OM_FUNC` table is copied from `.rodata`: the code tells which.
 - Blocks: a stack slot that is used again means `{ }` around the vectors before. A vector with `w` stored again is a new object in a new block, not `set()`.
 - `clamp()` of `range.h` (references, `? :`): `x < min ? min : (max < x ? max : x)`; with values the branches are others.

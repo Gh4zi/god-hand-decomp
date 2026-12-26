@@ -14,5 +14,5 @@
 - `(m_Flag & BIT) == 0` gives `lw; andi; bnel`, `!flagTest(m_Flag, 0)` gives `lwu`, `!(m_Flag & BIT)` gives `lbu; xori`.
 - `cEm32` is complete but for `R1_move_land` (parked, registers). It sits on `g_EmManage.field_0x58c` (`cEm00 *`; a good name: the enemy that carries the bird).
   Drafted from `cEm30.cpp` in one go: 22 of 25 matched at once. `Rnd() % 240` as a frame needs `(int)`; a constant used three times in a function is a local (`int no = SEAT_PARTS;`).
-- `cEma5`: header only from the tool, not read.
+- `cEma5` is complete. `cEma2` (0x284a28 to 0x289728, 40 functions, 19 KB, no source file yet) is its big sister: take `setup`, `Move`, `checkDamage`, the `R0_` and `R1_` functions, `initModel`, `moveHang` from there.
 - Wrong leftovers: all solved. The state is set by the free `setRno(this, 0, n, step, type)` of `cObj.h` (a member leaves one). In a class with its own `setRno` (`cEm00::setRno(no)`) write `::setRno(..)` where the compiler asks for it.

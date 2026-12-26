@@ -162,6 +162,7 @@ enum eObjId {
     OBJ_ID_EMA7 = 0x2A7,
     OBJ_ID_EMA8 = 0x2A8,
     OBJ_ID_EMA9 = 0x2A9,
+    OBJ_ID_EMAB = 0x2AB,
     OBJ_ID_EMAD = 0x2AD,
 
     /* objects */

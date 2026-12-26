@@ -14,7 +14,8 @@ CLS='cEm00'
 if sys.argv[1:2]==['--class']:
     CLS=sys.argv[2]; del sys.argv[1:3]
 PL=CLS=='pl00'
-hdrs=['cModel','cObj','cObjBase','cGameObj']+(['pl00'] if PL else ['cEmBase',CLS])
+OM=CLS[:3] in ('cOm','cOl')   # an object: OM_FUNC tables, base cOmBase
+hdrs=['cModel','cObj','cObjBase','cGameObj']+(['pl00'] if PL else ['cOmBase']+[CLS]*os.path.exists('include/%s.h'%CLS) if OM else ['cEmBase',CLS])
 RNO='setRno(this, '
 off={}
 for h in hdrs:
@@ -43,7 +44,7 @@ def conv(t):
     t=re.sub(r'\s*/\* (?:switch \d+(?:; irregular)?|fallthrough|Duplicate[^*]*) \*/','',t)
     t=re.sub(r'\(cGameObj \*\) arg0|\(cObjBase \*\) arg0|\(cObj \*\) arg0','arg0',t)
     t=re.sub(r'\b(?:cGameObj|cObjBase|cObj|cEmBase|cModel)::(\w+)\(arg0(?:, )?',r'\1(',t)
-    t=re.sub(r'\bfunc_('+(r'001[012]\w{4}' if PL else r'002[0-7]\w{4}')+r')\(arg0(?:, )?',r'func_\1(',t)
+    t=re.sub(r'\bfunc_('+(r'001[012]\w{4}' if PL else r'001[7-D]\w{4}' if OM else r'002[0-7]\w{4}')+r')\(arg0(?:, )?',r'func_\1(',t)
     t=t.replace('func_00276468(','getMotionFlag(')
     table='config/symbols/%s.csv'%CLS
     for l in open(table) if os.path.exists(table) else ():

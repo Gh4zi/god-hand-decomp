@@ -1,5 +1,5 @@
 /* 93.44%, same operations: in `*m_pPos += speed * 0.1f * m_MotionSpeed` m_pPos gets $a1, needs $v0 (the three vectors $a0, $v1, $v0 for $a1, $a0, $v1).
-   Excluded: a local pointer or reference to the place, a const reference to the product, a local rate, getPos(), another step for the difference. Next idea: permute.py;
+   Excluded: the product in one, two or three steps, speed in an inner block, a local pointer or reference to the place, a const reference to the product, a local rate, getPos(), another step for the difference. Next idea: permute.py;
    an inline function that moves an object towards a place. */
 void cEm32::R1_move_land() {
     cEm00 *pSeat = g_EmManage.field_0x58c;

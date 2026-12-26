@@ -1,5 +1,5 @@
 /* 99.57%, needs cOmbe.h and dbObj.h. One instruction: the address of mtx for `dir *= mtx` is $s2 (kept from MtxInitRotY), the game makes it anew (addiu $a1, $sp, 0x50).
-   Excluded: ternary, one local for the x, dir.set, sceVu0ApplyMatrix written out, a pointer or a local for the angle, mtx outside the block. Next idea: the two uses of the
+   Excluded: `dir *= mtx` in both arms, dir = mtx * dir, a switch, ternary, one local for the x, dir.set, sceVu0ApplyMatrix written out, a pointer or a local for the angle, mtx outside the block. Next idea: the two uses of the
    matrix are not the same expression for gcse (another helper that makes the matrix from a direction). */
 void cEm6b::shoot(int type, int no) {
     cOmbe *pObj = (cOmbe *)CreateObj(OBJ_ID_OMBE, OBJ_ID_NONE);
