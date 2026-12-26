@@ -216,8 +216,8 @@ public:
     int ckDamageEm23();
     int ckDamageEm6a();
     void clearBlows();
-    void func_0020F3C0();
-    void func_0020FBB8();
+    void R0_act(); /* GUESS: the name; its rank, the way to the player, then the state R1_act_func[m_Rno1] */
+    void R1_wait(); /* GUESS: the name; stands, sits or lies at his place until something wakes him; m_Set.field_0x30: how */
     void func_00210EE8();
     void func_002112F0();
     void func_00211C08();

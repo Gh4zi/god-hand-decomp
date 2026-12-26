@@ -13,8 +13,8 @@ main,0x20dcf0,ckDamageEm75__5cEm00,ours
 main,0x20e480,ckDamageEm23__5cEm00,ours
 main,0x20ef08,ckDamageEm6a__5cEm00,ours
 main,0x20f310,clearBlows__5cEm00,ours
-main,0x0020f3c0,func_0020F3C0__5cEm00,ours
-main,0x0020fbb8,func_0020FBB8__5cEm00,ours
+main,0x20f3c0,R0_act__5cEm00,ours
+main,0x20fbb8,R1_wait__5cEm00,ours
 main,0x00210ee8,func_00210EE8__5cEm00,ours
 main,0x002112f0,func_002112F0__5cEm00,ours
 main,0x00211c08,func_00211C08__5cEm00,ours
@@ -366,5 +366,6 @@ main,0x276478,fadeEm6a__5cEm00,ours
 main,0x276618,__static_initialization_and_destruction_0$cEm00,static
 main,0x2767e0,getDamageTake__5cEm00,ours
 main,0x2767e8,_GLOBAL_$I$src_cEm00.cpp,static
+main,0x3bf1c8,R1_act_func,ours
 main,0x585040,PlaceTbl,static
 main,0x5850b0,ArenaCenter,static

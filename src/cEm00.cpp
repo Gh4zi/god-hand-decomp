@@ -2051,11 +2051,1620 @@ void cEm00::clearBlows() {
     field_0x690->SetDamageCollActive(false);
 }
 
-INCLUDE_ASM(func_0020F3C0__5cEm00);
+extern void (cEm00::*R1_act_func[])(); /* by m_Rno1 */
+
+void cEm00::R0_act() {
+    field_0x16d8 = g_EmManage.getNearRank(this);
+    switch (field_0x564) {
+    default:
+        if (g_EmManage.DarkWorldCk()) {
+            field_0x16d8 += 3;
+        }
+        break;
+    case OBJ_ID_EM05:
+    case OBJ_ID_EM07:
+    case OBJ_ID_EM08:
+    case OBJ_ID_EM24:
+    case OBJ_ID_EM41:
+        if (field_0x16d8 >= 2 && field_0x16d8 <= 5) {
+            field_0x16d8 = 6;
+        }
+        break;
+    case OBJ_ID_EM0F:
+        if (field_0x16d8 < 6) {
+            field_0x16d8 += 6;
+        }
+        break;
+    case OBJ_ID_EM11:
+        field_0x16d8 = 6;
+        break;
+    case OBJ_ID_EM09:
+    case OBJ_ID_EM20:
+    case OBJ_ID_EM21:
+    case OBJ_ID_EM22:
+    case OBJ_ID_EM23:
+    case OBJ_ID_EM50:
+    case OBJ_ID_EM51:
+    case OBJ_ID_EM52:
+    case OBJ_ID_EM56:
+    case OBJ_ID_EM60:
+    case OBJ_ID_EM64:
+    case OBJ_ID_EM65:
+    case OBJ_ID_EM6A:
+    case OBJ_ID_EM7E:
+        field_0x16d8 = 0;
+        break;
+    }
+    /* at the lower levels the nearest ones stop for a while after 150 frames */
+    switch (CoreSave.getGameLevel()) {
+    case 1:
+        if (field_0x1760 > 0.0f) {
+            field_0x16d8 = 0;
+        } else if (field_0x16d8 == 1) {
+            field_0x175c += m_MotionSpeed;
+            if (field_0x175c > 150.0f) {
+                field_0x175c = 0.0f;
+                field_0x1760 = 90.0f;
+            }
+        } else {
+            field_0x175c = 0.0f;
+        }
+        break;
+    case 2:
+        if (field_0x1760 > 0.0f) {
+            field_0x16d8 = 0;
+        } else if (field_0x16d8 == 2) {
+            field_0x175c += m_MotionSpeed;
+            if (field_0x175c > 150.0f) {
+                field_0x175c = 0.0f;
+                field_0x1760 = 90.0f;
+            }
+        } else {
+            field_0x175c = 0.0f;
+        }
+        break;
+    default:
+        field_0x175c = 0.0f;
+        break;
+    }
+    if (m_Flag & 0x8000) {
+        m_Flag &= ~FLAG_SEE_PLAYER;
+        if (field_0x16c0 > 0.0f) {
+            field_0x16a0 = field_0x16b0;
+        } else {
+            field_0x16a0 = *Getplayer()->m_pPos;
+        }
+    } else {
+        int isSearch = 0;
+        if (((field_0x17d0 ^ Sys.m_FrameNo) & 7) == 0) {
+            isSearch = 1;
+        }
+        switch (field_0x564) {
+        case OBJ_ID_EM08:
+        case OBJ_ID_EM09:
+        case OBJ_ID_EM0B:
+        case OBJ_ID_EM0E:
+        case OBJ_ID_EM11:
+        case OBJ_ID_EM13:
+        case OBJ_ID_EM17:
+        case OBJ_ID_EM1C:
+        case OBJ_ID_EM1F:
+        case OBJ_ID_EM20:
+        case OBJ_ID_EM21:
+        case OBJ_ID_EM22:
+        case OBJ_ID_EM50:
+        case OBJ_ID_EM51:
+        case OBJ_ID_EM52:
+        case OBJ_ID_EM56:
+        case OBJ_ID_EM60:
+        case OBJ_ID_EM64:
+        case OBJ_ID_EM65:
+        case OBJ_ID_EM6A:
+        case OBJ_ID_EM75:
+        case OBJ_ID_EM76:
+        case OBJ_ID_EM78:
+        case OBJ_ID_EM79:
+        case OBJ_ID_EM7E:
+            isSearch = 1;
+            break;
+        }
+        if (m_Flag2 & 1) {
+            isSearch = 1;
+        }
+        m_Flag2 &= ~1;
+        if (isSearch) {
+            ckSeePlayer();
+            if (field_0x16c0 > 0.0f) {
+                m_Flag2 &= ~0x8000000;
+                searchRoute(field_0x16b0, 1);
+                if (getRoutePos(field_0x16a0)) {
+                    m_Flag2 |= 0x8000000;
+                }
+            } else {
+                cVec goal;
+                f32 height = Getplayer()->m_pPos->y - m_pPos->y;
+                height = absF(height);
+                if (m_TgtDistSq < 9.0f && height < 1.5f) {
+                    goal = *Getplayer()->m_pPos;
+                } else {
+                    u32 place;
+                    goal.y = 0.0f;
+                    goal.z = 0.0f;
+                    switch (CoreSave.getGameLevel()) {
+                    case 1:
+                    case 2:
+                    default:
+                        place = field_0x17d0 % 3;
+                        break;
+                    case 3:
+                    case 4:
+                        place = field_0x17d0 % 5;
+                        break;
+                    case 5:
+                        place = field_0x17d0 % 7;
+                        break;
+                    }
+                    switch (place) {
+                    case 0:
+                    default:
+                        goal.x = 0.0f;
+                        break;
+                    case 1:
+                        goal.x = 1.0f;
+                        goal.z = 1.0f;
+                        break;
+                    case 2:
+                        goal.x = -1.0f;
+                        goal.z = 1.0f;
+                        break;
+                    case 3:
+                        goal.x = 1.5f;
+                        goal.z = 1.5f;
+                        break;
+                    case 4:
+                        goal.x = -1.5f;
+                        goal.z = 1.5f;
+                        break;
+                    case 5:
+                        goal.x = 2.0f;
+                        goal.z = 2.0f;
+                        break;
+                    case 6:
+                        goal.x = -2.0f;
+                        goal.z = 2.0f;
+                        break;
+                    }
+                    goal *= Getplayer()->m_Mtx;
+                    cVec from;
+                    cVec to;
+                    cVec hit;
+                    from = *Getplayer()->m_pPos;
+                    to = goal;
+                    from.y += 0.5f;
+                    to.y += 0.5f;
+                    if (ChkLine(from, to, &hit, 0, 7, 0, 0, 0, 0, 0, 0, 0, true) == 1) {
+                        cVec dir;
+                        dir = from - hit;
+                        dir = dir.normalize();
+                        dir *= 0.3f;
+                        goal = hit + dir;
+                        goal.y -= 0.5f;
+                    }
+                }
+                m_Flag2 &= ~0x8000000;
+                searchRoute(goal, 1);
+                if (getRoutePos(field_0x16a0)) {
+                    m_Flag2 |= 0x8000000;
+                }
+            }
+        }
+    }
+    if (m_Rno1 >= 174) {
+        m_Rno1 = 0;
+    }
+    (this->*R1_act_func[m_Rno1])();
+    if (m_Flag & 0x8008000) {
+        if (m_TgtDistSq < 400.0f) {
+            fadeNearCamera(0);
+        }
+    } else if (moveFadeIn() == 0) {
+        if (field_0x564 == OBJ_ID_EM6A) {
+            fadeEm6a();
+        } else {
+            fadeNearCamera(0);
+        }
+    }
+    field_0x1866 = 0;
+    field_0x1867 = 0;
+    decStun();
+}
 
 /* ---- acting: states 0 to 3 ---- */
 
-INCLUDE_ASM(func_0020FBB8__5cEm00);
+void cEm00::R1_wait() {
+    u16 flag;
+    u32 motion;
+    u32 seq;
+    eEffId effectId = (eEffId)1;
+    eEffDataType effectType = (eEffDataType)1250; /* 1250: none */
+    int isStart = 0;
+    int hasEffect;
+    f32 start = 0.0f; /* where the motion begins */
+
+    m_Flag |= FLAG_LOOK_PLAYER;
+    switch (m_Rno2) {
+    case 0:
+        flag = getMotionFlag();
+        m_Flag |= 0x8000;
+        switch (m_Set.field_0x30) {
+        case 0:
+        default:
+            switch (field_0x564) {
+            default:
+                motion = m_pData[38] + (u32)m_pData;
+                seq = m_pData[39] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM02:
+            case OBJ_ID_EM03:
+            case OBJ_ID_EM13:
+            case OBJ_ID_EM16:
+            case OBJ_ID_EM17:
+            case OBJ_ID_EM29:
+            case OBJ_ID_EM2A:
+            case OBJ_ID_EM4B:
+                motion = m_pData[402] + (u32)m_pData;
+                seq = m_pData[39] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM42:
+            case OBJ_ID_EM43:
+            case OBJ_ID_EM44:
+                motion = m_pData[3443] + (u32)m_pData;
+                seq = m_pData[3444] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM56:
+            case OBJ_ID_EM7E:
+                motion = m_pData[2411] + (u32)m_pData;
+                seq = m_pData[2412] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM14:
+            case OBJ_ID_EM15:
+            case OBJ_ID_EM1A:
+            case OBJ_ID_EM1B:
+            case OBJ_ID_EM1C:
+            case OBJ_ID_EM1D:
+            case OBJ_ID_EM1E:
+            case OBJ_ID_EM2C:
+            case OBJ_ID_EM2D:
+            case OBJ_ID_EM2E:
+            case OBJ_ID_EM2F:
+            case OBJ_ID_EM48:
+            case OBJ_ID_EM49:
+            case OBJ_ID_EM4C:
+            case OBJ_ID_EM4E:
+            case OBJ_ID_EM5A:
+                motion = m_pData[1066] + (u32)m_pData;
+                seq = m_pData[1067] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM25:
+            case OBJ_ID_EM4D:
+                motion = m_pData[3874] + (u32)m_pData;
+                seq = m_pData[3875] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM52:
+                motion = m_pData[2363] + (u32)m_pData;
+                seq = m_pData[2364] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0A:
+            case OBJ_ID_EM0B:
+            case OBJ_ID_EM0D:
+            case OBJ_ID_EM0E:
+            case OBJ_ID_EM45:
+            case OBJ_ID_EM46:
+            case OBJ_ID_EM47:
+                motion = m_pData[522] + (u32)m_pData;
+                seq = m_pData[523] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM78:
+            case OBJ_ID_EM79:
+                motion = m_pData[2028] + (u32)m_pData;
+                seq = m_pData[2029] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM18:
+                motion = m_pData[3821] + (u32)m_pData;
+                seq = m_pData[3822] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM50:
+            case OBJ_ID_EM51:
+                if (Sys.m_RoomNo == 0x504) {
+                motion = m_pData[1682] + (u32)m_pData;
+                seq = m_pData[1683] + (u32)m_pData;
+                } else {
+                motion = m_pData[1596] + (u32)m_pData;
+                seq = m_pData[1597] + (u32)m_pData;
+                }
+                break;
+            case OBJ_ID_EM60:
+                motion = m_pData[3086] + (u32)m_pData;
+                seq = m_pData[3087] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM64:
+                motion = m_pData[3227] + (u32)m_pData;
+                seq = m_pData[3228] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM65:
+                motion = m_pData[3529] + (u32)m_pData;
+                seq = m_pData[3530] + (u32)m_pData;
+                if (m_pEm66) {
+                    m_pEm66->setMotion(0);
+                }
+                break;
+            case OBJ_ID_EM6A:
+                motion = m_pData[3917] + (u32)m_pData;
+                seq = m_pData[3918] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0C:
+            case OBJ_ID_EM4F:
+                motion = m_pData[1963] + (u32)m_pData;
+                seq = m_pData[1964] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM05:
+            case OBJ_ID_EM06:
+            case OBJ_ID_EM07:
+            case OBJ_ID_EM08:
+            case OBJ_ID_EM24:
+                motion = m_pData[1368] + (u32)m_pData;
+                seq = m_pData[1369] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM41:
+                motion = m_pData[3712] + (u32)m_pData;
+                seq = m_pData[3713] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM09:
+            case OBJ_ID_EM1F:
+                motion = m_pData[3334] + (u32)m_pData;
+                seq = m_pData[3335] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0F:
+            case OBJ_ID_EM10:
+            case OBJ_ID_EM11:
+            case OBJ_ID_EM26:
+            case OBJ_ID_EM70:
+            case OBJ_ID_EM71:
+            case OBJ_ID_EM72:
+            case OBJ_ID_EM73:
+            case OBJ_ID_EM74:
+                if (m_Set.m_Flag & 0x200000) {
+                    motion = seq = m_pData[1007] + (u32)m_pData;
+                } else {
+                motion = m_pData[830] + (u32)m_pData;
+                seq = m_pData[831] + (u32)m_pData;
+                }
+                break;
+            case OBJ_ID_EM20:
+            case OBJ_ID_EM21:
+            case OBJ_ID_EM22:
+                motion = m_pData[1776] + (u32)m_pData;
+                seq = m_pData[1777] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM75:
+            case OBJ_ID_EM76:
+                motion = m_pData[2205] + (u32)m_pData;
+                seq = m_pData[2206] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM23:
+                motion = m_pData[2894] + (u32)m_pData;
+                seq = m_pData[2895] + (u32)m_pData;
+                break;
+            }
+            break;
+        case 24:
+            switch (m_DeadFlagNo & 7) {
+            case 0:
+            default:
+                start = 7.0f;
+                break;
+            case 1:
+                start = 6.0f;
+                break;
+            case 2:
+                start = 5.0f;
+                break;
+            case 3:
+                start = 4.0f;
+                break;
+            case 4:
+                start = 3.0f;
+                break;
+            case 5:
+                start = 2.0f;
+                break;
+            case 6:
+                start = 1.0f;
+                break;
+            case 7:
+                start = 0.0f;
+                break;
+            }
+            switch (field_0x564) {
+            default:
+                motion = m_pData[253] + (u32)m_pData;
+                seq = m_pData[254] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM02:
+            case OBJ_ID_EM03:
+            case OBJ_ID_EM13:
+            case OBJ_ID_EM14:
+            case OBJ_ID_EM15:
+            case OBJ_ID_EM16:
+            case OBJ_ID_EM17:
+            case OBJ_ID_EM29:
+            case OBJ_ID_EM2A:
+            case OBJ_ID_EM42:
+            case OBJ_ID_EM43:
+            case OBJ_ID_EM44:
+            case OBJ_ID_EM4B:
+                motion = m_pData[253] + (u32)m_pData;
+                seq = m_pData[254] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM56:
+            case OBJ_ID_EM7E:
+                motion = m_pData[253] + (u32)m_pData;
+                seq = m_pData[254] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM1A:
+            case OBJ_ID_EM1C:
+            case OBJ_ID_EM1D:
+            case OBJ_ID_EM1E:
+            case OBJ_ID_EM2C:
+            case OBJ_ID_EM2E:
+            case OBJ_ID_EM2F:
+            case OBJ_ID_EM48:
+            case OBJ_ID_EM49:
+            case OBJ_ID_EM4C:
+            case OBJ_ID_EM4E:
+            case OBJ_ID_EM52:
+            case OBJ_ID_EM5A:
+                motion = m_pData[1278] + (u32)m_pData;
+                seq = m_pData[1279] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM1B:
+            case OBJ_ID_EM2D:
+                motion = m_pData[1298] + (u32)m_pData;
+                seq = m_pData[1299] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM25:
+            case OBJ_ID_EM4D:
+                motion = m_pData[1300] + (u32)m_pData;
+                seq = m_pData[1301] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0A:
+            case OBJ_ID_EM0B:
+            case OBJ_ID_EM0D:
+            case OBJ_ID_EM0E:
+            case OBJ_ID_EM18:
+            case OBJ_ID_EM45:
+            case OBJ_ID_EM46:
+            case OBJ_ID_EM47:
+                motion = m_pData[755] + (u32)m_pData;
+                seq = m_pData[756] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM78:
+            case OBJ_ID_EM79:
+                motion = m_pData[755] + (u32)m_pData;
+                seq = m_pData[757] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM50:
+            case OBJ_ID_EM51:
+                motion = m_pData[755] + (u32)m_pData;
+                seq = m_pData[756] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM60:
+                motion = m_pData[3086] + (u32)m_pData;
+                seq = m_pData[3087] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM64:
+                motion = m_pData[3227] + (u32)m_pData;
+                seq = m_pData[3228] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM65:
+                motion = m_pData[3529] + (u32)m_pData;
+                seq = m_pData[3530] + (u32)m_pData;
+                if (m_pEm66) {
+                    m_pEm66->setMotion(0);
+                }
+                break;
+            case OBJ_ID_EM6A:
+                motion = m_pData[3917] + (u32)m_pData;
+                seq = m_pData[3918] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0C:
+            case OBJ_ID_EM4F:
+                motion = m_pData[755] + (u32)m_pData;
+                seq = m_pData[756] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM05:
+            case OBJ_ID_EM06:
+            case OBJ_ID_EM07:
+            case OBJ_ID_EM08:
+            case OBJ_ID_EM24:
+                motion = m_pData[1368] + (u32)m_pData;
+                seq = m_pData[1369] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM41:
+                motion = m_pData[3712] + (u32)m_pData;
+                seq = m_pData[3713] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM09:
+            case OBJ_ID_EM1F:
+                motion = m_pData[3334] + (u32)m_pData;
+                seq = m_pData[3335] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0F:
+            case OBJ_ID_EM10:
+            case OBJ_ID_EM11:
+            case OBJ_ID_EM26:
+            case OBJ_ID_EM70:
+            case OBJ_ID_EM71:
+            case OBJ_ID_EM72:
+            case OBJ_ID_EM73:
+            case OBJ_ID_EM74:
+                if (m_Set.m_Flag & 0x200000) {
+                    motion = seq = m_pData[1007] + (u32)m_pData;
+                } else {
+                motion = m_pData[830] + (u32)m_pData;
+                seq = m_pData[831] + (u32)m_pData;
+                }
+                break;
+            case OBJ_ID_EM20:
+            case OBJ_ID_EM21:
+            case OBJ_ID_EM22:
+                motion = m_pData[1776] + (u32)m_pData;
+                seq = m_pData[1777] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM75:
+            case OBJ_ID_EM76:
+                motion = m_pData[253] + (u32)m_pData;
+                seq = m_pData[254] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM23:
+                motion = m_pData[2894] + (u32)m_pData;
+                seq = m_pData[2895] + (u32)m_pData;
+                break;
+            }
+            break;
+        case 25:
+            switch (m_DeadFlagNo & 7) {
+            case 0:
+            default:
+                start = 0.0f;
+                break;
+            case 1:
+                start = 30.0f;
+                break;
+            case 2:
+                start = 15.0f;
+                break;
+            case 3:
+                start = 45.0f;
+                break;
+            case 4:
+                start = 10.0f;
+                break;
+            case 5:
+                start = 40.0f;
+                break;
+            case 6:
+                start = 5.0f;
+                break;
+            case 7:
+                start = 25.0f;
+                break;
+            }
+            switch (field_0x564) {
+            default:
+                motion = m_pData[271] + (u32)m_pData;
+                seq = m_pData[272] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM1A:
+            case OBJ_ID_EM1B:
+            case OBJ_ID_EM1C:
+            case OBJ_ID_EM1D:
+            case OBJ_ID_EM1E:
+            case OBJ_ID_EM25:
+            case OBJ_ID_EM2C:
+            case OBJ_ID_EM2D:
+            case OBJ_ID_EM2E:
+            case OBJ_ID_EM2F:
+            case OBJ_ID_EM48:
+            case OBJ_ID_EM49:
+            case OBJ_ID_EM4C:
+            case OBJ_ID_EM4D:
+            case OBJ_ID_EM4E:
+            case OBJ_ID_EM52:
+            case OBJ_ID_EM5A:
+                motion = m_pData[1302] + (u32)m_pData;
+                seq = m_pData[1303] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0A:
+            case OBJ_ID_EM0B:
+            case OBJ_ID_EM0D:
+            case OBJ_ID_EM0E:
+            case OBJ_ID_EM18:
+            case OBJ_ID_EM45:
+            case OBJ_ID_EM46:
+            case OBJ_ID_EM47:
+            case OBJ_ID_EM78:
+            case OBJ_ID_EM79:
+                motion = m_pData[766] + (u32)m_pData;
+                seq = m_pData[767] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM50:
+            case OBJ_ID_EM51:
+                motion = m_pData[737] + (u32)m_pData;
+                seq = m_pData[738] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM60:
+                motion = m_pData[3086] + (u32)m_pData;
+                seq = m_pData[3087] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM64:
+                motion = m_pData[3227] + (u32)m_pData;
+                seq = m_pData[3228] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM65:
+                motion = m_pData[3529] + (u32)m_pData;
+                seq = m_pData[3530] + (u32)m_pData;
+                if (m_pEm66) {
+                    m_pEm66->setMotion(0);
+                }
+                break;
+            case OBJ_ID_EM6A:
+                motion = m_pData[3917] + (u32)m_pData;
+                seq = m_pData[3918] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0C:
+            case OBJ_ID_EM4F:
+                motion = m_pData[737] + (u32)m_pData;
+                seq = m_pData[738] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM05:
+            case OBJ_ID_EM07:
+                motion = m_pData[1534] + (u32)m_pData;
+                seq = m_pData[1535] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM24:
+                if (irand() & 1) {
+                motion = m_pData[1591] + (u32)m_pData;
+                seq = m_pData[1592] + (u32)m_pData;
+                } else {
+                motion = m_pData[1593] + (u32)m_pData;
+                seq = m_pData[1594] + (u32)m_pData;
+                }
+                break;
+            case OBJ_ID_EM41:
+                if (irand() & 1) {
+                motion = m_pData[3783] + (u32)m_pData;
+                seq = m_pData[3784] + (u32)m_pData;
+                } else {
+                motion = m_pData[3785] + (u32)m_pData;
+                seq = m_pData[3786] + (u32)m_pData;
+                }
+                break;
+            case OBJ_ID_EM06:
+                motion = m_pData[1572] + (u32)m_pData;
+                seq = m_pData[1573] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM08:
+                motion = m_pData[1960] + (u32)m_pData;
+                seq = m_pData[1961] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM09:
+            case OBJ_ID_EM1F:
+                motion = m_pData[3334] + (u32)m_pData;
+                seq = m_pData[3335] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0F:
+            case OBJ_ID_EM10:
+            case OBJ_ID_EM11:
+            case OBJ_ID_EM26:
+            case OBJ_ID_EM70:
+            case OBJ_ID_EM71:
+            case OBJ_ID_EM72:
+            case OBJ_ID_EM73:
+            case OBJ_ID_EM74:
+                motion = m_pData[997] + (u32)m_pData;
+                seq = m_pData[998] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM20:
+            case OBJ_ID_EM21:
+            case OBJ_ID_EM22:
+                motion = m_pData[1776] + (u32)m_pData;
+                seq = m_pData[1777] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM75:
+            case OBJ_ID_EM76:
+                motion = m_pData[253] + (u32)m_pData;
+                seq = m_pData[254] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM23:
+                motion = m_pData[2894] + (u32)m_pData;
+                seq = m_pData[2895] + (u32)m_pData;
+                break;
+            }
+            break;
+        case 4:
+            switch (field_0x564) {
+            default:
+                motion = m_pData[259] + (u32)m_pData;
+                seq = m_pData[260] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM02:
+            case OBJ_ID_EM03:
+            case OBJ_ID_EM13:
+            case OBJ_ID_EM16:
+            case OBJ_ID_EM17:
+            case OBJ_ID_EM29:
+            case OBJ_ID_EM2A:
+            case OBJ_ID_EM42:
+            case OBJ_ID_EM43:
+            case OBJ_ID_EM44:
+            case OBJ_ID_EM4B:
+            case OBJ_ID_EM56:
+            case OBJ_ID_EM7E:
+                motion = m_pData[259] + (u32)m_pData;
+                seq = m_pData[260] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM14:
+            case OBJ_ID_EM15:
+            case OBJ_ID_EM1A:
+            case OBJ_ID_EM1B:
+            case OBJ_ID_EM1C:
+            case OBJ_ID_EM1D:
+            case OBJ_ID_EM1E:
+            case OBJ_ID_EM25:
+            case OBJ_ID_EM2C:
+            case OBJ_ID_EM2D:
+            case OBJ_ID_EM2E:
+            case OBJ_ID_EM2F:
+            case OBJ_ID_EM48:
+            case OBJ_ID_EM49:
+            case OBJ_ID_EM4C:
+            case OBJ_ID_EM4D:
+            case OBJ_ID_EM4E:
+            case OBJ_ID_EM52:
+            case OBJ_ID_EM5A:
+                motion = m_pData[1286] + (u32)m_pData;
+                seq = m_pData[1287] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0A:
+            case OBJ_ID_EM0B:
+            case OBJ_ID_EM0C:
+            case OBJ_ID_EM0D:
+            case OBJ_ID_EM0E:
+            case OBJ_ID_EM18:
+            case OBJ_ID_EM45:
+            case OBJ_ID_EM46:
+            case OBJ_ID_EM47:
+            case OBJ_ID_EM4F:
+            case OBJ_ID_EM78:
+            case OBJ_ID_EM79:
+                motion = m_pData[259] + (u32)m_pData;
+                seq = m_pData[260] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM50:
+            case OBJ_ID_EM51:
+                motion = m_pData[1596] + (u32)m_pData;
+                seq = m_pData[1597] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM60:
+                motion = m_pData[3086] + (u32)m_pData;
+                seq = m_pData[3087] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM64:
+                motion = m_pData[3227] + (u32)m_pData;
+                seq = m_pData[3228] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM65:
+                motion = m_pData[3529] + (u32)m_pData;
+                seq = m_pData[3530] + (u32)m_pData;
+                if (m_pEm66) {
+                    m_pEm66->setMotion(0);
+                }
+                break;
+            case OBJ_ID_EM6A:
+                motion = m_pData[3917] + (u32)m_pData;
+                seq = m_pData[3918] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM05:
+            case OBJ_ID_EM06:
+            case OBJ_ID_EM07:
+            case OBJ_ID_EM08:
+            case OBJ_ID_EM24:
+            case OBJ_ID_EM41:
+                motion = m_pData[1536] + (u32)m_pData;
+                seq = m_pData[1537] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM09:
+            case OBJ_ID_EM1F:
+                motion = m_pData[3334] + (u32)m_pData;
+                seq = m_pData[3335] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0F:
+            case OBJ_ID_EM10:
+            case OBJ_ID_EM11:
+            case OBJ_ID_EM26:
+            case OBJ_ID_EM70:
+            case OBJ_ID_EM71:
+            case OBJ_ID_EM72:
+            case OBJ_ID_EM73:
+            case OBJ_ID_EM74:
+                effectType = (eEffDataType)88;
+                effectId = (eEffId)71;
+                motion = m_pData[1009] + (u32)m_pData;
+                seq = m_pData[1010] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM20:
+            case OBJ_ID_EM21:
+            case OBJ_ID_EM22:
+                motion = m_pData[1776] + (u32)m_pData;
+                seq = m_pData[1777] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM23:
+                motion = m_pData[2894] + (u32)m_pData;
+                seq = m_pData[2895] + (u32)m_pData;
+                break;
+            }
+            break;
+        case 1:
+            switch (field_0x564) {
+            default:
+                motion = m_pData[255] + (u32)m_pData;
+                seq = m_pData[256] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM02:
+            case OBJ_ID_EM03:
+            case OBJ_ID_EM13:
+            case OBJ_ID_EM16:
+            case OBJ_ID_EM17:
+            case OBJ_ID_EM29:
+            case OBJ_ID_EM2A:
+            case OBJ_ID_EM42:
+            case OBJ_ID_EM43:
+            case OBJ_ID_EM4B:
+            case OBJ_ID_EM56:
+            case OBJ_ID_EM7E:
+                motion = m_pData[255] + (u32)m_pData;
+                seq = m_pData[256] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM44:
+                motion = m_pData[3518] + (u32)m_pData;
+                seq = m_pData[3519] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM1A:
+            case OBJ_ID_EM1B:
+            case OBJ_ID_EM1C:
+            case OBJ_ID_EM1D:
+            case OBJ_ID_EM1E:
+            case OBJ_ID_EM25:
+            case OBJ_ID_EM2C:
+            case OBJ_ID_EM2D:
+            case OBJ_ID_EM2E:
+            case OBJ_ID_EM2F:
+            case OBJ_ID_EM48:
+            case OBJ_ID_EM49:
+            case OBJ_ID_EM4C:
+            case OBJ_ID_EM4D:
+            case OBJ_ID_EM4E:
+            case OBJ_ID_EM52:
+            case OBJ_ID_EM5A:
+                motion = m_pData[1294] + (u32)m_pData;
+                seq = m_pData[1295] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0A:
+            case OBJ_ID_EM0B:
+            case OBJ_ID_EM0C:
+            case OBJ_ID_EM0D:
+            case OBJ_ID_EM0E:
+            case OBJ_ID_EM18:
+            case OBJ_ID_EM45:
+            case OBJ_ID_EM46:
+            case OBJ_ID_EM47:
+            case OBJ_ID_EM4F:
+            case OBJ_ID_EM78:
+            case OBJ_ID_EM79:
+                motion = m_pData[758] + (u32)m_pData;
+                seq = m_pData[759] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM50:
+            case OBJ_ID_EM51:
+                motion = m_pData[1596] + (u32)m_pData;
+                seq = m_pData[1597] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM60:
+                motion = m_pData[3086] + (u32)m_pData;
+                seq = m_pData[3087] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM64:
+                motion = m_pData[3227] + (u32)m_pData;
+                seq = m_pData[3228] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM65:
+                motion = m_pData[3529] + (u32)m_pData;
+                seq = m_pData[3530] + (u32)m_pData;
+                if (m_pEm66) {
+                    m_pEm66->setMotion(0);
+                }
+                break;
+            case OBJ_ID_EM6A:
+                motion = m_pData[3917] + (u32)m_pData;
+                seq = m_pData[3918] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM05:
+            case OBJ_ID_EM06:
+            case OBJ_ID_EM07:
+            case OBJ_ID_EM08:
+            case OBJ_ID_EM24:
+            case OBJ_ID_EM41:
+                motion = m_pData[1540] + (u32)m_pData;
+                seq = m_pData[1541] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM09:
+            case OBJ_ID_EM1F:
+                motion = m_pData[1540] + (u32)m_pData;
+                seq = m_pData[1541] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0F:
+            case OBJ_ID_EM10:
+            case OBJ_ID_EM11:
+            case OBJ_ID_EM26:
+            case OBJ_ID_EM70:
+            case OBJ_ID_EM71:
+            case OBJ_ID_EM72:
+            case OBJ_ID_EM73:
+            case OBJ_ID_EM74:
+                motion = m_pData[1003] + (u32)m_pData;
+                seq = m_pData[1004] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM20:
+            case OBJ_ID_EM21:
+            case OBJ_ID_EM22:
+                motion = m_pData[1776] + (u32)m_pData;
+                seq = m_pData[1777] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM23:
+                motion = m_pData[2894] + (u32)m_pData;
+                seq = m_pData[2895] + (u32)m_pData;
+                break;
+            }
+            break;
+        case 5:
+            switch (field_0x564) {
+            default:
+                motion = m_pData[265] + (u32)m_pData;
+                seq = m_pData[266] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM02:
+            case OBJ_ID_EM03:
+            case OBJ_ID_EM13:
+            case OBJ_ID_EM16:
+            case OBJ_ID_EM17:
+            case OBJ_ID_EM29:
+            case OBJ_ID_EM2A:
+            case OBJ_ID_EM42:
+            case OBJ_ID_EM43:
+            case OBJ_ID_EM4B:
+            case OBJ_ID_EM56:
+            case OBJ_ID_EM7E:
+                motion = m_pData[265] + (u32)m_pData;
+                seq = m_pData[266] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM44:
+                motion = m_pData[3518] + (u32)m_pData;
+                seq = m_pData[3519] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM1A:
+            case OBJ_ID_EM1B:
+            case OBJ_ID_EM1C:
+            case OBJ_ID_EM1D:
+            case OBJ_ID_EM1E:
+            case OBJ_ID_EM25:
+            case OBJ_ID_EM2C:
+            case OBJ_ID_EM2D:
+            case OBJ_ID_EM2E:
+            case OBJ_ID_EM2F:
+            case OBJ_ID_EM48:
+            case OBJ_ID_EM49:
+            case OBJ_ID_EM4C:
+            case OBJ_ID_EM4D:
+            case OBJ_ID_EM4E:
+            case OBJ_ID_EM52:
+            case OBJ_ID_EM5A:
+                motion = m_pData[1294] + (u32)m_pData;
+                seq = m_pData[1295] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0A:
+            case OBJ_ID_EM0B:
+            case OBJ_ID_EM0C:
+            case OBJ_ID_EM0D:
+            case OBJ_ID_EM0E:
+            case OBJ_ID_EM18:
+            case OBJ_ID_EM45:
+            case OBJ_ID_EM46:
+            case OBJ_ID_EM47:
+            case OBJ_ID_EM4F:
+            case OBJ_ID_EM78:
+            case OBJ_ID_EM79:
+                motion = m_pData[758] + (u32)m_pData;
+                seq = m_pData[759] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM50:
+            case OBJ_ID_EM51:
+                motion = m_pData[1596] + (u32)m_pData;
+                seq = m_pData[1597] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM60:
+                motion = m_pData[3086] + (u32)m_pData;
+                seq = m_pData[3087] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM64:
+                motion = m_pData[3227] + (u32)m_pData;
+                seq = m_pData[3228] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM65:
+                motion = m_pData[3529] + (u32)m_pData;
+                seq = m_pData[3530] + (u32)m_pData;
+                if (m_pEm66) {
+                    m_pEm66->setMotion(0);
+                }
+                break;
+            case OBJ_ID_EM6A:
+                motion = m_pData[3917] + (u32)m_pData;
+                seq = m_pData[3918] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM05:
+            case OBJ_ID_EM06:
+            case OBJ_ID_EM07:
+            case OBJ_ID_EM08:
+            case OBJ_ID_EM24:
+            case OBJ_ID_EM41:
+                motion = m_pData[1540] + (u32)m_pData;
+                seq = m_pData[1541] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM09:
+            case OBJ_ID_EM1F:
+                motion = m_pData[1540] + (u32)m_pData;
+                seq = m_pData[1541] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0F:
+            case OBJ_ID_EM10:
+            case OBJ_ID_EM11:
+            case OBJ_ID_EM26:
+            case OBJ_ID_EM70:
+            case OBJ_ID_EM71:
+            case OBJ_ID_EM72:
+            case OBJ_ID_EM73:
+            case OBJ_ID_EM74:
+                motion = m_pData[1013] + (u32)m_pData;
+                seq = m_pData[1014] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM20:
+            case OBJ_ID_EM21:
+            case OBJ_ID_EM22:
+                motion = m_pData[1776] + (u32)m_pData;
+                seq = m_pData[1777] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM23:
+                motion = m_pData[2894] + (u32)m_pData;
+                seq = m_pData[2895] + (u32)m_pData;
+                break;
+            }
+            break;
+        }
+        if (field_0x6ec) {
+            if (m_Set.field_0x30 == 9) {
+                m_Rno3 = 0;
+                motion = m_pData[292] + (u32)m_pData;
+                seq = m_pData[293] + (u32)m_pData;
+            } else {
+                m_Rno3 = 0;
+                motion = m_pData[275] + (u32)m_pData;
+                seq = m_pData[276] + (u32)m_pData;
+            }
+        }
+        SetMotion(this, motion, seq, 0, start, flag, 0);
+        hasEffect = effectType != 1250;
+        if (hasEffect) {
+            SetMotionEffect(this, effectType, effectId, 0, eEspEraseMode_2, 0);
+        }
+        m_WorkVec[0] = *m_pPos;
+        m_WorkI[0] = 30;
+        m_Rno2++;
+    case 1:
+        if (m_Set.field_0x30 == 5) {
+            m_Flag |= 0x20000;
+        }
+        if (m_Set.m_Flag & 0x100000) {
+            m_Flag |= 0x10000;
+        }
+        if (m_Color.w > 0.0f) {
+            moveMotion(this);
+            addNullSpeed_Rotation(1.0f);
+            addNullSpeed(1.0f);
+            m_pPos->x = m_pPos->x * 0.995f + m_WorkVec[0].x * 0.005f;
+            m_pPos->z = m_pPos->z * 0.995f + m_WorkVec[0].z * 0.005f;
+        }
+        if ((Sys.m_FrameNo & 7) == (field_0x17d0 & 7) && m_TgtDistSq < 64.0f) {
+            ckSeePlayer();
+        }
+        if (m_Set.m_Flag & 0x10008000) {
+            if (m_Set.m_Flag & 0x10000000) {
+                g_CollSolidManage.SetActive(this, 0);
+                m_Flag |= 0x1000;
+            }
+            if (m_AngerTime) {
+                if (m_Set.field_0x30 == 9) {
+                    m_Rno2 = 2;
+                }
+                if (m_Set.m_Flag & 0x8000) {
+                    m_Rno2 = 2;
+                }
+            }
+        } else {
+            if (m_WorkI[0]) {
+                m_WorkI[0]--;
+            } else if (m_Flag & FLAG_SEE_PLAYER) {
+                if (m_TgtDistSq < 64.0f && (Sys.m_FrameNo & 7) == (field_0x17d0 & 7)) {
+                    m_Flag2 &= ~0x8000000;
+                    searchRoute(*Getplayer()->m_pPos, 1);
+                    if (getRoutePos(field_0x16a0)) {
+                        m_Flag2 |= 0x8000000;
+                    }
+                    if (m_RouteLength < 8.0f) {
+                        m_Rno2 = 2;
+                    }
+                }
+                if (m_TgtDistSq < 9.0f) {
+                    m_Rno2 = 2;
+                }
+            }
+            if ((m_Flag & FLAG_SEE_PLAYER) && (Sys.m_FrameNo & 7) == (field_0x17d0 & 7)) {
+                if (g_EmManage.ckNearEm(*m_pPos, 4.0f)) {
+                    m_Rno2 = 2;
+                }
+                if (g_EmManage.ckNearActiveEm(*m_pPos, this, 3.0f)) {
+                    m_Rno2 = 2;
+                }
+            }
+            if (m_AngerTime) {
+                m_Rno2 = 2;
+            }
+        }
+        if (m_Flag & FLAG_START_ACTION) {
+            isStart = 1;
+            m_Rno2 = 2;
+        }
+        if (field_0x16c0 > 0.0f) {
+            m_Rno2 = 2;
+        }
+        if (m_Rno2 == 2) {
+            clearNoMove();
+            switch (m_Set.field_0x30) {
+            case 0:
+            case 25:
+            default:
+                if ((irand() & 1) && field_0x16c0 <= 0.0f && m_AngerTime <= 0) {
+                    setRno(this, 0, 107, 0, 0);
+                } else {
+                    setNextAfterAttack();
+                }
+                break;
+            case 9:
+                if (isStart) {
+                    if (field_0x6ec) {
+                        setRno(this, 0, 71, 0, 1);
+                    } else {
+                        setRno(this, 0, 21, 0, 0);
+                    }
+                } else {
+                    setNextAfterAttack();
+                }
+                break;
+            case 1:
+            case 4:
+            case 5:
+                break;
+            }
+        }
+        break;
+    case 2:
+        if (!(m_Flag & FLAG_START_ACTION) && !(field_0x16c0 > 0.0f)) {
+            m_Flag |= 2;
+        }
+        m_Flag &= ~0x8000;
+        flag = getMotionFlag();
+        switch (m_Set.field_0x30) {
+        case 4:
+        default:
+            switch (field_0x564) {
+            default:
+                motion = m_pData[261] + (u32)m_pData;
+                seq = m_pData[262] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM02:
+            case OBJ_ID_EM03:
+            case OBJ_ID_EM13:
+            case OBJ_ID_EM16:
+            case OBJ_ID_EM17:
+            case OBJ_ID_EM29:
+            case OBJ_ID_EM2A:
+            case OBJ_ID_EM42:
+            case OBJ_ID_EM43:
+            case OBJ_ID_EM44:
+            case OBJ_ID_EM4B:
+            case OBJ_ID_EM56:
+            case OBJ_ID_EM7E:
+                motion = m_pData[493] + (u32)m_pData;
+                seq = m_pData[494] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM14:
+            case OBJ_ID_EM15:
+            case OBJ_ID_EM1A:
+            case OBJ_ID_EM1B:
+            case OBJ_ID_EM1C:
+            case OBJ_ID_EM1D:
+            case OBJ_ID_EM1E:
+            case OBJ_ID_EM25:
+            case OBJ_ID_EM2C:
+            case OBJ_ID_EM2D:
+            case OBJ_ID_EM2E:
+            case OBJ_ID_EM2F:
+            case OBJ_ID_EM48:
+            case OBJ_ID_EM49:
+            case OBJ_ID_EM4C:
+            case OBJ_ID_EM4D:
+            case OBJ_ID_EM4E:
+            case OBJ_ID_EM52:
+            case OBJ_ID_EM5A:
+                motion = m_pData[1288] + (u32)m_pData;
+                seq = m_pData[1289] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0A:
+            case OBJ_ID_EM0B:
+            case OBJ_ID_EM0C:
+            case OBJ_ID_EM0D:
+            case OBJ_ID_EM0E:
+            case OBJ_ID_EM18:
+            case OBJ_ID_EM45:
+            case OBJ_ID_EM46:
+            case OBJ_ID_EM47:
+            case OBJ_ID_EM4F:
+            case OBJ_ID_EM78:
+            case OBJ_ID_EM79:
+                motion = m_pData[261] + (u32)m_pData;
+                seq = m_pData[262] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM50:
+            case OBJ_ID_EM51:
+                motion = m_pData[1596] + (u32)m_pData;
+                seq = m_pData[1597] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM60:
+                motion = m_pData[3086] + (u32)m_pData;
+                seq = m_pData[3087] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM64:
+                motion = m_pData[3227] + (u32)m_pData;
+                seq = m_pData[3228] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM65:
+                motion = m_pData[3529] + (u32)m_pData;
+                seq = m_pData[3530] + (u32)m_pData;
+                if (m_pEm66) {
+                    m_pEm66->setMotion(0);
+                }
+                break;
+            case OBJ_ID_EM6A:
+                motion = m_pData[3917] + (u32)m_pData;
+                seq = m_pData[3918] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM05:
+            case OBJ_ID_EM06:
+            case OBJ_ID_EM07:
+            case OBJ_ID_EM08:
+            case OBJ_ID_EM24:
+            case OBJ_ID_EM41:
+                motion = m_pData[1538] + (u32)m_pData;
+                seq = m_pData[1539] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM09:
+            case OBJ_ID_EM1F:
+                motion = m_pData[3334] + (u32)m_pData;
+                seq = m_pData[3335] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0F:
+            case OBJ_ID_EM10:
+            case OBJ_ID_EM11:
+            case OBJ_ID_EM26:
+            case OBJ_ID_EM70:
+            case OBJ_ID_EM71:
+            case OBJ_ID_EM72:
+            case OBJ_ID_EM73:
+            case OBJ_ID_EM74:
+                motion = m_pData[1011] + (u32)m_pData;
+                seq = m_pData[1012] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM20:
+            case OBJ_ID_EM21:
+            case OBJ_ID_EM22:
+                motion = m_pData[1776] + (u32)m_pData;
+                seq = m_pData[1777] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM23:
+                motion = m_pData[2894] + (u32)m_pData;
+                seq = m_pData[2895] + (u32)m_pData;
+                break;
+            }
+            break;
+        case 1:
+            switch (field_0x564) {
+            default:
+                motion = m_pData[257] + (u32)m_pData;
+                seq = m_pData[258] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM02:
+            case OBJ_ID_EM03:
+            case OBJ_ID_EM13:
+            case OBJ_ID_EM16:
+            case OBJ_ID_EM17:
+            case OBJ_ID_EM1A:
+            case OBJ_ID_EM1B:
+            case OBJ_ID_EM1C:
+            case OBJ_ID_EM1D:
+            case OBJ_ID_EM1E:
+            case OBJ_ID_EM25:
+            case OBJ_ID_EM29:
+            case OBJ_ID_EM2A:
+            case OBJ_ID_EM2C:
+            case OBJ_ID_EM2D:
+            case OBJ_ID_EM2E:
+            case OBJ_ID_EM2F:
+            case OBJ_ID_EM42:
+            case OBJ_ID_EM43:
+            case OBJ_ID_EM48:
+            case OBJ_ID_EM49:
+            case OBJ_ID_EM4B:
+            case OBJ_ID_EM4C:
+            case OBJ_ID_EM4D:
+            case OBJ_ID_EM4E:
+            case OBJ_ID_EM52:
+            case OBJ_ID_EM56:
+            case OBJ_ID_EM5A:
+            case OBJ_ID_EM7E:
+                motion = m_pData[257] + (u32)m_pData;
+                seq = m_pData[258] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM44:
+                motion = m_pData[3520] + (u32)m_pData;
+                seq = m_pData[3521] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0A:
+            case OBJ_ID_EM0B:
+            case OBJ_ID_EM0C:
+            case OBJ_ID_EM0D:
+            case OBJ_ID_EM0E:
+            case OBJ_ID_EM18:
+            case OBJ_ID_EM45:
+            case OBJ_ID_EM46:
+            case OBJ_ID_EM47:
+            case OBJ_ID_EM4F:
+            case OBJ_ID_EM78:
+            case OBJ_ID_EM79:
+                motion = m_pData[760] + (u32)m_pData;
+                seq = m_pData[761] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM50:
+            case OBJ_ID_EM51:
+                motion = m_pData[1596] + (u32)m_pData;
+                seq = m_pData[1597] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM60:
+                motion = m_pData[3086] + (u32)m_pData;
+                seq = m_pData[3087] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM64:
+                motion = m_pData[3227] + (u32)m_pData;
+                seq = m_pData[3228] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM65:
+                motion = m_pData[3529] + (u32)m_pData;
+                seq = m_pData[3530] + (u32)m_pData;
+                if (m_pEm66) {
+                    m_pEm66->setMotion(0);
+                }
+                break;
+            case OBJ_ID_EM6A:
+                motion = m_pData[3917] + (u32)m_pData;
+                seq = m_pData[3918] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM05:
+            case OBJ_ID_EM06:
+            case OBJ_ID_EM07:
+            case OBJ_ID_EM08:
+            case OBJ_ID_EM24:
+            case OBJ_ID_EM41:
+                motion = m_pData[1542] + (u32)m_pData;
+                seq = m_pData[1543] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM09:
+            case OBJ_ID_EM1F:
+                motion = m_pData[1542] + (u32)m_pData;
+                seq = m_pData[1543] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0F:
+            case OBJ_ID_EM10:
+            case OBJ_ID_EM11:
+            case OBJ_ID_EM26:
+            case OBJ_ID_EM70:
+            case OBJ_ID_EM71:
+            case OBJ_ID_EM72:
+            case OBJ_ID_EM73:
+            case OBJ_ID_EM74:
+                motion = m_pData[1005] + (u32)m_pData;
+                seq = m_pData[1006] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM20:
+            case OBJ_ID_EM21:
+            case OBJ_ID_EM22:
+                motion = m_pData[1776] + (u32)m_pData;
+                seq = m_pData[1777] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM23:
+                motion = m_pData[2894] + (u32)m_pData;
+                seq = m_pData[2895] + (u32)m_pData;
+                break;
+            }
+            break;
+        case 5:
+            switch (field_0x564) {
+            default:
+                motion = m_pData[267] + (u32)m_pData;
+                seq = m_pData[268] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM02:
+            case OBJ_ID_EM03:
+            case OBJ_ID_EM13:
+            case OBJ_ID_EM16:
+            case OBJ_ID_EM17:
+            case OBJ_ID_EM29:
+            case OBJ_ID_EM2A:
+            case OBJ_ID_EM42:
+            case OBJ_ID_EM43:
+            case OBJ_ID_EM4B:
+            case OBJ_ID_EM56:
+            case OBJ_ID_EM7E:
+                motion = m_pData[495] + (u32)m_pData;
+                seq = m_pData[496] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM44:
+                motion = m_pData[3520] + (u32)m_pData;
+                seq = m_pData[3521] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM1A:
+            case OBJ_ID_EM1B:
+            case OBJ_ID_EM1C:
+            case OBJ_ID_EM1D:
+            case OBJ_ID_EM1E:
+            case OBJ_ID_EM25:
+            case OBJ_ID_EM2C:
+            case OBJ_ID_EM2D:
+            case OBJ_ID_EM2E:
+            case OBJ_ID_EM2F:
+            case OBJ_ID_EM48:
+            case OBJ_ID_EM49:
+            case OBJ_ID_EM4C:
+            case OBJ_ID_EM4D:
+            case OBJ_ID_EM4E:
+            case OBJ_ID_EM52:
+            case OBJ_ID_EM5A:
+                motion = m_pData[1296] + (u32)m_pData;
+                seq = m_pData[1297] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0A:
+            case OBJ_ID_EM0B:
+            case OBJ_ID_EM0C:
+            case OBJ_ID_EM0D:
+            case OBJ_ID_EM0E:
+            case OBJ_ID_EM18:
+            case OBJ_ID_EM45:
+            case OBJ_ID_EM46:
+            case OBJ_ID_EM47:
+            case OBJ_ID_EM4F:
+            case OBJ_ID_EM78:
+            case OBJ_ID_EM79:
+                motion = m_pData[760] + (u32)m_pData;
+                seq = m_pData[761] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM50:
+            case OBJ_ID_EM51:
+                motion = m_pData[1596] + (u32)m_pData;
+                seq = m_pData[1597] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM60:
+                motion = m_pData[3086] + (u32)m_pData;
+                seq = m_pData[3087] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM64:
+                motion = m_pData[3227] + (u32)m_pData;
+                seq = m_pData[3228] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM65:
+                motion = m_pData[3529] + (u32)m_pData;
+                seq = m_pData[3530] + (u32)m_pData;
+                if (m_pEm66) {
+                    m_pEm66->setMotion(0);
+                }
+                break;
+            case OBJ_ID_EM6A:
+                motion = m_pData[3917] + (u32)m_pData;
+                seq = m_pData[3918] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM05:
+            case OBJ_ID_EM06:
+            case OBJ_ID_EM07:
+            case OBJ_ID_EM08:
+            case OBJ_ID_EM24:
+            case OBJ_ID_EM41:
+                motion = m_pData[1542] + (u32)m_pData;
+                seq = m_pData[1543] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM09:
+            case OBJ_ID_EM1F:
+                motion = m_pData[1542] + (u32)m_pData;
+                seq = m_pData[1543] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM0F:
+            case OBJ_ID_EM10:
+            case OBJ_ID_EM11:
+            case OBJ_ID_EM26:
+            case OBJ_ID_EM70:
+            case OBJ_ID_EM71:
+            case OBJ_ID_EM72:
+            case OBJ_ID_EM73:
+            case OBJ_ID_EM74:
+                motion = m_pData[1015] + (u32)m_pData;
+                seq = m_pData[1016] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM20:
+            case OBJ_ID_EM21:
+            case OBJ_ID_EM22:
+                motion = m_pData[1776] + (u32)m_pData;
+                seq = m_pData[1777] + (u32)m_pData;
+                break;
+            case OBJ_ID_EM23:
+                motion = m_pData[2894] + (u32)m_pData;
+                seq = m_pData[2895] + (u32)m_pData;
+                break;
+            }
+            break;
+        }
+        SetMotion(this, motion, seq, 10, 0.0f, flag, 0);
+        m_Rno2++;
+    case 3:
+        if (m_Set.field_0x30 == 5) {
+            m_Flag |= 0x20000;
+        }
+        if (moveMotion(this)) {
+            if ((irand() & 1) && field_0x16c0 <= 0.0f && m_AngerTime <= 0) {
+                setRno(this, 0, 107, 0, 0);
+            } else {
+                setNextAfterAttack();
+            }
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    }
+}
 
 void cEm00::func_00210EE8() {
     u16 flag;

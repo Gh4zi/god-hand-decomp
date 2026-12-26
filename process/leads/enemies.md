@@ -120,9 +120,9 @@ First 0x208be0, 0x20f3c0 and the small functions called by many (names and membe
   a pointer points to, are read from the use only (the seven `MESH *` and the `cObj *` are the least certain).
 - Rename or retype only the member that your function proves; no other clean-up in the header. One landing per change of the header, at once; `tools/lane.sh sync N` before it, and again before you begin the next function.
 - Work only between the two border comments of your slice. Never move or reorder other lines of `src/cEm00.cpp`.
-- All functions from 0x201fa0 are methods, except 0x276618 and 0x2767e8 (static initialisation). They are declared by address: `void func_0020F3C0();` in the class. The types of the parameters come from the callers, their
+- All functions from 0x201fa0 are methods, except 0x276618 and 0x2767e8 (static initialisation). They are declared by address: `void R0_act();` in the class. The types of the parameters come from the callers, their
   names (`a`, `b`) say nothing; `int` as return type can still be `bool` or a pointer.
-- `config/symbols/cEm00.csv` has all of them with their class and parameters (`func_0020F3C0__5cEm00`), and the `INCLUDE_ASM` lines use these names. A changed parameter type: change the line in the table, the header and
+- `config/symbols/cEm00.csv` has all of them with their class and parameters (`R0_act__5cEm00`), and the `INCLUDE_ASM` lines use these names. A changed parameter type: change the line in the table, the header and
   the `INCLUDE_ASM` line together (`tools/rename_func.py` refuses names of the form `func_ADDRESS__...`; a real name goes through it).
   0x2022d0 is `setup`, 0x268500 `vfunc_20`, 0x26f200 `setAnger`, 0x26f2b8 `isDamage`, 0x26f2f0 `vfunc_26`, 0x26f318 `isDeadHit`, 0x2767e0 `getDamageTake` (inline).
 - A test of the kind with `xori; bnez` is `isKind(OBJ_ID_EM11)` (inline, `cEm00.h`); `field_0x564 == x` gives `li; bne`.
@@ -181,12 +181,11 @@ First 0x208be0, 0x20f3c0 and the small functions called by many (names and membe
 - `setAttack` (a call) between `getMotionFlag()` and `SetMotion`: the numbers of the motion stand in the call of `SetMotion`; only plain stores between want `motion = ..; seq = ..;` in front.
 - `tagEFF_PARAM param; param.field_0x40 = m_Scale.y;` is the group of stores at the top of 0x224a28 (the effects of a big enemy).
 - `canAttackAtLevel()` (inline) is the `switch` over the level with `sltiu field_0x16d8, 2 / 3 / 3 / 100`; before `setNextAttack()` in the waiting and turning states.
-- First third, open: `setup` 0x2022d0 (23 KB, a draft of 4,400 lines), `Move` 0x208be0, `ckDamage` 0x20a178, 0x21a538 (22 KB), 0x21fd50 (14 KB): drafted, not begun by hand. 0x20f3c0 and 0x20fbb8: read, notes below. 0x214de0: 99.8%, parked.
+- First third, open: `setup` 0x2022d0 (23 KB, a draft of 4,400 lines), `Move` 0x208be0, `ckDamage` 0x20a178, 0x21a538 (22 KB), 0x21fd50 (14 KB): drafted, not begun by hand.  0x214de0: 99.8%, parked.
 - **`process/tools/em_short.py`**: write a state in the short form of `em_view.py` (`K 02 03: M38 BR`), it expands, compiles and prints only the rows that really differ. The order of work that matched 0x217980 and 0x218c48 (5 KB each) in 4 and 5 rounds:
   draft by `em_view.py`; the parts with vectors, `goto` and `temp_` once from the assembly; then compile. Lists of kinds that stand 2, 3 or 6 times behind one `case` in a draft (`K 65 65 65`): the same case with the same body in as many `switch`es of the function.
-- 0x20f3c0 (runs the state: number `m_Rno1` below 174 in the table 0x3bf1c8 of member functions; the names of all states can be read from it): `field_0x16d8` = place in the row of the enemies by distance, corrected by kind; `field_0x175c` and `field_0x1760` hold him back at the levels 1 and 2 (150 frames,
-  then 90 with rank 0); not `m_Flag & 0x8000`: every 8th frame `ckSeePlayer()` and `searchRoute` to a place around the player, chosen by `field_0x17d0 % 3, 5 or 7` by level; if a wall is in between (`ChkLine`), 0.3 m in front of it. Then `fadeNearCamera` / `moveFadeIn` / `fadeEm6a`, `decStun()`.
-- 0x20fbb8 (state 1: stands, sits or lies at his place until something wakes him; `m_Set.field_0x30` says how: 1, 4, 5, 9, 24, 25): the draft is good; kinds 65 and 23 stand in each of the 6 `switch`es of the start and each of the 3 of the end with the same body.
+- 0x20f3c0 (`R0_act`) is done: it runs the states by `m_Rno1` below 174 from `R1_act_func` (0x3bf1c8, `extern` until all states have their names; the numbers of the states can be read from it). `field_0x16d8`: how many of the others are nearer to the player.
+- 0x20fbb8 (`R1_wait`) is done. A constant compared by `xori; beqz` though it is no `isKind`: `hasEffect = effectType != 1250; if (hasEffect)`. `motion = seq = m_pData[1007] + ..` (one number for both) is an `addu; daddu`, a draft shows only `motion`.
   States of waiting 0x2112f0 and 0x211c08: the draft of `em_post.py` is right but for these: `fabsf` is always `ang = Turn_dest(..); ang = absF(ang);` with one `ang` for the function; the `switch` of the second arm
   (`case X: case Y: case X: case Y:`) holds bodies that belong to both arms; angles are `20.0f * (PI / 180.0f)`; `searchRoute(goal, 1)`; a `goto` web behind the switch is one plain sequence of `if .. return;`.
 - 0x20cd00 and 0x20da18 are done (each may answer a blow with another state: 10 or 18; 9, for `OBJ_ID_EM60` 10). What held them, to try first in the others with a 1 that is copied:
