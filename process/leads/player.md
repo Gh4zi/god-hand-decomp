@@ -61,7 +61,13 @@
 - The head of a state: when only the order at the top differs, try `m_ModelFlag |= 0x10000; m_MutekiTime = 5.0f; m_PlFlag |= ...;` in the other orders, all in one `--variants` run (`R1_catched13`, 0x11a2c0).
 - `cVec pos; pos.x = ; pos.y = ; pos.z = ;` one by one, not `set()`. `*m_pPos = mtx * ofs + pos;` has two places of 16 bytes more than `ofs *= mtx; *m_pPos = pos + ofs;`.
 - `if (m_pThrowObj) { ... m_Rno3 = 3; }`: `motion` and `seq` first, then `m_Rno3`.
-- The small functions behind `checkCommand` (weapons, bombs, throwing, damage, vibration, the other figure) are written. Left: `checkCommand`, 0x124540 (its attacks), `moveGodReel`, 0x125F38 (called by `cEmManage::Main`), `setSkill`;
-  parked with a cause: `moveAlpha`, `kickBomb`, `checkKickBomb`, `checkClearFire`, `checkPlCamera`.
+- The small functions behind `checkCommand` (weapons, bombs, throwing, damage, vibration, the other figure) are written. Left: 0x125F38 (called by `cEmManage::Main`), `setSkill`;
+  parked with a cause: `moveGodReel` (95%), `moveAlpha`, `kickBomb`, `checkKickBomb`, `checkClearFire`, `checkPlCamera`.
 - `isComboEnd(no)`, `checkSceAt13` and the `SetAction...()` of `setScrollFlagScrollLayer.h` are what `checkCommand` asks. `diff = absF(diff)` with the same variable; a flag of `Sys` by its number: `bitCkTop(Sys.m_Flag58c, cSys::NO58C_NO_VIB)`;
   vectors by single members, not `set()`; the place of an enemy: `const cVec *lock = m_pTarget->getLockOnPos(); to.x = lock->x; ...`.
+- `checkCommand` and `searchTarget` (0x124540, by a type 0 to 5) are done. Forms that held there: `m_MutekiTime` and `field_0x1603` in front of `setRno`; angles as `70.0f * (PI / 180.0f)`;
+  `bool x = true; if (flag & A) x = false; if (flag & B) x = false;` for `sltiu; movn`; `if (!stick) { ...return } else { ... }` with one `return 0;` per failed test;
+  `if (m_Rno0 == R0_MOVE && m_Rno1 == N) return 0;` is one `ld` with a mask; a chain of searches is `m_pTarget = ..; if (m_pTarget) break;`.
+- The numbers in the wheel of the god reel (`eCommandNo`): cost 1: 1, 26, 2, 27, 3, 7, 18 to 22, 14, 29, 13, 16, 11, 0, 25, 4; cost 2: 12, 5, 23, 28, 10, 8, 17, 30; cost 3: 6, 9. 0 and 30 need room in the gauge, 8 and 9 lost
+  vital; 11 is only in the Japanese version, 24 stands for 6 in the odd costumes, 15 only when the level is 2 or more and the game is not hard. The pictures are the parts 1 to 31 of `Sys.m_pSysData`.
+- The other functions of this kind read `Sys` in two ways: by its member (`Sys` + offset) or through an address (`lw %lo(Sys+0x58C)`): the second is `bitCk` / `flagTest(Sys.m_Flag58c, no)`.
