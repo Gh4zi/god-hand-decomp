@@ -26,11 +26,14 @@ The second agent compiled the first five and the last two again, `fabsf` against
   The compiler has these: a loop note, a call, a branch or label, a volatile `asm`.
 - **Loop note**: it aligns the next label to 8, however far away it is. That label is not a multiple of 8 in `hitCheckUnit`, `R1_hide` and `esp35::setup`. The piece `z - end` of the effects stands five times in the game
   (`esp01`, `esp08`, `esp18`, `esp22`, `espWork`): behind it the label is aligned in three and not in two (`esp18`, `espWork`). Tried also: a loop in front of or behind the number, dead loops, `for (;;)`, `while (1)` with `break`, `continue`, a loop behind the `return`.
-- **Branch that disappears again**: both arms of an `if` equal, on a number: the comparison stays (+6 instructions). On a pointer that is in a register anyway: no trace, but also no border (86 to 93%).
+- **Branch that disappears again** (`if (p) r = fabsf(x); else r = fabsf(x);`, both arms equal): the nearest rival, a border without any `nop`. On a number the comparison stays (`esp35::setup`: 6 instructions more).
+  On a pointer that is in a register anyway (`this`, `unit`, `pParam`) nothing stays, and the order comes right, but no function matches: the result lives across a block and gets another register than the number
+  (`abs.s $f1, $f0`, the game has `$f0, $f0`). `hitCheckUnit` 98.35%, `R1_hide` 98.83%, `checkEnter` 81.08%, `esp35::setup` 98.67% with both assignments in the arms (one `lw` of `m_pEst` too many; with a local for it 93.24%). Tried as inline function, by value and by
+  reference, macro, `? :`, statement. And nobody writes it: the condition has nothing to do with the number.
 - **Empty `asm`** beside `fabsf` (in front, behind, both, with the number as operand): 89 to 93%. The game stores the result directly behind `abs.s`; with a separate border the compiler puts a load between.
-- `esp35::setup`, about 75 forms, none better than 93.24% without a loop note or the `asm`: `volatile` parameter, result, reference, pointer, member; union; the bits as a whole number; `double`; statement expression; `goto`, label, `switch`; class with constructor, conversion
+- `esp35::setup`, about 75 forms, none better than 93.24% without a loop note, a branch with equal arms or the `asm`: `volatile` parameter, result, reference, pointer, member; union; the bits as a whole number; `double`; statement expression; `goto`, label, `switch`; class with constructor, conversion
   or destructor; static member function; template; nested inline functions, result by reference; hard register; `x < 0 ? -x : x` in all spellings (the compiler makes a branch of it, never `abs.s`); `sqrtf(x * x)`; a local for `m_pEst`; other orders of the statements.
-- 27 options of the compiler that change the order or the memory: none better than 93.24%.
+- 26 options of the compiler, one at a time beside the usual ones: none better than 93.24%.
 
 ## The places that are not written yet speak for it
 
@@ -50,7 +53,8 @@ Small functions with the same expression, compiled with both forms and held agai
 
 ## What is left against it
 
-`abs.s` is an instruction that the compiler makes from `fabsf` by itself. The proof is the order alone, not an instruction that C++ cannot give. So it rests on the list of borders above being complete.
+`abs.s` is an instruction that the compiler makes from `fabsf` by itself. The proof is the order alone, not an instruction that C++ cannot give. So it rests on the list of borders above being complete: the branch with equal arms was missing in the first version of these notes,
+and it comes within 2 to 4 registers in two of the five.
 
 ## If it comes
 
