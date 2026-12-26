@@ -100,6 +100,13 @@ enum {
 #define SCE_GS_SET_RGBAQ(r, g, b, a, q) \
     ((u64)(r) | (u64)(g) << 8 | (u64)(b) << 16 | (u64)(a) << 24 | (u64)(q) << 32)
 #define SCE_GS_SET_XYZ(x, y, z) ((u64)(x) | (u64)(y) << 16 | (u64)(z) << 32)
+#define SCE_GS_SET_UV(u, v) ((u64)(u) | (u64)(v) << 16)
+#define SCE_GS_SET_SCISSOR(x0, x1, y0, y1) ((u64)(x0) | (u64)(x1) << 16 | (u64)(y0) << 32 | (u64)(y1) << 48)
+#define SCE_GS_SET_BITBLTBUF(sbp, sbw, spsm, dbp, dbw, dpsm) \
+    ((u64)(sbp) | (u64)(sbw) << 16 | (u64)(spsm) << 24 | (u64)(dbp) << 32 | (u64)(dbw) << 48 | (u64)(dpsm) << 56)
+#define SCE_GS_SET_TRXPOS(ssax, ssay, dsax, dsay, dir) \
+    ((u64)(ssax) | (u64)(ssay) << 16 | (u64)(dsax) << 32 | (u64)(dsay) << 48 | (u64)(dir) << 59)
+#define SCE_GS_SET_TRXREG(rrw, rrh) ((u64)(rrw) | (u64)(rrh) << 32)
 #define SCE_GS_SET_TEX0(tbp, tbw, psm, tw, th, tcc, tfx, cbp, cpsm, csm, csa, cld) \
     ((u64)(tbp) | (u64)(tbw) << 14 | (u64)(psm) << 20 | (u64)(tw) << 26 | (u64)(th) << 30 | (u64)(tcc) << 34 | \
      (u64)(tfx) << 35 | (u64)(cbp) << 37 | (u64)(cpsm) << 51 | (u64)(csm) << 55 | (u64)(csa) << 56 | (u64)(cld) << 61)
@@ -160,7 +167,8 @@ enum {
     SCE_GS_PRIM_TME = 1 << 4,
     SCE_GS_PRIM_FGE = 1 << 5,
     SCE_GS_PRIM_ABE = 1 << 6,
-    SCE_GS_PRIM_FST = 1 << 8
+    SCE_GS_PRIM_FST = 1 << 8,
+    SCE_GS_PRIM_CTXT2 = 1 << 9
 };
 
 /* the first half of a GIF tag; its second half are the registers, four bits for each */
@@ -169,6 +177,7 @@ enum {
 
 enum {
     SCE_GIF_PACKED = 0,
+    SCE_GIF_IMAGE = 2, /* only data for the memory of the GS follows */
     SCE_GIF_PACKED_AD = 0x0E /* a value and the number of its register */
 };
 

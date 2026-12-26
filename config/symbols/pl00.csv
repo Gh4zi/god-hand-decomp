@@ -143,6 +143,7 @@ main,0x124e68,turnTarget__4pl00f,ours
 main,0x124ec0,setPartsCam__4pl00,ours
 main,0x124fd8,func_00124FD8__4pl00P8cGameObj,ours
 main,0x125048,moveGodReel__4pl00,ours
+main,0x125f38,startSkill__4pl00,ours
 main,0x126770,clearActionButton__4pl00,ours
 main,0x1267f8,okActionButton__4pl00,ours
 main,0x126820,checkPushLog__4pl00,ours

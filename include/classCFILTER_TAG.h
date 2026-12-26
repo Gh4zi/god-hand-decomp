@@ -51,25 +51,106 @@ struct ROOM_FILTER_DATA {
     u8 field_0x26c;                     /* 0x268 */
     u8 field_0x26d;                     /* 0x269 */
     u8 field_0x010;                     /* 0x26A */
+    u8 field_0x26b;                     /* 0x26B */
     s16 field_0x26e;                    /* 0x26C */
     s16 field_0x270;                    /* 0x26E */
     u16 field_0x272;                    /* 0x270 */
+    u16 field_0x272b;                   /* 0x272 */
 };
 
-class classCFILTER_TAG {
-public:
+/* the file "FI2" of a room */
+struct FILTER_FILE {
     enum { ROOM_FILTER_NUM = 32 };
 
+    u8 field_0x0000[0x10];                          /* 0x0000 */
+    ROOM_FILTER_DATA m_DefaultFilter;               /* 0x0010 */
+    ROOM_FILTER_DATA m_RoomFilter[ROOM_FILTER_NUM]; /* 0x0288 */
+};
+
+/* the kinds of palettes that Fil_clut_set makes */
+enum eFilClut {
+    FIL_CLUT_0,
+    FIL_CLUT_1,
+    FIL_CLUT_2,
+    FIL_CLUT_DEPTH, /* the strength by the distance from the camera */
+    FIL_CLUT_4,
+    FIL_CLUT_5,
+    FIL_CLUT_6
+};
+void Fil_clut_set(u32 type);
+
+/* GUESS: the names of the methods */
+class classCFILTER_TAG {
+public:
+    enum { PACKET_SIZE = 0x10000, PACKET2_SIZE = 0x4000 };
+
+    classCFILTER_TAG() {
+        m_Flag = 0;
+        m_Work.field_0x000 = 0;
+    }
+    void clear();
     void initialize();
     void roomInit();
-    void Filter_main();
+    void func_00299860(); /* does nothing */
 
-    u8 field_0x00000[0x140C8];                      /* 0x00000 */
+    /* the packet of a frame: registers of the GS behind a tag that beginGif starts and endGif completes */
+    void addReg(int no, u64 data);
+    void addSt(int no, f32 s, f32 t);
+    void beginGif(u8 eop, u64 regs);
+    void endGif();
+    void flush();
+    void addReg2(int no, u64 data);
+    void loadClut(int addr, u32 *pClut); /* a palette into the memory of the GS */
+    void loadClutAlpha(int addr, u32 *pClut, int color); /* the strength is one of the colours: 0 red, 1 green, 2 blue */
+
+    void func_00299DE0();
+    void func_0029AC10();
+    void func_0029BAB8();
+    void func_0029CE70();
+    void func_0029DA70();
+    void func_0029E2C0();
+    void func_0029E8E0();
+    void drawAfterImage();
+    /* the small pictures: from one to the other, a bit larger each second time */
+    void copySmall(int from, int to);
+    void clearSmall(int to);
+    void copySmall(int from, int to, int x, int y);
+    void blendSmall(int from, int to, int x, int y, int alpha);
+    void addSmall(int from, int to, int x, int y, int alpha);
+    void Filter_main();
+    void func_002A0C60();
+    void func_002A10E8();
+    void func_002A1640();
+    void func_002A1BF8();
+    void saveFilter(ROOM_FILTER_DATA *pData, const FILTER_WORK *pWork);
+    ROOM_FILTER_DATA *setRoomFilter(int no);
+    void func_002A39A8();
+
+    u8 m_Packet[PACKET_SIZE];                       /* 0x00000 */
+    u64 *m_pPacket;                                 /* 0x10000 its end */
+    u64 *m_pGifTag;                                 /* 0x10004 */
+    u64 m_GifRegs;                                  /* 0x10008 */
+    u32 m_RegNum;                                   /* 0x10010 */
+    u16 m_GifEop;                                   /* 0x10014 */
+    int m_IsLarge;                                  /* 0x10018 copySmall: larger this time */
+    u8 field_0x1001c[0x64];                         /* 0x1001C */
+    u8 m_Packet2[PACKET2_SIZE];                     /* 0x10080 */
+    u64 *m_pPacket2;                                /* 0x14080 */
+    u8 field_0x14084[0xC];                          /* 0x14084 */
+    u32 m_RegNum2;                                  /* 0x14090 */
+    u64 m_Flag;                                     /* 0x14098 filters that are always there, whatever the room has */
+    u8 field_0x140a0[4];                            /* 0x140A0 */
+    int field_0x140a4;                              /* 0x140A4 */
+    int field_0x140a8;                              /* 0x140A8 */
+    int field_0x140ac;                              /* 0x140AC */
+    int field_0x140b0;                              /* 0x140B0 */
+    u8 field_0x140b4[0x14];                         /* 0x140B4 */
     FILTER_WORK m_Work;                             /* 0x140C8 */
-    u8 field_0x143a0[0x10];                         /* 0x143A0 */
-    ROOM_FILTER_DATA m_DefaultFilter;               /* 0x143B0 */
-    ROOM_FILTER_DATA m_RoomFilter[ROOM_FILTER_NUM]; /* 0x14628 */
-    /* size 0x19528 or more */
+    FILTER_FILE m_File;                             /* 0x143A0 */
+    u8 field_0x19528[0x5B0];                        /* 0x19528 */
+    u8 field_0x19ad8;                               /* 0x19AD8 */
+    s16 field_0x19ada;                              /* 0x19ADA */
+    /* size 0x19ADC or more */
 };
 
 extern classCFILTER_TAG cFilter_tag;

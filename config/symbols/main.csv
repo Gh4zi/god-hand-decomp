@@ -11,3 +11,17 @@ main,0x3c1190,DISPLAY_HF,ours
 main,0x3c1188,DISPLAY_TEX_W,ours
 main,0x3c1198,DISPLAY_TEX_H,ours
 main,0x3bd910,MotionTrackFunc,ours
+main,0x3c1194,DISPLAY_PIC_H,ours
+main,0x3c11ac,FILTER_ADDR,ours
+main,0x3c11b4,FILTER_H,ours
+main,0x3c11b8,DISPLAY_TEX_TW,ours
+main,0x3c11bc,FILTER_TH,ours
+main,0x3c11c0,DISPLAY_TEX_TH,ours
+main,0x3c11c8,FILTER_SIZE,ours
+main,0x586b84,DISPLAY_TOPF,ours
+main,0x3c3cc8,DISPLAY_PAGE,ours
+main,0x3c3cc9,DISPLAY_PSM,ours
+main,0x4a6000,FilClutWork,ours
+main,0x4a6100,FilClut,ours
+main,0x4a6980,FilClutCsm,ours
+main,0x3bd758,ClutCsmTbl,ours

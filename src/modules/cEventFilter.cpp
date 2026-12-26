@@ -80,10 +80,10 @@ void cEventFilter::copyFrom(cEventSeqFilter *pSeq) {
 void cEventFilter::copyFromRoomData(cEventSeqFilter *pSeq, int no) {
     const ROOM_FILTER_DATA *pRoom;
 
-    if (no >= classCFILTER_TAG::ROOM_FILTER_NUM) {
-        pRoom = &cFilter_tag.m_DefaultFilter;
+    if (no >= FILTER_FILE::ROOM_FILTER_NUM) {
+        pRoom = &cFilter_tag.m_File.m_DefaultFilter;
     } else {
-        pRoom = &cFilter_tag.m_RoomFilter[no];
+        pRoom = &cFilter_tag.m_File.m_RoomFilter[no];
     }
 
     pSeq->m_Filter.field_0x000 = pRoom->field_0x000;

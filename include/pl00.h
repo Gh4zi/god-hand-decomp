@@ -225,6 +225,7 @@ public:
         Snd.m_SuspendFlag2 &= ~cSnd::SUSPEND_START;
         Snd.m_SuspendFlag &= ~cSnd::SUSPEND_START;
     }
+    void startSkill(); /* the blow that was chosen in the wheel */
     void clearActionButton();
     void okActionButton();
     void checkPushLog(); /* GUESS: the names of these three */

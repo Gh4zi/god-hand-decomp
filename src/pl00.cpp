@@ -15,6 +15,7 @@
 #include "cEm6c.h"
 #include "cEma2.h"
 #include "cCockpit.h"
+#include "cGame.h"
 #include "cHeatSys.h"
 #include "cOm60.h"
 #include "cOmThrow.h"
@@ -44,8 +45,6 @@
 #include "stageData.h"
 #include "string.h"
 #include "turn.h"
-
-extern u16 D_005CAC94;
 
 #define DATA(no) (m_pData[no] + (u32)m_pData)
 
@@ -10990,7 +10989,274 @@ bool pl00::func_00124FD8(cGameObj *obj) {
 
 INCLUDE_ASM(moveGodReel__4pl00);
 
-INCLUDE_ASM(func_00125F38);
+void pl00::startSkill() {
+    cVec ofs;
+    bool isTurn = false;
+
+    if (!m_pActionButton) {
+        return;
+    }
+    ofs.x = 0.0f;
+    ofs.y = 0.0f;
+    ofs.z = 2.5f;
+    int no = m_pActionButton->m_Skill;
+    switch (no) {
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 7:
+    case 10:
+    case 12:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    case 19:
+    case 20:
+    case 21:
+    case 22: {
+        if (!m_pTarget) {
+            return;
+        }
+        f32 dist = capVu0MagnitudeSqXZ(*m_pPos, *m_pTarget->getLockOnPos());
+        f32 max = 49.0f;
+        if (m_pTarget) {
+            switch (m_pTarget->field_0x564) {
+            default:
+                max = 49.0f;
+                break;
+            case OBJ_ID_EM60:
+                max = 81.0f;
+                break;
+            case OBJ_ID_EM64:
+                max = 81.0f;
+                break;
+            case OBJ_ID_EM65:
+                max = 81.0f;
+                break;
+            case OBJ_ID_EM6A:
+                max = 144.0f;
+                break;
+            }
+        }
+        if (dist > max) {
+            return;
+        }
+        break;
+    }
+    case 0:
+    case 6:
+    case 8:
+    case 9:
+    case 11:
+    case 13:
+    case 14:
+    case 23:
+    case 24:
+    case 25:
+    case 26:
+    case 27:
+    case 28:
+    case 29:
+    case 30:
+        break;
+    case cActionButtonUnit::SKILL_NONE:
+    default:
+        return;
+    }
+    switch (no) {
+    case 0:
+        m_pTarget = 0;
+        setRno(this, R0_MOVE, 39, 0, 0);
+        stopAttackSe();
+        break;
+    case 30:
+        m_pTarget = 0;
+        setRno(this, R0_MOVE, 39, 0, 1);
+        stopAttackSe();
+        break;
+    case 1:
+        isTurn = true;
+        setRno(this, R0_MOVE, 24, 0, 0);
+        break;
+    case 26:
+        isTurn = true;
+        setRno(this, R0_MOVE, 24, 0, 1);
+        break;
+    case 2:
+        ofs.z = 3.3f;
+        isTurn = true;
+        setRno(this, R0_MOVE, 29, 0, 0);
+        break;
+    case 27:
+        ofs.z = 3.3f;
+        isTurn = true;
+        setRno(this, R0_MOVE, 29, 0, 1);
+        break;
+    case 3:
+        setRno(this, R0_MOVE, 25, 0, 0);
+        break;
+    case 28:
+        setRno(this, R0_MOVE, 25, 0, 1);
+        break;
+    case 4:
+        ofs.z = 4.5f;
+        isTurn = true;
+        setRno(this, R0_MOVE, 28, 0, 0);
+        break;
+    case 5:
+        isTurn = true;
+        setRno(this, R0_MOVE, 26, 0, 0);
+        break;
+    case 6:
+    case 24:
+        setRno(this, R0_MOVE, 30, 0, 0);
+        break;
+    case 7:
+        ofs.x = -0.14f;
+        ofs.z = 1.34f;
+        isTurn = true;
+        setRno(this, R0_MOVE, 32, 0, 0);
+        break;
+    case 8:
+        m_pTarget = 0;
+        setRno(this, R0_MOVE, 40, 0, 0);
+        stopAttackSe();
+        break;
+    case 9:
+        m_pTarget = 0;
+        setRno(this, R0_MOVE, 40, 0, 1);
+        stopAttackSe();
+        break;
+    case 10:
+        ofs.z = 1.34f;
+        isTurn = true;
+        setRno(this, R0_MOVE, 33, 0, 0);
+        stopAttackSe();
+        break;
+    case 11:
+        ofs.z = 1.34f;
+        setRno(this, R0_MOVE, 41, 0, 0);
+        stopAttackSe();
+        break;
+    case 12:
+        ofs.z = 1.34f;
+        isTurn = true;
+        setRno(this, R0_MOVE, 36, 0, 0);
+        stopAttackSe();
+        break;
+    case 13:
+        setRno(this, R0_MOVE, 34, 0, 0);
+        stopAttackSe();
+        break;
+    case 14:
+        setRno(this, R0_MOVE, 35, 0, 0);
+        stopAttackSe();
+        break;
+    case 29:
+        setRno(this, R0_MOVE, 35, 0, 1);
+        stopAttackSe();
+        break;
+    case 15:
+        ofs.z = 2.0f;
+        isTurn = true;
+        setRno(this, R0_MOVE, 42, 0, 0);
+        stopAttackSe();
+        break;
+    case 16:
+        ofs.z = 2.0f;
+        isTurn = true;
+        setRno(this, R0_MOVE, 37, 0, 0);
+        stopAttackSe();
+        break;
+    case 17:
+        ofs.z = 1.5f;
+        isTurn = true;
+        setRno(this, R0_MOVE, 27, 0, 0);
+        break;
+    case 18:
+        ofs.z = 1.34f;
+        isTurn = true;
+        setRno(this, R0_MOVE, 36, 0, 1);
+        stopAttackSe();
+        break;
+    case 19:
+        ofs.z = 1.34f;
+        isTurn = true;
+        setRno(this, R0_MOVE, 36, 0, 2);
+        stopAttackSe();
+        break;
+    case 20:
+        ofs.z = 1.34f;
+        isTurn = true;
+        setRno(this, R0_MOVE, 36, 0, 3);
+        stopAttackSe();
+        break;
+    case 21:
+        ofs.z = 1.34f;
+        isTurn = true;
+        setRno(this, R0_MOVE, 36, 0, 4);
+        stopAttackSe();
+        break;
+    case 22:
+        ofs.z = 1.34f;
+        isTurn = true;
+        setRno(this, R0_MOVE, 36, 0, 5);
+        stopAttackSe();
+        break;
+    case 23:
+        setRno(this, R0_MOVE, 31, 0, 0);
+        stopAttackSe();
+        break;
+    case 25:
+        if (!m_pTarget || strcmp("cEm00", m_pTarget->m_pClassName)) {
+            return;
+        }
+        setRno(this, R0_MOVE, 38, 0, 0);
+        stopAttackSe();
+        break;
+    case cActionButtonUnit::SKILL_NONE:
+    default:
+        return;
+    }
+    m_pActionButton = 0;
+    m_MutekiTime = 30.0f;
+    dropWeapon();
+    dropThrowObj();
+    if (m_pTarget) {
+        field_0x648 = 90;
+        if (isTurn) {
+            m_Rot.y += Turn_dest(*m_pPos, m_Rot.y, *m_pTarget->getLockOnPos(), PI);
+            m_Rot.y = Adjust_theta(m_Rot.y);
+            if (isIdInRange(m_pTarget->m_Id, 0x200, 0x300)) {
+                switch (m_pTarget->field_0x564) {
+                case OBJ_ID_EM64:
+                case OBJ_ID_EM65:
+                case OBJ_ID_EM6A:
+                    break;
+                default:
+                    m_pTarget->m_Rot.y += Turn_dest(*m_pTarget->getLockOnPos(), m_pTarget->m_Rot.y, *m_pPos, PI);
+                    m_pTarget->m_Rot.y = Adjust_theta(m_pTarget->m_Rot.y);
+                    break;
+                }
+            }
+            cMatrix mtx;
+            cVec rot;
+            cVec dir;
+            dir = *m_pPos - *m_pTarget->getLockOnPos();
+            rot.x = 0.0f;
+            rot.y = capVu0Atan2(dir.x, dir.z);
+            rot.z = 0.0f;
+            MtxInitRotVec(mtx, rot, 0);
+            sceVu0ApplyMatrix(ofs, mtx, ofs);
+            ofs += cVec(*m_pTarget->getLockOnPos());
+            m_pPos->x = ofs.x;
+            m_pPos->z = ofs.z;
+        }
+    }
+}
 
 void pl00::clearActionButton() {
     if (m_pActionButton) {
@@ -13708,10 +13974,10 @@ int pl00::addDamage(int damage) {
     } else {
         rate *= 0.75f;
     }
-    if (!CoreSave.isHard() && D_005CAC94 >= 2) {
-        if (D_005CAC94 >= 4) {
+    if (!CoreSave.isHard() && Game.getContinueNum() >= 2) {
+        if (Game.getContinueNum() >= 4) {
             rate *= 0.7f;
-        } else if (D_005CAC94 >= 3) {
+        } else if (Game.getContinueNum() >= 3) {
             rate *= 0.8f;
         } else {
             rate *= 0.9f;

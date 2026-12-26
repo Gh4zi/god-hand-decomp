@@ -1,6 +1,5 @@
 #include <new>
 #include "ColiseumBattle.h"
-#include "include_asm.h"
 #include "bit.h"
 #include "cCamera.h"
 #include "cCockpit.h"
@@ -21,7 +20,6 @@
 #include "cPlBase.h"
 #include "cRoomSave.h"
 #include "cScenario.h"
-#include "cSnd.h"
 #include "dbObj.h"
 #include "espSys.h"
 #include "memory.h"
@@ -31,8 +29,6 @@
 #include "setScrollFlagScrollLayer.h"
 #include "string.h"
 #include "Sys.h"
-
-INCLUDE_ASM(func_001EE9A0);
 
 static void (ColiseumBattle::*MainTbl[])() = {
     &ColiseumBattle::MoveBattle,

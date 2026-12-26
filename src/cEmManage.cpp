@@ -19,6 +19,7 @@
 #include "include_asm.h"
 #include "math.h"
 #include "mtx.h"
+#include "pl00.h"
 #include "motion.h"
 #include "rnd.h"
 #include "string.h"
@@ -33,7 +34,7 @@ int func_0028FE58(cDataManager *pManager);         /* the number of the kinds th
 int func_0028FED8(cDataManager *pManager, u32 no); /* the kind, 0xFFFF: no more */
 int func_002D8A10(cWorldLight *pLight, u32 no);
 void func_002D8E18(cWorldLight *pLight, u32 no, int time);
-void func_00125F38(cPlBase *pPl);
+
 }
 
 EM_NODE::EM_NODE() {
@@ -212,7 +213,7 @@ void cEmManage::Main() {
         m_PairStart2 = 0;
         m_PairFlagOn = 0;
     }
-    func_00125F38(Getplayer());
+    ((pl00 *)Getplayer())->startSkill();
     for (EM_NODE *pNode = m_List.m_pTop; pNode; pNode = pNode->m_pNext) {
         cEmBase *pEm = pNode->m_pEm;
         if (pEm) {

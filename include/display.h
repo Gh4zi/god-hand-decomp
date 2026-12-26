@@ -10,7 +10,16 @@ extern int DISPLAY_TEX_W; /* the picture as a texture. GUESS: the names of both 
 extern int DISPLAY_TEX_H;
 extern f32 DISPLAY_WF; /* the same as numbers with a point. GUESS: the names */
 extern f32 DISPLAY_HF;
+/* GUESS: the names of the next seven */
+extern int DISPLAY_PIC_H;   /* the height of the picture in the memory of the GS */
+extern int DISPLAY_TEX_TW;  /* its size as a power of two */
+extern int DISPLAY_TEX_TH;
+extern u32 FILTER_ADDR;     /* where the small pictures of the filters lie in the memory of the GS */
+extern u32 FILTER_SIZE;     /* the distance between two of them */
+extern int FILTER_H;        /* their height */
+extern int FILTER_TH;       /* the same as a power of two */
 extern int DISPLAY_TOP; /* GUESS: the name; first line of the picture in the coordinates of the GS: 0x800 - half the height */
+extern f32 DISPLAY_TOPF; /* the same as a number with a point. GUESS: the name */
 extern f32 DISPLAY_SCALE_Y; /* GUESS: the name; the height of the picture against the usual one */
 
 #endif
