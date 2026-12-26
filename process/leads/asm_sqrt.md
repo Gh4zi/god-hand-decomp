@@ -76,7 +76,7 @@ So in the game a local or an inline function stands between the root and a call:
 - `esp03`: esp03::update (4)
 - `esp04`: func_002E7098 (and 1 with the test)
 - `esp37`: esp37::update (2)
-- `clothMove`: func_001067B8 (and 1 with the test), func_00106BF8 (3), func_00107360 (3), func_00104010 (5)
+- `clothMove`: ClothHitJoint (and 1 with the test), func_00106BF8 (3), func_00107360 (3), func_00104010 (5)
 - `modules/r206/r206`: func_00001570
 - `mtx`: MtxGetScaleVec__FR4cVecRC7cMatrix (3)
 - `pl00`: func_00123160 (2), R1_run

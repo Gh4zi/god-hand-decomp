@@ -9,13 +9,15 @@
 class cObj;
 class cParts;
 
-/* a ball that the cloth does not go into; it lies between two joints of the body.
+/* a shape that the cloth does not go into: a ball between two joints of the body, or a capsule from the one to the other.
    GUESS: the names of this type and of its members */
 struct CLOTH_COLLISION {
-    u16 field_0x00;     /* 0x00 */
+    enum { BALL, CAPSULE }; /* m_Type */
+
+    u16 m_Type;         /* 0x00 */
     u8 m_PartsA;        /* 0x02 */
     u8 m_PartsB;        /* 0x03 */
-    f32 m_Rate;         /* 0x04: 1.0f: at the first joint, 0.0f: at the second */
+    f32 m_Rate;         /* 0x04: 0.0f: at the first joint, 1.0f: at the second */
     f32 m_Radius;       /* 0x08 */
     cVec m_OfsA;        /* 0x10: from the first joint */
     cVec m_OfsB;        /* 0x20: from the second joint */
@@ -28,15 +30,17 @@ struct CLOTH_INFO {
     enum {
         NO_COLLISION = 0x1,   /* m_pCollision */
         NO_LENGTH = 0x2,      /* the joints keep their distance */
-        NO_LINK_DIAGONAL = 0x4, /* m_pLink[2] and m_pLink[3] */
+        NO_LINK = 0x4,        /* m_pLink */
+        NO_LENGTH_FIX = 0x8,  /* the length of the joints at the end of the frame */
         NO_ANGLE_LIMIT = 0x10, /* m_pAngleLimit */
         NO_FOLLOW = 0x20,     /* the movement of the body */
         NO_WIND = 0x40,       /* the wind of the room */
+        COLLISION_LINE = 0x80, /* the whole joint is kept out of the body, not its end only */
         NO_FLOOR = 0x100,
         OWN_WIND = 0x400      /* m_Wind blows */
     };
 
-    int m_Num;                       /* 0x00: joints */
+    u32 m_Num;                       /* 0x00: joints */
     const u8 *m_pParts;              /* 0x04: their numbers */
     const u8 *m_pLink[4];            /* 0x08: joints beside this one that keep their distance to it */
     const u8 *m_pParent;             /* 0x18 */
@@ -47,10 +51,10 @@ struct CLOTH_INFO {
     const f32 *m_pWindPhase;         /* 0x2C */
     const f32 *m_pWindScale;         /* 0x30 */
     CLOTH_COLLISION *m_pCollision;   /* 0x34 */
-    int m_CollisionNum;              /* 0x38 */
+    u32 m_CollisionNum;              /* 0x38 */
     f32 m_Gravity;                   /* 0x3C */
     f32 m_Damping;                   /* 0x40: what is left of the speed in the next frame */
-    int m_LengthLoop;                /* 0x44: how often the distances are corrected in a frame */
+    u32 m_LengthLoop;                /* 0x44: how often the distances are corrected in a frame */
     f32 m_WindAng;                   /* 0x48 */
     f32 m_LengthRate;                /* 0x4C: how much of an error is corrected at once */
     f32 field_0x50;                  /* 0x50: is never read */
@@ -64,15 +68,22 @@ struct CLOTH_INFO {
 /* one joint of a cloth.
    GUESS: the names of the members */
 struct PEN_INFO {
-    cVec field_0x00;     /* 0x00 */
-    cVec field_0x10;     /* 0x10 */
-    u8 field_0x20[0x10]; /* 0x20 */
+    /* m_Fix */
+    enum {
+        FIX = 0x1 /* m_Pos is m_FixPos in each frame */
+    };
+
+    cVec m_Ofs;          /* 0x00: from this joint to the next one, not turned */
+    cVec m_Dir;          /* 0x10: the same with the length 1 */
+    f32 m_LinkLength[4]; /* 0x20: half the distance to the joints of CLOTH_INFO::m_pLink */
     cVec m_Speed;        /* 0x30 */
-    cVec m_Pos;          /* 0x40 */
+    cVec m_Pos;          /* 0x40: the end of the joint, where the next one begins */
     cVec m_PosOld;       /* 0x50 */
-    u8 field_0x60[0x20]; /* 0x60 */
-    cVec field_0x80;     /* 0x80 */
-    u8 field_0x90[0x10]; /* 0x90 */
+    f32 m_Length[6];     /* 0x60: of the joint; only the first one is used */
+    f32 m_Radius;        /* 0x78: distance to the floor */
+    cVec m_FixPos;       /* 0x80 */
+    u8 m_IsHit;          /* 0x90: 1: touches the body */
+    u8 m_Fix;            /* 0x91 */
 };
 
 void ClothInit(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen, f32 length, f32 radius);

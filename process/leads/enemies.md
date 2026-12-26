@@ -749,3 +749,5 @@ address, size in bytes, what is visible
   `li 1; movz; ..; movz` over `m_Rno0`: `isEnd = 0; if (m_Rno0 != 0) isEnd = 1; if (m_Rno0 == 0 && m_Rno1 == 64 && m_Rno2 >= 8) isEnd = 1;`; one number for motion and sequence: `motion = seq = ..`.
 - Untouched and given to nobody: 0x24c3c8 and 0x24da80 (states 0 and 1 of `R1_damage_func`, 11.4 KB). From the end of the file only the parked small ones are open, downwards from `setPos`: `offSunglass`, `getLockOnPos`, `ckFrontWall`, `setSuspend`, `setNextAfterDamage`, `ckR403Pair`, `checkFall`,
   `setGotoPlayerSide`, `CkDevilEvent`, 0x271eb0, 0x271810; not begun from this side.
+- `cEm00`, not begun and still open for the owner of `cEm00.h`: `setup` (0x2022d0), `ckDamage` (71%, compare its forms with the finished `pl00::checkDamage`), the leftover behind `getDamageTake__5cEm00`
+  (two extra words from the source: an unused function of ours), a name for 0x20da18, the kind 0x65 in the first turn `switch` that `em_post.py` misses.

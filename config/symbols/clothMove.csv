@@ -1,4 +1,8 @@
 image,addr,name,from
 main,0x1038e0,ClothInit__FP4cObjP10CLOTH_INFOP8PEN_INFOff,ours
 main,0x104010,ClothMove__FP4cObjP10CLOTH_INFOP8PEN_INFO,ours
+main,0x106218,ClothMakeHitList__FP4cObjP15CLOTH_COLLISIONUi,ours
+main,0x1067b8,ClothHitJoint__FP4cVecT0P14CLOTH_HIT_LIST,ours
 main,0x107c68,ClothReset__FP4cObjP10CLOTH_INFOP8PEN_INFO,ours
+main,0x107de0,__static_initialization_and_destruction_0$clothMove,static
+main,0x107e20,_GLOBAL_$I$src_clothMove.cpp,static
