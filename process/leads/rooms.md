@@ -125,7 +125,7 @@ r04e, r400, r023, r202, r401, r704 match complete with stand-ins; r801 lacks one
 - A class of a room can have a constructor of its own (r003 `new cR003`: the three values are stored after the pointer).
 - A float loop whose start is copied to its end (r205 `taskOpenDoor`): the step is one local (`f32 speed = 0.1f; f32 way = speed;`), and the wait stands in a `do { } while (0)`, which stops the compiler from turning the loop round.
 - Address of a local that the game makes anew at every call instead of keeping it in a register: the call goes through a small inline function with a `const cVec &` (r003 `addWind`).
-- Next: r101, r001, r701, r604, then the battle of r103 (0x670): not begun (files with `INCLUDE_ASM` lines are there).
+- Next: r001, r604, then the battle of r103 (0x670): not begun (files with `INCLUDE_ASM` lines are there).
 
 ## Near-copies among the rooms that are left (26 December 2026)
 
@@ -180,3 +180,12 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - `flag` words of a room counted from the top: `bitOnTop(&Sys.m_Flag5ec, no)` (r200); the numbers stand in the units of `cSceAtManager` (`FLAG_KIND_ROOM`) too.
 - A step function that is a task (r200 `taskOutRow`): `Sce()->sleep(5); step++;`, not the other way round.
 - New: `cOmb0.h` (the ball of r505, only what the room uses). `(eObjId)0xA2E` (r200, dropped by the enemy 12) has no name yet.
+
+## r701 (whole), r101, r304 (each lacks one function)
+
+- Parked: r101 `taskEmAdd` (0x1698, registers), r304 `taskDoors` (0xC20, one load; needs the form in which a check point gets position and angle). `bitCk(&flag, no)` for single bits:
+  `a && b && c` of plain `&` on one word becomes one test, of `bitCk` it stays three (r101 `taskCardDoor`).
+- A wait whose test is not doubled in front of the loop: `bitCk` in the test (r304 `taskLift`), or `continue` for each failed test. A row of `if (isHit(..)) { ...; break; }` with `bitOn(&Sys.m_Flag5ec, no)`, not the form with a reference (r304 `taskCheckStart`).
+- `em0.m_No = 24;`: a `cEmWrap` that is used again keeps its place on the stack, a new one gets another (r101 `taskBattle`). `switch ((u32)getFree(n))` gives `beqz` for the case 0 in place of `slti`.
+- Next: r404, r300, r604: files with `INCLUDE_ASM` lines are there (r404, r300 new), nothing written. r404: 0xE08 is `setDoorB` of r304 with `kind`, 0x11E0, 0x1358, 0x14D0 are one text (lamps 0 to 2), 0xAF8 is a check point at another place (r206 `setCheckPointAt`);
+  its class: a counter, then five `cOm1f *`. r300 0x1988 = `taskCountDead` of r101, 0x18C8 = the count of the living enemies, 0xC90 = `taskLockedDoor` of r304.

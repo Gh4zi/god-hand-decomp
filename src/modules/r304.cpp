@@ -1,0 +1,409 @@
+#include <new>
+#include <stl_algobase.h>
+
+#include "bit.h"
+#include "cCoreSave.h"
+#include "cEma2.h"
+#include "cEmBase.h"
+#include "cEmManage.h"
+#include "cEmSetParam.h"
+#include "cEmWrap.h"
+#include "cObjBaseArray.h"
+#include "cOm4f.h"
+#include "cOm53.h"
+#include "cOm5a.h"
+#include "cOmDoor.h"
+#include "cRoomSave.h"
+#include "cSaveManager.h"
+#include "cScenario.h"
+#include "cSceAtManager.h"
+#include "cSnd.h"
+#include "dbObj.h"
+#include "include_asm.h"
+#include "math.h"
+#include "Sys.h"
+#include "types.h"
+#include "vec.h"
+
+/* A house with two double doors: enemies come out of them and later up with the lift. A lever opens the way to the
+   next room. */
+class cR304 {
+public:
+    cOm53 *m_pLift; /* 0x0 */
+    int m_EmNum;    /* 0x4 how many enemies the room has had so far */
+};
+
+/* the numbers of the bits in the flags of the room */
+enum {
+    ROOM_BIT_LIFT = 31,
+    ROOM_BIT_DOORS = 30
+};
+enum {
+    ROOM_FLAG_LIFT = 1 << ROOM_BIT_LIFT,  /* the enemies on the lift came */
+    ROOM_FLAG_DOORS = 1 << ROOM_BIT_DOORS /* the enemies behind the doors came */
+};
+
+/* the bits of Sys.m_Flag5ec: where the player came in */
+enum {
+    NO5EC_START = 31,
+    NO5EC_CHECK_POINT = 30,
+    NO5EC_BACK = 29 /* from the next room */
+};
+
+/* the free words of the room */
+enum {
+    FREE_DEAD_NUM = 0 /* how many enemies are dead */
+};
+
+enum {
+    AT_1 = 1,
+    AT_LIFT = 2,
+    AT_DOOR_A = 3, /* where the enemies behind the doors go to */
+    AT_DOOR_B = 4,
+    AT_BACK = 5,
+    AT_ESCAPE_0 = 6,
+    AT_ESCAPE_1 = 7,
+    AT_START = 8,
+    AT_CHECK_POINT = 9,
+    AT_NEXT_EM = 10
+};
+
+enum {
+    EM_RUNNER_0 = 9,
+    EM_RUNNER_1 = 15,
+    DOORS_DEAD_NUM = 8, /* so many must be dead */
+    LIFT_EM_NUM = 6     /* fewer enemies than this must live */
+};
+
+static cR304 *pRoom;
+inline cR304 *&Room() { return pRoom; }
+
+static int getEmNum();
+static void taskCountDead();
+static void taskCheckStart();
+static void taskStart();
+static void taskCheckPoint();
+static void taskBack();
+static void taskLift();
+extern "C" void func_00000C20(void);
+static void taskSetBackEm();
+static void taskNextEm();
+static void setDoorA(int isOpen, int isScene);
+static void setDoorB(int isOpen, int isScene);
+static void taskLever();
+static void taskLockedDoor();
+
+void R304Init() {
+    Room() = new cR304;
+    cOm53 *lift = (cOm53 *)CreateObj(OBJ_ID_OM53, OBJ_ID_NONE);
+    Room()->m_pLift = lift;
+    g_SceAt.SetEnable(g_SceAt.getJumpPointAt(1));
+    g_SceAt.SetEnable(g_SceAt.getJumpPointAt(2));
+    g_SceAt.AtDataSet_exec(g_SceAt.getJumpPointAt(1), -1, (void *)taskLockedDoor, 0, AREA_TRG_NONE);
+    Sce()->taskExec(taskCountDead, -1);
+    Sce()->taskExec(taskCheckStart, -1);
+    cOmBase *roof = objbaseArray.SearchOM("yane1");
+    if (roof) {
+        roof->m_BreakEffType = eEffDataType_1;
+        roof->m_BreakEffId = eEffId_1;
+    }
+    roof = objbaseArray.SearchOM("yane2");
+    if (roof) {
+        roof->m_BreakEffType = eEffDataType_1;
+        roof->m_BreakEffId = eEffId_2;
+    }
+}
+
+void R304Move() {
+}
+
+static int getEmNum() {
+    int num = 0;
+
+    for (EM_NODE *p = g_EmManage.m_List.m_pTop; p; p = p->m_pNext) {
+        cEmBase *em = p->m_pEm;
+        if (em && isIdInRange(em->m_Id, OBJ_ID_EM, OBJ_ID_OM) && !isIdInRange(em->m_Id, OBJ_ID_DEVIL, OBJ_ID_OM) && em->checkDeadFlag() != true &&
+            em->m_HpBarType != 1) {
+            num++;
+        }
+    }
+    return num;
+}
+
+/* keeps the number of the dead enemies in the saved words of the room */
+static void taskCountDead() {
+    Sce()->sleep(1);
+    Room()->m_EmNum = getEmNum() + g_RoomSave.getFree(FREE_DEAD_NUM);
+    while (1) {
+        g_RoomSave.getFree(FREE_DEAD_NUM) = Room()->m_EmNum - getEmNum();
+        Sce()->sleep(1);
+    }
+}
+
+/* where did the player come in? */
+static void taskCheckStart() {
+    Sce()->sleep(1);
+    g_SceAt.SetEnable(AT_START);
+    g_SceAt.SetEnable(AT_CHECK_POINT);
+    g_SceAt.SetEnable(AT_BACK);
+    while (1) {
+        if (g_SceAt.isHit(AT_START, SCE_HIT_0)) {
+            bitOn(&Sys.m_Flag5ec, NO5EC_START);
+            Sce()->taskExec(taskStart, -1);
+            break;
+        }
+        if (g_SceAt.isHit(AT_CHECK_POINT, SCE_HIT_0)) {
+            bitOn(&Sys.m_Flag5ec, NO5EC_CHECK_POINT);
+            Sce()->taskExec(taskCheckPoint, -1);
+            break;
+        }
+        if (g_SceAt.isHit(AT_BACK, SCE_HIT_0)) {
+            bitOn(&Sys.m_Flag5ec, NO5EC_BACK);
+            g_SceAt.SetDisable(AT_1);
+            Sce()->taskExec(taskBack, -1);
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    g_SceAt.SetDisable(AT_START);
+    g_SceAt.SetDisable(AT_CHECK_POINT);
+    g_SceAt.SetDisable(AT_BACK);
+    Sce()->exit();
+}
+
+static void taskStart() {
+    Sce()->sleep(1);
+    setDoorA(false, false);
+    setDoorB(false, false);
+    Sce()->taskExec(taskLift, -1);
+    Sce()->taskExec(func_00000C20, -1);
+    Sce()->taskExec(taskLever, -1);
+    {
+        cVec pos;
+        g_SceAt.getCenterPos(AT_ESCAPE_0, pos);
+        cEma2 *runner = (cEma2 *)g_EmManage.GetEm(EM_RUNNER_0);
+        if (runner) {
+            runner->SetEscPos(pos);
+        }
+    }
+    {
+        cVec pos;
+        g_SceAt.getCenterPos(AT_ESCAPE_1, pos);
+        cEma2 *runner = (cEma2 *)g_EmManage.GetEm(EM_RUNNER_1);
+        if (runner) {
+            runner->SetEscPos(pos);
+        }
+    }
+    Sce()->exit();
+}
+
+static void taskCheckPoint() {
+    Sce()->sleep(1);
+    setDoorA(false, false);
+    setDoorB(false, false);
+    Sce()->taskExec(taskLift, -1);
+    Sce()->taskExec(func_00000C20, -1);
+    Sce()->taskExec(taskLever, -1);
+    {
+        cVec pos;
+        g_SceAt.getCenterPos(AT_ESCAPE_0, pos);
+        cEmWrap runner(EM_RUNNER_0);
+        runner.setPos(pos);
+    }
+    {
+        cVec pos;
+        g_SceAt.getCenterPos(AT_ESCAPE_1, pos);
+        cEmWrap runner(EM_RUNNER_1);
+        runner.SetEscPos(pos);
+        runner.StartEscape();
+    }
+    Sce()->exit();
+}
+
+static void taskBack() {
+    Sce()->sleep(1);
+    setDoorA(true, false);
+    setDoorB(true, false);
+    Sce()->taskExec(taskSetBackEm, -1);
+    {
+        cVec pos;
+        g_SceAt.getCenterPos(AT_ESCAPE_0, pos);
+        cEma2 *runner = (cEma2 *)g_EmManage.GetEm(EM_RUNNER_0);
+        if (runner) {
+            runner->SetEscPos(pos);
+        }
+    }
+    {
+        cVec pos;
+        g_SceAt.getCenterPos(AT_ESCAPE_1, pos);
+        cEma2 *runner = (cEma2 *)g_EmManage.GetEm(EM_RUNNER_1);
+        if (runner) {
+            runner->SetEscPos(pos);
+        }
+    }
+    cOm5a *door = (cOm5a *)objbaseArray.SearchOM("door00");
+    if (door) {
+        door->setCloseFix();
+        door->setFaceClose();
+    }
+    Sce()->exit();
+}
+
+/* the lift brings three enemies when the player comes there and few of the others live */
+static void taskLift() {
+    Sce()->sleep(1);
+    if (!Room()->m_pLift) {
+        Sce()->exit();
+    }
+    Room()->m_pLift->Initialize();
+    Room()->m_pLift->m_pPos->set(19.7f, 10.0f, -100.0f);
+    Room()->m_pLift->m_Rot.set(0.0f, PI * 1.5f, 0.0f);
+    while (1) {
+        if (bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_DOORS) && (u32)getEmNum() < LIFT_EM_NUM && g_SceAt.isHit(AT_LIFT, SCE_HIT_0)) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    if (Room()->m_pLift) {
+        Room()->m_pLift->setRiseWaitTime(90);
+        Room()->m_pLift->setGetOnEm(10);
+        Room()->m_pLift->setGetOnEm(11);
+        Room()->m_pLift->setGetOnEm(12);
+        Room()->m_EmNum++;
+        Room()->m_EmNum++;
+        Room()->m_EmNum++;
+        Room()->m_pLift->setGetOffEm(3);
+        Sce()->setCam("A03");
+        Sce()->waitCam();
+    }
+    Sce()->endSoftEvent();
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_LIFT;
+    Sce()->exit();
+}
+
+INCLUDE_ASM(func_00000C20);
+
+static void taskSetBackEm() {
+    cEmWrap em0(21);
+    g_EmSet.setEm(em0.m_No);
+    Room()->m_EmNum++;
+    cEmWrap em1(22);
+    g_EmSet.setEm(em1.m_No);
+    Room()->m_EmNum++;
+    Sce()->exit();
+}
+
+/* two more enemies behind the door that the lever opened */
+static void taskNextEm() {
+    while (!g_SceAt.isHit(AT_NEXT_EM, SCE_HIT_0)) {
+        Sce()->sleep(1);
+    }
+    cEmWrap em0(4);
+    g_EmSet.setEm(em0.m_No);
+    em0.StartAction();
+    Room()->m_EmNum++;
+    cEmWrap em1(5);
+    g_EmSet.setEm(em1.m_No);
+    em1.StartAction();
+    Room()->m_EmNum++;
+    Sce()->exit();
+}
+
+/* isScene: with a sound, and the wings turn slowly */
+static void setDoorA(int isOpen, int isScene) {
+    cOmDoor *doorL = (cOmDoor *)objbaseArray.SearchOM("door03");
+    cOmDoor *doorR = (cOmDoor *)objbaseArray.SearchOM("door02");
+    if (doorL && doorR) {
+        if (isOpen) {
+            doorL->setLock(false);
+            doorL->setOpen(DOOR_OPEN_PLUS, !isScene);
+            doorL->setLock(true);
+            doorR->setLock(false);
+            doorR->setOpen(DOOR_OPEN_MINUS, !isScene);
+            doorR->setLock(true);
+            if (isScene) {
+                Snd.SeCall(SE_BLK_2, 13, *doorL, 0, 0, 0, 0);
+            }
+        } else {
+            doorL->setLock(false);
+            doorL->setClose(false);
+            doorL->setLock(true);
+            doorR->setLock(false);
+            doorR->setClose(false);
+            doorR->setLock(true);
+        }
+    }
+}
+
+static void setDoorB(int isOpen, int isScene) {
+    cOmDoor *doorL = (cOmDoor *)objbaseArray.SearchOM("door01");
+    cOmDoor *doorR = (cOmDoor *)objbaseArray.SearchOM("door04");
+    if (doorL && doorR) {
+        if (isOpen) {
+            doorL->setLock(false);
+            doorL->setOpen(DOOR_OPEN_PLUS, !isScene);
+            doorL->setLock(true);
+            doorR->setLock(false);
+            doorR->setOpen(DOOR_OPEN_MINUS, !isScene);
+            doorR->setLock(true);
+            if (isScene) {
+                Snd.SeCall(SE_BLK_2, 13, *doorR, 0, 0, 0, 0);
+            }
+        } else {
+            doorL->setLock(false);
+            doorL->setClose(false);
+            doorL->setLock(true);
+            doorR->setLock(false);
+            doorR->setClose(false);
+            doorR->setLock(true);
+        }
+    }
+}
+
+/* the camera shows the door that the lever opened */
+static void taskLever() {
+    cOm4f *lever = (cOm4f *)objbaseArray.SearchOM("lever1");
+    cOm5a *door = (cOm5a *)objbaseArray.SearchOM("door00");
+    if (!lever || !door) {
+        Sce()->exit();
+    }
+    if (bitCk(&Sys.m_Flag5ec, NO5EC_BACK)) {
+        lever->setLock(false);
+        lever->setOpenFix();
+        lever->setLock(true);
+        door->setOpenFix();
+        door->setFaceOpen();
+        Sce()->exit();
+    } else {
+        lever->setOpenCloseRot(0.0f, -PI / 3.0f);
+        lever->setCloseFix();
+        door->setCloseFix();
+        door->setFaceClose();
+    }
+    while (!lever->isOpen()) {
+        Sce()->sleep(1);
+    }
+    lever->setLock(true);
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    Sce()->setCam("A02");
+    Sce()->sleep(30);
+    door->setFaceOpen();
+    Sce()->waitCam();
+    Sce()->endSoftEvent();
+    Sce()->taskExec(taskNextEm, -1);
+    Sce()->exit();
+}
+
+static void taskLockedDoor() {
+    if (CoreSave.getKeyNum() <= 0) {
+        Sce()->execUpCut(0x1000, (const char *)0, false, 0, 1);
+        Sce()->endSoftEvent();
+        Sce()->exit();
+    }
+    CoreSave.setKeyNum(0);
+    Snd.SeCall(SE_BLK_2, 20, -1, -1, 0, 0);
+    Sce()->execUpCut(0x1001, (const char *)0, false, 0, 1);
+    g_SceAt.AtDataReset(g_SceAt.getJumpPointAt(1));
+    Sce()->exit();
+}

@@ -7,7 +7,8 @@
 class objScroll : public cObj {
 public:
     /* numbers of the bits of m_ScrollFlag, from the highest one */
-    enum {
+    enum ScrollFlags {
+        FLAG_1 = 1,  /* GUESS: it can be transparent; the rooms set it before they change the alpha of a layer */
         FLAG_ROT = 3 /* m_RotSpeed counts */
     };
 
@@ -37,5 +38,7 @@ public:
     u32 m_ScrollFlag[4];  /* 0x350 */
     /* size 0x360 */
 };
+
+void setScrollFlagScrollLayer(u32 layer, objScroll::ScrollFlags flag, bool on); /* all pieces of the layer */
 
 #endif

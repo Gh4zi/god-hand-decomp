@@ -1,25 +1,506 @@
+#include <new>
+#include <stl_algobase.h>
+
+#include "bit.h"
+#include "cCoreSave.h"
+#include "cEma2.h"
+#include "cEmBase.h"
+#include "cEmManage.h"
+#include "cEmSetParam.h"
+#include "cEmWrap.h"
+#include "cObjBaseArray.h"
+#include "cOmItem.h"
+#include "cRoomSave.h"
+#include "cSaveManager.h"
+#include "cScenario.h"
+#include "cSceAtManager.h"
+#include "cSnd.h"
+#include "dbObj.h"
 #include "include_asm.h"
+#include "objScroll.h"
+#include "setScrollFlagScrollLayer.h"
+#include "types.h"
+#include "vec.h"
 
-INCLUDE_ASM(R101Init__Fv);
+/* Two parts, outside and inside of a house. A door opens with three key cards; inside several groups of enemies come one
+   after the other. */
+class cR101 {
+public:
+    int m_EmNum; /* 0x0 how many enemies the room has had so far */
+};
 
-INCLUDE_ASM(R101Move__Fv);
+/* the numbers of some of the bits in the flags of the room */
+enum {
+    ROOM_BIT_CARD_3 = 27,
+    ROOM_BIT_CARD_2 = 26,
+    ROOM_BIT_CARD_1 = 25
+};
+enum {
+    ROOM_FLAG_EM_ADD = 0x80000000,  /* the enemies for the dead ones came */
+    ROOM_FLAG_IN = 0x40000000,      /* the player is inside */
+    ROOM_FLAG_BATTLE = 0x20000000,  /* the battle inside has begun */
+    ROOM_FLAG_OPEN = 0x10000000,    /* the door for the key cards is open */
+    ROOM_FLAG_CARD_3 = 1 << ROOM_BIT_CARD_3,  /* so many key cards were used */
+    ROOM_FLAG_CARD_2 = 1 << ROOM_BIT_CARD_2,
+    ROOM_FLAG_CARD_1 = 1 << ROOM_BIT_CARD_1,
+    ROOM_FLAG_EM_SET = 0x01000000   /* the enemies at AT_EM_SET came */
+};
 
-INCLUDE_ASM(func_00000528);
+/* the free words of the room */
+enum {
+    FREE_DEAD_NUM = 0, /* how many enemies are dead */
+    FREE_CARD_NUM = 1  /* how many key cards were used */
+};
 
-INCLUDE_ASM(func_00000608);
+enum {
+    AT_EM_SET = 0,
+    AT_EM_ADD = 2
+};
 
-INCLUDE_ASM(func_000006A8);
+/* the ways out of the room */
+enum {
+    JUMP_CARD_DOOR = 1,
+    JUMP_IN = 2,
+    JUMP_OUT = 3
+};
 
-INCLUDE_ASM(func_000006E8);
+/* the layers of the scenery */
+enum {
+    LAYER_FENCE = 4,      /* closes the ways out during the battle */
+    LAYER_LOCK = 30,      /* the lock of the door */
+    LAYER_LAMP_3 = 31,    /* its three lamps */
+    LAYER_LAMP_2 = 32,
+    LAYER_LAMP_1 = 33
+};
 
-INCLUDE_ASM(func_00000D68);
+enum {
+    CARD_NUM = 3
+};
 
-INCLUDE_ASM(func_00001490);
+static cR101 *pRoom;
+inline cR101 *&Room() { return pRoom; }
 
-INCLUDE_ASM(func_00001580);
+static void taskEmSet();
+static void setEscPos();
+static void setKeyCard();
+static void taskCardDoor();
+static void taskBattle();
+static void onDoor(int no);
+static void setPlace();
+extern "C" void func_00001698(void);
+static int getEmNum();
+static void taskCountDead();
+
+void R101Init() {
+    Room() = new cR101;
+    g_SceAt.SetDoorFunc(g_SceAt.getJumpPointAt(JUMP_IN), (void *)onDoor, (void *)JUMP_IN);
+    g_SceAt.SetDoorFunc(g_SceAt.getJumpPointAt(JUMP_OUT), (void *)onDoor, (void *)JUMP_OUT);
+    setPlace();
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_EM_ADD)) {
+        Sce()->taskExec(func_00001698, -1);
+    }
+    Sce()->taskExec(taskCountDead, -1);
+    setKeyCard();
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_EM_SET)) {
+        g_SceAt.AtDataSet_exec(AT_EM_SET, -1, (void *)taskEmSet, 0, AREA_TRG_NONE);
+    }
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_OPEN)) {
+        g_SceAt.AtDataSet_exec(g_SceAt.getJumpPointAt(JUMP_CARD_DOOR), -1, (void *)taskCardDoor, 0, AREA_TRG_NONE);
+    }
+    if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_CARD_3) {
+        displayScrollLayer(LAYER_LAMP_3, false);
+    }
+    if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_CARD_2) {
+        displayScrollLayer(LAYER_LAMP_2, false);
+    }
+    if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_CARD_1) {
+        displayScrollLayer(LAYER_LAMP_1, false);
+    }
+    if (bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_CARD_3) && bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_CARD_2) &&
+        bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_CARD_1)) {
+        displayScrollLayer(LAYER_LOCK, false);
+    }
+    setEscPos();
+    if (!Sce()->isOmBreak("ne")) {
+        cOmItem *item = (cOmItem *)objbaseArray.SearchOM("ne");
+        if (item) {
+            item->setBlockObj("om043");
+        }
+    }
+    if (!Sce()->isOmBreak("br")) {
+        cOmItem *item = (cOmItem *)objbaseArray.SearchOM("br");
+        if (item) {
+            item->setBlockObj("om044");
+        }
+    }
+    if (!Sce()->isOmBreak("me")) {
+        cOmItem *item = (cOmItem *)objbaseArray.SearchOM("me");
+        if (item) {
+            item->setBlockObj("om042");
+        }
+    }
+}
+
+void R101Move() {
+}
+
+static void taskEmSet() {
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_EM_SET;
+    g_SceAt.AtDataReset(AT_EM_SET);
+    int emNo[] = {7, 10, 11, 16, 17};
+    for (u32 i = 0; i < sizeof(emNo) / sizeof(emNo[0]); i++) {
+        cEmWrap em(emNo[i]);
+        g_EmSet.setEm(em.m_No);
+    }
+    setEscPos();
+    setKeyCard();
+    Sce()->exit();
+}
+
+/* where the two that run away go to */
+static void setEscPos() {
+    cVec pos(-0.53f, 0.0f, -49.22f);
+    cEma2 *runner;
+    {
+        cEmWrap em(16);
+        runner = (cEma2 *)g_EmManage.GetEm(em.m_No);
+        if (runner) {
+            runner->SetEscPos(pos);
+        }
+    }
+    {
+        cEmWrap em(17);
+        runner = (cEma2 *)g_EmManage.GetEm(em.m_No);
+        if (runner) {
+            runner->SetEscPos(pos);
+        }
+    }
+}
+
+/* which enemies have the key cards */
+static void setKeyCard() {
+    cEmWrap em0(9);
+    cEmWrap em1(7);
+    em0.setDropItem(OBJ_ID_ITEM_KEY_CARD);
+    em1.setDropItem(OBJ_ID_ITEM_KEY_CARD);
+}
+
+/* the player uses his key cards at the door: a lamp goes out for each */
+static void taskCardDoor() {
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    if (CoreSave.getKeyCardNum() == 0) {
+        Sce()->execUpCut(0x3003, "A01", false, 0, 1);
+        Sce()->endSoftEvent();
+        Sce()->exit();
+    }
+    Sce()->setCam("A01");
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_CARD_3)) {
+        setScrollFlagScrollLayer(LAYER_LAMP_3, objScroll::FLAG_1, true);
+        setAlphaScrollLayer(LAYER_LAMP_3, 1.0f);
+        setColorScrollLayer(LAYER_LAMP_3, 1.0f, 1.0f, 1.0f);
+    } else {
+        displayScrollLayer(LAYER_LAMP_3, false);
+    }
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_CARD_2)) {
+        setScrollFlagScrollLayer(LAYER_LAMP_2, objScroll::FLAG_1, true);
+        setAlphaScrollLayer(LAYER_LAMP_2, 1.0f);
+        setColorScrollLayer(LAYER_LAMP_2, 1.0f, 1.0f, 1.0f);
+    } else {
+        displayScrollLayer(LAYER_LAMP_2, false);
+    }
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_CARD_1)) {
+        setScrollFlagScrollLayer(LAYER_LAMP_1, objScroll::FLAG_1, true);
+        setAlphaScrollLayer(LAYER_LAMP_1, 1.0f);
+        setColorScrollLayer(LAYER_LAMP_1, 1.0f, 1.0f, 1.0f);
+    } else {
+        displayScrollLayer(LAYER_LAMP_1, false);
+    }
+    Sce()->execUpCut(0x3002, (const char *)0, false, 0, 1);
+    g_RoomSave.getFree(FREE_CARD_NUM) += CoreSave.getKeyCardNum();
+    CoreSave.setKeyCardNum(0);
+    Sce()->sleep(15);
+    switch ((u32)g_RoomSave.getFree(FREE_CARD_NUM)) {
+    case 0:
+        break;
+    case 3:
+        if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_CARD_3)) {
+            g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_CARD_3;
+            if (bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_CARD_3) && bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_CARD_2) &&
+                bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_CARD_1)) {
+                Snd.SeCall(SE_BLK_2, 41, -1, -1, 0, 0);
+            } else {
+                Snd.SeCall(SE_BLK_2, 40, -1, -1, 0, 0);
+            }
+            f32 alpha = 1.0f;
+            do {
+                alpha -= 0.03f;
+                setAlphaScrollLayer(LAYER_LAMP_3, alpha);
+                Sce()->sleep(1);
+            } while (alpha > 0.1f);
+        }
+        displayScrollLayer(LAYER_LAMP_3, false);
+        /* and the lamps before it */
+    case 2:
+        if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_CARD_2)) {
+            g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_CARD_2;
+            if (bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_CARD_3) && bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_CARD_2) &&
+                bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_CARD_1)) {
+                Snd.SeCall(SE_BLK_2, 41, -1, -1, 0, 0);
+            } else {
+                Snd.SeCall(SE_BLK_2, 40, -1, -1, 0, 0);
+            }
+            f32 alpha = 1.0f;
+            do {
+                alpha -= 0.03f;
+                setAlphaScrollLayer(LAYER_LAMP_2, alpha);
+                Sce()->sleep(1);
+            } while (alpha > 0.1f);
+        }
+        displayScrollLayer(LAYER_LAMP_2, false);
+    case 1:
+        if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_CARD_1)) {
+            g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_CARD_1;
+            if (bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_CARD_3) && bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_CARD_2) &&
+                bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_CARD_1)) {
+                Snd.SeCall(SE_BLK_2, 41, -1, -1, 0, 0);
+            } else {
+                Snd.SeCall(SE_BLK_2, 40, -1, -1, 0, 0);
+            }
+            f32 alpha = 1.0f;
+            do {
+                alpha -= 0.03f;
+                setAlphaScrollLayer(LAYER_LAMP_1, alpha);
+                Sce()->sleep(1);
+            } while (alpha > 0.1f);
+        }
+        displayScrollLayer(LAYER_LAMP_1, false);
+        break;
+    }
+    if ((u32)g_RoomSave.getFree(FREE_CARD_NUM) >= CARD_NUM) {
+        f32 alpha = 1.0f;
+        do {
+            alpha -= 0.02f;
+            setAlphaScrollLayer(LAYER_LOCK, alpha);
+            Sce()->sleep(1);
+        } while (alpha > 0.1f);
+        displayScrollLayer(LAYER_LOCK, false);
+    }
+    Sce()->sleep(15);
+    Sce()->waitCam();
+    setScrollFlagScrollLayer(LAYER_LAMP_3, objScroll::FLAG_1, false);
+    setScrollFlagScrollLayer(LAYER_LAMP_2, objScroll::FLAG_1, false);
+    setScrollFlagScrollLayer(LAYER_LAMP_1, objScroll::FLAG_1, false);
+    if ((u32)g_RoomSave.getFree(FREE_CARD_NUM) >= CARD_NUM) {
+        g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_OPEN;
+        g_SceAt.AtDataReset(g_SceAt.getJumpPointAt(JUMP_CARD_DOOR));
+    }
+    Sce()->endSoftEvent();
+    Sce()->exit();
+}
+
+/* four groups of enemies, the next one a second after the last enemy; a higher level brings more of them */
+static void taskBattle() {
+    Sce()->sleep(1);
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_BATTLE;
+    g_SceAt.SetDisable(g_SceAt.getJumpPointAt(JUMP_IN));
+    g_SceAt.SetDisable(g_SceAt.getJumpPointAt(JUMP_OUT));
+    displayScrollLayer(LAYER_FENCE, true);
+    {
+        cEmWrap em0(22);
+        cEmWrap em1(32);
+        cEmWrap em2(23);
+        g_EmSet.setEm(em0.m_No);
+        Room()->m_EmNum++;
+        g_EmSet.setEm(em1.m_No);
+        Room()->m_EmNum++;
+        em0.StartAction();
+        em1.StartAction();
+        if (CoreSave.getGameLevel() >= 5) {
+            g_EmSet.setEm(em2.m_No);
+            Room()->m_EmNum++;
+            em2.StartAction();
+        }
+        while (getEmNum()) {
+            Sce()->sleep(1);
+        }
+        Sce()->sleep(60);
+        while (getEmNum()) {
+            Sce()->sleep(1);
+        }
+        em0.m_No = 24;
+        cEmWrap em3(39);
+        cEmWrap em4(40);
+        cEmWrap em5(25);
+        cEmWrap em6(33);
+        g_EmSet.setEm(em0.m_No);
+        Room()->m_EmNum++;
+        em0.StartAction();
+        if (CoreSave.getGameLevel() >= 5) {
+            g_EmSet.setEm(em5.m_No);
+            Room()->m_EmNum++;
+            g_EmSet.setEm(em6.m_No);
+            Room()->m_EmNum++;
+            em5.StartAction();
+            em6.StartAction();
+        } else {
+            g_EmSet.setEm(em3.m_No);
+            Room()->m_EmNum++;
+            g_EmSet.setEm(em4.m_No);
+            Room()->m_EmNum++;
+            em3.StartAction();
+            em4.StartAction();
+        }
+        while (getEmNum()) {
+            Sce()->sleep(1);
+        }
+        Sce()->sleep(60);
+        while (getEmNum()) {
+            Sce()->sleep(1);
+        }
+        em0.m_No = 26;
+        em1.m_No = 27;
+        em2.m_No = 34;
+        cEmWrap em7(35);
+        cEmWrap em8(28);
+        cEmWrap em9(29);
+        cEmWrap em10(36);
+        cEmWrap em11(37);
+        g_EmSet.setEm(em0.m_No);
+        Room()->m_EmNum++;
+        g_EmSet.setEm(em1.m_No);
+        Room()->m_EmNum++;
+        g_EmSet.setEm(em2.m_No);
+        Room()->m_EmNum++;
+        g_EmSet.setEm(em7.m_No);
+        Room()->m_EmNum++;
+        em0.StartAction();
+        em1.StartAction();
+        em2.StartAction();
+        em7.StartAction();
+        if (CoreSave.getGameLevel() >= 5) {
+            g_EmSet.setEm(em8.m_No);
+            Room()->m_EmNum++;
+            g_EmSet.setEm(em9.m_No);
+            Room()->m_EmNum++;
+            g_EmSet.setEm(em10.m_No);
+            Room()->m_EmNum++;
+            g_EmSet.setEm(em11.m_No);
+            Room()->m_EmNum++;
+            em8.StartAction();
+            em9.StartAction();
+            em10.StartAction();
+            em11.StartAction();
+        }
+        while (getEmNum()) {
+            Sce()->sleep(1);
+        }
+        Sce()->sleep(60);
+        while (getEmNum()) {
+            Sce()->sleep(1);
+        }
+        em0.m_No = 30;
+        em1.m_No = 38;
+        em2.m_No = 31;
+        g_EmSet.setEm(em0.m_No);
+        Room()->m_EmNum++;
+        g_EmSet.setEm(em1.m_No);
+        Room()->m_EmNum++;
+        em0.StartAction();
+        em1.StartAction();
+        if (CoreSave.getGameLevel() >= 5) {
+            g_EmSet.setEm(em2.m_No);
+            Room()->m_EmNum++;
+            em2.StartAction();
+        }
+        while (getEmNum()) {
+            Sce()->sleep(1);
+        }
+        Sce()->sleep(60);
+        while (getEmNum()) {
+            Sce()->sleep(1);
+        }
+    }
+    cOmItem *item = (cOmItem *)CreateObj(OBJ_ID_ITEM_KEY_CARD, OBJ_ID_NONE);
+    if (item) {
+        item->Initialize();
+        item->setPos(cVec(-9.6f, 0.0f, -32.14f));
+    }
+    Sce()->sleep(30);
+    f32 alpha = 1.0f;
+    do {
+        alpha -= 0.02f;
+        setAlphaScrollLayer(LAYER_FENCE, alpha);
+        Sce()->sleep(1);
+    } while (alpha > 0.1f);
+    displayScrollLayer(LAYER_FENCE, false);
+    g_SceAt.SetEnable(g_SceAt.getJumpPointAt(JUMP_IN));
+    g_SceAt.SetEnable(g_SceAt.getJumpPointAt(JUMP_OUT));
+    Sce()->exit();
+}
+
+/* the player goes in or out */
+static void onDoor(int no) {
+    Snd.SeCall(SE_BLK_2, 3, -1, -1, 0, 0);
+    switch (no) {
+    case JUMP_IN:
+        g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_IN;
+        SaveManager()->setCheckPoint(false, 0, 0);
+        break;
+    case JUMP_OUT:
+        g_RoomSave.m_pSave->m_Flag &= ~ROOM_FLAG_IN;
+        g_EmSet.setEmAll();
+        setKeyCard();
+        setEscPos();
+        SaveManager()->setCheckPoint(false, 0, 0);
+        break;
+    }
+    setPlace();
+}
+
+/* shows the part of the room where the player is */
+static void setPlace() {
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_IN)) {
+        displayScrollLayer(0, true);
+        displayScrollLayer(1, false);
+        displayScrollLayer(2, true);
+        displayScrollLayer(3, false);
+        displayOmLayer(2, true);
+        displayOmLayer(1, false);
+    } else {
+        g_EmManage.ReleaseEmAll();
+        if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_BATTLE)) {
+            Sce()->taskExec(taskBattle, -1);
+        }
+        displayScrollLayer(0, false);
+        displayScrollLayer(1, true);
+        displayScrollLayer(2, false);
+        displayScrollLayer(3, true);
+        displayOmLayer(2, false);
+        displayOmLayer(1, true);
+    }
+    displayScrollLayer(LAYER_FENCE, false);
+}
 
 INCLUDE_ASM(func_00001698);
 
-INCLUDE_ASM(func_00001808);
+static int getEmNum() {
+    int num = 0;
 
-INCLUDE_ASM(func_000018B0);
+    for (EM_NODE *p = g_EmManage.m_List.m_pTop; p; p = p->m_pNext) {
+        cEmBase *em = p->m_pEm;
+        if (em && isIdInRange(em->m_Id, OBJ_ID_EM, OBJ_ID_OM) && !isIdInRange(em->m_Id, OBJ_ID_DEVIL, OBJ_ID_OM) && em->checkDeadFlag() != true) {
+            num++;
+        }
+    }
+    return num;
+}
+
+/* keeps the number of the dead enemies in the saved words of the room */
+static void taskCountDead() {
+    Sce()->sleep(1);
+    Room()->m_EmNum = getEmNum() + g_RoomSave.getFree(FREE_DEAD_NUM);
+    while (1) {
+        g_RoomSave.getFree(FREE_DEAD_NUM) = Room()->m_EmNum - getEmNum();
+        Sce()->sleep(1);
+    }
+}
