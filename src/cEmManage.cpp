@@ -1,6 +1,6 @@
 #include "cEmManage.h"
 #include "cCoreSave.h"
-#include "cDataManager.h"
+#include "cEmdManager.h"
 #include "cGame.h"
 #include "cHeatSys.h"
 #include "cCollisionScroll.h"
@@ -30,8 +30,6 @@
 inline bool isIdFrom(int id, int from) { return id >= from; }
 
 extern "C" {
-int func_0028FE58(cDataManager *pManager);         /* the number of the kinds that are loaded */
-int func_0028FED8(cDataManager *pManager, u32 no); /* the kind, 0xFFFF: no more */
 int func_002D8A10(cWorldLight *pLight, u32 no);
 void func_002D8E18(cWorldLight *pLight, u32 no, int time);
 
@@ -858,8 +856,8 @@ cGameObj *cEmManage::CreateItem(const cVec &pos, eObjId itemId, u32 a) {
 }
 
 int cEmManage::getItemEmId(SET_EM_DATA *pData) {
-    for (u32 i = 0; i < func_0028FE58(&g_EmdManager); i++) {
-        int id = func_0028FED8(&g_EmdManager, i);
+    for (u32 i = 0; i < getLoadedNum(&g_EmdManager); i++) {
+        int id = getLoadedId(&g_EmdManager, i);
         switch (id) {
         case 0x202:
         case 0x208:
@@ -1212,9 +1210,243 @@ int cEmManage::startPair270(cEm00 *pEm) {
     return 0;
 }
 
-INCLUDE_ASM(func_00293C40__9cEmManagei);
+int cEmManage::startGroup270(int type) {
+    if (g_EmManage.CkPlCatched()) return 0;
+    if (g_HeatSys.m_HeatMode) return 0;
+    u32 num = 0;
+    u32 i;
+    cEm00 *pEm;
+    for (i = 0; i < 5; i++) {
+        pEm = m_pEm270[i];
+        if (pEm == 0) continue;
+        if (pEm->m_Hp <= 0) continue;
+        if (pEm->func_0026F308()) return 0;
+        if (pEm->m_Rno0 != 0) return 0;
+        if (pEm->field_0x3ac & 0x90C) return 0;
+        if (pEm->m_MutekiTime > 0.0f) return 0;
+        if (pEm->func_0026F308()) return 0;
+        if (pEm->func_00273EE0() == 0) return 0;
+        num++;
+    }
+    if (num < 2) return 0;
+    cVec pos;
+    cVec posLeft;
+    cVec posRight;
+    cVec posLeft2;
+    cVec posRight2;
+    cVec from;
+    cVec to;
+    cMatrix mtx;
+    cVec dir;
+    f32 ang;
+    from = *Getplayer()->m_pPos;
+    from.y += 1.0f;
+    to.x = -2.0f;
+    to.y = 1.0f;
+    to.z = 15.0f;
+    to *= Getplayer()->m_Mtx;
+    if (ChkLine(from, to, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, true)) return 0;
+    pos.x = fRand1_1() * 5.0f + -2.0f;
+    pos.y = 1.0f;
+    pos.z = 12.0f;
+    pos *= Getplayer()->m_Mtx;
+    dir = pos - *Getplayer()->m_pPos;
+    dir.y = 0.0f;
+    ang = Adjust_theta(capVu0Atan2(dir.x, dir.z) - PI / 2);
+    MtxInitRotY(mtx, ang);
+    from = pos;
+    to.x = 0.0f;
+    to.y = 0.0f;
+    to.z = 4.0f;
+    to *= mtx;
+    to += pos;
+    if (ChkLine(from, to, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, true)) return 0;
+    posLeft.x = 0.0f;
+    posLeft.y = 0.0f;
+    posLeft.z = 3.0f;
+    posLeft *= mtx;
+    posLeft += pos;
+    dir = pos - *Getplayer()->m_pPos;
+    dir.y = 0.0f;
+    ang = Adjust_theta(capVu0Atan2(dir.x, dir.z) + PI / 2);
+    MtxInitRotY(mtx, ang);
+    from = pos;
+    to.x = 0.0f;
+    to.y = 0.0f;
+    to.z = 4.0f;
+    to *= mtx;
+    to += pos;
+    if (ChkLine(from, to, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, true)) return 0;
+    posRight.x = 0.0f;
+    posRight.y = 0.0f;
+    posRight.z = 3.0f;
+    posRight *= mtx;
+    posRight += pos;
+    posLeft2 = pos + posLeft;
+    posLeft2 *= 0.5f;
+    posRight2 = pos + posRight;
+    posRight2 *= 0.5f;
+    switch (type) {
+    case 0:
+    default:
+        for (i = 0; i < 5; i++) {
+            pEm = m_pEm270[i];
+            if (pEm == 0) continue;
+            if (pEm->m_Hp <= 0) continue;
+            switch (pEm->field_0x564) {
+            case OBJ_ID_EM70:
+            default:
+                pEm->field_0x580 = posLeft;
+                break;
+            case OBJ_ID_EM71:
+                pEm->field_0x580 = posRight;
+                break;
+            case OBJ_ID_EM72:
+                pEm->field_0x580 = posLeft2;
+                break;
+            case OBJ_ID_EM73:
+                pEm->field_0x580 = posRight2;
+                break;
+            case OBJ_ID_EM74:
+                pEm->field_0x580 = pos;
+                break;
+            }
+            setRno(pEm, 0, 0x3F, 0, 0);
+            pEm->field_0x1720 = 300.0f;
+            pEm->m_MutekiTime = 3.0f;
+        }
+        break;
+    case 1: {
+        u32 no = 0;
+        cEm00 *pFirst = 0;
+        for (i = 0; i < 5; i++) {
+            pEm = m_pEm270[i];
+            if (pEm == 0) continue;
+            if (pEm->m_Hp <= 0) continue;
+            pEm->m_MutekiTime = 3.0f;
+            switch (no) {
+            case 0:
+            default:
+                pEm->field_0x580 = pos;
+                pFirst = pEm;
+                setRno(pEm, 0, 0x40, 0, 0);
+                pEm->field_0x6b4 = 0;
+                break;
+            case 1:
+                pEm->field_0x580 = posLeft;
+                setRno(pEm, 0, 0x40, 0, 1);
+                pEm->field_0x6b4 = pFirst;
+                break;
+            case 2:
+                pEm->field_0x580 = posRight;
+                setRno(pEm, 0, 0x40, 0, 2);
+                pEm->field_0x6b4 = pFirst;
+                break;
+            case 3:
+                pEm->field_0x580 = posLeft2;
+                setRno(pEm, 0, 0x40, 0, 3);
+                pEm->field_0x6b4 = pFirst;
+                break;
+            case 4:
+                pEm->field_0x580 = posRight2;
+                setRno(pEm, 0, 0x40, 0, 4);
+                pEm->field_0x6b4 = pFirst;
+                break;
+            }
+            pEm->m_StateTimer = 0;
+            if (no + 1 == num) {
+                pEm->m_StateTimer = 1;
+            }
+            pEm->field_0x1720 = 300.0f;
+            no++;
+        }
+        break;
+    }
+    }
+    return 1;
+}
 
-INCLUDE_ASM(func_00294488__9cEmManage);
+int cEmManage::startRow270() {
+    if (g_EmManage.CkPlCatched()) return 0;
+    if (g_HeatSys.m_HeatMode) return 0;
+    u32 num = 0;
+    u32 i;
+    cEm00 *pEm;
+    for (i = 0; i < 5; i++) {
+        pEm = m_pEm270[i];
+        if (pEm == 0) continue;
+        if (pEm->m_Hp <= 0) continue;
+        if (pEm->func_0026F308()) return 0;
+        if (pEm->m_Rno0 != 0) return 0;
+        if (pEm->field_0x3ac & 0x90C) return 0;
+        if (pEm->m_MutekiTime > 0.0f) return 0;
+        if (pEm->func_0026F308()) return 0;
+        if (pEm->func_00273EE0() == 0) return 0;
+        num++;
+    }
+    if (num < 2) return 0;
+    cVec pos;
+    cVec pos2;
+    cVec pos3;
+    cVec pos4;
+    cVec pos5;
+    cVec from;
+    cVec to;
+    from = *Getplayer()->m_pPos;
+    from.y += 1.0f;
+    to.x = -2.0f;
+    to.y = 1.0f;
+    to.z = 23.0f;
+    to *= Getplayer()->m_Mtx;
+    if (ChkLine(from, to, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, true)) return 0;
+    pos.x = -2.0f;
+    pos.y = 1.0f;
+    pos.z = 12.0f;
+    pos *= Getplayer()->m_Mtx;
+    pos2.x = -2.0f;
+    pos2.y = 1.0f;
+    pos2.z = 14.0f;
+    pos2 *= Getplayer()->m_Mtx;
+    pos3.x = -2.0f;
+    pos3.y = 1.0f;
+    pos3.z = 16.0f;
+    pos3 *= Getplayer()->m_Mtx;
+    pos4.x = -2.0f;
+    pos4.y = 1.0f;
+    pos4.z = 18.0f;
+    pos4 *= Getplayer()->m_Mtx;
+    pos5.x = -2.0f;
+    pos5.y = 1.0f;
+    pos5.z = 20.0f;
+    pos5 *= Getplayer()->m_Mtx;
+    for (i = 0; i < 5; i++) {
+        pEm = m_pEm270[i];
+        if (pEm == 0) continue;
+        if (pEm->m_Hp <= 0) continue;
+        switch (pEm->field_0x564) {
+        case OBJ_ID_EM70:
+        default:
+            pEm->field_0x580 = pos2;
+            break;
+        case OBJ_ID_EM71:
+            pEm->field_0x580 = pos3;
+            break;
+        case OBJ_ID_EM72:
+            pEm->field_0x580 = pos4;
+            break;
+        case OBJ_ID_EM73:
+            pEm->field_0x580 = pos5;
+            break;
+        case OBJ_ID_EM74:
+            pEm->field_0x580 = pos;
+            break;
+        }
+        setRno(pEm, 0, 0x41, 0, 0);
+        pEm->field_0x1720 = 300.0f;
+        pEm->m_MutekiTime = 3.0f;
+    }
+    return 1;
+}
 
 void cEmManage::EntryOmbb(cOmBase *pOmbb) {
     for (u32 i = 0; i < 2; i++) {

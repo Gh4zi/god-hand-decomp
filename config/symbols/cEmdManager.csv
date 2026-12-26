@@ -1,3 +1,6 @@
 image,addr,name,from
-main,0x28fe58,func_0028FE58__FP12cDataManager,ours
-main,0x28fed8,func_0028FED8__FP12cDataManagerUi,ours
+main,0x28fe58,getLoadedNum__FP12cDataManager,ours
+main,0x28fed8,getLoadedId__FP12cDataManagerUi,ours
+main,0x28ff80,__static_initialization_and_destruction_0$cEmdManager,static
+main,0x28ffe0,_GLOBAL_$I$src_cEmdManager.cpp,static
+main,0x585960,EmDataHolder,static

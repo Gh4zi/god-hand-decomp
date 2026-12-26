@@ -15,7 +15,7 @@
 #include "cEm6c.h"
 #include "pl00.h"
 #include "setScrollFlagScrollLayer.h"
-#include "cDataManager.h"
+#include "cEmdManager.h"
 #include "cHeatSys.h"
 #include "cOm60.h"
 #include "cOmItem.h"
@@ -50,8 +50,6 @@
 
 int GetEm00CharIndex(eObjId id, eObjId kind);
 void KillMotionEffectSub(cGameObj *pObj);
-int func_0028FE58(cDataManager *pManager);         /* the number of the kinds that are loaded */
-int func_0028FED8(cDataManager *pManager, u32 no); /* the kind, 0xFFFF: no more */
 
 /* seven places; the nearest one is taken. GUESS: the name */
 static cVec PlaceTbl[7] = {
@@ -39100,8 +39098,8 @@ int cEm00::createDevil(u32 setFlag, int isForced) {
             setFlag = 0x2000000;
         }
     }
-    for (u32 i = 0; i < func_0028FE58(&g_EmdManager); i++) {
-        id = func_0028FED8(&g_EmdManager, i);
+    for (u32 i = 0; i < getLoadedNum(&g_EmdManager); i++) {
+        id = getLoadedId(&g_EmdManager, i);
         if (id == OBJ_ID_EM20 || id == OBJ_ID_EM23 || id == OBJ_ID_EM09) {
             break;
         }
@@ -39207,8 +39205,8 @@ void cEm00::createEm20() {
     pos *= pParts->m_Mtx;
     pos.y -= 1.0f;
     int id = OBJ_ID_NONE;
-    for (u32 i = 0; i < func_0028FE58(&g_EmdManager); i++) {
-        id = func_0028FED8(&g_EmdManager, i);
+    for (u32 i = 0; i < getLoadedNum(&g_EmdManager); i++) {
+        id = getLoadedId(&g_EmdManager, i);
         if (id == OBJ_ID_EM20) {
             break;
         }
@@ -41958,16 +41956,16 @@ int cEm00::setNextAttack() {
     case OBJ_ID_EM74: {
         if ((irand() & 1) || field_0x186b == 3) {
             if (irand() & 1) {
-                if (g_EmManage.func_00294488()) {
+                if (g_EmManage.startRow270()) {
                     return 1;
                 }
             } else {
-                if (g_EmManage.func_00293C40(0)) {
+                if (g_EmManage.startGroup270(0)) {
                     return 1;
                 }
             }
         } else {
-            if (g_EmManage.func_00293C40(1)) {
+            if (g_EmManage.startGroup270(1)) {
                 return 1;
             }
         }

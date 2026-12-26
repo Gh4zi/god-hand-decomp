@@ -1,7 +1,7 @@
 #include <new>
 
 #include "cEmSetParam.h"
-#include "cEmBase.h"
+#include "cEm00.h"
 #include "cCoreSave.h"
 #include "cDataManager.h"
 #include "cEmManage.h"
@@ -14,13 +14,13 @@
 #include "rnd.h"
 #include "string.h"
 
+cEmSetParam g_EmSet;
+
 /* loads the data of an enemy that can come later, with its sounds */
 static inline void loadEm(eObjId id) {
     g_EmdManager.loadWait(id, RoomHeap, true);
     g_EmdManager.loadSeWait(id, id, 0);
 }
-
-extern "C" cEmBase *func_002951B0(cEmSetParam *pSet, EM_SAVE *pSave); /* 0: it could not be made */
 
 void cEmSetParam::roomInit() {
     m_pFile = 0;
@@ -102,7 +102,7 @@ void cEmSetParam::loadExtraEm() {
     loadEm((eObjId)0x220);
 }
 
-INCLUDE_ASM(func_002951B0);
+INCLUDE_ASM(createEm__11cEmSetParamP7EM_SAVE);
 
 int cEmSetParam::setEm(u8 no) {
     if (!(g_RoomSave.m_pSave->field_0x00 & 0x80000000)) {
@@ -118,7 +118,7 @@ int cEmSetParam::setEm(u8 no) {
     if (pSave->m_Flag & 0x80000000) {
         pSave->m_Flag &= ~0x80000000;
     }
-    return (int)func_002951B0(this, pSave);
+    return (int)createEm(pSave);
 }
 
 void cEmSetParam::updateSetDataPos(u32 no, const cVec &pos) {
@@ -196,7 +196,41 @@ void cEmSetParam::saveHp(cEmBase *pEm) {
     }
 }
 
-INCLUDE_ASM(keepEm__11cEmSetParamP7cEmBase);
+void cEmSetParam::keepEm(cEmBase *pEm) {
+    if (g_Sce->m_IsExtraGame == 1) {
+        return;
+    }
+    if (pEm == 0 || !isIdInRange(pEm->m_Id, OBJ_ID_EM, OBJ_ID_OM) || pEm->m_Hp <= 0) {
+        return;
+    }
+    if (pEm->m_Id != OBJ_ID_EM20 && pEm->m_Id != OBJ_ID_EM23) {
+        return;
+    }
+    EM_SAVE *pSave = getFreeSlot();
+    if (pSave == 0) {
+        return;
+    }
+    SET_EM_DATA *pSet = &((cEm00 *)pEm)->m_Set;
+    int id = pEm->m_Id;
+    pSave->m_IdLow = id - OBJ_ID_EM;
+    int kind = pEm->field_0x564;
+    pSave->m_Kind = kind - OBJ_ID_EM;
+    pSave->m_Flag = pSet->m_Flag;
+    pSave->field_0x0c = pSet->field_0x2c;
+    pSave->m_AppPattern = 30;
+    cVec *pPos = pEm->getPos();
+    pSave->m_Pos[0] = ftoi(pPos->x * 20.0f);
+    pSave->m_Pos[1] = ftoi(pPos->y * 20.0f);
+    pSave->m_Pos[2] = ftoi(pPos->z * 20.0f);
+    pSave->m_AngY = (s16)(pEm->getRot()->y * (180.0f / PI));
+    int hp = pEm->m_Hp;
+    if (hp > 0) {
+        pSave->m_Hp = hp;
+    } else {
+        pSave->m_Hp = 0;
+    }
+    pSave->m_No = 0xFF;
+}
 
 bool cEmSetParam::setKeptEm() {
     if (g_Sce->m_IsExtraGame == 1) {
@@ -206,7 +240,7 @@ bool cEmSetParam::setKeptEm() {
     for (u32 i = 0; i < 2; i++) {
         EM_SAVE *pSave = &m_Keep[i];
         if (pSave->m_No) {
-            cEmBase *pEm = func_002951B0(this, pSave);
+            cEmBase *pEm = createEm(pSave);
             pEm->setHp(pSave->m_Hp);
             num++;
             m_ExtraId = pSave->m_IdLow + OBJ_ID_EM;
@@ -215,7 +249,3 @@ bool cEmSetParam::setKeptEm() {
     }
     return num != 0;
 }
-
-INCLUDE_ASM(func_00295928);
-
-INCLUDE_ASM(func_00295958);

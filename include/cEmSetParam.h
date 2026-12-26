@@ -21,11 +21,14 @@ struct EM_SET_FILE {
 
 class cEmSetParam {
 public:
+    cEmSetParam() { roomInit(); }
+
     void roomInit();
     void rewriteDataSet(void *data);
     int setData(void *data); /* 0: there are no enemies in it */
     void setEmData(void *data);
     void setEmAll();
+    cEmBase *createEm(EM_SAVE *pSave); /* GUESS: the name; 0: it could not be made */
     int setEm(u8 no); /* no: EM_SAVE::m_No */
     void updateSetDataPos(u32 no, const cVec &pos);
     void updateSetDataRot(u32 no, f32 angY);

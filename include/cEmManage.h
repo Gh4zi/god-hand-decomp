@@ -145,8 +145,9 @@ public:
     /* GUESS: the names of both. Two enemies get places in front of the player (cGameObj::field_0x580) and the states to go there; 0: not now */
     int startPair();                /* m_pPairEm and m_pPairEm2 */
     int startPair270(cEm00 *pEm);   /* pEm and another one of the kinds 0x270 to 0x274 */
-    int func_00293C40(int a);       /* the kinds 0x270 to 0x274, too: more than two of them */
-    int func_00294488();
+    /* all of the kinds 0x270 to 0x274 at once. type 0: the place by the kind, 1: by the order in m_pEm270 */
+    int startGroup270(int type);
+    int startRow270(); /* the same in a row, one behind the other */
     void setPairReady(u8 flag); /* 1 and 2: both of the pair */
     void clearPairReady();
     void setPairReady2(u8 flag);
@@ -214,14 +215,8 @@ public:
     cOmBase *m_pOmbb[2];    /* 0x5AC */
     u8 field_0x5b4;         /* 0x5B4 */
     u8 field_0x5b5;         /* 0x5B5 */
-    u8 field_0x5b6[0x647B]; /* 0x5B6 */
-    u8 field_0x6a31;        /* 0x6A31 ? */
-    u8 field_0x6a32[0x5A];  /* 0x6A32 */
-    f32 field_0x6a8c;       /* 0x6A8C */
-    u8 field_0x6a90;        /* 0x6A90 */
-    u8 field_0x6a91;        /* 0x6A91 */
-    u8 field_0x6a92[0xE];   /* 0x6A92 */
-    /* size 0x6AA0 or more */
+    u8 field_0x5b6[0xA];    /* 0x5B6 */
+    /* size 0x5C0 */
 };
 
 extern cEmManage g_EmManage;

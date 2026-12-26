@@ -36,7 +36,7 @@ Signatures: read from the overrides and from about a dozen of some 50 virtual ca
 - `cIDBase.h` has `setWorldPos`, `setOffset`, `setOtNo` with parameters by value (proven by `drawHpBar`), `cParts::getWorldTranslation()` gives a `cVec` by value.
 - Open: 0x5B0, 0x610, 0x620, 0x621, 0x623, 0x624 (a number by the kind, up to 4000: 0x273230), 0x62E.
 - **0x28fe58 to the end is another file** (GUESS `cEmdManager.cpp`: it stands between `cEmBase` and `cEmManage` in the alphabet): the inline functions of `cEmBase` end before it, and it makes
-  `g_EmdManager` with 32 `cDataHolder` (0x585960). 0x28fe58 counts the loaded files, 0x28fed8 gives the id of the n-th loaded one (0xFFFF: none), 0x28ff80 and 0x28ffe0 are the static initialisation.
+  `g_EmdManager` with 32 `cDataHolder` (0x585960). It is done: `getLoadedNum`, `getLoadedId`.
 - `(flags & 1) == 0` gives the `lhu; andi 1; bnez` of the game, `!(flags & 1)` gives `lbu; andi; xori 1`.
 - `if (p != 0) { return p->x == 1; } return true;` and `if (p == 0) { return true; } return p->x == 1;` differ: the game has the first (`checkDeadFlag`).
 
@@ -747,7 +747,11 @@ address, size in bytes, what is visible
   a flag of the motion with a branch in place of `movn`: `if (field_0x17c3) { flag &= ~2; } else { flag |= 2; }` (`idioms/flow.md`); two values with a wrong saved register each: the order of their two first statements (`effectType` in front of `effectId`),
   or the last statements of an `if` / `else` stand in both arms (`blend = 10`); a level `slti 5; slti 2`: `case 1: break;` in front; `blez; slti 3; slti 6`: `case 1: case 2: default:` first, then `case 3: case 4: case 5:`;
   `li 1; movz; ..; movz` over `m_Rno0`: `isEnd = 0; if (m_Rno0 != 0) isEnd = 1; if (m_Rno0 == 0 && m_Rno1 == 64 && m_Rno2 >= 8) isEnd = 1;`; one number for motion and sequence: `motion = seq = ..`.
-- Untouched and given to nobody: 0x24c3c8 and 0x24da80 (states 0 and 1 of `R1_damage_func`, 11.4 KB). From the end of the file only the parked small ones are open, downwards from `setPos`: `offSunglass`, `getLockOnPos`, `ckFrontWall`, `setSuspend`, `setNextAfterDamage`, `ckR403Pair`, `checkFall`,
+- States 0 and 1 of `R1_damage_func` are done (`R1_damageLight`, `R1_damageHeavy`). From the end of the file only the parked small ones are open, downwards from `setPos`: `offSunglass`, `getLockOnPos`, `ckFrontWall`, `setSuspend`, `setNextAfterDamage`, `ckR403Pair`, `checkFall`,
   `setGotoPlayerSide`, `CkDevilEvent`, 0x271eb0, 0x271810; not begun from this side.
+- **Nothing of 0x24c3c8 to the end is untouched any more**. The best of the parked ones by size, each with one small thing left: 0x252070 (4 KB, 5 registers), 0x253048 (3.5 KB, one store), 0x268dc8 (3.3 KB, one instruction), 0x2557f8 (1.7 KB, 5 registers).
+  `permute.py` has not finished on any of them: begin with it, file = head of `cEm00.cpp` up to the first `/* ----` + the parked function, `--image main --minutes 5`.
+- `R1_damageLight`, `R1_damageHeavy`: each arm of the `switch` over the kinds holds the whole end (`if (irand() & 3) { blend = 10.0f; .. }`), the compiler joins them. An arm that lacks its `break;` in front of an equal one loses its own copy.
+- 0x22fae0 (state 23) and 0x232500 (state 69) still have no name. Both are attacks by kind; state 23 is taken by `OBJ_ID_EM56`, `OBJ_ID_EM7E` at 2 to 5 m from the player (nearer: 22), state 69 by 0x268068.
 - `cEm00`, not begun and still open for the owner of `cEm00.h`: `setup` (0x2022d0), `ckDamage` (71%, compare its forms with the finished `pl00::checkDamage`), the leftover behind `getDamageTake__5cEm00`
   (two extra words from the source: an unused function of ours), a name for 0x20da18, the kind 0x65 in the first turn `switch` that `em_post.py` misses.

@@ -269,8 +269,8 @@ cEma6,,,0x448f20,,,
 cEmad,,,0x44a500,,,
 cEmBase,,,0x44a620,,,
 cEmdManager,,,,,,0x585960
-cEmManage,,0x3c0490,0x44a760,,,
-cEmSetParam,,,0x44a850,,,
+cEmManage,,0x3c0490,0x44a760,,,0x5864f0
+cEmSetParam,,,0x44a850,,,0x586ab0
 cEmWrap,,,0x44a860,,,
 cEvent,,,0x44a880,,,0x586af0
 literals_44a980,,,0x44a980,,,

@@ -1,4 +1,5 @@
-/* 94%: the game has the address of g_HeatSys in a register and reads 0x10 from it; a member or an inline function that tests it gives one address. Excluded too: a local pointer, a reference. Next: the inline function that others use for the mode. */
+/* 94%: the game has the address of g_HeatSys in a register and reads 0x10 from it; a member or an inline function that tests it gives one address. Excluded too: a local pointer, a reference. Also excluded: the pointer set at the top (81%) or in front of the switch (78%).
+   Next: the address set at the end of both paths of the switch (the game has `lui; addiu` in each). */
 void cEm00::func_00249960() {
     u16 flag;
 

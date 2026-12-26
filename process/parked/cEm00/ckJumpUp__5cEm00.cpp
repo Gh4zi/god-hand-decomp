@@ -1,4 +1,5 @@
-/* 90%: the second absF needs `neg.s $f1, $f0` like the first one. Next: see ckClimbWall, there the variable is used again behind the test. */
+/* 93.8% (96 for 95), [flow]: the last test is `bc1t` to the return 0 here; the game has `bc1f` to the good case and `return 0` in front of it.
+   Excluded: absF(ang) in the test, the test turned round (nested ifs), both tests in one `||`. Next: getJumpUpPoint and the angle in an inline function that returns 0 or 1. */
 /* 1: he jumps up to a higher place in front of him */
 int cEm00::ckJumpUp() {
     switch (field_0x564) {
@@ -21,7 +22,12 @@ int cEm00::ckJumpUp() {
         if (absF(ang) > PI / 6.0f) {
             return 0;
         }
-        if (g_SceAt.getJumpUpPoint(*m_pPos, &pos, &angY) == 0 || (ang = Turn_dest_dir(m_Rot.y, angY, PI), absF(ang)) > PI / 4.0f) {
+        if (g_SceAt.getJumpUpPoint(*m_pPos, &pos, &angY) == 0) {
+            return 0;
+        }
+        ang = Turn_dest_dir(m_Rot.y, angY, PI);
+        ang = absF(ang);
+        if (ang > PI / 4.0f) {
             return 0;
         }
         field_0x6d0 = pos;
