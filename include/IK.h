@@ -2,6 +2,9 @@
 #ifndef IK_H
 #define IK_H
 
+#include "types.h"
+#include "vec.h"
+
 class cObjBase;
 struct MOTION_DATA;
 

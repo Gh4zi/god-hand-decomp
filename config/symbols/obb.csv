@@ -1,0 +1,7 @@
+image,addr,name,from
+main,0x135348,TriangleGetNearestPos__FR4cVecRC4cVecN31,ours
+main,0x135ec8,LinePlane__FRC4cVecN30P4cVec,ours
+main,0x136030,isInsideTriangle__FPC4cVecRC4cVec,ours
+main,0x1361a0,isInsideSquare__FPC4cVecRC4cVec,ours
+main,0x136640,LineGetNearestPos__FRC4cVecN30R4cVecT4,ours
+main,0x1377e8,LineSphere__FRC4cVecN20fP4cVec,ours
