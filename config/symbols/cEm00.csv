@@ -35,7 +35,7 @@ main,0x00217560,func_00217560__5cEm00,ours
 main,0x217980,R1_vanish__5cEm00,ours
 main,0x218c48,R1_goto__5cEm00,ours
 main,0x0021a218,func_0021A218__5cEm00,ours
-main,0x0021a538,func_0021A538__5cEm00,ours
+main,0x21a538,R1_attack__5cEm00,ours
 main,0x0021fd50,func_0021FD50__5cEm00,ours
 main,0x00223470,func_00223470__5cEm00,ours
 main,0x002236e8,func_002236E8__5cEm00,ours

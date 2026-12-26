@@ -8,11 +8,19 @@
 The short form is what em_view.py prints, one space for each level:
 K 02 03: = case OBJ_ID_EM02: case OBJ_ID_EM03:   M38 = motion and seq from m_pData[38] and [39] (M48,50: the numbers of both)   BR = break
 P38,39 = both as arguments   aRN; = addNullSpeed_Rotation(1.0f); addNullSpeed(1.0f);   KND = field_0x564
+L80; = if (CoreSave.getGameLevel() == 5) { seq = .. m_pData[80] }   F80; = the same for FLAG2_SUNGLASS_OFF   W50; = m_WorkI[0] = 50;   A(..) A1(..) A2(..) = setAttack..
+E13,14,3379; = if (level 5) { seq = .. m_pData[3379]; effectId = 14; } else { effectId = 13; }
+TURN; = the five lines that turn m_WorkTime[0] and m_Rot.y to the player
 SM 10; = SetMotion(this, motion, seq, 10, 0.0f, flag, 0);   SMf(P38,39, 10); = the same without the variables
 """
 import os,re,subprocess,sys
 def P(n): return 'm_pData[%s] + (u32)m_pData'%n
 def conv(t):
+    t=re.sub(r'^( *)TURN;',lambda m:'\n'.join(m.group(1)+x for x in (
+        'ang = Turn_dest(*m_pPos, m_WorkTime[0], *Getplayer()->m_pPos, m_MotionSpeed * (PI / 32.0f));','m_WorkTime[0] += ang;','m_WorkTime[0] = Adjust_theta(m_WorkTime[0]);','m_Rot.y += ang;','m_Rot.y = Adjust_theta(m_Rot.y);')),t,flags=re.M)
+    t=re.sub(r'^( *)E(\d+),(\d+),(\d+);',lambda m:'\n'.join(m.group(1)+x for x in ('if (CoreSave.getGameLevel() == 5) {',' seq = %s;'%P(m.group(4)),' effectId = (eEffId)%s;'%m.group(3),'} else {',' effectId = (eEffId)%s;'%m.group(2),'}')),t,flags=re.M)
+    t=re.sub(r'\bW(\d+);',r'm_WorkI[0] = \1;',t); t=re.sub(r'(?<![\w.])A([12]?)\(',r'setAttack\1(',t)
+    t=re.sub(r'^( *)(.*?)\b([LF])(\d+);',lambda m:'%s%s\n%sif (%s) {\n%s seq = %s;\n%s}'%(m.group(1),m.group(2),m.group(1)+' '*(m.group(2)[:2] in ('K ','ca','de')),'CoreSave.getGameLevel() == 5' if m.group(3)=='L' else 'm_Flag2 & FLAG2_SUNGLASS_OFF',m.group(1)+' '*(m.group(2)[:2] in ('K ','ca','de')),P(m.group(4)),m.group(1)+' '*(m.group(2)[:2] in ('K ','ca','de'))),t,flags=re.M)
     t=re.sub(r'\bP(\d+),P(\d+)',lambda m:P(m.group(1))+', '+P(m.group(2)),t)
     out=[]
     for l in t.split('\n'):

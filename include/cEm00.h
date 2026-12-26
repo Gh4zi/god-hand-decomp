@@ -240,7 +240,7 @@ public:
     void R1_vanish(); /* GUESS: the names of these two; OBJ_ID_EM20 to OBJ_ID_EM22: vanishes and appears behind the player or beside him */
     void R1_goto(); /* goes to field_0x16b0 until he is there or field_0x16c0 has run out */
     void func_0021A218();
-    void func_0021A538();
+    void R1_attack();
     void func_0021FD50();
     void func_00223470();
     void func_002236E8();
