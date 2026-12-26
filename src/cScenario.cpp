@@ -1,4 +1,5 @@
 #include <new>
+#include "cActionButton.h"
 #include "cScenario.h"
 #include "CasinoWork.h"
 #include "HideModelMgr.h"
@@ -25,12 +26,9 @@
 #include "stdio.h"
 #include "string.h"
 
-struct cActionButton;
 struct cWorldTime;
-extern cActionButton g_ActBtn;
 extern cWorldTime WorldTime;
 
-extern "C" void func_001F7360(cActionButton *);
 extern "C" void func_002D9BD0(cWorldTime *);
 extern "C" void func_002D9BD8(cWorldTime *);
 extern "C" void func_002FA470(bool); /* stops the effects or lets them go on */
@@ -138,7 +136,7 @@ void cScenario::moveBegin() {
     if (field_0x104) {
         field_0x104();
     }
-    func_001F7360(&g_ActBtn);
+    g_ActBtn.move();
 }
 
 INCLUDE_ASM(move__9cScenario);

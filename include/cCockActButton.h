@@ -29,6 +29,7 @@ public:
         WORK_LEFT = 12,
         WORK_NUM = 13
     };
+    enum { MESS_ACT_TYPE = 0x3011 }; /* the text for eActType 0 */
     /* bits of m_Flag */
     enum {
         FLAG_ON = 0x1
@@ -38,6 +39,13 @@ public:
     virtual void roomInit();
     virtual void move();
     virtual void trans();
+    /* GUESS: the names of these three */
+    void show() { m_Flag |= FLAG_ON; }
+    void hide() { m_Flag &= ~FLAG_ON; }
+    void setPos(f32 x, f32 y) {
+        m_Pos.x = x;
+        m_Pos.y = y;
+    }
 
     int field_0x90;             /* 0x90 */
     u8 m_Flag;                  /* 0x94 */

@@ -4,6 +4,7 @@
 #include "bit.h"
 #include "cBgm.h"
 #include "cBgmData.h"
+#include "cCamera.h"
 #include "cPlBase.h"
 #include "cSe.h"
 #include "cSeData.h"
@@ -54,6 +55,8 @@ void func_00324AC8();
 void ADXM_ShutdownThrd();
 void func_002D22F0(cSnd *pSnd);
 void func_002CB200(cSnd *pSnd);
+void func_00325DC0(int a);
+void func_002CA690();
 int func_002C0A98(SE_AREA *pArea, cVec *pPos, int a);
 extern u8 D_00603A40[];
 }
@@ -262,7 +265,9 @@ void cSnd::MoveSe() {
     }
 }
 
-INCLUDE_ASM(func_002CA690);
+void func_002CA690() {
+    func_00325DC0(0);
+}
 
 void cSnd::SeFadeOutScene() {
     for (cSe *p = m_pSeTop; p; p = p->m_pNext) {
@@ -372,7 +377,8 @@ int cSnd::IsRoomSilent() {
     return silent;
 }
 
-INCLUDE_ASM(InitStage__4cSnd);
+void cSnd::InitStage() {
+}
 
 INCLUDE_ASM(InitRoom__4cSnd);
 
@@ -489,7 +495,8 @@ int cSnd::IsSescrStop() {
     return bitCk(Sys.m_Flag58c, 24);
 }
 
-INCLUDE_ASM(func_002CB200);
+void func_002CB200(cSnd *) {
+}
 
 void cSnd::EmDataRelease() {
     for (u32 i = 0; i < EM_DATA_MAX; i++) {
@@ -564,7 +571,16 @@ void cSnd::SeDataDelete(int no) {
     GetSeData(no)->SetRelease();
 }
 
-INCLUDE_ASM(SeDataReleaseCk__4cSndi);
+int cSnd::SeDataReleaseCk(int no) {
+    if (GetSeData(no)->IsFree() == 1) {
+        return 1;
+    }
+    int isGone = 1;
+    if (GetSeData(no)->IsRelease()) {
+        isGone = 0;
+    }
+    return isGone;
+}
 
 int cSnd::SeCall(eSeBlk blk, s16 no, s16 a, s16 b, u32 c, int d) {
     if (!GetSeData(blk)->IsAlive()) {
@@ -577,9 +593,51 @@ int cSnd::SeCall(eSeBlk blk, s16 no, s16 a, s16 b, u32 c, int d) {
     return p->Call(blk, no, a, b, c, d);
 }
 
-INCLUDE_ASM(SeCall__4cSnd6eSeBlksPfUii);
+int cSnd::SeCall(eSeBlk blk, s16 no, f32 *pos, u32 a, int b) {
+    if (!GetSeData(blk)->IsAlive()) {
+        return 0;
+    }
+    cSe *p = GetFreeSe();
+    if (!p) {
+        return 0;
+    }
+    if (!pos) {
+        return p->Call(blk, no, (s16)a, (s16)b, 0, 0);
+    }
+    return p->Call(blk, no, pos, a, b);
+}
 
-INCLUDE_ASM(SeCall__4cSnd6eSeBlksR4cObjP4cObjP6cPartsUii);
+int cSnd::SeCall(eSeBlk blk, s16 no, cObj &obj, cObj *owner, cParts *parts, u32 a, int b) {
+    s16 dataNo = blk;
+
+    if (dataNo == SE_BLK_EM) {
+        int id;
+        if (owner) {
+            id = GetSeId(((cGameObj *)owner)->field_0x564);
+            if (id <= 0) {
+                id = owner->field_0x300;
+            }
+        } else {
+            id = GetSeId(((cGameObj &)obj).field_0x564);
+            if (id <= 0) {
+                id = obj.field_0x300;
+            }
+        }
+        for (u32 i = 0; i < EM_DATA_MAX; i++) {
+            if (GetSeData(EmDataNo[i])->m_Id == id) {
+                dataNo = EmDataNo[i];
+            }
+        }
+    }
+    if (!GetSeData(dataNo)->IsAlive()) {
+        return 0;
+    }
+    cSe *p = GetFreeSe();
+    if (!p) {
+        return 0;
+    }
+    return p->Call(dataNo, no, obj, parts, a, b);
+}
 
 void cSnd::SeStop(eSndId id) {
     if (id == 0) {
@@ -682,7 +740,60 @@ int cSnd::GetFreeDataNo() {
 
 INCLUDE_ASM(SearchDataNo__4cSndPUi);
 
-INCLUDE_ASM(MoveListener__4cSnd);
+void cSnd::MoveListener() {
+    if (bitCk(Sys.m_Flag5e4, 29) || bitCk(Sys.m_Flag5e4, 19) || flagTest(Sys.m_Flag5e4[0], 6)) {
+        m_ListenerKind = LISTENER_CAMERA;
+    } else {
+        m_ListenerKind = LISTENER_PLAYER;
+    }
+
+    cPlBase *pl = Getplayer();
+    int kind = m_ListenerKind;
+    if (!pl) {
+        kind = LISTENER_CAMERA;
+    }
+    switch (kind) {
+    case LISTENER_CAMERA:
+        memcpy(&m_ListenerPos, &CamWork()->m_Pos, sizeof(m_ListenerPos));
+        sceVu0CopyMatrix(m_ListenerMtx, CamWork()->m_ViewMtx);
+        break;
+    case LISTENER_PLAYER: {
+        cVec pos(0.0f, 1.5f, -0.1f);
+        sceVu0ApplyMatrix(pos, pl->m_Mtx, pos);
+        memcpy(&m_ListenerPos, &pos, sizeof(m_ListenerPos));
+        sceVu0FVECTOR eye;
+        eye[0] = pos.x;
+        eye[1] = pos.y;
+        eye[2] = pos.z;
+        eye[3] = 1.0f;
+        cMatrix unit;
+        cVec head(*pl->m_pPos);
+        head.y += 1.5f;
+        cVec target;
+        unit.setUnit();
+        sceVu0ApplyMatrix(eye, unit, eye);
+        sceVu0ApplyMatrix(target, unit, head);
+        cVec diff = target - pos;
+        sceVu0FVECTOR dir;
+        dir[0] = diff.x;
+        dir[1] = diff.y;
+        dir[2] = diff.z;
+        dir[3] = 1.0f;
+        sceVu0FVECTOR up;
+        up[0] = 0.0f;
+        up[1] = 1.0f;
+        up[2] = 0.0f;
+        up[3] = 1.0f;
+        sceVu0CameraMatrix(m_ListenerMtx, eye, dir, up);
+        break;
+    }
+    case LISTENER_MIDDLE:
+        sceVu0AddVector(m_ListenerPos, CamWork()->m_Pos, *pl->m_pPos);
+        sceVu0ScaleVectorXYZ(m_ListenerPos, m_ListenerPos, 0.5f);
+        sceVu0CopyMatrix(m_ListenerMtx, CamWork()->m_ViewMtx);
+        break;
+    }
+}
 
 inline void cSnd::SE_LOG::Clear() {
     m_pObj = 0;

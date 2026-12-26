@@ -209,7 +209,7 @@ public:
     void addReelItem(u8 num);
     int getVitalItem();
     int getTensionItem();
-    int getReelItem();
+    s16 getReelItem();
     void setSkill(PL_SKILL skill, s8 value);
     int getSkill(PL_SKILL skill);
     void initSaveItem();

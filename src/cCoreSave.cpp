@@ -841,7 +841,7 @@ int cCoreSave::getTensionItem() {
     return m_pSave->m_TensionItem;
 }
 
-int cCoreSave::getReelItem() {
+s16 cCoreSave::getReelItem() {
     if (!m_pSave) {
         return 0;
     }

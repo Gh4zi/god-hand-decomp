@@ -1,8 +1,5 @@
-/* 95.87%, 121 instructions, the original 120.
-   Stuck: only the reel items at the end. The game: `lh $t2; daddu $v0,$t2; bne -1; ... jal getReelItem` and then $v0 as it is into $t2;
-   ours sign-extends the result of getReelItem (sll, sra) because reelItem is an s16.
-   Excluded: the same as a conditional expression among the arguments (79%, the extension stands behind both arms).
-   Next idea: getReelItem returns s16 or u8 in cCoreSave.h (it loads a byte), or an inline function in front of the call that gives an s16. */
+/* 99.17%, 120 instructions as the game. Only the order in front of the call in the first arm: `addiu $a0, $s0, 0x60` is the second one in the game, `li $a1, 2` the last one.
+   Excluded: a pointer or reference to m_Id, locals for the state and for m_ReelNum, an inline function for reelItem (it extends the sign again), permute.py (3 minutes). */
 void ColiseumEmSelect::SetStatus(int isDisp) {
     if (IsOpen(m_Entry.m_No, m_Entry.m_Stage)) {
         s16 vitalMax;
@@ -31,10 +28,7 @@ void ColiseumEmSelect::SetStatus(int isDisp) {
             }
             heat = (int)(rate / 100.0f * heatMax);
         }
-        s16 reelItem = m_Entry.m_ReelItem;
-        if (reelItem == -1) {
-            reelItem = CoreSave.getReelItem();
-        }
+        s16 reelItem = m_Entry.m_ReelItem != -1 ? m_Entry.m_ReelItem : CoreSave.getReelItem();
         m_Id.SetStatus(ColiseumEmSelectId::STATUS_OPEN, vitalMax, vital, heatMax, heat, reelItem, m_Entry.m_ReelNum);
     } else {
         m_Id.SetStatus(ColiseumEmSelectId::STATUS_LOCKED, 0, 0, 0, 0, 0, 0);

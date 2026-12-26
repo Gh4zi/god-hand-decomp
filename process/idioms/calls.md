@@ -36,3 +36,4 @@ GCC joins equal ends of blocks after registers are given (cross jumping). It joi
 - Same callees, other order -> the order of evaluation: arguments are worked out last to first unless one is put into a local first.
   An address or argument that is computed before a condition which is itself an argument: `u32 isLow = y + 10.0f < to.y; f(this, &to, isLow);`.
 - `F(m, 'y', G(..))` against `ang = G(..); F(m, 'y', ang);`: both occur; the registers of the addresses tell.
+- **The game has one call for two arms of a `switch`, ours has two**: a statement behind the `switch` stood in each arm (`m_Flag |= x;`); only the longer equal end is joined.

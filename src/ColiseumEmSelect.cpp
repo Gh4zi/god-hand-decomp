@@ -291,7 +291,23 @@ void ColiseumEmSelect::SetLine(u16 line, const COLISEUM_ENTRY *pEntry, int isDis
 
 INCLUDE_ASM(SetStatus__16ColiseumEmSelecti);
 
-INCLUDE_ASM(StartFade__16ColiseumEmSelectUc);
+void ColiseumEmSelect::StartFade(u8 type) {
+    if (bitTest(m_Flag, 1)) {
+        Fade.kill();
+        bitOff(m_Flag, 1);
+    }
+    switch (type) {
+    case FADE_IN:
+    default:
+        Fade.start(0, FADE_KEEP | FADE_NO_ZTEST, FADE_BLEND_NORMAL, 0xFF000000, 0, 15);
+        m_Flag |= FLAG_FADE;
+        break;
+    case FADE_OUT:
+        Fade.start(0, FADE_KEEP | FADE_NO_ZTEST, FADE_BLEND_NORMAL, 0, 0xFF000000, 15);
+        m_Flag |= FLAG_FADE;
+        break;
+    }
+}
 
 void ColiseumEmSelect::EndFade() {
     if (bitTest(m_Flag, 1)) {

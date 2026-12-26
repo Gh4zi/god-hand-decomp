@@ -104,6 +104,13 @@ enum {
 #define KEY_MENU_DECIDE 0x0000000010000000UL
 #define KEY_MENU_CANCEL 0x0000000020000000UL
 
+/* the four buttons that a sign on the screen can ask for, and all that act */
+#define KEY_ACT_0 0x0000000800000000UL
+#define KEY_ACT_1 0x0000000100000000UL
+#define KEY_ACT_2 0x0000000200000000UL
+#define KEY_ACT_3 0x0000000400000000UL
+#define KEY_ACT_ALL 0x0000077F00000000UL
+
 /* GUESS: the name. The first controller, by the meaning of the buttons; a bit for each of the 64 meanings */
 struct KEY_INFO {
     u64 m_On;           /* 0x00 like m_Now, without those that are blocked */

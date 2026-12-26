@@ -50,13 +50,56 @@ enum eAreaTrgType {
 
 enum eActType {
     ACT_TYPE_0,
-    ACT_TYPE_2 = 2,
-    ACT_TYPE_14 = 14,
-    ACT_TYPE_PICK_UP = 27, /* an object, cOmBase::setPickUpButton */
-    ACT_TYPE_JUMP = 32,    /* a door */
-    ACT_TYPE_TUTORIAL = 40, /* a text at a sign, cOmeb */
-    ACT_TYPE_42 = 42, /* an enemy that sits, cEm00::func_002478D8 */
-    ACT_TYPE_NONE = 49
+    ACT_TYPE_1,
+    ACT_TYPE_2,
+    ACT_TYPE_3,
+    ACT_TYPE_4,
+    ACT_TYPE_5,
+    ACT_TYPE_6,
+    ACT_TYPE_7,
+    ACT_TYPE_8,
+    ACT_TYPE_9,
+    ACT_TYPE_10,
+    ACT_TYPE_11,
+    ACT_TYPE_12,
+    ACT_TYPE_13,
+    ACT_TYPE_14,
+    ACT_TYPE_15,
+    ACT_TYPE_16,
+    ACT_TYPE_17,
+    ACT_TYPE_18,
+    ACT_TYPE_19,
+    ACT_TYPE_20,
+    ACT_TYPE_21,
+    ACT_TYPE_22,
+    ACT_TYPE_23,
+    ACT_TYPE_24,
+    ACT_TYPE_25,
+    ACT_TYPE_26,
+    ACT_TYPE_PICK_UP, /* an object, cOmBase::setPickUpButton */
+    ACT_TYPE_28,
+    ACT_TYPE_29,
+    ACT_TYPE_30,
+    ACT_TYPE_31,
+    ACT_TYPE_JUMP,    /* a door */
+    ACT_TYPE_33,
+    ACT_TYPE_34,
+    ACT_TYPE_35,
+    ACT_TYPE_36,
+    ACT_TYPE_37,
+    ACT_TYPE_38,
+    ACT_TYPE_39,
+    ACT_TYPE_TUTORIAL, /* a text at a sign, cOmeb */
+    ACT_TYPE_41,
+    ACT_TYPE_42, /* an enemy that sits, cEm00::func_002478D8 */
+    ACT_TYPE_43,
+    ACT_TYPE_44,
+    ACT_TYPE_45,
+    ACT_TYPE_46,
+    ACT_TYPE_47,
+    ACT_TYPE_48,
+    ACT_TYPE_NONE,
+    ACT_TYPE_REEL /* GUESS: the name; the wheel of the god blows */
 };
 
 enum eAreaType {

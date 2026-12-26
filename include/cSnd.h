@@ -4,6 +4,7 @@
 
 #include "types.h"
 #include "cObj.h"
+#include "libvu0.h"
 
 class cParts;
 
@@ -114,6 +115,12 @@ public:
         SUSPEND_FADE_OUT = 0x800000,
         SUSPEND_START = 0x400000,
         SUSPEND_DIE = 0x100000
+    };
+    /* m_ListenerKind: where the sounds are heard. GUESS: the names */
+    enum {
+        LISTENER_CAMERA,
+        LISTENER_PLAYER,
+        LISTENER_MIDDLE /* between both */
     };
     /* SearchSe */
     enum {
@@ -261,7 +268,7 @@ public:
     u32 m_SuspendFlag;     /* 0x0AC SUSPEND_... */
     u32 m_SuspendFlag2;    /* 0x0B0 GUESS: the same for the next frame */
     u8 field_0x0b4[0xC];   /* 0x0B4 */
-    f32 m_ListenerPos[4];  /* 0x0C0 */
+    sceVu0FVECTOR m_ListenerPos; /* 0x0C0 */
     f32 m_ListenerMtx[4][4]; /* 0x0D0 */
     int m_ListenerKind;    /* 0x110 */
     int field_0x114;       /* 0x114 */

@@ -240,7 +240,7 @@ start,unit,name_from,start_from,opt,inline,between
 0x1f3580,ColiseumEmSelect,guess,names,2,,0x1f20f0-0x1f35c8
 0x1f5a58,JukeBox,guess,names,2,,0x1f53a8-0x1f5a98
 0x1f6e68,tty,guess,init,2,,
-0x1f6ed8,cOtTag,class,names,2,,0x1f6e98-0x1f7050
+0x1f6ee0,cOtTag,class,names,2,,0x1f6e98-0x1f7050
 0x1f7d48,cArea,guess,init,2,,
 0x1f9848,cCoreSave,guess,names,2,,0x1f9848-0x1fa1a0
 0x1fc7c8,cDamageUnit,class,init,2,,

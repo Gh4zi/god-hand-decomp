@@ -69,6 +69,8 @@ public:
         /* for bitCkTop(), which counts from the highest bit */
         NOSTOP_VIB = 5,       /* m_StopFlag: the vibrations wait */
         NOSTOP_KEY = 6,       /* m_StopFlag: STOP_KEY */
+        NOSTOP_ACT_BTN = 9,   /* m_StopFlag: the action button stays as it is */
+        NOSTOP2_ACT_BTN = 11, /* m_StopFlag2: there is no action button */
         NO584_INTERRUPT = 2,  /* m_Flag584: FLAG584_INTERRUPT */
         NO58C_NO_VIB = 4,     /* m_Flag58c: no vibration */
         NO594_KEY_TYPE_2 = 20 /* m_Flag58c[2]: the second arrangement of the buttons, whatever m_Language says */
