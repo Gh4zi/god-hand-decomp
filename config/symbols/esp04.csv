@@ -1,0 +1,6 @@
+image,addr,name,from
+main,0x2e63c0,createModel__5esp04,ours
+main,0x2e6b88,hitGround__5esp04f,ours
+main,0x2e6ee8,checkGroundOnce__5esp04,ours
+main,0x2e6fd8,checkGround__5esp04,ours
+main,0x2e7098,checkWall__5esp04,ours

@@ -1,0 +1,5 @@
+image,addr,name,from
+main,0x2e28f0,hitGround__5esp02f,ours
+main,0x2e2c50,checkGroundOnce__5esp02,ours
+main,0x2e2d40,checkGround__5esp02,ours
+main,0x2e2e00,checkWall__5esp02,ours

@@ -54,7 +54,8 @@ struct EST_DATA
     u8 field_0x19c[0xF0];    /* 0x19C */
     s16 m_Tim2Type;          /* 0x28C eEffDataType */
     u8 m_IsSameRand;         /* 0x28E */
-    u8 field_0x28f[0x5];     /* 0x28F */
+    u8 field_0x28f[0x4];     /* 0x28F */
+    u8 field_0x293;          /* 0x293 */
     u8 m_SubFlick;           /* 0x294 how much the size of the second picture changes */
     u8 m_SubFlickSpeed;      /* 0x295 0: not at all */
     u8 m_SubBlendId;         /* 0x296 m_BlendId of the second picture */

@@ -44,9 +44,9 @@
   as statements, the GIF tag too (sign: the q of a corner is loaded twice for s and t). `u64 *pReg = (u64 *)Gp_alloc(n); .. PACKET_HEAD *pPacket = pReg` if the pointer is copied behind the test.
   `isFlagClear(m_Flag, 0x80000)` (`bit.h`) for ZBUF.
 - `PACKET_REG` is aligned to 16: `sd 0xB0(base)` behind a call in place of `addiu base, 0xB0` in front of it.
-- `esp02` and `esp04` are near-copies (an effect that falls, lies or bounces, and makes another one where it lands). `esp02`, read: `m_ParamI[0]` type 0 to 2 (0x2C4), `m_ParamI[1]` 0 to 3 what happens at the hit (0x2C8: 0 bounce,
-  1 bounce and effect, 2 effect and end, 3 end), `m_ParamF[0]`, `[1]` times 0.1f (0x2B0 `cVec`: x along the ground, y up), `m_ParamB[0]` to `[7]` (0x2C0 to 0x2C3 type and id of the effect on the ground and on a wall, 0x2D5 to 0x2D7), 0x2CC flags
-  (1 lies, 2 the height of the ground 0x2D0 is known, 4 vanishes when it lies). Functions: 0x2e28f0 hit the ground at a height (`f32`), 0x2e2c50 look for the ground once, 0x2e2d40 in each frame, 0x2e2e00 also walls (reflects `m_Speed`).
+- `esp02` (a picture) and `esp04` (a model) fall, lie or bounce and make another effect where they hit: complete. `EspSys.getEst()` (0x306030) gives a file of effect data.
+  Found there: the length of a vector from the members, not from a copy (`lengthSq = m_Pos[0] * m_Pos[0] + ..`); `if (a) x = a; else x = 30;` keeps the later load of a flag word, `?:` does not;
+  `rot.x = rot.y = rot.z = 0.0f` gives `mtc1 $zero` where `set(0, 0, 0)` gives `sw $zero`; `dot(cVec a, cVec b)` copies both vectors.
 - Text on the picture is `src/moji.cpp`, curves are `src/ESLib.cpp` (both were in front of `esp01`). Signs: `.rodata` (`bad_alloc` and the names of the fonts, the matrix, the table of `esp01`), calls and subject; no proof.
 - `esp07`, `esp08`, `esp18`: all but the drawing. The matrix of an effect on the screen (three arms: `checkFlag(FLAG_CAMERA_ROT) && checkFlag(FLAG_KEEP_ROT) && checkFlag(FLAG_FACE_CAMERA)`, only `FLAG_KEEP_ROT`, neither) stands
   written out in `esp08::calcPoint`, which matches; the same text is in `esp08::draw`, `esp18::Trans`, `espBase::calcCorner` (0x2fe0d8). `checkFlag` because plain `m_Flag & a && m_Flag & b` becomes one test. The places on the
@@ -54,3 +54,5 @@
 - `if (a) isOut = f(); else isOut = g(); if (isOut) return 0;` for two calls with one `bnez` behind them; four limits in one `if` with `||`, else the last one becomes `xori`.
 - 0x2ff8a0 is `addOt` with five numbers, 0x2fdda8 `calcDepth`, 0x2fde60 `calcDepthOffset` (`espWork.h`); none of the three is written yet.
 - `s_FanOrder` {0, 1, 3, 2, 0} stands in `.data` (0x3c3b80 `esp07`, 0x3c3b98 `esp18`): not `const`.
+- The pictures over the screen (`esp18::Trans` 90%, `esp08::draw` 99.2%, both parked): `int tcc = 1;` for the texture keeps the 1 in a saved register and moves the depth to the stack; `Sys.isType578()`; the pointer of the packet
+  copied behind its test. Not carried over yet: `esp07::Trans` has the same text (`tcc`, `isType578()`, the pointer), try these first there.

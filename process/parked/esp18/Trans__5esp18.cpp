@@ -1,7 +1,7 @@
-/* 64%, 925 of 941 instructions. Includes: cCamera, cObj, display, fpu, gp, mtx, packet. Needs the helper of process/leads/asm_abs.md in fpuAbs: with the loop one `nop` too many.
-   The way to the matrix (three arms) is right, it is the one of esp08::calcPoint. Open: the frame is 0x20 too small: z stays in $s7, in the game on the stack (0x170), and so does `edge` (0x180);
-   $s7 holds the -1 of DISPLAY_W / 64, $s6 $s2 $s5 $fp r g b a. The colours are cut to 8 bits again at each use, so they are u8. Not looked at yet: everything behind the matrix.
-   Next: more values that live over the call of setAlphaReg, or z used later. */
+/* 89.9%, 931 of 941 instructions. Includes: cCamera, cObj, display, fpu, gp, mtx, packet.
+   Found: `int tcc = 1;` (the compare of m_DrawType uses the same register, and z goes to the stack as in the game), Sys.isType578(), the pointer copied behind the test.
+   Open: 1. TEX0: the game joins psm | tw | th and tcc | cld, ours psm | tw | th | tcc and cld. 2. TEXA: the value 0x80 is loaded before the number 0x3B, ours the other way round; 0x47 and 0x4E one place off too.
+   3. The ten coordinates: the game takes all corner[i][0], shifts and -0x800 first, then the [1]; ours mixes them with the divisions. 4. center without FLAG_DEPTH: `lwc1 pos[1]` before `li 0x800`. */
 static f32 s_CenterQ; /* 1 / w of the center */
 /* the corners in the order of a fan */
 static int s_FanOrder[5] = {0, 1, 3, 2, 0};
@@ -13,8 +13,8 @@ void esp18::Trans() {
     if (m_pObj && m_pObj->m_ModelFlag & cModel::MODEL_NO_CLIP_OUT && !isFlag(FLAG_OWN_ALPHA)) {
         return;
     }
-    PACKET_HEAD *pPacket = (PACKET_HEAD *)Gp_alloc(0x1D0);
-    if (!pPacket) {
+    u64 *pReg = (u64 *)Gp_alloc(0x1D0);
+    if (!pReg) {
         return;
     }
     sceVu0IVECTOR corner[4];
@@ -127,7 +127,7 @@ void esp18::Trans() {
     t[3] = -m_Zoom + (f32)((corner[3][1] >> 4) - 0x800 + DISPLAY_H / 2) * (rateY / DISPLAY_HF) + 1.0f / 512.0f;
     s[4] = m_ShiftS + (f32)((center[0] >> 4) - 0x800 + DISPLAY_W / 2) / DISPLAY_WF + 1.0f / 512.0f;
     t[4] = m_ShiftT + (f32)((center[1] >> 4) - 0x800 + DISPLAY_H / 2) * (rateY / DISPLAY_HF) + 1.0f / 512.0f;
-    if (Sys.m_Unknown578 == 1 && m_DrawType != 1) {
+    if (Sys.isType578() && m_DrawType != 1) {
         f32 rateX = (f32)DISPLAY_TEX_W / 512.0f;
         s[0] = m_Zoom + (f32)((corner[0][0] >> 4) - 0x800 + DISPLAY_W / 2) / DISPLAY_WF * rateX + 1.0f / 512.0f;
         t[0] = m_Zoom + (f32)((corner[0][1] >> 4) - 0x800 + DISPLAY_H / 2) / DISPLAY_HF + 1.0f / 512.0f;
@@ -152,11 +152,12 @@ void esp18::Trans() {
     u8 b = (int)color.b;
     u8 a = (int)color.a;
     u8 edge = (int)(color.a * m_Alpha * (1.0f / 255.0f));
+    PACKET_HEAD *pPacket = (PACKET_HEAD *)pReg;
     pPacket->dma = DMA_TAG_CNT | 0x1C;
     pPacket->vif[1] = VIF1_DIRECT | 0x1C;
     pPacket->vif[0] = VIF1_NOP;
-    g_pEspGifTag = 0;
-    u64 *pReg = &pPacket->gif;
+    int tcc = 1;    g_pEspGifTag = 0;
+    pReg = &pPacket->gif;
     putGifTag(pReg, SCE_GIF_SET_TAG(27, 1, 1, SCE_GS_PRIM_TRIFAN | SCE_GS_PRIM_IIP | SCE_GS_PRIM_TME | SCE_GS_PRIM_ABE, SCE_GIF_PACKED, 1));
     putPacketReg(pReg, 0, SCE_GS_CLAMP_1);
     putPacketReg(pReg, SCE_GS_SET_TEST(0, 6, 0, 0, 0, 0, 1, 2), SCE_GS_TEST_1);
@@ -167,9 +168,9 @@ void esp18::Trans() {
     setAlphaReg((PACKET_REG *)pReg);
     pReg += 2;
     if (m_DrawType != 1) {
-        putPacketReg(pReg, SCE_GS_SET_TEX0(0, DISPLAY_TEX_W / 64, SCE_GS_PSMCT24, 9, 9, 1, 0, 0, 0, 0, 0, 1), SCE_GS_TEX0_1);
+        putPacketReg(pReg, SCE_GS_SET_TEX0(0, DISPLAY_TEX_W / 64, SCE_GS_PSMCT24, 9, 9, tcc, 0, 0, 0, 0, 0, 1), SCE_GS_TEX0_1);
     } else {
-        putPacketReg(pReg, SCE_GS_SET_TEX0(0x3C00, 4, SCE_GS_PSMCT24, 8, 8, 1, 0, 0, 0, 0, 0, 1), SCE_GS_TEX0_1);
+        putPacketReg(pReg, SCE_GS_SET_TEX0(0x3C00, 4, SCE_GS_PSMCT24, 8, 8, tcc, 0, 0, 0, 0, 0, 1), SCE_GS_TEX0_1);
     }
     putPacketSt(pReg, s[4] * s_CenterQ, t[4] * s_CenterQ);
     if (m_AlphaType != ALPHA_TYPE_CENTER) {

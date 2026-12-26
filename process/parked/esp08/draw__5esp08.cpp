@@ -1,8 +1,15 @@
-/* 91%, 793 of 792 instructions. Includes: cObj, fpu, gp, packet, texture. Needs the helper of process/leads/asm_abs.md in fpuAbs: with the loop one `nop` too many.
-   Everything up to the colour is right. Open:
-   1. num is 6 * m_Num * (m_Num - 1) as (x << 2) + (x << 1), the sum in $s1; `* 6` in one expression gives a mult.
-   2. the arm of EDGE_TYPE_QUARTER: ours makes a movn, the game a branch. edge as u8 stops nothing and is worse (84%).
-   3. the first copy of the colour takes $a2, needs $v0 and $v1. */
+/* 99.24%, 793 of 792 instructions. Includes: cObj, fpu, gp, packet, texture. Everything is right but the last block, the closing GIF tag:
+   the game has `li $v1, 0xE` as its first instruction (reorg puts it into the slot of the `beqz` of closeGifTag) and the ZBUF number in $v1, so its `lui` comes behind `sw $v1, 0x8`;
+   ours has the tag first, 0xE second, and the ZBUF number in $a1. The end of esp01::draw is the same kind of miss.
+   Found: edge is a u8, the prim is put together from (u64)isShaded << 3, the tag is an argument that is worked out before closeGifTag.
+   Excluded: 0xE as a variable (alone, shared with the other tags, u64), order of the stores, order of the two halves of the ZBUF register, addOt as int, permute.py (5 minutes). */
+inline void openTag(u64 *&p, u64 tag) {
+    closeGifTag();
+    p[0] = tag;
+    ((u32 *)p)[2] = SCE_GIF_PACKED_AD;
+    ((u32 *)p)[3] = 0;
+    p += 2;
+}
 void esp08::draw() {
     if (m_Flag & FLAG_HIDE) {
         return;
@@ -116,9 +123,10 @@ void esp08::draw() {
     u32 r = (u8)(int)color.r;
     u32 g = (u8)(int)color.g;
     u32 b = (u8)(int)color.b;
-    u32 a = (u8)(int)color.a;
-    u32 num = m_Num * (m_Num - 1) * 2;
-    num *= 3;
+    u8 a = (u8)(int)color.a;
+    u32 pointNum = m_Num * (m_Num - 1) * 2;
+    u32 num = pointNum * 3;
+    u8 edge;
     PACKET_HEAD *pPacket = (PACKET_HEAD *)Gp_alloc((num + 10) * 16);
     if (!pPacket) {
         return;
@@ -127,8 +135,8 @@ void esp08::draw() {
     pPacket->vif[1] = VIF1_DIRECT | (num + 9);
     pPacket->vif[0] = VIF1_NOP;
     u64 *pReg = &pPacket->gif;
-    u32 edge = 0;
-    u64 isShaded;
+    edge = 0;
+    int isShaded;
     if (m_EdgeType != EDGE_TYPE_NONE) {
         isShaded = 1;
         if (m_EdgeType == EDGE_TYPE_FULL) {
@@ -142,7 +150,7 @@ void esp08::draw() {
         isShaded = 0;
     }
     g_pEspGifTag = 0;
-    putGifTag(pReg, SCE_GIF_SET_TAG(5, 0, 1, isShaded << 3 | SCE_GS_PRIM_TRISTRIP | SCE_GS_PRIM_TME | SCE_GS_PRIM_ABE, SCE_GIF_PACKED, 1));
+    putGifTag(pReg, SCE_GIF_SET_TAG(5, 0, 1, (u64)isShaded << 3 | SCE_GS_PRIM_TRISTRIP | SCE_GS_PRIM_TME | SCE_GS_PRIM_ABE, SCE_GIF_PACKED, 1));
     putPacketReg(pReg, 0, SCE_GS_CLAMP_1);
     if (m_Flag & 0x1000) {
         putPacketReg(pReg, SCE_GS_SET_TEST(1, 6, 0, 0, 0, 0, 1, 1), SCE_GS_TEST_1);
@@ -154,9 +162,8 @@ void esp08::draw() {
     setAlphaReg((PACKET_REG *)pReg);
     pReg += 2;
     putPacketReg(pReg, cVram_work.getTex0(texNo), SCE_GS_TEX0_1);
-    u64 tag = SCE_GIF_SET_TAG(num, 1, 0, 0, SCE_GIF_PACKED, 1);
-    closeGifTag();
-    putGifTag(pReg, tag);
+    u64 loop = num;
+    openTag(pReg, SCE_GIF_SET_TAG(loop, 1, 0, 0, SCE_GIF_PACKED, 1));
     u32 alpha = a;
     for (u32 i = 0; i < m_Num - 1; i++) {
         u32 clip = 2; /* a bit for each of the last points that lies outside */
@@ -192,8 +199,7 @@ void esp08::draw() {
             }
         }
     }
-    closeGifTag();
-    putGifTag(pReg, SCE_GIF_SET_TAG(1, 1, 0, 0, SCE_GIF_PACKED, 1));
+    openTag(pReg, SCE_GIF_SET_TAG(1, 1, 0, 0, SCE_GIF_PACKED, 1));
     putPacketReg(pReg, SCE_GS_SET_ZBUF(0xF8, SCE_GS_PSMZ16S, 0), SCE_GS_ZBUF_1);
     addOt(z, pPacket, 0);
 }

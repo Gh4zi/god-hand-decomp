@@ -6,3 +6,4 @@ main,0x306cc8,getMotion__9cEspModeliiPP11MOTION_DATA,ours
 main,0x307118,isValid__11ESP_CONTROL,ours
 main,0x741dc8,EspModel,ours
 main,0x3063b8,func_003063B8__FP4cObjiiUc,ours
+main,0x306030,getEst__6espSysii,ours

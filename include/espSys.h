@@ -146,6 +146,8 @@ struct tagEFF_PARAM
     };
 };
 
+#define EST_MAGIC 0x545345 /* "EST" */
+
 class espSys
 {
 public:
@@ -157,6 +159,7 @@ public:
     void effDataRelease(eEffDataType);
     void sstClearSetFlag();
     int getEffT32Addr(eEffDataType, int);
+    int *getEst(int type, int no); /* a file of effect data, 0: it is not there; begins with EST_MAGIC. GUESS: the name */
 
     int field_0x00;          /* 0x000 */
     void *field_0x04;        /* 0x004 ? */

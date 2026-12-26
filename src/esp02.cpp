@@ -1,19 +1,263 @@
-#include "include_asm.h"
+#include <new>
+#include "esp02.h"
+#include "capVu0.h"
+#include "cCollisionScroll.h"
+#include "dbEffErr.h"
+#include "espSys.h"
+#include "fpu.h"
+#include "math.h"
 
-INCLUDE_ASM(setup__5esp02P12tagEFF_PARAM);
+/* GUESS: the name; both vectors are copied */
+static inline f32 dot(cVec a, cVec b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
-INCLUDE_ASM(update__5esp02);
+int esp02::setup(tagEFF_PARAM *pParam) {
+    m_Type = m_pEst->m_ParamI[0];
+    m_HitType = m_pEst->m_ParamI[1];
+    field_0x2d4 = m_pEst->m_ParamI[2];
+    if (m_Type >= TYPE_NUM) {
+        return 0;
+    }
+    if (m_HitType >= HIT_TYPE_NUM) {
+        return 0;
+    }
+    if (field_0x2d4) {
+        return 0;
+    }
+    m_Bounce.set(m_pEst->m_ParamF[0], m_pEst->m_ParamF[1], 0.0f, 1.0f);
+    m_Bounce *= 0.1f;
+    m_GroundEffType = m_pEst->m_ParamB[0];
+    m_GroundEffNo = m_pEst->m_ParamB[1];
+    m_WallEffType = m_pEst->m_ParamB[2];
+    m_WallEffNo = m_pEst->m_ParamB[3];
+    m_LieFrame = m_pEst->m_ParamB[4];
+    m_GroundGroup = m_pEst->m_ParamB[5];
+    m_WallGroup = m_pEst->m_ParamB[6];
+    if (m_GroundEffType != -1) {
+        int *pEst = EspSys.getEst(m_GroundEffType, m_GroundEffNo + 1);
+        if (!pEst) {
+            printEffErr(this, "esp02:GND EFF_NO[%d:%d] invalid ", m_GroundEffType, m_GroundEffNo);
+            return 0;
+        }
+        if (*pEst != EST_MAGIC) {
+            printEffErr(this, "esp02:GND EFF_NO[%d:%d] invalid EST data(old version?)", m_GroundEffType, m_GroundEffNo);
+            return 0;
+        }
+    } else if (!m_GroundGroup) {
+        printEffErr(this, "esp02:[C5] is invalid( C5:%d )", m_GroundGroup);
+        return 0;
+    }
+    if (m_WallEffType != -1) {
+        int *pEst = EspSys.getEst(m_WallEffType, m_WallEffNo + 1);
+        if (!pEst) {
+            printEffErr(this, "esp02:WALL EFF_NO[%d:%d] invalid ", m_WallEffType, m_WallEffNo);
+            return 0;
+        }
+        if (*pEst != EST_MAGIC) {
+            printEffErr(this, "esp02:WALL EFF_NO[%d:%d] invalid EST data(old version?)", m_WallEffType, m_WallEffNo);
+            return 0;
+        }
+    } else if (!m_WallGroup) {
+        printEffErr(this, "esp02:[C6] is invalid( C6:%d )", m_WallGroup);
+        return 0;
+    }
+    if (m_PatNum <= 0 && !m_pEst->field_0x293) {
+        m_PatNum = 0xFF;
+        m_State |= STATE_VANISH;
+    }
+    if (m_LieFrame) {
+        m_State |= STATE_VANISH;
+    }
+    return 1;
+}
 
-INCLUDE_ASM(Trans__5esp02);
+void esp02::update() {
+    espBase::update();
+    if (!(m_State & STATE_LIES)) {
+        switch (m_Type) {
+        case TYPE_FLAT:
+            checkGroundOnce();
+            break;
+        case TYPE_GROUND:
+            checkGround();
+            break;
+        case TYPE_WALL:
+            checkWall();
+            break;
+        default:
+            kill();
+            break;
+        }
+    } else if (m_State & STATE_VANISH) {
+        if (m_LieFrame) {
+            m_VanishFrame = m_LieFrame;
+        } else {
+            m_VanishFrame = 30;
+        }
+        m_State &= ~STATE_VANISH;
+    }
+}
 
-INCLUDE_ASM(func_002E28F0);
+void esp02::Trans() {
+    espBase::Trans();
+}
 
-INCLUDE_ASM(func_002E2C50);
+void esp02::hitGround(f32 height) {
+    cVec pos;
+    cVec scale;
+    pos = getWorldTranslation();
+    scale = getLocalScale();
+    f32 half = scale.y * 0.5f;
+    if (pos.y - half < height) {
+        pos.y = height + half;
+        if (m_HitType == HIT_TYPE_EFFECT_END || m_HitType == HIT_TYPE_EFFECT_BOUNCE) {
+            tagEFF_PARAM param;
+            cVec rot;
+            cVec place;
+            if (m_Pos[0] == 0.0f && m_Pos[2] == 0.0f) {
+                rot.x = rot.y = rot.z = 0.0f;
+            } else {
+                rot.x = rot.z = 0.0f;
+                rot.y = capVu0Atan2(m_Pos[0], m_Pos[2]);
+            }
+            place = pos;
+            place.y = height + 0.65f;
+            param.m_Trans = place;
+            param.m_Rot = rot;
+            if (m_GroundEffType != -1) {
+                SetEffect((eEffDataType)m_GroundEffType, (eEffId)(m_GroundEffNo + 1), 0, &param, -1, (cObj *)-1);
+            } else {
+                param.m_Group = m_GroundGroup;
+                SetEffect((eEffDataType)m_DataType, (eEffId)m_EffId, 0, &param, -1, (cObj *)-1);
+            }
+            if (m_HitType != HIT_TYPE_EFFECT_BOUNCE) {
+                kill();
+                return;
+            }
+        }
+        if (m_HitType == HIT_TYPE_END) {
+            kill();
+            return;
+        }
+        m_Pos[0] *= m_Bounce.x;
+        m_Pos[1] *= -m_Bounce.y;
+        m_Pos[2] *= m_Bounce.x;
+        cVec speed(m_Pos[0], m_Pos[1], m_Pos[2]);
+        if (sqrtf(speed.magnitudeSq()) < 0.1f) {
+            m_State |= STATE_LIES;
+            m_Pos[0] = m_Pos[1] = m_Pos[2] = 0.0f;
+            m_Speed[0] = m_Speed[1] = m_Speed[2] = 0.0f;
+            field_0x178 = field_0x17c = field_0x180 = 0.0f;
+        }
+    }
+    setWorldTranslation(pos);
+}
 
-INCLUDE_ASM(func_002E2D40);
+void esp02::checkGroundOnce() {
+    if (!(m_State & STATE_GROUND)) {
+        cVec pos = getWorldTranslation();
+        cVec from = pos;
+        cVec to = pos;
+        cVec ground;
+        cVec normal;
+        from.y += 1.0f;
+        to.y -= 11.0f;
+        if (ChkLine(from, to, &ground, &normal, 2, 0, 0, 0, 0, 0, 0, 0, true)) {
+            m_GroundY = ground.y;
+            m_State |= STATE_GROUND;
+        }
+    }
+    if (m_State & STATE_GROUND) {
+        hitGround(m_GroundY);
+    }
+}
 
-INCLUDE_ASM(func_002E2E00);
+void esp02::checkGround() {
+    cVec pos = getWorldTranslation();
+    cVec from = pos;
+    cVec to = pos;
+    cVec ground;
+    cVec normal;
+    from.y += 1.0f;
+    to.y -= 11.0f;
+    if (ChkLine(from, to, &ground, &normal, 2, 0, 0, 0, 0, 0, 0, 0, true)) {
+        hitGround(ground.y);
+    }
+}
 
-INCLUDE_ASM(__tf5esp02);
-
-INCLUDE_ASM(_$_5esp02);
+void esp02::checkWall() {
+    cVec next;
+    cVec hit;
+    cVec from;
+    cVec normal;
+    cVec pos = getWorldTranslation();
+    cVec speed(m_Pos[0], m_Pos[1], m_Pos[2]);
+    from = pos - speed;
+    if (pos == from) {
+        return;
+    }
+    if (!ChkLine(from, pos, &hit, &normal, 3, 0x24, 0, 0, 0, 0, 0, 0, true)) {
+        return;
+    }
+    hit += normal * 0.1f;
+    setWorldTranslation(hit);
+    if (m_HitType == HIT_TYPE_EFFECT_END || m_HitType == HIT_TYPE_EFFECT_BOUNCE) {
+        tagEFF_PARAM param;
+        cVec rot;
+        if (m_Pos[0] == 0.0f && m_Pos[2] == 0.0f) {
+            rot.x = rot.y = rot.z = 0.0f;
+        } else {
+            rot.x = rot.z = 0.0f;
+            rot.y = capVu0Atan2(m_Pos[0], m_Pos[2]);
+        }
+        cVec place = getWorldTranslation();
+        param.m_Trans = place;
+        param.m_Rot = rot;
+        if (normal.y > 0.98f) {
+            if (m_GroundEffType != -1) {
+                SetEffect((eEffDataType)m_GroundEffType, (eEffId)(m_GroundEffNo + 1), 0, &param, -1, (cObj *)-1);
+            } else {
+                param.m_Group = m_GroundGroup;
+                SetEffect((eEffDataType)m_DataType, (eEffId)m_EffId, 0, &param, -1, (cObj *)-1);
+            }
+        } else {
+            if (m_WallEffType != -1) {
+                SetEffect((eEffDataType)m_WallEffType, (eEffId)(m_WallEffNo + 1), 0, &param, -1, (cObj *)-1);
+            } else {
+                param.m_Group = m_WallGroup;
+                SetEffect((eEffDataType)m_DataType, (eEffId)m_EffId, 0, &param, -1, (cObj *)-1);
+            }
+        }
+        if (m_HitType != HIT_TYPE_EFFECT_BOUNCE) {
+            kill();
+            return;
+        }
+    }
+    if (m_HitType == HIT_TYPE_END) {
+        kill();
+        return;
+    }
+    f32 lengthSq = m_Pos[0] * m_Pos[0] + m_Pos[1] * m_Pos[1] + m_Pos[2] * m_Pos[2];
+    speed.set(m_Pos[0], m_Pos[1], m_Pos[2]);
+    cVec dir(m_Pos[0], m_Pos[1], m_Pos[2]);
+    f32 length = fpuSqrt(lengthSq);
+    dir *= -1.0f;
+    f32 rate = dot(normal, dir);
+    next = normal * (rate * 2.0f) + speed;
+    length *= m_Bounce.y;
+    dir = next * length;
+    cVec accel(field_0x178, field_0x17c, field_0x180);
+    accel *= -0.8f;
+    if (sqrtf(dir.magnitudeSq()) < 0.05f) {
+        m_State |= STATE_LIES;
+        m_Pos[0] = m_Pos[1] = m_Pos[2] = 0.0f;
+        m_Speed[0] = m_Speed[1] = m_Speed[2] = 0.0f;
+        field_0x178 = field_0x17c = field_0x180 = 0.0f;
+    } else {
+        m_Pos[0] = dir.x;
+        m_Pos[1] = dir.y;
+        m_Pos[2] = dir.z;
+        field_0x178 = accel.x;
+        field_0x17c = accel.y;
+        field_0x180 = accel.z;
+    }
+}
