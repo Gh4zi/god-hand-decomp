@@ -298,7 +298,7 @@ void cAdxTest::afsChangeId(sdeTestMenu *menu) {
     }
     afs->m_Track = 0;
     afs->m_Adxf = ADXF_OpenAfs(0xFF, m_AfsId);
-    afs->m_AdxfPtr = (int *)func_0031C8B8(0x800, 0x40);
+    afs->m_AdxfPtr = (int *)MemAlloc(0x800, 0x40);
     if (afs->m_AdxfPtr == 0) {
         printf("Error:Memory Allocating Error!!(pTafs_Info->adxf_ptr)\n");
         afs->m_Error = 1;
@@ -776,7 +776,7 @@ void cAdxTest::afsRelease() {
 
     afsStop(afs);
     if (afs->m_pFile) {
-        func_0031C900(afs->m_pFile);
+        MemFree(afs->m_pFile);
         afs->m_pFile = 0;
     }
 }

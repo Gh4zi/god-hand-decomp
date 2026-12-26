@@ -6,7 +6,7 @@ INCLUDE_ASM(aixMove__8cAdxTestP11sdeTestMenu);
 
 int cAdxTest::aixpCreate(AIXP_WRK *aixp, unsigned char *pause) {
     aixpRelease(aixp, pause);
-    aixp->m_pBuf = func_0031C890(AIXP_BUF_SIZE);
+    aixp->m_pBuf = MemAlloc(AIXP_BUF_SIZE);
     if (aixp->m_pBuf == 0) {
         printf("Error:Memory Allocating Error!!(aixp_work)\n");
         return 1;
@@ -14,7 +14,7 @@ int cAdxTest::aixpCreate(AIXP_WRK *aixp, unsigned char *pause) {
     aixp->m_Aixp = AIXP_Create(TRACK_MAX, 2, aixp->m_pBuf, AIXP_BUF_SIZE);
     if (aixp->m_Aixp == 0) {
         printf("Error:AIXP_Create Error!!\n");
-        func_0031C900(aixp->m_pBuf);
+        MemFree(aixp->m_pBuf);
         return 2;
     }
     return 0;
@@ -27,7 +27,7 @@ void cAdxTest::aixpCheckEnd(AIXP_WRK *aixp) {
         if (AIXP_GetStat(aixp->m_Aixp) == ADXT_STAT_PLAYEND) {
             AIXP_Destroy(aixp->m_Aixp);
             aixp->m_Aixp = 0;
-            func_0031C900(aixp->m_pBuf);
+            MemFree(aixp->m_pBuf);
         }
     }
 }
@@ -46,7 +46,7 @@ void cAdxTest::aixpDestroy(AIXP_WRK *aixp, unsigned char *pause) {
     }
     AIXP_Destroy(aixp->m_Aixp);
     aixp->m_Aixp = 0;
-    func_0031C900(aixp->m_pBuf);
+    MemFree(aixp->m_pBuf);
 }
 
 void cAdxTest::aixpPause(AIXP_WRK *aixp, unsigned char *pause) {

@@ -31,7 +31,9 @@ public:
     }
 
     cVec field_0x310;     /* 0x310 */
-    u8 field_0x320[0xC];  /* 0x320 */
+    const MESH_INFO *m_pInfo; /* 0x320 */
+    f32 m_ScrollU;        /* 0x324 how far the texture moves in each frame */
+    f32 m_ScrollV;        /* 0x328 */
     u8 field_0x32c;       /* 0x32C */
     u8 field_0x32d[0x13]; /* 0x32D */
     cVec m_RotSpeed;      /* 0x340 for each frame. GUESS: the names of the members */

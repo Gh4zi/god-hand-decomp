@@ -73,7 +73,7 @@ void MESH::setTexture(int no, const u8 *pExchange, int func) {
             }
             if (texNo != MESH_DATA::TEX_NONE) {
                 TEX_PACKET *pTex = m_pTex[frame][i];
-                pTex->tex0 = cVram_work.getTex0(cVram_work.load(func_0031CDC0(m_pTexFile, "T32", "TM2", texNo), no));
+                pTex->tex0 = cVram_work.getTex0(cVram_work.load(SearchData2(m_pTexFile, "T32", "TM2", texNo), no));
                 pTex->tex0Bits.CBP += m_ClutOfs;
                 pTex->tex0Bits.TFX = func;
             }

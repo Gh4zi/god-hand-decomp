@@ -11,5 +11,5 @@
 - `file_...` and names like `ev_hand1`, `dogRaceDraw` are placeholders by address or subject.
 - `dbObj` (0x30f228 to 0x3184e0) is one file: MoveEffect, the random numbers of Matsumoto and Nishimura, operator new and delete, the lists of the objects, and one
   template function per class (`newObj<T>`, `newEm<T>`), in the order in which the `switch` of `newObjData` first uses them; then its inline functions and its initialiser.
-- A class with an array of `PEN_INFO` needs a written constructor (`pl01() {}`): with `-g` the one that the compiler makes by itself is not taken inline.
+- `pl01() {}` and the like in the six classes with `PEN_INFO` and `CLOTH_INFO` are not of the game: the constructor that the compiler makes is taken inline as soon as `cVec()` holds its instruction itself (`cVec_constructor.md`; waits for a decision).
 - `include/stl_vector.h`: `vector` of the C++ library with its own allocator (`cHeapAllocator`); the lists of the objects are pointers to one.

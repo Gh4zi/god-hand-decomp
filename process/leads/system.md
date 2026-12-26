@@ -12,4 +12,6 @@
 - `pad`: only `setPad` is open: it waits for the helper of `operator-` (`process/parked/pad/setPad.cpp`, `process/leads/asm_vec.md`). The unused strings "ON   %08X", "PUSH", "REL", "ONON", "REP" are of a removed function that printed `PAD_INFO`.
 - `Sys.h`: `m_Pad` (0x000), `m_Key` (0x178), `m_FrameNo` (0x210), `m_Language` (0x56C, decides the arrangement of the buttons) are there. Flags of `Sys` are read by `bitCkTop(array, number)` of `bit.h`; it takes the address of the word itself.
 - `cOtManager`: only `getNo` is open (one register). `Diff_theta` (0x2da940) is the difference of two angles.
-- Next: `PathFinding`, then `scroll_set`: not begun.
+- `scroll_set`: open `createScroll` (parked, 98.8%), the three functions of the allocator of the C++ library (`oom_malloc`, `chunk_alloc`, `refill`: they need `<stl_alloc.h>`), the initialiser (0x31d9f0: an object at 0x755BC0 that nothing
+  else uses, two u16 / u8 members get 1000 and 20). `PathFinding`: open `search` (parked, 93.8%).
+- `objScroll`: `MESH_INFO` (`mesh.h`) has the members that it reads now; `m_Flag` is tested by `flagTest(flag, no)` where the game shifts (`dsrl; andi`), by `&` elsewhere. `texture`: the 8 vector functions are done, the rest is not begun.

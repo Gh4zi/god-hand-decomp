@@ -3,6 +3,7 @@
 #define CADXTEST_H
 
 #include "adxf.h"
+#include "stageData.h"
 #include "adxt.h"
 #include "aixp.h"
 #include "sde_dir.h"
@@ -401,14 +402,5 @@ extern const char *handleErrorName[];
 void DebugPrintf(short x, short y, int color, const char *fmt, ...);
 
 unsigned int SwapEndian(unsigned int n);
-void DrawRect(short (*pos)[2], unsigned int color, unsigned int z);
-void DrawLine(short x0, short y0, short x1, short y1, unsigned int color, unsigned int z);
-void DrawLines(short (*pos)[2], short num, unsigned int color, unsigned int z);
-
-extern "C" {
-void *func_0031C890(unsigned int size);
-void *func_0031C8B8(unsigned int size, unsigned int align);
-void func_0031C900(void *p);
-}
 
 #endif

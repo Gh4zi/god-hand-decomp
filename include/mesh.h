@@ -60,11 +60,21 @@ struct MESH_INFO {
     u32 m_Offset;          /* 0x00 of MESH_DATA */
     u8 field_0x04[0x4];
     u64 m_Name;            /* 0x08 eight characters */
-    u8 field_0x10[0x24];
+    f32 m_Scale[3];        /* 0x10 */
+    f32 m_Rot[3];          /* 0x1C */
+    f32 m_Pos[3];          /* 0x28 */
     u32 m_Flag;            /* 0x34 */
-    u8 field_0x38[0x6];
+    u8 field_0x38[0x5];
+    u8 m_DarkRate;         /* 0x3D how much darker it gets with cScrArray::setDarkWorld */
     u16 m_ScrollU; /* 0x3E a number of 16 bits, see F16toF32 */
     u16 m_ScrollV; /* 0x40 */
+    u8 field_0x42;
+    u8 m_LayerNo;          /* 0x43 */
+    f32 m_FadeFar;         /* 0x44 in tenths of an entry of the drawing list */
+    u16 m_FadeNear;        /* 0x48 a number of 16 bits */
+    u8 field_0x4a;
+    u8 field_0x4b;
+    f32 m_RotSpeed[3];     /* 0x4C degrees for each frame */
 };
 
 /* one mesh of a model.

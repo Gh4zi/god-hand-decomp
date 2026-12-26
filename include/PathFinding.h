@@ -16,9 +16,21 @@ struct PATH_POINT {
 
 struct PATH_LINE {
     enum {
+        ONE_WAY = 0x20000000, /* in m_Flag: only from the first point to the second */
         ENABLE = 0x40000000, /* in m_Flag: the line can be used in any case */
         DISABLE = 0x80000000 /* in m_Flag */
     };
+
+    /* the point at the other end */
+    int getOther(int no) const {
+        if (m_PointNo[0] == no) {
+            return m_PointNo[1];
+        }
+        if (m_PointNo[1] == no) {
+            return m_PointNo[0];
+        }
+        return -1;
+    }
 
     u16 m_PointNo[2]; /* 0x0 */
     f32 m_Length;     /* 0x4 */
@@ -32,9 +44,20 @@ public:
         NO_POINT = 0xFFFF /* in place of the number of a point */
     };
 
+    /* the numbers and places of the three lists in the data */
+    struct HEAD {
+        int pointNum;  /* 0x00 */
+        int ofsPoint;  /* 0x04 */
+        int lineNum;   /* 0x08 */
+        int ofsLine;   /* 0x0C */
+        int lineNoNum; /* 0x10 */
+        int ofsLineNo; /* 0x14 */
+    };
+
     PathFinding();
     void init();
     void setData(void *pData); /* 0: there is none. GUESS: the name */
+    void setData(HEAD *pHead, u8 *pData);
     /* The numbers of the points from start to goal go to pPointNo, at most max; gives the length of the way.
        depth: how many points the way can have. */
     f32 search(int *pPointNo, u32 max, int start, int goal, int depth);
@@ -52,13 +75,13 @@ public:
         return &m_pPoint[no];
     }
 
-    u8 field_0x00;        /* 0x00 */
+    u8 field_0x00;        /* 0x00: not 0: the data is copied to lists that are there */
     PATH_LINE *m_pLine;   /* 0x04 */
     int m_LineNum;        /* 0x08 */
     PATH_POINT *m_pPoint; /* 0x0C */
     int m_PointNum;       /* 0x10 */
-    u32 field_0x14;       /* 0x14 */
-    u32 field_0x18;       /* 0x18 */
+    u16 *m_pLineNo;       /* 0x14: the lines of all points */
+    int m_LineNoNum;      /* 0x18 */
 };
 
 #endif

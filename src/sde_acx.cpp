@@ -274,7 +274,7 @@ void cAdxTest::acxRelease() {
 
     adxtRelease(&m_Acx.m_Play, &acx->m_Pause);
     if (acx->m_pFile) {
-        func_0031C900(acx->m_pFile);
+        MemFree(acx->m_pFile);
         acx->m_pFile = 0;
     }
 }

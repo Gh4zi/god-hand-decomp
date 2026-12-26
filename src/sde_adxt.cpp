@@ -70,7 +70,7 @@ disp:
 
 int cAdxTest::adxtCreate(ADXT_WRK *adxt, unsigned char *pause) {
     adxtRelease(adxt, pause);
-    adxt->m_pBuf = func_0031C890(ADXT_BUF_SIZE);
+    adxt->m_pBuf = MemAlloc(ADXT_BUF_SIZE);
     if (adxt->m_pBuf == 0) {
         printf("Error:Memory Allocating Error!!(adxt_work)\n");
         return 1;
@@ -78,7 +78,7 @@ int cAdxTest::adxtCreate(ADXT_WRK *adxt, unsigned char *pause) {
     adxt->m_Adxt = ADXT_Create(2, adxt->m_pBuf, ADXT_BUF_SIZE);
     if (adxt->m_Adxt == 0) {
         printf("Error:ADXT_Create Error!!\n");
-        func_0031C900(adxt->m_pBuf);
+        MemFree(adxt->m_pBuf);
         return 2;
     }
     return 0;
@@ -91,7 +91,7 @@ void cAdxTest::adxtCheckEnd(ADXT_WRK *adxt) {
         if (ADXT_GetStat(adxt->m_Adxt) == ADXT_STAT_PLAYEND) {
             ADXT_Destroy(adxt->m_Adxt);
             adxt->m_Adxt = 0;
-            func_0031C900(adxt->m_pBuf);
+            MemFree(adxt->m_pBuf);
         }
     }
 }
@@ -116,7 +116,7 @@ void cAdxTest::adxStopAll() {
             }
             ADXT_Destroy(play->m_Adxt);
             play->m_Adxt = 0;
-            func_0031C900(play->m_pBuf);
+            MemFree(play->m_pBuf);
         }
     }
 }
@@ -135,7 +135,7 @@ void cAdxTest::adxtDestroy(ADXT_WRK *adxt, unsigned char *pause) {
     }
     ADXT_Destroy(adxt->m_Adxt);
     adxt->m_Adxt = 0;
-    func_0031C900(adxt->m_pBuf);
+    MemFree(adxt->m_pBuf);
 }
 
 void cAdxTest::adxtPause(ADXT_WRK *adxt, unsigned char *pause) {

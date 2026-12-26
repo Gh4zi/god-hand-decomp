@@ -1000,7 +1000,7 @@ void cAdxTest::fileReadAfs() {
 
     if (ADXF_GetPtStat(0xFF) == ADXF_STAT_READEND) {
         afs->m_Adxf = ADXF_OpenAfs(0xFF, m_AfsId);
-        afs->m_AdxfPtr = (int *)func_0031C8B8(0x800, 0x40);
+        afs->m_AdxfPtr = (int *)MemAlloc(0x800, 0x40);
         if (afs->m_AdxfPtr == 0) {
             printf("Error:Memory Allocating Error!!(pTafs_Info->adxf_ptr)\n");
             afs->m_Error = ERROR_MEMORY;
@@ -1035,7 +1035,7 @@ int cAdxTest::afsReadEnd(AFS_WRK *afs) {
     } else {
         afs->m_Type &= ~AFS_WRK::SELECT_AIX;
     }
-    func_0031C900(afs->m_AdxfPtr);
+    MemFree(afs->m_AdxfPtr);
     if (afs->m_Type & AFS_WRK::SELECT_AIX) {
         AIXP_WRK *select = &afs->m_AixSelect;
         int error = aixpCreate(select, &afs->m_Pause);

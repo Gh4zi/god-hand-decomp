@@ -9,6 +9,7 @@
 #include "sde_str.h"
 #include "sde_ssq.h"
 #include "include_asm.h"
+#include "stageData.h"
 #include <string.h>
 
 cAdx Sde_player[SDE_VOICE_LONG];
@@ -48,11 +49,6 @@ static inline int getWorkSize(int ch, int rate, int time) {
     int work = ch * ADX_WORK_CH + ADX_WORK_FILE;
 
     return getReadSize(ch, rate, time) + work;
-}
-
-extern "C" {
-void *func_0031C8E0(unsigned int size, unsigned int align, cHeap &heap);
-void func_0031C928(void *p, cHeap &heap);
 }
 
 cAdx::cAdx() {
@@ -500,7 +496,7 @@ int ADX_WORK::create(int rate, int time, int mem, int srd) {
         } else {
             m_WorkSize = getWorkSize(m_ChNum, rate, time) + ADX_WORK_ALIGN;
         }
-        m_pWork = func_0031C8E0(m_WorkSize, ADX_WORK_ALIGN, SoundHeap);
+        m_pWork = MemAlloc(m_WorkSize, ADX_WORK_ALIGN, SoundHeap);
         if (m_pWork == 0) {
             return 0;
         }
@@ -511,14 +507,14 @@ int ADX_WORK::create(int rate, int time, int mem, int srd) {
         } else {
             m_WorkSize = getReadSize(1, rate, time) + (ADX_WORK_3D + ADX_WORK_FILE);
         }
-        m_pWork = func_0031C8E0(m_WorkSize, ADX_WORK_ALIGN, SoundHeap);
+        m_pWork = MemAlloc(m_WorkSize, ADX_WORK_ALIGN, SoundHeap);
         if (m_pWork == 0) {
             return 0;
         }
         m_Handle = ADXT_Create3D(m_pWork, m_WorkSize);
     }
     if (m_Handle == 0) {
-        func_0031C928(m_pWork, SoundHeap);
+        MemFree(m_pWork, SoundHeap);
         m_pWork = 0;
         return 0;
     }
@@ -528,7 +524,7 @@ int ADX_WORK::create(int rate, int time, int mem, int srd) {
 void ADX_WORK::release() {
     if (m_Handle) {
         ADXT_Destroy(m_Handle);
-        func_0031C928(m_pWork, SoundHeap);
+        MemFree(m_pWork, SoundHeap);
     }
 }
 
@@ -661,7 +657,7 @@ INCLUDE_ASM(create__8AIX_WORKiii);
 void AIX_WORK::release() {
     if (m_Handle) {
         AIXP_Destroy(m_Handle);
-        func_0031C928(m_pWork, SoundHeap);
+        MemFree(m_pWork, SoundHeap);
     }
 }
 
