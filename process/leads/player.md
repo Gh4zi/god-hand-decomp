@@ -42,7 +42,6 @@
 - The start of an attack: `m_WorkF[0] = 1.0f; m_WorkF[1] = 0.0f; m_WorkI[0] = 1; m_WorkI[1] = 0; m_WorkI[2] = 1; m_WorkVec[0].z = 0.0f; m_StateTimer = 50; (field_0x1603) m_Rno2++;`.
 - 0x3BD468 to 0x3BD4A0 are plain `static f32` (`WalkRate`, `MoveTurnMax`, ...), not one structure and not `const`; `Move` writes 0x3BD470.
 - A chosen sequence with a fixed motion: both are set in both arms.
-- 0x1158E8 and `R1_jump` (0x115C00) are parked at 99%: the order of two `addu`; one cause for both.
 - The struggle by hand after the draft: the pressed buttons are the first arm of the `if`; `case 0:` with its own body beside `default:` in the switch of `wait`; `default: case 0:` in that of the speed; in the last cases `*m_pPos += field_0x550` is his own.
 - A switch that becomes a table although its cases are alike: each case has its own body (0x112CB8).
 - A switch by `getCostumeNo()` has all eight cases: `default: case 0: case 2: case 4: case 6:` and `case 1: case 3: case 5: case 7:`.
@@ -50,8 +49,9 @@
   an empty case more (`case 3: break;` in `R1_wait`, `case OBJ_ID_OM61:` beside `default:` in `R1_weaponAttack`) changes the tree or the table of a switch.
 - `field_0x5dc = m_MotionSpeed = 1.0f;` stores 0x5DC first. `dist = capVu0LengthSq(v); dist = sqrtf(dist);` as two statements gives the `nop; nop` in front of `sqrt.s`.
 - 0x580 and 0x590 (`field_0x580`, `field_0x590` of `cGameObj`) are used by the states beside `m_WorkVec` (0x1580): look at the offset.
-- Left of the first half: `Move` (0x108ab0), 0x109928 (what a blow at him does), `moveAttack` (0x10a438); `SubscreenMode`, `R0_cannon`, `SetCannonDamage`; parked: `R1_takeThrowObj` (98%), 0x1191a0, 0x1158e8, `R1_jump`.
-  The drafts of the first three (`em_draft.py --class pl00 0x108ab0 0x109928 0x10a438`) are good; in 0x109928 `cDamageTake` needs its members by name.
+- Left of the first half: only 0x1158e8 and `R1_jump` (one cause, the order of two `addu`; `permute.py` found nothing better in 6 minutes).
+- `pos *= mtx` and not `sceVu0ApplyMatrix(pos, mtx, pos)`: the second keeps the address of `pos` in a saved register. `ang = Turn_dest(..); ang = absF(ang);` as two statements gives one `mov.s` more than one.
+- A `switch` over the kind of a blow is one over an `enum` (`getNo46()` returns `eDamageNo`): with an `int` the compiler weighs the cases like letters and puts another one first.
 
 ## `pl00`, the second half (0x11a060 to the end)
 

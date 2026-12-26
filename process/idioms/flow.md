@@ -99,3 +99,5 @@
 - The game jumps back to an early `return 0` (`beqzl` over it, tables and tests lead there), ours to the last one -> the function does not end with `return 0`: `if (!isOk) { return 0; } ..; return 1;` (0x20d398).
 - A test on the same member in every `case` that looks half merged (`sltiu 3` in front of a jump into the next test) -> it stands once behind the `switch` (0x211c08).
 - `if (cond) return 1; .. return 1;` against `if .. else ..; return 1;`: with one `return` for both arms the `li v0,1` comes behind the last store, with a `return` in each arm in front of it.
+- **The tree of a small `switch` begins with another case, the operations are the same**: with an `int` and only cases from 0 to 127 the compiler weighs them like letters (0x38 counts more than 0x3C);
+  the middle one of three first = the value is an `enum`, or a case lies above 127. Seen in `pl00::checkDamage` (`getNo46()`).

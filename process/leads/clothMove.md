@@ -1,0 +1,14 @@
+# `clothMove` (0x1038e0 to 0x107e40, called file_1038e0 before)
+
+The movement of hair and cloth that `emCloth.h` declares; `pl01`, the small enemies and `EmClothInit` / `EmClothMove` call it. No function is written yet.
+
+- `ClothInit` (0x1038e0), `ClothMove` (0x104010, 8,700 bytes), `ClothReset` (0x107c68, parked at 88%). The other five are called by `ClothMove` only.
+- 0x106218 `(cObj *body, CLOTH_COLLISION *data, u32 num)`: returns the list D_00461600 or 0. The list: `u32 num; ptr` to the entries at +8 (the code sets `ptr` = list + 8 again), entries of 0xC0:
+  +0x00 type (0 = ball, 1 = capsule: when `field_0x00` is 1 and the two places differ), +0x10 matrix (rows: x, y, z axis from two `sceVu0OuterProduct`, each `normalize()`; row 3 the first place),
+  +0x50 its inverse (`MtxInverse`), +0x90 the place (ball: between the two by `m_Rate`), +0xA0 the second place, +0xB0 radius (ball: times 0x114 of the model, `m_Scale.y`), +0xB4 the length.
+- 0x1067b8 `(cVec *pos, cVec *parent, list)`: 1 when a ball has pushed `pos` out. The distance to `parent` stays (`capVu0Acos` of the triangle, 0x15af30 makes the matrix that turns round an axis),
+  only when the angle is between 0.01f and 3.131593f; else straight out to radius + 1.0f.
+- 0x106bf8 the same shape of call, for the capsules (`ClothMove` calls it three times); 0x107360 `(cVec *, cVec *, cMatrix *)`, five calls: a matrix from the direction between two places.
+- `for` over the entries with the pointer and `i < num`, `num` read again in each round. `sqrtf` stands with the test for a negative number: `sqrtf(capVu0LengthSq(..))`, not `fpuSqrt`.
+- 0x107de0 and 0x107e20 are written by the compiler: one static vector {0, 0, 0, 1} at 0x4615f0, the same as in `pl01` (0x101e98), so it comes from a header.
+- `PEN_INFO`: 0x60, 0x70 and the bytes 0x90, 0x91 are set by `ClothInit`; 0x78 is its last argument (`radius`), 0x60 `length` for the last joint of a chain.

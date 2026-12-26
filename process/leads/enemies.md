@@ -2,7 +2,7 @@
 
 ## Two families
 - `cEm12`, `cEm53`, `cEm57`, `cEm7a`, `cEm7f` are no enemies: they derive from `cGameObj` and are cloth or hair hung on another object by `SetParent(obj, joint)`. `cEm00::0x2022d0` and `0x28b190` (of another enemy) create them.
-  Skeleton: tables, `ClothCollision[]`, Initialize, isClip, destructor, Move, initCloth, moveCloth, SetParent. `CLOTH_INFO`, `PEN_INFO`, `ClothInit`, `ClothMove`, `ClothReset`: `emCloth.h`. The same types serve `emCloth` and `file_1038e0`.
+  Skeleton: tables, `ClothCollision[]`, Initialize, isClip, destructor, Move, initCloth, moveCloth, SetParent. `CLOTH_INFO`, `PEN_INFO`, `ClothInit`, `ClothMove`, `ClothReset`: `emCloth.h`. The same types serve `emCloth` and `clothMove`.
 - `cEmBase` and its 12 classes (`cEm00 30 32 3f 63 66 6b 6c a2 a5 a6 ad`) are the enemies. `cEmad` is written: 10 of 12 functions; `setup` and `checkEnter` are parked (`process/parked/cEmad/`).
 
 ## Traps (all proven by a match)

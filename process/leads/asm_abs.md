@@ -47,7 +47,7 @@ Small functions with the same expression, compiled with both forms and held agai
 | `cGameObj` 0x2a766c: `abs(a - b) > 3.0f` | the constant in front of `sub.s` | as the game |
 | `esp01`, `esp08`, `esp18`, `espWork`: `abs(z - end) / (w * 2)` | `sll` in front of `mtc1` | as the game |
 
-- `file_1038e0` 0x106534 (`abs.s`, store, `abs.s`) points the same way. `cIDBase` (6, `sub.s sub.s abs.s abs.s`) comes from both, with the helper when the two differences are locals first.
+- `clothMove` 0x106534 (`abs.s`, store, `abs.s`) points the same way. `cIDBase` (6, `sub.s sub.s abs.s abs.s`) comes from both, with the helper when the two differences are locals first.
 - `cCamera`, `cCockRader`, `cOl21`, `capVu0Atan2` were looked at only: nothing in them speaks against the helper. `IK` and `cOm4f` have constants and addresses behind `abs.s` as well.
 - 39 `abs.s` in `asm/` at the time of the first count; none was found that needs `fabsf`.
 
