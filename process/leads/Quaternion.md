@@ -9,7 +9,9 @@
   0x436 how often it ended; 0x438/0x43C frames of the blend that are left, and all; 0x440 speed; 0x444 step.
 - `swap` in `initMotionCurves`: `int swap = 0; if (a && b) { swap = isFlagClear(flag, bit); } if (swap)` where `a && b && !(flag & bit)` gives 88%.
 - The product of two quaternions and `Conjugate()` give their four results to the constructor, and the class has a copy constructor of its own that copies number by number
-  (`Quaternion::Rotate` matches with them): try `R0_wait` of cOl0c, cOl1c, cOl30, cOm57 with that, the inverse as an expression too (`rot = parent.Inverse() * rot`).
+  (`Quaternion::Rotate` matches with them): try `R0_wait` of cOl0c, cOl1c, cOl30, cOm57 with that, the inverse too.
+  First try in cOl0c: 73.14% (from 70.5%) with `parent.Inverse(); Quaternion local = parent * rot; MtxMulRotQuaternion(.., local);`, the inverse as four single statements; no other form of the inverse is better. Still open: y, z, w of the inverse are loaded again.
+- `process/tools/vasm.py FUNC` prints a function with the vector instructions as one operation each: 10 of 12 functions of `obb` were written straight from it.
 - `Quaternion_2`: 0x4a6e10 is its `.bss`: the two buffers of packets and the next free place. Not begun: `Gp_draw_polyFT4`, `Gp_draw_fan`, `Gp_draw_sprite`, 0x15d168 to 0x15e8b8; the packets of the first four are in `process/parked/Quaternion_2/`.
 - An angle that is an argument beside the address of a global matrix goes into a local first, else the address is made in front of the call that gives the angle.
 - `operator-` of Quaternion: the four results are the arguments of a constructor; `cVec = (const f32 *)quaternion` leaves w out.
