@@ -404,8 +404,8 @@ public:
     int ckJumpUp();
     int ckHitBackWall();
     void R0_damage(); /* its states by m_Rno1 from 0 on. GUESS: the names; the number of R1_catched is m_Rno1: the player has seized him, he moves along with the blows of the player */
-    void func_0024C3C8();
-    void func_0024DA80();
+    void R1_damageLight(); /* 0. GUESS: the names of both; he staggers and soon strikes back or blocks, m_Rno3: drops his weapon as well */
+    void R1_damageHeavy(); /* 1, the same after a harder blow: it takes longer */
     void func_0024F050();
     void R1_damageBlowBack(); /* GUESS: the name; thrown back by a blow, until he lies or hits a wall */
     void R1_damageBlowFar(); /* GUESS: the name; the same with a hard blow; he sweeps others with him */

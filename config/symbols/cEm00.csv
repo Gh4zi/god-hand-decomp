@@ -197,8 +197,8 @@ main,0x24bb68,ckClimbWall__5cEm00,ours
 main,0x24bda0,ckJumpUp__5cEm00,ours
 main,0x24bf20,ckHitBackWall__5cEm00,ours
 main,0x24c0f0,R0_damage__5cEm00,ours
-main,0x0024c3c8,func_0024C3C8__5cEm00,ours
-main,0x0024da80,func_0024DA80__5cEm00,ours
+main,0x0024c3c8,R1_damageLight__5cEm00,ours
+main,0x0024da80,R1_damageHeavy__5cEm00,ours
 main,0x0024f050,func_0024F050__5cEm00,ours
 main,0x24f638,R1_damageBlowBack__5cEm00,ours
 main,0x2508d8,R1_damageBlowFar__5cEm00,ours
