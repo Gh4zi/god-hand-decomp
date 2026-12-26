@@ -322,7 +322,7 @@ public:
     void R1_catch09();
     void func_0023A138();
     void func_0023A950();
-    void func_0023AAD0();
+    void R1_rest();
     void func_0023ADB8();
     void func_0023AFD8();
     void R1_startAnger();

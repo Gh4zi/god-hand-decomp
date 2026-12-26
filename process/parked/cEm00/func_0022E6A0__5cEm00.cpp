@@ -1,4 +1,4 @@
-/* 72%: the address of `mtx` lives in $s0 over the switch, the game makes `addiu $a0,$sp,0x20` anew at both uses; the rest follows from that. Excluded: `pos *= mtx` against sceVu0ApplyMatrix, a second vector for the direction. Next: mtx or pos declared at the top of the function or before each other. */
+/* 72%: the address of `mtx` lives in $s0 over the switch, the game makes `addiu $a0,$sp,0x20` anew at both uses; the rest follows from that. Excluded: `pos *= mtx` against sceVu0ApplyMatrix, a second vector for the direction. mtx and pos declared at the top (worse) or the other way round (the same). Next: tools/gcse.py, which expression keeps the address over the switch. */
 void cEm00::func_0022E6A0() {
     g_CollSolidManage.SetActive(this, 0);
     field_0x1724 = 300.0f;

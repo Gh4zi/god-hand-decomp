@@ -119,7 +119,7 @@ main,0x239b88,R1_jumpBehind__5cEm00,ours
 main,0x23a010,R1_catch09__5cEm00,ours
 main,0x0023a138,func_0023A138__5cEm00,ours
 main,0x0023a950,func_0023A950__5cEm00,ours
-main,0x0023aad0,func_0023AAD0__5cEm00,ours
+main,0x23aad0,R1_rest__5cEm00,ours
 main,0x0023adb8,func_0023ADB8__5cEm00,ours
 main,0x0023afd8,func_0023AFD8__5cEm00,ours
 main,0x23b678,R1_startAnger__5cEm00,ours
