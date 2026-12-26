@@ -147,7 +147,7 @@ public:
     void setDisp(int isPlay);
     void clearDisp();
     void setCamera(const cVec &pos, const cVec &target);
-    static void resetCamera();
+    void resetCamera();
     void moveTestMenu();
     void dispBet();
     void setButton(u16 no, bool isDisp, bool isBlink);

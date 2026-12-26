@@ -1,6 +1,7 @@
-/* 0x1e0840, 94.68%, order and registers only. Left: 8 gets $fp, needs $s7 (the game: 8 in $s7, 1 in $s6, then g_ps2 in $fp); in case 2 and 3 the pointer
-   to the reel gets $v0, needs $v1, and m_SubStep2 = 0 comes before m_Step = 2 (in case 1 it is right). Excluded: start() as a method or an inline function with the test inside
-   (the flag is then read through the pointer), another order of the three stores, a local for patts[i]. Next idea: tools/permute.py. */
+/* 0x1e0840, 98.23%, order and registers only. The local pointer `reel` in front of the test of the flag brought the stores right (as in Slot2::moveStart, which matches).
+   Left: the constants in front of the loop: 8 (PATT_TREASURE) needs $s7 and the address of g_ps2 $fp, ours the other way round. tools/lreg.py: 8 has refs 3 / length 60, g_ps2 3 / 54, 1 3 / 52;
+   the game needs the length of g_ps2 above that of 8, so its address must come in front of the 8. Excluded: another order of the three tests, a switch, i < 3, the chain of m_SlipNum turned round.
+   Next idea: something that uses g_ps2 earlier in the loop; tools/permute.py was not run. */
 #include "Slot1.h"
 
 void Slot1::moveStart() {
@@ -68,8 +69,9 @@ void Slot1::moveStart() {
         break;
     case 2:
         if (countDown()) {
+            SlotReelBase *reel = &m_Reel[1];
             if (bitTest(m_Reel[1].m_Flag, SlotReelBase::FLAG_READY)) {
-                m_Reel[1].setStep(SlotReelBase::STEP_START);
+                reel->setStep(SlotReelBase::STEP_START);
             }
             m_Timer = 5;
             m_SubStep++;
@@ -77,8 +79,9 @@ void Slot1::moveStart() {
         break;
     case 3:
         if (countDown()) {
+            SlotReelBase *reel = &m_Reel[2];
             if (bitTest(m_Reel[2].m_Flag, SlotReelBase::FLAG_READY)) {
-                m_Reel[2].setStep(SlotReelBase::STEP_START);
+                reel->setStep(SlotReelBase::STEP_START);
             }
             m_SubStep++;
         }

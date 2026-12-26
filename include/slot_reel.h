@@ -143,6 +143,11 @@ public:
         return false;
     }
 
+    void setStop(ePattId patt, u8 line) {
+        m_StopLine = line;
+        m_StopPatt = patt;
+    }
+
     f32 m_SpeedMax;                 /* 0xBC */
     u32 m_Flag;                     /* 0xC0 */
     ePattId m_StopPatt;             /* 0xC4 */

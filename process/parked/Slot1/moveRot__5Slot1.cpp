@@ -1,7 +1,10 @@
-/* 0x1e0ca8, 63%, 4132 bytes, all of the logic is there (311 of 323 blocks). Left: isSamePatt: the game copies each argument (`daddu $a0, $v0`) in front of `xori 6`,
-   compares the first one with 6 and 7 and reads the second one only then; the result is a bool that starts as 0. Tried: isPrizePatt twice, with if and return, a switch, a local result,
-   x != y as a function of its own: all lower or the same. The three stores in case 2 of irand() % 3 come as [2], [0], [1]; no order of the chain changed the score.
-   Next idea: the second argument is read by the caller inside of the condition (a macro, or a method of the reel that takes the number of the line). */
+/* 0x1e0ca8, 71.8%, 4132 bytes, all of the logic is there. Found: `reel` in front of the test of the flag, the three stores as statements in the order [0], [1], [2], and
+   isPrizePatt and isSamePatt with `const SlotReelBase::ePattId &` as parameters (isChance and isChanceEnd stay by value). Slot2::moveRot matches with all five cases written out, although some are alike.
+   Left: each picture is loaded into $v0, copied (`daddu $a0, $v0`) and only then compared: `xori $v0, $v0, 6` with the first register, `^ 7` and all others with the copy. Ours does that for the first
+   picture (0x254) only, because there the global common subexpression pass puts a second load at the end of the block; for the others it takes the register of the first load.
+   So the comparison with 6 and that with 7 must be loads that the first pass does not join (a label between them?). The other blocks (branches at the end of the arms) follow from it.
+   Excluded: methods of the reel with the number of the line, isPrizePatt inside of isSamePatt, `if` with `return` in isPrizePatt or isSamePatt (folded to a range or the results are kept), 700 forms of isChance / isPrizePatt
+   for a single picture. Next idea: another type of the parameter or of the result in isSamePatt. */
 #include "Slot1.h"
 
 void Slot1::moveRot() {
@@ -26,14 +29,18 @@ void Slot1::moveRot() {
                     m_Reel[0].m_StopPatt[2] = m_Reel[0].m_StopPatt[0] = m_NextPatt;
                     break;
                 case 2:
-                    m_Reel[0].m_StopPatt[1] = m_Reel[0].m_StopPatt[2] = m_Reel[0].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[0].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[0].m_StopPatt[1] = m_NextPatt;
+                    m_Reel[0].m_StopPatt[2] = m_NextPatt;
                     break;
                 }
             } else if (bitTest(m_Flag, FLAG_STOP_S) && !bitTest(m_Flag, FLAG_STOP_R)) {
                 if (m_Reel[1].m_ResultPatt[0] == m_NextPatt) {
                     m_Reel[0].m_StopPatt[0] = m_NextPatt;
                 } else if (m_Reel[1].m_ResultPatt[1] == m_NextPatt) {
-                    m_Reel[0].m_StopPatt[1] = m_Reel[0].m_StopPatt[2] = m_Reel[0].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[0].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[0].m_StopPatt[1] = m_NextPatt;
+                    m_Reel[0].m_StopPatt[2] = m_NextPatt;
                 } else if (m_Reel[1].m_ResultPatt[2] == m_NextPatt) {
                     m_Reel[0].m_StopPatt[2] = m_NextPatt;
                 }
@@ -101,8 +108,9 @@ void Slot1::moveRot() {
                     }
                 }
             }
+            SlotReelBase *reel = &m_Reel[0];
             if (bitTest(m_Reel[0].m_Flag, SlotReelBase::FLAG_ROT)) {
-                m_Reel[0].setStep(SlotReelBase::STEP_STOP);
+                reel->setStep(SlotReelBase::STEP_STOP);
             }
             setButton(0, true, false);
             Snd.SeCall(SE_BLK_0, 0x15E, -1, -1, 0, 0);
@@ -118,7 +126,9 @@ void Slot1::moveRot() {
                     m_Reel[1].m_StopPatt[2] = m_Reel[1].m_StopPatt[0] = m_NextPatt;
                     break;
                 case 2:
-                    m_Reel[1].m_StopPatt[1] = m_Reel[1].m_StopPatt[2] = m_Reel[1].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[1].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[1].m_StopPatt[1] = m_NextPatt;
+                    m_Reel[1].m_StopPatt[2] = m_NextPatt;
                     break;
                 }
             } else if (bitTest(m_Flag, FLAG_STOP_L) && !bitTest(m_Flag, FLAG_STOP_R)) {
@@ -188,8 +198,9 @@ void Slot1::moveRot() {
                     }
                 }
             }
+            SlotReelBase *reel = &m_Reel[1];
             if (bitTest(m_Reel[1].m_Flag, SlotReelBase::FLAG_ROT)) {
-                m_Reel[1].setStep(SlotReelBase::STEP_STOP);
+                reel->setStep(SlotReelBase::STEP_STOP);
             }
             setButton(1, true, false);
             Snd.SeCall(SE_BLK_0, 0x15E, -1, -1, 0, 0);
@@ -205,14 +216,18 @@ void Slot1::moveRot() {
                     m_Reel[2].m_StopPatt[2] = m_Reel[2].m_StopPatt[0] = m_NextPatt;
                     break;
                 case 2:
-                    m_Reel[2].m_StopPatt[1] = m_Reel[2].m_StopPatt[2] = m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[1] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[2] = m_NextPatt;
                     break;
                 }
             } else if (!bitTest(m_Flag, FLAG_STOP_L) && bitTest(m_Flag, FLAG_STOP_S)) {
                 if (m_Reel[1].m_ResultPatt[0] == m_NextPatt) {
                     m_Reel[2].m_StopPatt[0] = m_NextPatt;
                 } else if (m_Reel[1].m_ResultPatt[1] == m_NextPatt) {
-                    m_Reel[2].m_StopPatt[1] = m_Reel[2].m_StopPatt[2] = m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[1] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[2] = m_NextPatt;
                 } else if (m_Reel[1].m_ResultPatt[2] == m_NextPatt) {
                     m_Reel[2].m_StopPatt[2] = m_NextPatt;
                 }
@@ -220,7 +235,9 @@ void Slot1::moveRot() {
                 if (m_Reel[0].m_ResultPatt[0] == m_NextPatt) {
                     m_Reel[2].m_StopPatt[2] = m_Reel[2].m_StopPatt[0] = m_NextPatt;
                 } else if (m_Reel[0].m_ResultPatt[1] == m_NextPatt) {
-                    m_Reel[2].m_StopPatt[1] = m_Reel[2].m_StopPatt[2] = m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[1] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[2] = m_NextPatt;
                 } else if (m_Reel[0].m_ResultPatt[2] == m_NextPatt) {
                     m_Reel[2].m_StopPatt[2] = m_Reel[2].m_StopPatt[0] = m_NextPatt;
                 }
@@ -280,8 +297,9 @@ void Slot1::moveRot() {
                     }
                 }
             }
+            SlotReelBase *reel = &m_Reel[2];
             if (bitTest(m_Reel[2].m_Flag, SlotReelBase::FLAG_ROT)) {
-                m_Reel[2].setStep(SlotReelBase::STEP_STOP);
+                reel->setStep(SlotReelBase::STEP_STOP);
             }
             setButton(2, true, false);
             Snd.SeCall(SE_BLK_0, 0x15E, -1, -1, 0, 0);
