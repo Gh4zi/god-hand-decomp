@@ -1,0 +1,15 @@
+#include "include_asm.h"
+
+INCLUDE_ASM(R505Init__Fv);
+
+INCLUDE_ASM(R505Move__Fv);
+
+INCLUDE_ASM(__5cR505);
+
+INCLUDE_ASM(Move__5cR505);
+
+INCLUDE_ASM(ElectricDemoTask__5cR505P5cR505);
+
+INCLUDE_ASM(ElectricTask__5cR505P5cR505);
+
+INCLUDE_ASM(HoleTask__5cR505P5cR505);

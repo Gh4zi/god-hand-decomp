@@ -1,0 +1,23 @@
+#include "include_asm.h"
+
+INCLUDE_ASM(R105PreInit__Fv);
+
+INCLUDE_ASM(R105Init__Fv);
+
+INCLUDE_ASM(R105Move__Fv);
+
+INCLUDE_ASM(func_000003B8);
+
+INCLUDE_ASM(func_00000488);
+
+INCLUDE_ASM(func_00000508);
+
+INCLUDE_ASM(func_000005F8);
+
+INCLUDE_ASM(func_00000768);
+
+INCLUDE_ASM(func_00000AB8);
+
+INCLUDE_ASM(func_00001010);
+
+INCLUDE_ASM(MoveFlag__45_GLOBAL_$N$D__GodHand_Prog_st1_r105.cpp7Jbaaav);
