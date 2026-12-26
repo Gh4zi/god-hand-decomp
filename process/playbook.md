@@ -68,6 +68,7 @@ in it (`docker stats --no-stream`) start with 6 to 8 lanes and add the rest when
 6. **Hard functions**: large ones that others depend on early, by `decomp-wall`; isolated misses of registers late. At most 15 forms or two excluded
    causes per agent, then a fresh agent: a new reader often finds in minutes what the last one did not see. The best score so far says little about
    how hard a parked function is. Every parked function is tried again after big header work.
+   **Untouched ground before leftovers** (measured 26 December 2026: 10 to 32 KB per agent in files or slices nobody had worked on, 4 to 7 KB in the leftovers of system files): a part never begins with parked functions; leftovers are collected by cause for the end.
 7. Names, enums and marks are done with the function, not in a pass at the end: at each landing the agent reads its file once as a stranger.
 
 ## 5. Checkpoint (about every 2 hours)

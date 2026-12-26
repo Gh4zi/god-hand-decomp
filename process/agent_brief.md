@@ -47,7 +47,8 @@ only the file for the class of difference that `try.py` names.
 5. A miss of `regs` or `order` that is left: run `tools/lreg.py`, `tools/gcse.py` and
    `tools/permute.py` (5 minutes, in the background) **before** the third form by hand. What they
    find is a hint; the form you keep is one a person would write.
-6. **At most 8 tries for one function** (`decomp-wall`: 15), or two causes excluded: put its `INCLUDE_ASM` line back, save
+6. **Untouched functions first.** One that sticks after 6 tries waits until nothing in your part is untouched; most sessions that brought little code spent it on one or two such functions.
+   Then **at most 8 tries in all** (`decomp-wall`: 15), or two causes excluded: put its `INCLUDE_ASM` line back, save
    the best version as `process/parked/<unit>/<func>.cpp`. Its head comment names the decision of the
    compiler that is stuck ("p gets $s2, needs $s0"), what is excluded and the next idea, not "tried everything".
 7. **Names at once.** Five of six functions of main have only an address (`func_001F7D48`). When you understand what a function does, give it its name: class (known from the
