@@ -99,8 +99,10 @@ class Known:
         text = open(self.src, encoding='utf8').read() if os.path.exists(self.src) else ''
         self.text = text
         self.includes = re.findall(r'(?m)^#include\s*([<"].*?[>"])', text)
-        if not self.includes and os.path.exists('include/%s.h' % os.path.basename(self.src)[:-4]):
-            self.includes = ['"%s.h"' % os.path.basename(self.src)[:-4]]
+        own = '"%s.h"' % os.path.basename(self.src)[:-4]
+        first = []                                          # its own header, when the text does not have it yet
+        if own not in self.includes and (os.path.exists('include/' + own[1:-1]) or os.path.exists('build/draft/' + own[1:-1])):
+            first = [own[1:-1]]
         where = {}
         for h in glob.glob('include/*.h'):
             t = open(h, encoding='utf8').read()
@@ -116,7 +118,7 @@ class Known:
             for a in (p.args or [] if p else []):
                 keys += [('c', x) for x in re.findall(r'\b([a-zA-Z_]\w+)\b', a)]
             need += [where[k] for k in keys if k in where]
-        self.more = [h for h in dict.fromkeys(need) if '"%s"' % h not in self.includes]
+        self.more = [h for h in dict.fromkeys(first + need) if '"%s"' % h not in self.includes]
 
     def run(self, text):
         prof = cc.settings(self.src, None, None, 'main' if self.img.name == 'main' else self.img.name, '')
@@ -130,8 +132,7 @@ class Known:
             return (open(b, encoding='latin-1').read() if os.path.exists(b) else ''), log
 
     def pre(self, incs):
-        p = os.path.join('build', 'draft_%d.cpp' % os.getpid())
-        os.makedirs('build', exist_ok=True)
+        p = os.path.join('build', 'draft', 'draft_%d.cpp' % os.getpid())      # beside a header that draft.py wrote
         open(p, 'w').write(''.join('#include %s\n' % i for i in ['"types.h"'] + incs))
         try:
             return cc.compile(p, image=self.img.name, only_pre=True).pre.replace('#pragma interface "', '#pragma x "')
@@ -143,8 +144,8 @@ class Known:
         own = re.sub(r'(?m)^#.*$', '', self.text)
         own = '\n'.join(x for x in ht.split_items(own) if re.match(r'\s*(?:/\*.*?\*/\s*)*(?:extern\b|(?:struct|class|union|enum)\b[^()]*\{|typedef|[^(){}=]*\([^{}]*\)\s*;)', x, re.S) and 'INCLUDE_ASM' not in x)
         self.own = own
-        skip = set()
-        for _ in range(12):
+        skip, own_first = set(), bool(self.more) and self.more[0] == os.path.basename(self.src)[:-4] + '.h'
+        for _ in range(24):
             text = self.pre(inc) + '\n' + own + '\n'
             names = [g for g in self.globals if g not in skip and re.fullmatch(r'\w+', g) and re.search(r'\b%s\b' % g, text) and not dm.parse(g)]
             first = text.count('\n') + 1
@@ -164,7 +165,8 @@ class Known:
                 own = ''
                 continue
             if self.more:
-                self.more.pop()
+                self.more.pop(0 if own_first and _ > 8 else -1)
+                own_first = own_first and _ <= 8
                 inc = self.includes + ['"%s"' % h for h in self.more]
                 continue
             raise SystemExit('draft: the headers of %s do not compile: %s' % (self.src, log[:600]))
@@ -200,7 +202,7 @@ class Known:
         add('', ht.split_items(self.pretext))
 
     def functions(self):
-        self.fn, self.missing = {}, []
+        self.fn = {}
         for n, g in self.callees.items():
             self.fn[cname(n)] = self.function(n, g)
 
@@ -226,7 +228,7 @@ class Known:
             f.static = bool(abi.is_static(p))
         if not d and g and p is None:
             t = abi.takes(self.img, g)
-            f.args = ['s32'] * (t.ints if t.fixed is None else t.fixed) + ['f32'] * t.floats + ['...'] * (t.fixed is not None)
+            f.args = ['M2C_UNK'] * (t.ints if t.fixed is None else t.fixed) + ['f32'] * t.floats + ['...'] * (t.fixed is not None)
             own = os.path.basename(self.src)[:-4]
             if g in self.funcs and t.ints and n.startswith('func_') and own in self.db.structs:   # most likely a method of the class of the file
                 f.cls, f.args, f.member = own, f.args[1:], True
@@ -238,9 +240,33 @@ class Known:
         if f.kind == 'dtor':
             f.ret, f.args = 'void', ['int']
         f.ret = f.ret or 's32'
-        if getattr(f, 'member', False):
-            self.missing.append('%s %s(%s);' % (f.ret, f.base, ', '.join('%s %s' % x for x in zip(f.args, f.names))))
         return f
+
+    def learn(self, types):
+        """{name: [types]} of the parameters that m2c found for functions that nobody declares; then the declarations again"""
+        for n, a in types.items():
+            f = self.fn[cname(n)]
+            f.args = [new if old == 'M2C_UNK' else old for old, new in zip(f.args, a + f.args[len(a):])]
+        self.write()
+
+    def outside(self):
+        """C++ declarations: (of the functions that have no name yet, as C has them; of the missing methods of the class of the file)"""
+        free, own = [], []
+        for f in self.fn.values():
+            if f.decl or f.base in ('main',):
+                continue
+            mine = f.cls == os.path.basename(self.src)[:-4] and f.g in self.funcs
+            if mine and f.kind in ('ctor', 'dtor'):
+                own.append('%s%s(%s);' % ('virtual ~' if f.kind == 'dtor' else '', f.cls, ', '.join(f.args) if f.kind == 'ctor' else ''))
+            if f.kind != 'func':
+                continue
+            a = ['%s %s' % (re.sub(r'^void \*$', 'u8 *', x.replace('M2C_UNK', 's32')), f.names[i] if i < len(f.names) else '') if x != '...' else x for i, x in enumerate(f.args)]
+            if mine or getattr(f, 'member', False):
+                own.append('%s%s %s(%s)%s;' % ('static ' if f.static else '', f.ret, f.base, ', '.join(a), ' const' if f.const else ''))
+            elif not f.cls and dm.parse(f.mangled) is None and not re.search(r'\b%s\s*\(' % re.escape(f.base), self.pretext):
+                known = f.g in self.funcs or 'f32' in f.args
+                free.append('extern "C" %s %s(%s);' % (f.ret, f.base, ', '.join(a) if known else '...'))
+        return free, own
 
     # ---- types as C for m2c
     def c(self, no, name=''):
@@ -271,8 +297,8 @@ class Known:
     def ctext(self, t, name=''):
         """The same from the text of a C++ type; (declaration, by reference)"""
         t = re.sub(r'\b(const|volatile|struct|class|enum|register)\b', ' ', t).strip()
-        if t == '...':
-            return '...', False
+        if t in ('...', 'M2C_UNK'):
+            return (t + ' ' + name if name and t != '...' else t), False
         ref = '&' in t
         m = re.match(r'([\w:<>, ]+?)\s*((?:[*&]|\s)*)((?:\(.*)?(?:\[.*)?)$', t)
         if not m:

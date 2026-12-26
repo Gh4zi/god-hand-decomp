@@ -36,7 +36,8 @@ only the file for the class of difference that `try.py` names.
    - `tools/dk.sh python3 process/tools/draft.py --unit cCamera` writes `scratch/draft/cCamera.cpp`: your file, with a draft for each `INCLUDE_ASM` line; what does not compile stands under `#if 0` with the first error.
      One line per function: MATCH, score or error. `-f NAME` only these, `--show` prints the drafts, `--raw` what m2c wrote. Copy function by function into `src/`, never the whole file.
    - On finished files with complete headers about three of ten small functions match untouched; on files that are still open almost none (pl00 1 of 63, cSnd 1 of 17, cCamera 0 of 26): there a draft
-     saves the typing, not the thinking. The members come from your headers: what the class lacks is `unk..` or "not a pointer"; complete the header first, then run it again.
+     saves the typing, not the thinking (a small object's file can be the exception: cOl40 20 of 30). No header is needed to begin. `FIELD(type, object, offset)` in a draft is a member that the class lacks: put it into the class,
+     never `FIELD` or a cast of the script into `src/`. The members come from your headers: what the class lacks is `unk..` or "not a pointer"; complete the header first, then run it again.
    - By hand: names for `temp_`, `var_`, `v10` (a vector at `sp+0x10`), `goto`, `M2C_ERROR`, calls through a local table (`saved_reg`, `sp + ..`: `(this->*R1_func[m_Rno1])()`), early `return`s, `bitOn`/`bitOff`, enumerators.
    - States of `cEm00` and `pl00`: `em_draft.py`, `em_post.py`, `em_batch.py` know more of these two; use them first.
 2. One comparison: `tools/try.py SRC --all`. Do it early: a rough version of the whole file

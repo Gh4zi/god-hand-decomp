@@ -362,12 +362,24 @@ def access(self, fmt):
         q = v.format(fmt)
         if q.startswith('&'):
             s = s.replace('(%s)->' % q, q[1:] + '.', 1).replace(q + '->', q[1:] + '.', 1)
-    if self.late_field_path() is None and self.offset:       # a pointer to plain numbers
+    if self.late_field_path() is None:
         q = v.type.get_pointer_target()
         n = q.get_size_bytes() if q and not q.is_struct() else None
-        if n and self.offset % n == 0:
+        if n and self.offset and self.offset % n == 0 and not isinstance(v, tr.AddressOf):      # a pointer to plain numbers
             return '%s[%d]' % (paren(v.format(fmt)), self.offset // n)
+        m = re.search(r'(?:->|\.)unk[0-9A-F]+$', s)
+        if m:
+            return s + '__' + coded(self.type, fmt)
+        if not self.offset and not n and not (q and q.is_struct()) and s.startswith('*'):         # *p of a pointer to nothing known
+            return '%s->unk0__%s' % (paren(v.format(fmt)), coded(self.type, fmt))
     return s
+
+
+def coded(t, fmt):
+    """A type as a part of a name: draft_text.py makes FIELD(type, object, offset) of unk8__s32, and s32 * of s32P"""
+    s = t.format(fmt).replace('?', 's32')
+    s = re.sub(r'\s*\*', 'P', s)
+    return s if re.fullmatch(r'\w+', s) and s != 'void' else 's32'
 
 
 tr.StructAccess.format = access

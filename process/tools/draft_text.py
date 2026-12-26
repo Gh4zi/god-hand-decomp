@@ -338,7 +338,48 @@ def function(known, f, text):
     return head(fn) + ' {\n' + t.strip('\n') + '\n}\n', ''
 
 
+def fields(t):
+    """x->unk8__s32, a place that no class has a member for: FIELD(s32, x, 0x8). A vector knows its four numbers."""
+    while True:
+        m = re.search(r'(->|\.|(?<![\w.>]))unk([0-9A-F]+)(?:__(\w+))?\b', t)
+        if not m:
+            return t
+        i, off, ty = m.start(), int(m[2], 16), re.sub(r'(P+)$', lambda x: ' ' + '*' * len(x[1]), m[3] or 's32')
+        if not m[1]:
+            t = '%sFIELD(%s, this, 0x%X)%s' % (t[:i], ty, off, t[m.end():])
+            continue
+        while i > 0:                                         # the object in front of it
+            c = t[i - 1]
+            if c in ')]':
+                d = 0
+                while i > 0:
+                    i -= 1
+                    d += (t[i] in ')]') - (t[i] in '([')
+                    if not d:
+                        break
+            elif re.match(r'\w', c):
+                while i > 0 and re.match(r'\w', t[i - 1]):
+                    i -= 1
+            elif c == '.' or t[i - 2:i] == '->':
+                i -= 1 if c == '.' else 2
+            else:
+                break
+        x = t[i:m.start()]
+        v = re.sub(r'^\(&?(\w+)\)$', r'\1', x)
+        if re.fullmatch(r'v[0-9A-F]+', v) and off in (0, 4, 8, 12) and ty == 'f32':
+            s = '%s.%s' % (v, 'xyzw'[off // 4])
+        else:
+            x = x[1:-1] if x.startswith('(') and x.endswith(')') and balanced(x[1:-1]) and m[1] == '->' else x
+            s = 'FIELD(%s, %s%s, 0x%X)' % (ty, '&' if m[1] == '.' else '', x, off)
+        t = t[:i] + s + t[m.end():]
+
+
 def finish(known, fn, t):
+    t = fields(t)
+    t = re.sub(r'\(bitwise (\w+)\) (FIELD\([^()]*\)|%s)' % MEMBER, r'*(\1 *)&\2', t)
+    t = re.sub(r'\(bitwise (\w+)\) ', r'(\1) /* the bits */ ', t)
+    t = re.sub(r'\((s32|u32|f32)\) ([vm][0-9A-F]+)\b(?!\.|\[)', r'*(\1 *)&\2', t)
+    t = re.sub(r'\bM2C_ERROR\(([^()]*(?:\([^()]*\))*[^()]*)\)', lambda m: '0 /* M2C_ERROR: %s */' % re.sub(r'/\*|\*/', '', m[1]).strip(), t)
     if fn.kind in ('ctor', 'dtor'):
         t = re.sub(r'(?m)^ *(?:vtbl|\w+(?:->\w+)?) = [^\n]*_vt_\w+;\n|^ *vtbl = .*;\n', '', t)
         t = re.sub(r'(?m)^ *(?:this->)?~\w+\(\);\n', '', t)
@@ -349,10 +390,13 @@ def finish(known, fn, t):
         # the constructors of an array of members
         t = re.sub(r'(?m)^    (?:for .*|do) \{\n(?:        .*\n)*?    \}.*\n', lambda m: '' if ' = cVec();' in m[0] or re.search(r'\*(\w+) = \w+\(\);', m[0]) else m[0], t)
         t = re.sub(r'(?m)^    var_\w+ = [\w\[\]&]+;\n(?=(?:    var_\w+ = [\w\[\]&]+;\n)*\Z)', '', t)
+    # a constructor for a place that is there already
+    t = re.sub(r'\*\(\((\w+) \*\) ([\w.>\-]+)\) = \1\(((?:[^()]|\([^()]*\))*)\)', r'new (\2) \1(\3)', t)
+    t = re.sub(r'(= (?:\(\w+ \*\) )?)\((new \([^()]*\) \w+\([^()]*\))\);', r'\1\2;', t)
     t = re.sub(r'(?m)^( *)(\S+) = \2 ([-+*/&|^]|<<|>>) (\S+);$', r'\1\2 \3= \4;', t)
     t = re.sub(r'(?m)^( *)(\S+) ([-+])= 1;$', r'\1\2\3\3;', t)
     t = re.sub(r'\(f32\) ftoi\(((?:[^()]|\([^()]*\))*)\)', r'fpuTruncate(\1)', t)
-    t = re.sub(r'\bCOPY\(([^()]*)\)', r'cVec(\1)', t)
+    t = re.sub(r'\bCOPY\(((?:[^()]|\([^()]*\))*)\)', r'cVec(\1)', t)
     t = re.sub(r'(?<![\w.])(\d+|0x[0-9A-F]+)U\b', r'\1', t)
     t = re.sub(r'\b0x([0-9A-F])\b', lambda m: str(int(m[1], 16)), t)
     for a, b in (('3.1415927f', 'PI'), ('1.5707964f', 'PI / 2.0f'), ('0.7853982f', 'PI / 4.0f'), ('0.5235988f', 'PI / 6.0f'), ('0.3926991f', 'PI / 8.0f'),
@@ -404,6 +448,8 @@ def locals_(known, fn, t, decl):
                     s = 'cVec %s%s;' % (n, '' if e == 'cVec()' else '(%s)' % c[1] if c and balanced(c[1]) else ' = ' + e)
                     t = t[:m.start()] + m[1] + s + t[m.end():]
                     continue
+        if ty == 'void *':                                   # m2c counts its bytes
+            ty = 'u8 *'
         out.append('    %s%s%s%s;' % (ty.replace('s32', 'int') if ty != 'char' else ty, '' if ty.endswith('*') else ' ', n, tail))
     return '\n'.join(out) + ('\n\n' if out else '') + t.lstrip('\n')
 
@@ -411,8 +457,10 @@ def locals_(known, fn, t, decl):
 def head(fn):
     a = []
     for i, x in enumerate(fn.args):
+        if x == 'void *' and not fn.decl:
+            x = 'u8 *'
         n = fn.names[i] if i < len(fn.names) and fn.names[i] else 'arg%d' % (i + 1)
-        x = x.replace('unsigned char', 'u8').replace('unsigned short', 'u16').replace('unsigned int', 'u32').replace('float', 'f32').replace('signed char', 's8')
+        x = x.replace('M2C_UNK', 's32').replace('unsigned char', 'u8').replace('unsigned short', 'u16').replace('unsigned int', 'u32').replace('float', 'f32').replace('signed char', 's8')
         x = re.sub(r'\bshort\b', 's16', x)
         x = re.sub(r'\s*([*&]+)$', r' \1', x)
         if x == '...':

@@ -18,11 +18,13 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'tools')]
 import cc  # noqa: E402
+import draft_fix  # noqa: E402
 import draft_types as dt  # noqa: E402
 import draft_text as dx  # noqa: E402
 import headertext as ht  # noqa: E402
@@ -79,29 +81,46 @@ def definitions(text):
     return out
 
 
-def compile_all(path, image, blocks, head):
-    """Compile; the functions with errors go. {name: error}"""
-    bad = {}
-    for _ in range(25):
+def syntax(path, image):
+    """Only what the compiler says about the text, without writing code: '' when it is right."""
+    _, prof, fl = cc.settings(path, image=image)
+    cpp, step = prof['steps'][0], next(x for x in prof['steps'] if x['name'] == 'cc1plus')
+    with tempfile.TemporaryDirectory(prefix='draft') as d:
+        a, b = os.path.join(d, 'a.ii'), os.path.join(d, 'a.s')
         try:
-            cc.compile(path, image=image)
-            return bad
+            open(b, 'w').close()
+            cc.run_step(cpp, prof, fl, path, a)
+            cc.run_step(step, prof, dict(fl, cflags=[x for x in fl['cflags'] if not x.startswith('-g')] + ['-fsyntax-only']), a, b)
         except cc.CompileError as e:
-            log = str(e)
+            return str(e)
+    return ''
+
+
+def compile_all(path, image, blocks, head):
+    """Compile; what the compiler says about a function is put right (draft_fix.py) or the function goes.
+    -> ({name: error}, the object); blocks gets the text that compiles"""
+    bad, rounds = {}, {}
+    for _ in range(60):
+        log = syntax(path, image)
+        if not log or 'exit -' in log and not re.search(r'(?m)^[^\s:]+:\d+: (?!warning|In )', log):
+            try:
+                return bad, cc.compile(path, image=image).obj
+            except cc.CompileError as e:
+                log = str(e)
         L = open(path, encoding='utf8').read().split('\n')
-        where, name = {}, None
+        where, name, first = {}, None, 0
         for n, l in enumerate(L, 1):
             m = re.match(r'/\* DRAFT (\S+) \*/$', l)
             if m:
-                name = m[1]
+                name, first = m[1], n + 1
             elif l.startswith('/* END */'):
                 name = None
-            where[n] = name
+            where[n] = name, n - first
         got = {}
         for f, n, msg in re.findall(r'(?m)^([^\s:]+):(\d+): (.*)$', log):
-            w = where.get(int(n)) if os.path.basename(f) == os.path.basename(path) else None
-            if w and w not in got and not msg.startswith(('warning', 'In ')):
-                got[w] = msg
+            w, k = where.get(int(n), (None, 0)) if os.path.basename(f) == os.path.basename(path) else (None, 0)
+            if w and not msg.startswith(('warning', 'In ', '(Each', 'for each')):
+                got.setdefault(w, []).append((k, msg.strip()))
         if not got and 'exit -' in log:                       # the compiler itself ends: which function does it?
             live = [x for x in blocks if blocks[x]]
             lo, hi = 0, len(live)
@@ -115,14 +134,48 @@ def compile_all(path, image, blocks, head):
                     broken = 'exit -' in str(e)
                 lo, hi = (lo, mid) if broken else (mid + 1, hi)
             if lo < len(live):
-                got[live[lo]] = 'the compiler ends without a word'
+                got[live[lo]] = [(0, 'the compiler ends without a word')]
         if not got:
             print('the file does not compile:\n' + log[:1500])
-            return None
-        bad.update(got)
-        blocks.update({k: None for k in got})
+            return None, None
+        for w, errors in got.items():
+            decls, rounds[w] = {}, rounds.get(w, 0) + 1
+            text, good, changed = draft_fix.repair(blocks[w], errors, K, decls)
+            new = [d for d in decls if d not in DECLS and d.split('(')[0] not in [x.split('(')[0] for x in DECLS]]
+            if good and rounds[w] < 12 and (changed or new):
+                blocks[w] = text
+                DECLS.extend(new)
+            else:
+                k, bad[w] = draft_fix.STUCK or errors[0]
+                if os.environ.get('DRAFT_WHY'):
+                    print('%s: %s\n  %s' % (w, bad[w], (blocks[w].split('\n') + [''] * 99)[k]))
+                LAST[w] = blocks[w]
+                blocks[w] = None
         open(path, 'w', encoding='utf8', newline='\n').write(head(blocks))
-    return bad
+    return bad, None
+
+
+DECLS, LAST = [], {}
+FIELD = '#define FIELD(type, object, offset) (*(type *) ((char *) (object) + (offset)))     /* a place that the class has no member for yet */\n'
+
+
+def signature(f, raw):
+    """The types that m2c gave the parameters of a function; one that is only read as four numbers is a vector."""
+    n = re.escape(dt.cname(f.name))
+    m = re.search(r'(?m)^[^\n/=;]*\b%s\(([^;{]*)\) \{\n((?:.*\n)*?)\}' % n, raw)
+    if not m:
+        return []
+    out = []
+    for p in m[1].split(', '):
+        q = re.match(r'(.*?)(\w+)$', p.strip())
+        t = q[1].strip().replace('?', 's32') if q else 's32'
+        if q and t in ('void *', 's32'):
+            at = set(re.findall(r'\b%s->unk([0-9A-F]+)__(\w+)' % q[2], m[2]))
+            if len(at) > 1 and {x for x, _ in at} <= {'0', '4', '8', 'C'} and {y for _, y in at} <= {'f32', 'cVec'}:
+                t = 'cVec *'
+        out.append(t)
+    fn = K.fn[dt.cname(f.name)]
+    return out[1:] if fn.cls and not fn.static else out
 
 
 def main():
@@ -151,16 +204,34 @@ def main():
         FS = [f for f in FS if f.addr in want or f.name in a.f or f.name.split('__')[0] in a.f]
     if not FS:
         sys.exit('draft: nothing to do')
+    os.makedirs('build/draft', exist_ok=True)
+    own = os.path.basename(a.unit)
+    if os.path.exists('build/draft/%s.h' % own):
+        os.remove('build/draft/%s.h' % own)
+    if not os.path.exists('include/%s.h' % own):            # no header yet: what tools/headers.py knows of the class
+        subprocess.run([sys.executable, 'tools/headers.py', '--out', 'build/draft', own], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if os.path.exists('build/draft/%s.h' % own):
+            h = open('build/draft/%s.h' % own, encoding='utf8').read()
+            h = re.sub(r'\bMTX\b', 'cMatrix', re.sub(r'\bVEC\b', 'cVec', h))
+            h = re.sub(r'(?m)^(#define \w+\n)', r'\1#include "vec.h"\n', h, count=1)
+            open('build/draft/%s.h' % own, 'w', encoding='utf8', newline='\n').write(h)
     K = dt.Known(src, image, FS)
     import draft_m2c
     texts = [draft_m2c.asm(K, f) for f in FS]
-    CTX = K.context + ''.join(draft_m2c.stack_of(t, draft_m2c.am_name(f.name)) for t, f in zip(texts, FS))
-    os.makedirs('build/draft', exist_ok=True)
-    open('build/draft/context.c', 'w').write(CTX)
+
+    def run(which):
+        global CTX
+        CTX = K.context + ''.join(draft_m2c.stack_of(t, draft_m2c.am_name(f.name)) for t, f in zip(texts, FS))
+        open('build/draft/context.c', 'w').write(CTX)
+        with multiprocessing.get_context('fork').Pool(a.j) as pool:
+            for n, raw, body, why, s in pool.imap_unordered(draft_one, sorted(which, key=lambda x: -len(x[1])), 1):
+                res[n] = (raw, body, why)
     res = {}
-    with multiprocessing.get_context('fork').Pool(a.j) as pool:
-        for n, raw, body, why, s in pool.imap_unordered(draft_one, sorted(enumerate(texts), key=lambda x: -len(x[1])), 1):
-            res[n] = (raw, body, why)
+    vague = [(i, t) for i, t in enumerate(texts) if 'M2C_UNK' in K.fn[dt.cname(FS[i].name)].args]
+    if vague:                                               # what their parameters are, m2c finds out; then everything with that
+        run(vague)
+        K.learn({FS[i].name: signature(FS[i], res[FS[i].name][0]) for i, _ in vague})
+    run(list(enumerate(texts)))
     t1 = time.time()
     if a.raw:
         for n, r in res.items():
@@ -189,21 +260,24 @@ def main():
                 parts += [text[at:m.start()], m[1]]
                 at = m.end()
         parts.append(text[at:])
-    own = os.path.basename(a.unit)
-    os.makedirs('build/draft', exist_ok=True)
-    if os.path.exists('build/draft/%s.h' % own):
-        os.remove('build/draft/%s.h' % own)
-    if K.missing:                                           # a copy of the header beside the file: it is found first
-        h = open('include/%s.h' % own, encoding='utf8').read()
+    free, missing = K.outside()
+    DECLS.extend(free)
+    header = next((p for p in ('build/draft/%s.h' % own, 'include/%s.h' % own) if os.path.exists(p)), '')
+    new_header = header.startswith('build')
+    if missing and header:                                  # a copy of the header beside the file: it is found first
+        h = open(header, encoding='utf8').read()
         c = re.search(r'(?ms)^(?:class|struct) %s\b[^;{]*\{.*?(?=^\})' % own, h)
         if c:
-            h = h[:c.end()] + 'public:\n    ' + '\n    '.join(K.missing) + '\n' + h[c.end():]
+            h = h[:c.end()] + 'public:\n    ' + '\n    '.join(missing) + '\n' + h[c.end():]
             open('build/draft/%s.h' % own, 'w', encoding='utf8', newline='\n').write(h)
     here = set(parts[1::2])
     old = dict(blocks)
 
+    # the type information comes with the class as soon as its functions are text
+    parts = [re.sub(r'(?m)^INCLUDE_ASM\((?:__t[fi]\d|_GLOBAL_)[^)]*\);?\n', '', x) if i % 2 == 0 and not a.test else x for i, x in enumerate(parts)]
+
     def head(b):
-        s = ''
+        s = FIELD + 'DECLARATIONS'
         for i, x in enumerate(parts):
             if i % 2 == 0:
                 s += x
@@ -211,7 +285,9 @@ def main():
                 s += '/* DRAFT %s */\n%s/* END */' % (x, b[x])
             else:
                 s += '' if a.test else 'INCLUDE_ASM(%s);' % x
-        return s
+        i = max([m.end() for m in re.finditer(r'(?m)^#include.*\n', s)] or [0])
+        s = s[:i] + ''.join(d + '\n' for d in DECLS) + s[i:]
+        return s.replace('DECLARATIONS', '', 1)
     path = 'build/draft/%s.cpp' % os.path.basename(a.unit)
     full = parts
     if not a.test:                                          # the finished functions are not needed to compile the others
@@ -223,13 +299,21 @@ def main():
                     x = x[:s] + x[e:]
             parts[i] = x
     open(path, 'w', encoding='utf8', newline='\n').write(head(blocks))
-    bad = compile_all(path, image, blocks, head)
+    bad, obj = compile_all(path, image, blocks, head)
     if bad is None:
         return 1
     good = [n for n in here if blocks.get(n)]
     score = {}
-    if good:
-        r = subprocess.run([sys.executable, 'tools/try.py', path, '--image', image, '--json', '--no-log'] + [x for n in good for x in ('-f', n)],
+    called = {}                                             # name in the object: our name; a method without a name of the game's is called otherwise there
+    if good and obj:
+        import progress
+        have = progress.symbols(obj)
+        at = {f.name: f.addr for f in FS}
+        for n in good:
+            q = n if n in have else next((h for h in sorted(have) if h.startswith(n + '__')), n)
+            called[q] = n
+        r = subprocess.run([sys.executable, 'tools/try.py', path, '--image', image, '--json', '--no-log'] + [
+            x for q, n in called.items() for x in ('-f', q if q == n else '%s@%s:0x%x' % (q, image, at[n]))],
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=dict(os.environ, CAP='0'))
         try:
             data = json.loads(r.stdout[r.stdout.index('{') if r.stdout.lstrip()[:1] == '{' else r.stdout.index('['):])
@@ -237,7 +321,7 @@ def main():
         except ValueError:
             print(r.stdout[:1500], r.stderr[:1500])
     open('build/draft/score.json', 'w').write(json.dumps(score))
-    rows = {x['name']: x for x in score.get('functions', [])} if isinstance(score, dict) else {x.get('name'): x for x in score}
+    rows = {called.get(x['name'], x['name']): x for x in (score.get('functions', []) if isinstance(score, dict) else score)}
     n = [0, 0, 0, 0]
     size = {f.name: f.size for f in FS}
     for f in FS:
@@ -255,16 +339,18 @@ def main():
             n[1] += f.size if ok else 0
             print('%-50s %5d  %s' % (x[:50], f.size, 'MATCH' if ok else '%s %s' % (y.get('score'), y.get('class', y.get('wall', '')))))
         if a.show and old.get(x):
-            print(old[x])
+            print(blocks.get(x) or LAST.get(x) or old[x])
     if not a.test:                                          # what does not compile stands beside its INCLUDE_ASM line
         parts = full
         s = head(blocks)
         path = 'scratch/draft/%s.cpp' % os.path.basename(a.unit)
         os.makedirs('scratch/draft', exist_ok=True)
-        if K.missing:
-            print('taken for methods of %s, their declarations are missing in include/%s.h:\n    %s' % (own, own, '\n    '.join(K.missing)))
+        if new_header:
+            print('there is no include/%s.h: the drafts use build/draft/%s.h, written by tools/headers.py' % (own, own))
+        if missing:
+            print('taken for methods of %s, their declarations are missing in include/%s.h:\n    %s' % (own, own, '\n    '.join(missing)))
         for x, msg in bad.items():
-            s = s.replace('INCLUDE_ASM(%s);' % x, '#if 0 /* %s */\n%s#endif\nINCLUDE_ASM(%s);' % (msg.replace('*/', '* /'), old[x], x))
+            s = s.replace('INCLUDE_ASM(%s);' % x, '#if 0 /* %s */\n%s#endif\nINCLUDE_ASM(%s);' % (msg.replace('*/', '* /'), LAST.get(x) or old[x], x))
         s = re.sub(r'(?m)^/\* (?:DRAFT \S+|END) \*/\n?', '', s)
         open(path, 'w', encoding='utf8', newline='\n').write(s)
 
