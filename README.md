@@ -12,7 +12,7 @@ byte-identical copy of the original code. Work in progress.
 </picture>
 
 <!-- progress:begin -->
-**38.46%** of the game's code is matching C: 3,454 of 6,348 functions, 976,996 of 2,540,208 bytes.
+**38.53%** of the game's code is matching C: 3,457 of 6,348 functions, 978,800 of 2,540,208 bytes.
 <!-- progress:end -->
 
 ## Building
@@ -34,6 +34,8 @@ inline function; everything around them is C++.
   negative number to its own; 101 of the game's 166 square roots have none, some in the same function as one with the test.
   `ftoi` and `fpuTruncate`: a number without its fraction, as `int` and as `f32`. The game converts it in one register (40 and 18
   places); the compiler cannot keep a whole number in a register of the FPU and always takes a second one.
+  `fpuAbs`: the size of a number without its sign. The compiler makes the same instruction from `fabsf`, but moves it among its
+  neighbours; in five functions of five files, and in pieces of others, nothing in the game moves past it.
 
 ## How it is made
 

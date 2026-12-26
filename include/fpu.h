@@ -36,12 +36,11 @@ inline f32 fpuTruncate(f32 x) {
     return r;
 }
 
-/* The size of x without its sign.
-   FAKE: a loop that runs once; without it the instruction moves behind the ones that follow */
+/* The size of x without its sign; unlike fabsf() it stays at its place between the other instructions */
 inline f32 fpuAbs(f32 x) {
-    do {
-        return fabsf(x);
-    } while (0);
+    f32 r;
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
+    return r;
 }
 
 #endif

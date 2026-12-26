@@ -1,9 +1,30 @@
 #include "esp35.h"
 #include "cCamera.h"
-#include "include_asm.h"
+#include "fpu.h"
 #include "math.h"
+#include "rnd.h"
 
-INCLUDE_ASM(setup__5esp35P12tagEFF_PARAM);
+int esp35::setup(tagEFF_PARAM *pParam) {
+    m_Range = fpuAbs(m_pEst->m_ParamF[0]);
+    m_FadeLength = fpuAbs(m_pEst->m_ParamF[1]);
+    m_IsAroundTarget = (u8)m_pEst->m_ParamB[0];
+    m_Seed = m_RandSeed;
+    cVec center;
+    if (m_IsAroundTarget) {
+        center = CamWork()->m_Target;
+    } else {
+        center = CamWork()->m_Pos;
+    }
+    f32 x = frand(&m_Seed, -m_Range, m_Range);
+    f32 y = frand(&m_Seed, -m_Range, m_Range);
+    f32 z = frand(&m_Seed, -m_Range, m_Range);
+    center.x += x;
+    center.y += y;
+    center.z += z;
+    cVec pos = center;
+    setWorldTranslation(pos);
+    return 1;
+}
 
 void esp35::update() {
     cVec camera;
@@ -57,7 +78,3 @@ void esp35::Trans() {
     espBase::Trans();
     m_Color.a = alpha;
 }
-
-INCLUDE_ASM(__tf5esp35);
-
-INCLUDE_ASM(_$_5esp35);

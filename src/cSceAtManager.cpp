@@ -294,7 +294,42 @@ extern SCE_AT_FUNC_DATA D_003C2650[];
 
 INCLUDE_ASM(hitCheckAll__13cSceAtManager);
 
-INCLUDE_ASM(hitCheckUnit__13cSceAtManagerP10cSceAtUnitRC4cVecT2);
+int cSceAtManager::hitCheckUnit(cSceAtUnit *unit, const cVec &front, const cVec &pos) {
+    cPlBase *pl = Getplayer();
+    f32 dir = unit->m_Dir * 2 * DEG_TO_RAD;
+    cArea area;
+    getWorldArea(area, unit);
+    if (unit->m_pObj) {
+        f32 angY;
+        if (unit->m_PartsNo < 0) {
+            angY = unit->m_pObj->m_Rot.y;
+        } else {
+            angY = unit->m_pObj->getParts(unit->m_PartsNo)->m_Rot.y;
+        }
+        if (!(unit->m_Flag & cSceAtUnit::FLAG_NO_ROT)) {
+            dir = adjustAngle(dir + angY);
+        }
+        if (unit->m_Flag & cSceAtUnit::FLAG_DIR) {
+            dir = adjustAngle(dir + unit->m_ObjDir * 2 * DEG_TO_RAD);
+        }
+    }
+    int isHit;
+    if (unit->m_HitType != AREA_HIT_0) {
+        isHit = area.HitCheck(front);
+    } else {
+        isHit = area.HitCheck(pos);
+    }
+    if (isHit == 1 && (unit->m_HitType & AREA_HIT_ANGLE)) {
+        f32 diff = fpuAbs(dir - pl->m_Rot.y);
+        if (diff > PI) {
+            diff = 2.0f * PI - diff;
+        }
+        if (diff > unit->m_DirRange * 2 * DEG_TO_RAD) {
+            isHit = 0;
+        }
+    }
+    return isHit;
+}
 
 int cSceAtManager::isActBtnOk(cSceAtUnit *unit) {
     cPlBase *pl = Getplayer();

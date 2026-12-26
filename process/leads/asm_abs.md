@@ -1,6 +1,6 @@
 # `abs.s` as a wall for the order of the others: a helper of the programmers
 
-**State: a second, fresh agent tried to refute it and could not (26 December 2026). The main session decides.** Not in `include/`, not landed.
+**State: decided, 26 December 2026: `fpuAbs` of `include/fpu.h` is the helper.** Five functions in five files match with it and with no natural form; a second, fresh agent tried to refute it and could not; it is one instruction, built like `fpuSqrt`. Use `fabsf` first, `fpuAbs` where the order asks for it.
 What did change: "beside `fabsf`" is not proven. No function that we know needs `fabsf`; the helper fits every one, so it may have been the only form in the game.
 
 The helper, built like `fpuSqrt` of `fpu.h`:
