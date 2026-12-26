@@ -60,7 +60,8 @@ public:
         FLAG_ARMOR = 0x800000,         /* GUESS: the name; blows do not interrupt it */
         FLAG_ANGER_EFFECT = 0x800,     /* the effect of the anger is there */
         FLAG_START_ACTION = 0x20000000, /* StartAction was called; a new place to sit takes it away */
-        FLAG_HEAD_LOST = 0x40000000     /* its head is off and falls */
+        FLAG_HEAD_LOST = 0x40000000,    /* its head is off and falls */
+        FLAG_FRAME = 0x88D7747D         /* these hold for one frame: Move takes them away before the state */
     };
     /* m_Flag2 */
     enum {
@@ -77,7 +78,8 @@ public:
         FLAG2_DEVIL = 0x1000000,        /* setDevilFlag */
         FLAG2_BANANA_DANCE = 0x2000000, /* ckBananaDance */
         FLAG2_SUNGLASS_OFF = 0x4000000, /* offSunglass */
-        FLAG2_NECK_OFF = 0x80000000 /* setNeckMoveOff */
+        FLAG2_NECK_OFF = 0x80000000, /* setNeckMoveOff */
+        FLAG2_FRAME = 0x004E2444 /* as FLAG_FRAME */
     };
     /* m_Set.m_Flag */
     enum {
@@ -209,7 +211,7 @@ public:
     int setupKindModel();
     int ckDamage(); /* GUESS: the name; 1: a blow has changed the state */
     int func_0020CAC8(int a);
-    int func_0020CD00();
+    int ckDodge(); /* GUESS: the name; 1: it evades the blow, by a jump back (state 10) or by R1_vanish */
     int func_0020D138();
     int ckGuardByHits(); /* GUESS: the names of the next ones; 1: it has begun to block, after a number of blows that the level sets */
     int func_0020D398();

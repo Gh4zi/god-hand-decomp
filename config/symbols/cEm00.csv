@@ -4,7 +4,7 @@ main,0x00208260,func_00208260__5cEm00,ours
 main,0x208268,setupKindModel__5cEm00,ours
 main,0x20a178,ckDamage__5cEm00,ours
 main,0x0020cac8,func_0020CAC8__5cEm00i,ours
-main,0x0020cd00,func_0020CD00__5cEm00,ours
+main,0x20cd00,ckDodge__5cEm00,ours
 main,0x0020d138,func_0020D138__5cEm00,ours
 main,0x20d140,ckGuardByHits__5cEm00,ours
 main,0x0020d398,func_0020D398__5cEm00,ours

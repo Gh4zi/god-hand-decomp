@@ -67,7 +67,7 @@ def main():
     os.makedirs('scratch/h',exist_ok=True)
     open('scratch/h/%s.cpp'%a,'w').write(conv(base))
     r=run('process/tools/em_batch.py','scratch/h','0x'+a)
-    f=re.search(r'\S*%s\S*'%a,r)
+    f=re.search(r'\S+__5cEm00\S*',r)
     if 'DOES NOT' in r or not f: print(r[:1500]); return
     c=['tools/try.py','scratch/batch_h0.cpp','--image','main','--no-log','-f',[w for w in re.findall(r'\S+__5cEm00\S*',r)][0]]
     if '--variants' in sys.argv:
@@ -79,7 +79,7 @@ def main():
             out+='//== %s\n%s\n'%(n,conv(t))
         open('scratch/v_%s.cpp'%a,'w').write(out)
         print('\n'.join(l[:170] for l in run(*c,'--variants','scratch/v_%s.cpp'%a).split('\n')[:20])); return
-    print('\n'.join(l[:200] for l in r.split('\n') if '%' in l or l.startswith('MATCH') and a in l))
+    print('\n'.join(l[:200] for l in r.split('\n') if '%' in l or l.startswith('MATCH') and '__5cEm00' in l))
     n=int(sys.argv[2]) if len(sys.argv)>2 else 80
     print('\n'.join(list(rows(run(*c,'--diff','--short')))[1:n]))
 if __name__=='__main__': main()

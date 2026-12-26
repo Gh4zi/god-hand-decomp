@@ -11,9 +11,10 @@ import cc
 SRC='src/cEm00.cpp'
 def names():
     d={}
-    for l in open('config/symbols/cEm00.csv'):
-        q=l.strip().split(',')
-        if q[0]=='main': d[int(q[1],16)]=q[2]
+    for f in ('config/symbols.csv','config/symbols/cEm00.csv'):
+        for l in open(f):
+            q=l.strip().split(',')
+            if q[0]=='main': d[int(q[1],16)]=q[2]
     return d
 def crash(head,ids,text):
     """The drafts with which the compiler ends by a signal."""

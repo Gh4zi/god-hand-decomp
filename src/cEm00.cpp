@@ -656,7 +656,7 @@ int cEm00::func_0020CAC8(int a) {
     }
 }
 
-int cEm00::func_0020CD00() {
+int cEm00::ckDodge() {
     pl00 *pPl = (pl00 *)Getplayer();
     int isOk;
 
@@ -1547,7 +1547,7 @@ int cEm00::ckDamageEm75() {
     if (func_0020CAC8(0)) {
         return 0;
     }
-    if (func_0020CD00()) {
+    if (ckDodge()) {
         return 0;
     }
     if (ckGuardByHits()) {
@@ -1835,7 +1835,7 @@ int cEm00::ckDamageEm23() {
     if (func_0020CAC8(0)) {
         return 0;
     }
-    if (func_0020CD00()) {
+    if (ckDodge()) {
         return 0;
     }
     if (ckGuardByHits()) {
