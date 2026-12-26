@@ -92,6 +92,8 @@ public:
     };
     /* m_Rno1 while it acts (m_Rno0 0) */
     enum {
+        ACT_PAIR_SWING = 0x3B,     /* he swings his partner around */
+        ACT_PAIR_SWUNG = 0x3C,     /* the partner */
         ACT_R608_EVENT_END = 0x68, /* setR608EventEnd */
         ACT_GUARD = 0x69,          /* setGuard */
         ACT_GUARD_HIT = 0x6F,      /* it has blocked a blow */
@@ -275,23 +277,23 @@ public:
     void func_0022B9E0();
     void func_0022BD10();
     void func_0022C1A8();
-    void func_0022C3F8();
-    void func_0022CBC8();
+    void R1_pairSwing();
+    void R1_pairSwung();
     void func_0022D938();
     void func_0022DFF0();
-    void func_0022E6A0();
+    void R1_pair270Jump();
     void func_0022E9E8();
-    void func_0022F698();
+    void R1_pair270JumpWait();
     void func_0022FAE0();
     void func_00230F20();
     void func_002311A8();
-    void func_00231300();
+    void R1_waitPlayerNear();
     void func_00231AC0();
     void func_00232500();
     void func_00233248();
-    void func_00233738();
+    void R1_swingWeapon();
     void R1_attackOm66();
-    void func_00234368();
+    void R1_shootSpread();
     void func_002349F8();
     void func_00234D30();
     void R1_catch00();
@@ -324,7 +326,7 @@ public:
     void func_0023A950();
     void R1_rest();
     void func_0023ADB8();
-    void func_0023AFD8();
+    void R1_guard();
     void R1_startAnger();
     void func_0023B968();
     void func_0023C620();
@@ -363,7 +365,7 @@ public:
     void func_002461F0();
     void func_00246370();
     void func_002464E0();
-    void func_00246698();
+    void R1_watchEma2();
     void func_00246D18();
     void func_00246F40();
     void func_00247050();

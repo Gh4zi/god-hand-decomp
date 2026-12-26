@@ -200,7 +200,7 @@ public:
     cEm00 *field_0x590;     /* 0x590 ? */
     cEm00 *field_0x594;     /* 0x594 ? */
     pl03 *m_pPl03;          /* 0x598: the other figure of the player */
-    u8 field_0x59c[0x4];    /* 0x59C */
+    f32 m_PairAng;          /* 0x59C: the direction in which the pair turns next */
     u8 m_PairStart;         /* 0x5A0 ? */
     u8 m_PairStart2;        /* 0x5A1 ? */
     u8 m_PairFlagOn;        /* 0x5A2 */

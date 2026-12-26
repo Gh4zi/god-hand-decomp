@@ -701,7 +701,7 @@ address, size in bytes, what is visible
 - Names of the states: `R1_catchNN` of `cEm00` holds the player while the player is in `R1_catchedNN` of `pl00` (0x234d30, state 75, chooses the pair by kind); `m_Rno1` is the place in the table 0x3bf1c8.
 - `process/tools/em_vec.py 0xADDR` prints the vector operations in words; `em_post.py` now writes counters of time, `normalize()`, matrices and pairs of motion and sequence.
 - `field_0x568` of `cEmManage` is the partner that `OBJ_ID_EM1C` waits for, `field_0x56c` that of `OBJ_ID_EM08` (0x241500: both wait until the other is dead, then state 117); 0x241908 is the third, it waits for both or for a time by level.
-- Still open in this third: 0x22c3f8, 0x22cbc8, 0x22e6a0, 0x22e9e8, 0x22f698, 0x22fae0, 0x231300 to 0x234368 but 0x233dd8, 0x234d30, 0x23afd8, 0x23b968, 0x23c620, 0x23d7d0 to 0x23f028, 0x23fa88, 0x240548, 0x242b68, 0x246698, 0x249960, `ckJumpUp`. The last third from 0x271eb0 on is not begun from this side.
+- Still open in this third: 0x22e9e8, 0x22fae0, 0x231ac0, 0x232500, 0x234d30, 0x23b968, 0x23c620, 0x23d7d0 to 0x23f028, 0x23fa88, 0x240548, 0x242b68, 0x249960, `ckJumpUp`. The last third from 0x271eb0 on is not begun from this side.
 - What was left by hand in 11 of them (0x22d938 to 0x24b660), beside the list above: `c1 0x504` behind a distance is `dist = fpuSqrt(..); dist -= 3.0f;` (two statements); a matrix and a vector next to each other in one arm: `sceVu0ApplyMatrix(pos, mtx, pos)`;
   a row of `getKindEmNum`: `num = ..; num += ..;`; `motion = ..; seq = ..;` stand in front of a change of `m_Rot.y`; `lui 0xBF06` with `add.s` is `m_Rot.y += -PI / 6.0f`; a store that both arms end with stands in both when the game loads its number twice;
   vectors that only one arm uses are declared in it (else their `sqc2 $vf0` moves the first statements); `func_00248738` and `func_00248058` (now `R1_step`, `R1_waitAndStep`) repeat each other.
@@ -719,3 +719,7 @@ address, size in bytes, what is visible
   `if ((wall = func_00271EB0()) == 0 || wall >= 3)` with `u32 wall`; a level `slti 5; slti 2`: `case 1: break;` stands there; a table up to 0x27E: `case OBJ_ID_EM56: case OBJ_ID_EM7E: default:`; a call, then the same test again: two `if` in a row, not one;
   a branch that ours has twice at the end of a `switch` over kinds: `default:` first (`em_short.py --variants` with all orders of the arms shows it in one call).
 - Still open in the last third: 0x252070, 0x253048, 0x2557f8 (parked, 98.8 to 99.9%), `moveAttack`, `setNextAttack` (21,948 bytes), 0x268dc8, `createBomb`, `shoot`, `setGotoAwayDanger` (98%), `ckSeePlayer` (90%), 0x271810, 0x271eb0 and the parked small ones behind it.
+- `MtxInitRotY(mtx, Adjust_theta(..))` makes the address of the matrix before the inner call and keeps it in a saved register (it is then used again far below): where the game has `addiu a0,sp,X` anew, the angle is a local of its own,
+  `dir = Adjust_theta(..); MtxInitRotY(mtx, dir);` (0x22cbc8, 0x22e6a0, 0x22f698).
+- A tree with `slti 0x363; bnez default` in front of `beq 0x363` and a shared `beq; b default`: the default's body stands twice in the source, `default: case 0x361: body` first and `case 0x368: body` last (`R1_swingWeapon`).
+- `m_Rot.y += ang; m_WorkTime[0] -= ang;` in this order, `ang` declared in the block of each `case`.
