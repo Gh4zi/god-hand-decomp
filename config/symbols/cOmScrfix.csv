@@ -1,5 +1,11 @@
 image,addr,name,from
+main,0x1c2b08,R0_wait__9cOmScrfix,ours
 main,0x1c2b80,setDamageEffect__9cOmScrfix,ours
 main,0x1c2c00,callDamageSe__9cOmScrfix,ours
+main,0x1c2c40,R0_damage__9cOmScrfix,ours
 main,0x1c2ce0,setBreakEffect__9cOmScrfix,ours
 main,0x1c2d60,callBreakSe__9cOmScrfix,ours
+main,0x1c2da0,R0_break__9cOmScrfix,ours
+main,0x1c3070,R0_die__9cOmScrfix,ours
+main,0x1c3090,setPiece__9cOmScrfixiRC4cVecT2,ours
+main,0x1c3540,setAllPiece__9cOmScrfix,ours

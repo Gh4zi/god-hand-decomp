@@ -1,5 +1,11 @@
+#include <new>
 #include "cOmScrfix.h"
 #include "cDamageUnit.h"
+#include "bit.h"
+#include "cSnd.h"
+#include "objId.h"
+#include "rnd.h"
+#include "espSys.h"
 #include "include_asm.h"
 
 cOmScrfix::cOmScrfix() {
@@ -16,33 +22,217 @@ cOmScrfix::~cOmScrfix() {
     }
 }
 
-INCLUDE_ASM(Initialize__9cOmScrfix);
+int cOmScrfix::Initialize() {
+    field_0x610 = 30;
+    setMeshDispFromLayer(0, true);
+    setMeshDispFromLayer(LAYER_PIECES, false);
+    for (int i = 1; i < m_PieceNum && i < m_PartsNum; i++) {
+        bitOn(getParts(i)->m_PartsFlag, cParts::PARTS_NO_CALC_LOCAL);
+        bitOn(getParts(i)->m_PartsFlag, cParts::PARTS_NO_CALC_WORLD);
+    }
+    return 1;
+}
 
-INCLUDE_ASM(Move__9cOmScrfix);
+void cOmScrfix::Move() {
+    if (moveBegin()) {
+        if (field_0x610 != 0) {
+            field_0x610--;
+        }
+        OM_FUNC R0_func[] = {
+            (OM_FUNC)&cOmScrfix::R0_wait,
+            (OM_FUNC)&cOmScrfix::R0_damage,
+            (OM_FUNC)&cOmScrfix::R0_break,
+            (OM_FUNC)&cOmScrfix::R0_die
+        };
+        (this->*R0_func[m_Rno0])();
+        if (m_Id != OBJ_ID_OM81) {
+            fadeNearCamera(0);
+        }
+        moveEnd();
+    }
+}
 
-INCLUDE_ASM(func_001C2B08);
+void cOmScrfix::R0_wait() {
+    if (checkDamage(m_pDamageTake) == 1) {
+        if (m_Hp <= 0) {
+            m_Rno0 = R0_BREAK;
+            m_Rno1 = 0;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+            bitOn(m_OmStat, OM_STAT_BREAK);
+        } else {
+            m_Rno0 = R0_DAMAGE;
+            m_Rno1 = 0;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+        }
+    }
+}
 
-INCLUDE_ASM(setDamageEffect__9cOmScrfix);
+void cOmScrfix::setDamageEffect() {
+    cVec pos;
+    pos = *getPos();
+    if (m_DamageEffId != eEffId_0) {
+        SetEffectPos(eEffDataType_0, m_DamageEffId, 0, pos, 1.0f, -1);
+    }
+}
 
-INCLUDE_ASM(callDamageSe__9cOmScrfix);
+void cOmScrfix::callDamageSe() {
+    if (m_DamageSe >= 0) {
+        Snd.SeCall(SE_BLK_2, m_DamageSe, *this, 0, 0, 0, 0);
+    }
+}
 
-INCLUDE_ASM(func_001C2C40);
+void cOmScrfix::R0_damage() {
+    switch (m_Rno1) {
+    case 0:
+        setDamageEffect();
+        callDamageSe();
+        m_BreakTimer = 3;
+        m_Rno1 = 1;
+        m_Rno2 = 0;
+        m_Rno3 = 0;
+    case 1:
+        if (--m_BreakTimer <= 0) {
+            m_Rno0 = R0_WAIT;
+            m_Rno1 = 0;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+        }
+        break;
+    }
+}
 
-INCLUDE_ASM(setBreakEffect__9cOmScrfix);
+void cOmScrfix::setBreakEffect() {
+    cVec pos;
+    pos = *getPos();
+    if (m_BreakEffId != eEffId_0) {
+        SetEffectPos(eEffDataType_0, m_BreakEffId, 0, pos, 1.0f, -1);
+    }
+}
 
-INCLUDE_ASM(callBreakSe__9cOmScrfix);
+void cOmScrfix::callBreakSe() {
+    if (m_BreakSe >= 0) {
+        Snd.SeCall(SE_BLK_2, m_BreakSe, *this, 0, 0, 0, 0);
+    }
+}
 
-INCLUDE_ASM(func_001C2DA0);
+INCLUDE_ASM(R0_break__9cOmScrfix);
 
-INCLUDE_ASM(func_001C3070);
+void cOmScrfix::R0_die() {
+    dieCommon();
+}
 
-INCLUDE_ASM(func_001C3090);
+void cOmScrfix::setPiece(int no, const cVec &speed, const cVec &rotSpeed) {
+    if ((u32)no < m_PartsNum && getParts(no)) {
+        bitOn(getParts(no)->m_PartsFlag, cParts::PARTS_NO_CALC_LOCAL);
+        bitOn(getParts(no)->m_PartsFlag, cParts::PARTS_NO_CALC_WORLD);
 
-INCLUDE_ASM(func_001C3540);
+        cVec spd = speed;
+        cVec rot = rotSpeed;
+        switch (m_Id) {
+        case OBJ_ID_OM20:
+            spd.x += fRand1_1() * 0.05f;
+            spd.y += 0.0f;
+            spd.z += fRand1_1() * 0.05f;
+            break;
+        case OBJ_ID_OL03:
+        case OBJ_ID_OL04:
+        case OBJ_ID_OL05:
+            /* what hangs higher than four metres falls straight down */
+            if (getParts(no)) {
+                cVec base = *getPos();
+                cVec pos = getParts(no)->getWorldTranslation();
+                f32 height = pos.y - base.y - 2.0f;
+                f32 rate;
+                if (height < 0.0f) {
+                    rate = 1.0f;
+                } else if (height >= 0.0f && height < 2.0f) {
+                    rate = (2.0f - height) / 2.0f;
+                } else {
+                    rate = 0.0f;
+                }
+                spd.x += fRand1_1() * 0.2f;
+                spd.y += fRand0_1() * 0.4f;
+                spd.z += fRand1_1() * 0.2f;
+                spd *= rate;
+            }
+            break;
+        default:
+            spd.x += fRand1_1() * 0.2f;
+            spd.y += fRand0_1() * 0.4f;
+            spd.z += fRand1_1() * 0.2f;
+            break;
+        }
+        rot.x += fRand1_1() * 0.1f;
+        rot.y += fRand1_1() * 0.1f;
+        rot.z += fRand1_1() * 0.1f;
+        if (getParts(no)) {
+            m_pPiece[no].start(&getParts(no)->m_Mtx, spd, rot, -0.02f);
+        }
+    }
+}
 
-INCLUDE_ASM(setPos__9cOmScrfixRC4cVec);
+void cOmScrfix::setAllPiece() {
+    if (m_pDamageTake) {
+        m_pDamageTake->SetDamageCollActive(false);
+    }
+    setMeshDispFromLayer(0, false);
+    setMeshDispFromLayer(LAYER_PIECES, true);
+    setMeshTransFromLayer(0, false);
+    setMeshTransFromLayer(LAYER_PIECES, false);
+    m_ModelFlag |= 0x10000;
+    for (int i = 1; i < m_PieceNum && i < m_PartsNum; i++) {
+        bitOff(getParts(i)->m_PartsFlag, cParts::PARTS_NO_CALC_LOCAL);
+        bitOff(getParts(i)->m_PartsFlag, cParts::PARTS_NO_CALC_WORLD);
+    }
+    calcParts();
 
-INCLUDE_ASM(setRot__9cOmScrfixRC4cVec);
+    cVec speed = m_BreakSpeed;
+    cVec rotSpeed(0.0f, 0.0f, 0.0f);
+    speed *= 0.01f;
+    speed.y += 0.02f * 5.0f;
+    for (int i = 0; i < m_PieceNum && i < m_PartsNum; i++) {
+        setPiece(i, speed, rotSpeed);
+    }
+}
 
-INCLUDE_ASM(setBreak__9cOmScrfix);
+void cOmScrfix::setPos(const cVec &pos) {
+    cOmBase::setPos(pos);
+    if (!bitTest(m_OmStat, OM_STAT_NO_BREAK)) {
+        for (int i = 1; i < m_PieceNum && i < m_PartsNum; i++) {
+            bitOff(getParts(i)->m_PartsFlag, cParts::PARTS_NO_CALC_LOCAL);
+            bitOff(getParts(i)->m_PartsFlag, cParts::PARTS_NO_CALC_WORLD);
+        }
+        calcParts();
+        for (int i = 1; i < m_PieceNum && i < m_PartsNum; i++) {
+            bitOn(getParts(i)->m_PartsFlag, cParts::PARTS_NO_CALC_LOCAL);
+            bitOn(getParts(i)->m_PartsFlag, cParts::PARTS_NO_CALC_WORLD);
+        }
+    }
+}
 
+void cOmScrfix::setRot(const cVec &rot) {
+    cOmBase::setRot(rot);
+    if (!bitTest(m_OmStat, OM_STAT_NO_BREAK)) {
+        for (int i = 1; i < m_PieceNum && i < m_PartsNum; i++) {
+            bitOff(getParts(i)->m_PartsFlag, cParts::PARTS_NO_CALC_LOCAL);
+            bitOff(getParts(i)->m_PartsFlag, cParts::PARTS_NO_CALC_WORLD);
+        }
+        calcParts();
+        for (int i = 1; i < m_PieceNum && i < m_PartsNum; i++) {
+            bitOn(getParts(i)->m_PartsFlag, cParts::PARTS_NO_CALC_LOCAL);
+            bitOn(getParts(i)->m_PartsFlag, cParts::PARTS_NO_CALC_WORLD);
+        }
+    }
+}
+
+void cOmScrfix::setBreak() {
+    if (!bitTest(m_OmStat, OM_STAT_NO_BREAK)) {
+        m_Rno0 = R0_BREAK;
+        m_Rno1 = 0;
+        m_Rno2 = 0;
+        m_Rno3 = 0;
+        bitOn(m_OmStat, OM_STAT_BREAK);
+    }
+}

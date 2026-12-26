@@ -20,6 +20,16 @@ public:
         R0_BREAK = 2,  /* the pieces fly, then they fade */
         R0_DIE = 3
     };
+    /* values of m_Rno1 in R0_BREAK */
+    enum {
+        BREAK_INIT,
+        BREAK_FLY,
+        BREAK_FADE,
+        BREAK_END
+    };
+    enum {
+        LAYER_PIECES = 0x40 /* the meshes of the broken object; those of the whole one are in layer 0 */
+    };
 
     cOmScrfix();
     virtual ~cOmScrfix();
@@ -32,6 +42,12 @@ public:
     virtual void setBreakEffect();
     virtual void callDamageSe();
     virtual void callBreakSe();
+    void R0_wait();
+    void R0_damage();
+    void R0_break();
+    void R0_die();
+    void setPiece(int no, const cVec &speed, const cVec &rotSpeed); /* one piece starts to fly */
+    void setAllPiece();
 
     cDamageTake *m_pDamageTake; /* 0x600 */
     cDamageGive *m_pDamageGive; /* 0x604 */

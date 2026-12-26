@@ -1,0 +1,7 @@
+image,addr,name,from
+main,0x17d798,R0_move__5cOl21,ours
+main,0x17db40,R0_die__5cOl21,ours
+main,0x17dcb8,createCollision__5cOl21,ours
+main,0x17df88,releaseCollision__5cOl21,ours
+main,0x17e058,isNear__5cOl21RC4cVecf,ours
+main,0x3bda58,R0_func,static

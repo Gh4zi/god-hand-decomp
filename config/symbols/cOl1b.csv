@@ -1,0 +1,10 @@
+image,addr,name,from
+main,0x17aea0,startShake__5cOl1b,ours
+main,0x17aeb0,moveShake__5cOl1b,ours
+main,0x17b010,R0_wait__5cOl1b,ours
+main,0x17b0d8,R0_open__5cOl1b,ours
+main,0x17b2e0,R0_close__5cOl1b,ours
+main,0x17b548,R0_die__5cOl1b,ours
+main,0x17b5e0,setOpenFix__5cOl1b,ours
+main,0x17b810,isOpen__5cOl1b,ours
+main,0x3bda20,R0_func,static

@@ -1,0 +1,9 @@
+image,addr,name,from
+main,0x17fd78,R0_wait__5cOl2b,ours
+main,0x17fd80,R0_die__5cOl2b,ours
+main,0x17fda0,R0_open__5cOl2b,ours
+main,0x17ff68,R0_close__5cOl2b,ours
+main,0x180140,R0_init__5cOl2b,ours
+main,0x3bdad0,R0_func,static
+main,0x180698,__static_initialization_and_destruction_0$cOl2b,static
+main,0x1808c8,_GLOBAL_$I$src_cOl2b.cpp,static

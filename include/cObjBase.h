@@ -41,11 +41,47 @@ extern _COBJBASE_SHADOWDATA HUMAN_SHADOWLIST[];
 extern _COBJBASE_SHADOWDATA PlShadowList[]; /* that of pl03. GUESS: the name */
 extern _COBJBASE_SHADOWDATA Ol40ShadowList[]; /* that of cOl40. GUESS: the name */
 
+/* an effect that the sequence of a motion starts or ends in this frame. GUESS: all names */
+struct OBJ_SEQ_EFFECT {
+    enum {
+        FLAG_PARENT = 0x1, /* it belongs to the object */
+        FLAG_4 = 0x4,      /* not while cObjBase::field_0x436 is set */
+        FLAG_POS = 0x8,    /* only at the place of the object */
+        FLAG_KILL = 0x80   /* it ends */
+    };
+
+    u8 m_DataType;    /* 0x0 eEffDataType */
+    u8 m_Id;          /* 0x1 eEffId */
+    u8 field_0x2[2];  /* 0x2 */
+    int m_No;         /* 0x4 */
+    u8 m_PartsNo;     /* 0x8 0xFF: none */
+    u8 m_Flag;        /* 0x9 FLAG_... */
+    u8 field_0xa[2];  /* 0xA */
+    /* size 0xC */
+};
+
+void Gp_init_kage(GP_KAGE_WORK *p);
+
 class cObjBase : public cObj {
 public:
+    /* values of m_Rno1 in R0_scenario: the motion of m_Rno2 0 to 2 is started, played to its end, held */
+    enum {
+        SCENARIO_NONE,
+        SCENARIO_MOTION,          /* it stays where it is */
+        SCENARIO_MOTION_TURN,     /* it walks and turns to m_ScenarioPos */
+        SCENARIO_MOTION_MOVE,     /* it walks */
+        SCENARIO_MOTION_MOVE_ROT, /* it walks and turns as the motion says */
+        SCENARIO_MOTION_FIX       /* place and angles are those of the motion */
+    };
+
     cObjBase();
     virtual ~cObjBase();
     virtual void R0_scenario();
+    void R1_motion();
+    void R1_motionTurn();
+    void R1_motionMove();
+    void R1_motionMoveRot();
+    void R1_motionFix();
     void KageInit(GP_KAGE_WORK *work, _COBJBASE_SHADOWDATA *data);
     void KageDraw();
     void addNullSpeed(f32);
@@ -58,7 +94,7 @@ public:
     cVec field_0x330;                    /* 0x330 */
     Quaternion field_0x340;              /* 0x340 three angles; w does not count */
     Quaternion field_0x350;              /* 0x350 */
-    cVec field_0x360;                  /* 0x360 */
+    cVec field_0x360;                    /* 0x360 */
     cVec field_0x370;                    /* 0x370 */
     cVec field_0x380;                    /* 0x380 */
     cVec field_0x390;                    /* 0x390 */
@@ -68,11 +104,8 @@ public:
     f32 field_0x3a8;                     /* 0x3A8 */
     u16 field_0x3ac;                     /* 0x3AC */
     u16 field_0x3ae;                     /* 0x3AE */
-    u8 field_0x3b0;                      /* 0x3B0 */
-    u8 field_0x3b1;                      /* 0x3B1 */
-    int field_0x3b4;                     /* 0x3B4 */
-    u8 field_0x3b8;                      /* 0x3B8 */
-    u8 field_0x3b9[0x5F];                /* 0x3B9 */
+    OBJ_SEQ_EFFECT m_SeqEff[8];          /* 0x3B0 GUESS: how many; field_0x3ae of them are used */
+    u8 field_0x410[0x8];                 /* 0x410 */
     SEQ_DATA_HEADER_1 *field_0x418;      /* 0x418 ? */
     f32 field_0x41c;                     /* 0x41C ? */
     u8 field_0x420;                      /* 0x420 */
@@ -102,8 +135,9 @@ public:
     const char *m_pClassName;            /* 0x4AC */
     int field_0x4b0;                     /* 0x4B0 */
     int field_0x4b4;                     /* 0x4B4 */
-    u8 field_0x4b8[0x8];                 /* 0x4B8 */
-    cVec field_0x4c0;                    /* 0x4C0 */
+    f32 m_ScenarioTurn;                  /* 0x4B8 how fast it turns to m_ScenarioPos */
+    u8 field_0x4bc[0x4];                 /* 0x4BC */
+    cVec m_ScenarioPos;                  /* 0x4C0 */
     /* size 0x4D0 */
 };
 

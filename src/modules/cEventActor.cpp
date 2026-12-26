@@ -1266,7 +1266,7 @@ void cEventActorWork::movePlayMotion() {
     }
     moveMotion(pObj);
     *pObj->m_pPos = pObj->field_0x310;
-    pObj->m_Rot = (const f32 *)pObj->field_0x340;
+    pObj->m_Rot = (const f32 *)&pObj->field_0x340;
     pObj->m_Scale = pObj->field_0x370;
     pObj->field_0x320 = pObj->field_0x310;
     pObj->m_Color.w = 1.0f;

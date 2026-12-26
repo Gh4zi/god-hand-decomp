@@ -78,4 +78,8 @@
   `int hp = m_Hp; hp -= damage;`; a conversion that calls `fptoui` is `(u32)`; `Sys.m_Stage` (0x5B1) chooses the hit points; a list of `case 26: .. case 39:` for `slti; slti` with the upper limit first.
 - `cOmItem`: header complete, 23 of 26 functions. Open: `R0_wait` (0x1c0678, 6,736 bytes, untouched: `draft.py --unit cOmItem -f R0_wait__7cOmItem` gives a readable draft, `m_Rno2` 0 to 23: 0, 1 falls, 2, 3 lies there, 4, 5 picked up, 10 to 12 a chest opens, 20 to 23 the scroll or the reel in it rises),
   `isInReach`, `setBlockObj` (parked). `ang = absF(ang);` before the test gives `mov.s; c.lt.s; bc1f; neg.s`. The drafts name members of `Sys` 0x10 too low; the comments of `funcasm.py` are right.
-- Next, not begun: `cOmThrow` (the rest of `cOmSub`), `cOl21`, `cOmScrfix`, `cObjBase`, `cOl2b`, `cOl1b`, `objCock`, `objScroll`.
+- `cOl1b` (a bridge), `cOl2b` (three joints) are complete, `cOl21` (a floating platform) but for `R0_move`, `cOmScrfix` but for `R0_break` (both parked), `cObjBase` but for `KageDraw`
+  (2,424 bytes, untouched: `draft.py --unit cObjBase -f KageDraw__8cObjBase` is readable; it needs names for 0x15ec60 and 0x15eee0 of `cSubScr`, 0x15a6a0 of `Quaternion_2`, 0x135ec8 of `obb`).
+  What decided: a loop over `m_Sub[i]` and a table of angles takes no pointer to the `cOmSub`, but a `cVec` for the difference; `quarter = PI / 2.0f` and `size` as locals in front of two loops;
+  `bool isReverse = (Rnd() & 1) == 0;` for `xori; andi`; `RAD(x)` as `x * (PI / 180.0f)`; `m_SeqEff[i].` written each time in place of a pointer.
+- Next, untouched: `cOmThrow` (the 14 of `cOmSub`, 7,720 bytes, `cOmSub.md`; the drafts take 0x1c5f48 to 0x1c7310 for methods of `cOmThrow`: rename them to `cOmSub` first), `cOmItem::R0_wait`, `objCock`, `objScroll`.
