@@ -231,7 +231,7 @@ public:
     void addPushLog(int no);
     void clearPushLog();
     int setNextCombo();
-    void setSkill(int no, int a);
+    void setSkill(int no, int isSubScreen);
     int checkCommand(int a); /* 1: a new action has begun */
     bool isPl03();
     /* the walls stop him. GUESS: the name */

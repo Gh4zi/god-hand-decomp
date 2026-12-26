@@ -11054,7 +11054,1740 @@ int pl00::setNextCombo() {
     return no;
 }
 
-INCLUDE_ASM(setSkill__4pl00ii);
+void pl00::setSkill(int no, int isSubScreen) {
+    u32 motion;
+    u32 seq;
+    f32 frame = 0.0f;
+    int level = field_0x5f2;
+    if (isSubScreen) {
+        level = 1;
+    }
+    f32 blend = 7.0f;
+    if (level == 3) {
+        blend = 5.0f;
+    }
+    m_IsAttackStart = 0;
+    switch (no) {
+    default:
+    case 0x0:
+    case 0x1:
+    case 0x2:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 100);
+        switch (level) {
+        default:
+            motion = DATA(56);
+            seq = DATA(57);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(56);
+            seq = DATA(58);
+            break;
+        case 3:
+            motion = DATA(56);
+            seq = DATA(59);
+            break;
+        }
+        break;
+    case 0x5E:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 100);
+        switch (level) {
+        default:
+            motion = DATA(56);
+            seq = DATA(609);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(56);
+            seq = DATA(609);
+            break;
+        case 3:
+            motion = DATA(56);
+            seq = DATA(610);
+            break;
+        }
+        break;
+    case 0x3:
+    case 0x66:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 2, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(536);
+            seq = DATA(537);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(536);
+            seq = DATA(538);
+            break;
+        case 3:
+            motion = DATA(536);
+            seq = DATA(539);
+            break;
+        }
+        break;
+    case 0x4:
+    case 0x5:
+    case 0x6:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 100);
+        switch (level) {
+        default:
+            motion = DATA(33);
+            seq = DATA(34);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(33);
+            seq = DATA(35);
+            break;
+        case 3:
+            motion = DATA(33);
+            seq = DATA(36);
+            break;
+        }
+        break;
+    case 0x5F:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 100);
+        switch (level) {
+        default:
+            motion = DATA(33);
+            seq = DATA(599);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(33);
+            seq = DATA(599);
+            break;
+        case 3:
+            motion = DATA(33);
+            seq = DATA(600);
+            break;
+        }
+        break;
+    case 0x7:
+    case 0x8:
+    case 0x9:
+        setAttack1(m_AttackDamage[0], 0, 2, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 2, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(37);
+            seq = DATA(38);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(37);
+            seq = DATA(39);
+            break;
+        case 3:
+            motion = DATA(37);
+            seq = DATA(40);
+            break;
+        }
+        break;
+    case 0x56:
+    case 0x57:
+    case 0x58:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 100);
+        frame = 1.0f;
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 100);
+        switch (level) {
+        default:
+            motion = DATA(528);
+            seq = DATA(529);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(528);
+            seq = DATA(530);
+            break;
+        case 3:
+            motion = DATA(528);
+            seq = DATA(531);
+            break;
+        }
+        break;
+    case 0x59:
+    case 0x5A:
+    case 0x5B:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 100);
+        switch (level) {
+        default:
+            motion = DATA(532);
+            seq = DATA(533);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(532);
+            seq = DATA(534);
+            break;
+        case 3:
+            motion = DATA(532);
+            seq = DATA(535);
+            break;
+        }
+        break;
+    case 0xA:
+    case 0xB:
+    case 0xC:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 100);
+        switch (level) {
+        default:
+            motion = DATA(60);
+            seq = DATA(61);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(60);
+            seq = DATA(62);
+            break;
+        case 3:
+            motion = DATA(60);
+            seq = DATA(63);
+            break;
+        }
+        break;
+    case 0x60:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(60);
+            seq = DATA(611);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(60);
+            seq = DATA(611);
+            break;
+        case 3:
+            motion = DATA(60);
+            seq = DATA(612);
+            break;
+        }
+        break;
+    case 0xD:
+    case 0xE:
+    case 0xF:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 10);
+        frame = 1.0f;
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(252);
+            seq = DATA(253);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(252);
+            seq = DATA(254);
+            break;
+        case 3:
+            motion = DATA(252);
+            seq = DATA(255);
+            break;
+        }
+        break;
+    case 0x61:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 10);
+        frame = 1.0f;
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(252);
+            seq = DATA(613);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(252);
+            seq = DATA(613);
+            break;
+        case 3:
+            motion = DATA(252);
+            seq = DATA(614);
+            break;
+        }
+        break;
+    case 0x10:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 100);
+        switch (level) {
+        default:
+            motion = DATA(116);
+            seq = DATA(117);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(116);
+            seq = DATA(118);
+            break;
+        case 3:
+            motion = DATA(116);
+            seq = DATA(119);
+            break;
+        }
+        break;
+    case 0x62:
+        setAttack1(m_AttackDamage[0], 0, 45, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 45, 0, 100);
+        switch (level) {
+        default:
+            motion = DATA(116);
+            seq = DATA(603);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(116);
+            seq = DATA(603);
+            break;
+        case 3:
+            motion = DATA(116);
+            seq = DATA(604);
+            break;
+        }
+        break;
+    case 0x11:
+    case 0x12:
+    case 0x13:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 100);
+        switch (level) {
+        default:
+            motion = DATA(95);
+            seq = DATA(96);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(95);
+            seq = DATA(97);
+            break;
+        case 3:
+            motion = DATA(95);
+            seq = DATA(98);
+            break;
+        }
+        break;
+    case 0x14:
+    case 0x15:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(279);
+            seq = DATA(280);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(279);
+            seq = DATA(281);
+            break;
+        case 3:
+            motion = DATA(279);
+            seq = DATA(282);
+            break;
+        }
+        break;
+    case 0x16:
+        setAttack1(m_AttackDamage[0], 0, 1, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 1, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(279);
+            seq = DATA(605);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(279);
+            seq = DATA(605);
+            break;
+        case 3:
+            motion = DATA(279);
+            seq = DATA(606);
+            break;
+        }
+        break;
+    case 0x17:
+    case 0x18:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(283);
+            seq = DATA(284);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(283);
+            seq = DATA(285);
+            break;
+        case 3:
+            motion = DATA(283);
+            seq = DATA(286);
+            break;
+        }
+        break;
+    case 0x19:
+        setAttack1(m_AttackDamage[0], 0, 45, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 45, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(283);
+            seq = DATA(615);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(283);
+            seq = DATA(615);
+            break;
+        case 3:
+            motion = DATA(283);
+            seq = DATA(616);
+            break;
+        }
+        break;
+    case 0x1A:
+    case 0x1B:
+        setAttack1(m_AttackDamage[0], 3, 21, 0, 10);
+        setAttack2(m_AttackDamage[1], 3, 21, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(76);
+            seq = DATA(77);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(76);
+            seq = DATA(78);
+            break;
+        case 3:
+            motion = DATA(76);
+            seq = DATA(79);
+            break;
+        }
+        break;
+    case 0x1C:
+        setAttack1(m_AttackDamage[0], 3, 23, 0, 10);
+        setAttack2(m_AttackDamage[1], 3, 23, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(76);
+            seq = DATA(617);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(76);
+            seq = DATA(617);
+            break;
+        case 3:
+            motion = DATA(76);
+            seq = DATA(618);
+            break;
+        }
+        break;
+    case 0x1D:
+    case 0x1E:
+    case 0x1F:
+        setAttack1(m_AttackDamage[0], 1, 18, 0, 10);
+        frame = 5.0f;
+        setAttack2(m_AttackDamage[1], 1, 18, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(68);
+            seq = DATA(69);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(68);
+            seq = DATA(70);
+            break;
+        case 3:
+            motion = DATA(68);
+            seq = DATA(71);
+            break;
+        }
+        break;
+    case 0x30:
+        setAttack1(m_AttackDamage[0], 1, 17, 0, 10);
+        setAttack2(m_AttackDamage[1], 1, 17, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(341);
+            seq = DATA(342);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(341);
+            seq = DATA(343);
+            break;
+        case 3:
+            motion = DATA(341);
+            seq = DATA(344);
+            break;
+        }
+        break;
+    case 0x20:
+        setAttack1(m_AttackDamage[0], 1, 17, 0, 10);
+        frame = 5.0f;
+        setAttack2(m_AttackDamage[1], 1, 17, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(268);
+            seq = DATA(269);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(268);
+            seq = DATA(270);
+            break;
+        case 3:
+            motion = DATA(268);
+            seq = DATA(271);
+            break;
+        }
+        break;
+    case 0x2F:
+        setAttack1(m_AttackDamage[0], 2, 23, 0, 10);
+        frame = 3.0f;
+        setAttack2(m_AttackDamage[1], 2, 23, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(337);
+            seq = DATA(338);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(337);
+            seq = DATA(339);
+            break;
+        case 3:
+            motion = DATA(337);
+            seq = DATA(340);
+            break;
+        }
+        field_0x1618 = 20;
+        break;
+    case 0x22:
+    case 0x6C:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 100);
+        switch (level) {
+        default:
+            motion = DATA(178);
+            seq = DATA(179);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(178);
+            seq = DATA(180);
+            break;
+        case 3:
+            motion = DATA(178);
+            seq = DATA(181);
+            break;
+        }
+        break;
+    case 0x21:
+        setAttack1(m_AttackDamage[0], 0, 45, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 45, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(248);
+            seq = DATA(249);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(248);
+            seq = DATA(250);
+            break;
+        case 3:
+            motion = DATA(248);
+            seq = DATA(251);
+            break;
+        }
+        break;
+    case 0x25:
+    case 0x64:
+    case 0x65:
+        setAttack1(m_AttackDamage[0], 7, 25, 0, 10);
+        setAttack2(m_AttackDamage[1], 7, 25, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(190);
+            seq = DATA(191);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(190);
+            seq = DATA(192);
+            break;
+        case 3:
+            motion = DATA(190);
+            seq = DATA(193);
+            break;
+        }
+        break;
+    case 0x24:
+        setAttack1(m_AttackDamage[0], 11, 10, 0, 10);
+        frame = 3.0f;
+        setAttack2(m_AttackDamage[1], 11, 10, 0, 10);
+        field_0x1603 = 10;
+        switch (level) {
+        default:
+            motion = DATA(186);
+            seq = DATA(187);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(186);
+            seq = DATA(188);
+            break;
+        case 3:
+            motion = DATA(186);
+            seq = DATA(189);
+            break;
+        }
+        break;
+    case 0x37:
+        setAttack1(m_AttackDamage[0], 11, 10, 0, 10);
+        frame = 2.0f;
+        setAttack2(m_AttackDamage[1], 11, 10, 0, 10);
+        field_0x1603 = 10;
+        switch (level) {
+        default:
+            motion = DATA(361);
+            seq = DATA(362);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(361);
+            seq = DATA(363);
+            break;
+        case 3:
+            motion = DATA(361);
+            seq = DATA(364);
+            break;
+        }
+        field_0x1618 = 28;
+        break;
+    case 0x32:
+        setAttack1(m_AttackDamage[0], 11, 10, 0, 10);
+        setAttack2(m_AttackDamage[1], 11, 10, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(333);
+            seq = DATA(334);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(333);
+            seq = DATA(335);
+            break;
+        case 3:
+            motion = DATA(333);
+            seq = DATA(336);
+            break;
+        }
+        break;
+    case 0x26:
+        setAttack1(m_AttackDamage[0], 6, 1, 0, 10);
+        setAttack2(m_AttackDamage[1], 6, 1, 0, 10);
+        switch (level) {
+        default:
+            frame = 5.0f;
+            motion = DATA(72);
+            seq = DATA(73);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            frame = 5.0f;
+            motion = DATA(72);
+            seq = DATA(74);
+            break;
+        case 3:
+            frame = 5.0f;
+            motion = DATA(72);
+            seq = DATA(75);
+            break;
+        }
+        break;
+    case 0x31:
+        setAttack1(m_AttackDamage[0], 6, 45, 0, 10);
+        frame = 2.0f;
+        setAttack2(m_AttackDamage[1], 6, 45, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(329);
+            seq = DATA(330);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(329);
+            seq = DATA(331);
+            break;
+        case 3:
+            motion = DATA(329);
+            seq = DATA(332);
+            break;
+        }
+        break;
+    case 0x35:
+        frame = 3.0f;
+        if (Sys.m_Language == cSys::LANGUAGE_JP) {
+            setAttack1(m_AttackDamage[0], 6, 45, 0, 10);
+            setAttack2(m_AttackDamage[1], 6, 45, 0, 10);
+        } else {
+            setAttack1(m_AttackDamage[0], 6, 1, 0, 10);
+            setAttack2(m_AttackDamage[1], 6, 1, 0, 10);
+        }
+        switch (level) {
+        default:
+            motion = DATA(353);
+            seq = DATA(354);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(353);
+            seq = DATA(355);
+            break;
+        case 3:
+            motion = DATA(353);
+            seq = DATA(356);
+            break;
+        }
+        break;
+    case 0x3D:
+        setAttack1(m_AttackDamage[0], 6, 1, 0, 10);
+        frame = 2.0f;
+        setAttack2(m_AttackDamage[1], 6, 1, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(395);
+            seq = DATA(396);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(395);
+            seq = DATA(397);
+            break;
+        case 3:
+            motion = DATA(395);
+            seq = DATA(398);
+            break;
+        }
+        break;
+    case 0x39:
+        setAttack1(m_AttackDamage[0], 12, 10, 0, 10);
+        frame = 3.0f;
+        setAttack2(m_AttackDamage[1], 12, 10, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(369);
+            seq = DATA(370);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(369);
+            seq = DATA(371);
+            break;
+        case 3:
+            motion = DATA(369);
+            seq = DATA(372);
+            break;
+        }
+        break;
+    case 0x36:
+        setAttack1(m_AttackDamage[0], 6, 1, 0, 10);
+        setAttack2(m_AttackDamage[1], 6, 1, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(357);
+            seq = DATA(358);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(357);
+            seq = DATA(359);
+            break;
+        case 3:
+            motion = DATA(357);
+            seq = DATA(360);
+            break;
+        }
+        break;
+    case 0x34:
+        setAttack1(m_AttackDamage[0], 6, 15, 0, 10);
+        setAttack2(m_AttackDamage[1], 6, 15, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(349);
+            seq = DATA(350);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(349);
+            seq = DATA(351);
+            break;
+        case 3:
+            motion = DATA(349);
+            seq = DATA(352);
+            break;
+        }
+        break;
+    case 0x27:
+        setAttack1(m_AttackDamage[0], 4, 45, 0, 10);
+        setAttack2(m_AttackDamage[1], 4, 45, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(41);
+            seq = DATA(42);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(41);
+            seq = DATA(43);
+            break;
+        case 3:
+            motion = DATA(41);
+            seq = DATA(44);
+            break;
+        }
+        break;
+    case 0x68:
+        setAttack1(m_AttackDamage[0], 4, 1, 0, 10);
+        setAttack2(m_AttackDamage[1], 4, 1, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(41);
+            seq = DATA(42);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(41);
+            seq = DATA(43);
+            break;
+        case 3:
+            motion = DATA(41);
+            seq = DATA(44);
+            break;
+        }
+        break;
+    case 0x69:
+        setAttack1(m_AttackDamage[0], 4, 13, 0, 10);
+        setAttack2(m_AttackDamage[1], 4, 13, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(41);
+            seq = DATA(601);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(41);
+            seq = DATA(601);
+            break;
+        case 3:
+            motion = DATA(41);
+            seq = DATA(602);
+            break;
+        }
+        break;
+    case 0x3B:
+    case 0x67:
+        setAttack1(m_AttackDamage[0], 4, 12, 0, 291);
+        setAttack2(m_AttackDamage[1], 4, 12, 0, 291);
+        switch (level) {
+        default:
+            motion = DATA(377);
+            seq = DATA(378);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(377);
+            seq = DATA(379);
+            break;
+        case 3:
+            motion = DATA(377);
+            seq = DATA(380);
+            break;
+        }
+        break;
+    case 0x3C:
+        setAttack1(m_AttackDamage[0], 4, 13, 0, 291);
+        setAttack2(m_AttackDamage[1], 4, 13, 0, 291);
+        switch (level) {
+        default:
+            motion = DATA(381);
+            seq = DATA(382);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(381);
+            seq = DATA(383);
+            break;
+        case 3:
+            motion = DATA(381);
+            seq = DATA(384);
+            break;
+        }
+        break;
+    case 0x44:
+        setAttack1(m_AttackDamage[0], 4, 29, 0, 291);
+        setAttack2(m_AttackDamage[1], 4, 29, 0, 291);
+        switch (level) {
+        default:
+            motion = DATA(435);
+            seq = DATA(436);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(435);
+            seq = DATA(437);
+            break;
+        case 3:
+            motion = DATA(435);
+            seq = DATA(438);
+            break;
+        }
+        break;
+    case 0x3A:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 2, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(373);
+            seq = DATA(374);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(373);
+            seq = DATA(375);
+            break;
+        case 3:
+            motion = DATA(373);
+            seq = DATA(376);
+            break;
+        }
+        break;
+    case 0x23:
+        setAttack1(m_AttackDamage[0], 10, 45, 0, 10);
+        frame = 7.0f;
+        setAttack2(m_AttackDamage[1], 4, 1, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(182);
+            seq = DATA(183);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(182);
+            seq = DATA(183);
+            break;
+        case 3:
+            motion = DATA(182);
+            seq = DATA(183);
+            break;
+        }
+        break;
+    case 0x3E:
+        setAttack1(m_AttackDamage[0], 10, 8, 0, 10);
+        setAttack2(m_AttackDamage[1], 10, 8, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(399);
+            seq = DATA(400);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(399);
+            seq = DATA(401);
+            break;
+        case 3:
+            motion = DATA(399);
+            seq = DATA(402);
+            break;
+        }
+        break;
+    case 0x33:
+        setAttack1(m_AttackDamage[0], 12, 10, 0, 10);
+        setAttack2(m_AttackDamage[1], 4, 1, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(345);
+            seq = DATA(346);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(345);
+            seq = DATA(347);
+            break;
+        case 3:
+            setAttack1(m_AttackDamage[0], 12, 8, 0, 10);
+            motion = DATA(345);
+            seq = DATA(348);
+            break;
+        }
+        break;
+    case 0x3F:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 2, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(403);
+            seq = DATA(404);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(403);
+            seq = DATA(405);
+            break;
+        case 3:
+            motion = DATA(403);
+            seq = DATA(406);
+            break;
+        }
+        break;
+    case 0x40:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 2, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(407);
+            seq = DATA(408);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(407);
+            seq = DATA(409);
+            break;
+        case 3:
+            motion = DATA(407);
+            seq = DATA(410);
+            break;
+        }
+        break;
+    case 0x41:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 2, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(411);
+            seq = DATA(412);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(411);
+            seq = DATA(413);
+            break;
+        case 3:
+            motion = DATA(411);
+            seq = DATA(414);
+            break;
+        }
+        break;
+    case 0x42:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 2, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(415);
+            seq = DATA(416);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(415);
+            seq = DATA(417);
+            break;
+        case 3:
+            motion = DATA(415);
+            seq = DATA(418);
+            break;
+        }
+        break;
+    case 0x43:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 2, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(419);
+            seq = DATA(420);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(419);
+            seq = DATA(421);
+            break;
+        case 3:
+            motion = DATA(419);
+            seq = DATA(422);
+            break;
+        }
+        break;
+    case 0x28:
+        setAttack1(m_AttackDamage[0], 7, 25, 0, 10);
+        setAttack2(m_AttackDamage[1], 7, 25, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(201);
+            seq = DATA(202);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(201);
+            seq = DATA(203);
+            break;
+        case 3:
+            motion = DATA(201);
+            seq = DATA(204);
+            break;
+        }
+        break;
+    case 0x38:
+        setAttack1(m_AttackDamage[0], 7, 25, 0, 10);
+        setAttack2(m_AttackDamage[1], 7, 25, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(365);
+            seq = DATA(366);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(365);
+            seq = DATA(367);
+            break;
+        case 3:
+            motion = DATA(365);
+            seq = DATA(368);
+            break;
+        }
+        break;
+    case 0x29:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(205);
+            seq = DATA(206);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(205);
+            seq = DATA(207);
+            break;
+        case 3:
+            motion = DATA(205);
+            seq = DATA(208);
+            break;
+        }
+        break;
+    case 0x45:
+        setAttack1(m_AttackDamage[0], 0, 45, 0, 10);
+        frame = 4.0f;
+        setAttack2(m_AttackDamage[1], 0, 45, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(448);
+            seq = DATA(449);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(448);
+            seq = DATA(450);
+            break;
+        case 3:
+            motion = DATA(448);
+            seq = DATA(451);
+            break;
+        }
+        break;
+    case 0x2C:
+        setAttack1(m_AttackDamage[0], 7, 7, 0, 10);
+        setAttack2(m_AttackDamage[1], 7, 8, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(264);
+            seq = DATA(264);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(264);
+            seq = DATA(266);
+            break;
+        case 3:
+            motion = DATA(264);
+            seq = DATA(267);
+            break;
+        }
+        break;
+    case 0x2B:
+        setAttack1(m_AttackDamage[0], 7, 7, 0, 10);
+        setAttack2(m_AttackDamage[1], 7, 7, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(260);
+            seq = DATA(261);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(260);
+            seq = DATA(262);
+            break;
+        case 3:
+            motion = DATA(260);
+            seq = DATA(263);
+            break;
+        }
+        break;
+    case 0x2A:
+        setAttack1(m_AttackDamage[0], 7, 7, 0, 10);
+        setAttack2(m_AttackDamage[1], 7, 7, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(256);
+            seq = DATA(257);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(256);
+            seq = DATA(258);
+            break;
+        case 3:
+            motion = DATA(256);
+            seq = DATA(259);
+            break;
+        }
+        break;
+    case 0x2D:
+        setAttack1(m_AttackDamage[0], 7, 1, 0, 10);
+        setAttack2(m_AttackDamage[1], 7, 1, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(272);
+            seq = DATA(273);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(272);
+            seq = DATA(274);
+            break;
+        case 3:
+            motion = DATA(272);
+            seq = DATA(275);
+            break;
+        }
+        m_MutekiTime = 5.0f;
+        break;
+    case 0x2E:
+        setAttack1(m_AttackDamage[0], 0, 2, 0, 10);
+        blend = 5.0f;
+        setAttack2(m_AttackDamage[1], 0, 2, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(287);
+            seq = DATA(288);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(287);
+            seq = DATA(289);
+            break;
+        case 3:
+            motion = DATA(287);
+            seq = DATA(290);
+            break;
+        }
+        break;
+    case 0x63:
+        setAttack1(m_AttackDamage[0], 0, 14, 0, 10);
+        blend = 5.0f;
+        setAttack2(m_AttackDamage[1], 0, 14, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(287);
+            seq = DATA(291);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(287);
+            seq = DATA(291);
+            break;
+        case 3:
+            motion = DATA(287);
+            seq = DATA(292);
+            break;
+        }
+        break;
+    case 0x46:
+        setAttack1(m_AttackDamage[0], 0, 5, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 5, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(452);
+            seq = DATA(453);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(452);
+            seq = DATA(454);
+            break;
+        case 3:
+            motion = DATA(452);
+            seq = DATA(455);
+            break;
+        }
+        field_0x1618 = 23;
+        break;
+    case 0x47:
+    case 0x6D:
+        setAttack1(m_AttackDamage[0], 0, 5, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 5, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(456);
+            seq = DATA(457);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(456);
+            seq = DATA(458);
+            break;
+        case 3:
+            motion = DATA(456);
+            seq = DATA(459);
+            break;
+        }
+        break;
+    case 0x4C:
+        setAttack1(m_AttackDamage[0], 0, 45, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 45, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(476);
+            seq = DATA(477);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(476);
+            seq = DATA(478);
+            break;
+        case 3:
+            motion = DATA(476);
+            seq = DATA(479);
+            break;
+        }
+        break;
+    case 0x4D:
+        setAttack1(m_AttackDamage[0], 0, 7, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 7, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(480);
+            seq = DATA(481);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(480);
+            seq = DATA(482);
+            break;
+        case 3:
+            motion = DATA(480);
+            seq = DATA(483);
+            break;
+        }
+        field_0x1618 = 14;
+        break;
+    case 0x4E:
+        setAttack1(m_AttackDamage[0], 10, 10, 0, 10);
+        setAttack2(m_AttackDamage[1], 10, 10, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(484);
+            seq = DATA(485);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(484);
+            seq = DATA(486);
+            break;
+        case 3:
+            motion = DATA(484);
+            seq = DATA(487);
+            break;
+        }
+        break;
+    case 0x48:
+        setAttack1(m_AttackDamage[0], 3, 22, 0, 10);
+        setAttack2(m_AttackDamage[1], 3, 22, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(460);
+            seq = DATA(461);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(460);
+            seq = DATA(462);
+            break;
+        case 3:
+            motion = DATA(460);
+            seq = DATA(463);
+            break;
+        }
+        field_0x1618 = 55;
+        break;
+    case 0x49:
+        setAttack1(m_AttackDamage[0], 6, 6, 0, 10);
+        setAttack2(m_AttackDamage[1], 6, 6, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(464);
+            seq = DATA(465);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(464);
+            seq = DATA(466);
+            break;
+        case 3:
+            motion = DATA(464);
+            seq = DATA(467);
+            break;
+        }
+        break;
+    case 0x4A:
+        setAttack1(m_AttackDamage[0], 0, 6, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 6, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(468);
+            seq = DATA(469);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(468);
+            seq = DATA(470);
+            break;
+        case 3:
+            motion = DATA(468);
+            seq = DATA(471);
+            break;
+        }
+        field_0x1618 = 50;
+        break;
+    case 0x4B:
+        setAttack1(m_AttackDamage[0], 3, 19, 0, 10);
+        setAttack2(m_AttackDamage[1], 3, 19, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(472);
+            seq = DATA(473);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(472);
+            seq = DATA(474);
+            break;
+        case 3:
+            motion = DATA(472);
+            seq = DATA(475);
+            break;
+        }
+        break;
+    case 0x4F:
+        setAttack1(m_AttackDamage[0], 0, 5, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 5, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(488);
+            seq = DATA(489);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(488);
+            seq = DATA(490);
+            break;
+        case 3:
+            motion = DATA(488);
+            seq = DATA(491);
+            break;
+        }
+        break;
+    case 0x50:
+        setAttack1(m_AttackDamage[0], 8, 19, 0, 10);
+        setAttack2(m_AttackDamage[1], 8, 19, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(492);
+            seq = DATA(493);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(492);
+            seq = DATA(494);
+            break;
+        case 3:
+            motion = DATA(492);
+            seq = DATA(495);
+            break;
+        }
+        break;
+    case 0x51:
+        setAttack1(m_AttackDamage[0], 0, 5, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 5, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(496);
+            seq = DATA(497);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(496);
+            seq = DATA(498);
+            break;
+        case 3:
+            motion = DATA(496);
+            seq = DATA(499);
+            break;
+        }
+        field_0x1618 = 11;
+        break;
+    case 0x52:
+        setAttack1(m_AttackDamage[0], 0, 5, 0, 10);
+        setAttack2(m_AttackDamage[1], 0, 5, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(500);
+            seq = DATA(501);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(500);
+            seq = DATA(502);
+            break;
+        case 3:
+            motion = DATA(500);
+            seq = DATA(503);
+            break;
+        }
+        field_0x1618 = 16;
+        break;
+    case 0x53:
+        setAttack1(m_AttackDamage[0], 3, 18, 0, 10);
+        setAttack2(m_AttackDamage[1], 10, 10, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(504);
+            seq = DATA(505);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(504);
+            seq = DATA(506);
+            break;
+        case 3:
+            motion = DATA(504);
+            seq = DATA(507);
+            break;
+        }
+        field_0x1618 = 28;
+        break;
+    case 0x54:
+    case 0x6A:
+        setAttack1(m_AttackDamage[0], 0, 45, 0, 10);
+        frame = 4.0f;
+        setAttack2(m_AttackDamage[1], 0, 45, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(591);
+            seq = DATA(592);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(591);
+            seq = DATA(593);
+            break;
+        case 3:
+            motion = DATA(591);
+            seq = DATA(594);
+            break;
+        }
+        break;
+    case 0x6B:
+        setAttack1(m_AttackDamage[0], 0, 45, 0, 10);
+        frame = 4.0f;
+        setAttack2(m_AttackDamage[1], 0, 45, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(591);
+            seq = DATA(607);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(591);
+            seq = DATA(607);
+            break;
+        case 3:
+            motion = DATA(591);
+            seq = DATA(608);
+            break;
+        }
+        break;
+    case 0x55:
+    case 0x6E:
+    case 0x6F:
+    case 0x70:
+    case 0x71:
+        setAttack1(m_AttackDamage[0], 10, 8, 0, 10);
+        setAttack2(m_AttackDamage[1], 10, 8, 0, 10);
+        switch (level) {
+        default:
+            motion = DATA(45);
+            seq = DATA(46);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(45);
+            seq = DATA(47);
+            break;
+        case 3:
+            motion = DATA(45);
+            seq = DATA(48);
+            break;
+        }
+        break;
+    case 0x5C:
+        setAttack1(m_AttackDamage[0], 0, 3, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 3, 0, 100);
+        switch (level) {
+        default:
+            motion = DATA(544);
+            seq = DATA(545);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(544);
+            seq = DATA(546);
+            break;
+        case 3:
+            motion = DATA(544);
+            seq = DATA(547);
+            break;
+        }
+        break;
+    case 0x5D:
+        setAttack1(m_AttackDamage[0], 0, 4, 0, 100);
+        setAttack2(m_AttackDamage[1], 0, 4, 0, 100);
+        switch (level) {
+        default:
+            motion = DATA(548);
+            seq = DATA(549);
+            break;
+        case 0:
+        case 1:
+        case 2:
+            motion = DATA(548);
+            seq = DATA(550);
+            break;
+        case 3:
+            motion = DATA(548);
+            seq = DATA(551);
+            break;
+        }
+        break;
+    }
+    if (motion && seq) {
+        if (isSubScreen) {
+            blend = 0.0f;
+        }
+        SetMotion(this, motion, seq, blend, frame, 0x40, 0);
+    }
+}
 
 void pl00::func_00129430() {
     if (field_0x1616 == 0) {
