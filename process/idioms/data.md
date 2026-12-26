@@ -53,6 +53,8 @@ Its literals, tables and statics stay. So, with a function in the source that th
 - An inline or a table that the game does not have: a class with virtual functions writes everything defined in it. Your own helper is a free `static inline` beside the class.
 - An implicit constructor or destructor comes from the class: write none that has no name in the game. One that calls `_$_4cBar` comes from a member or base with a destructor.
 - A static object (`cFoo Foo;`) makes `__static_initialization_and_destruction_0$<unit>`, `_GLOBAL_$I$..`, `_GLOBAL_$D$..`.
+- A wrong leftover behind the last function of a file: the last two `func_` of the file are often its `__static_initialization..` and `_GLOBAL_$I$..`; write the global objects (names in `config/symbols/<unit>.csv`, `static`).
+  In them `sw $zero` for each 0.0f and not `swc1`: `static cVec Pos = cVec(0.0f, 0.0f, 0.0f);`.
 - The game only constructs a static object of main whose class has a destructor, ours also calls `_$_4cFoo` -> `-fno-static-dtors` (`process/leads/cCollisionUnit.md`).
 - An inline function counts for the first file that has it: if it stands in the text of another unit than expected, that unit includes the header too.
 - `mkrel.py: symbols that the module does not have` = those functions are `static`.

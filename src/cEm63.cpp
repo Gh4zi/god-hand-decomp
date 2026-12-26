@@ -660,21 +660,21 @@ void cEm63::shoot(int type, int no) {
 }
 
 void cEm63::setMove_02() {
-    setRno(0, 2, 0, 0);
+    setRno(this, 0, 2, 0, 0);
 }
 
 void cEm63::setMove_04() {
-    setRno(0, 4, 0, 0);
+    setRno(this, 0, 4, 0, 0);
 }
 
 void cEm63::setMove_05(u32 type) {
     switch (type) {
     case 0:
     default:
-        setRno(0, 5, 0, 0);
+        setRno(this, 0, 5, 0, 0);
         break;
     case 1:
-        setRno(0, 5, 0, 1);
+        setRno(this, 0, 5, 0, 1);
         break;
     }
 }
@@ -683,22 +683,22 @@ void cEm63::setMove_06(u32 step) {
     switch (step) {
     case 0:
     default:
-        setRno(0, 6, 0, 0);
+        setRno(this, 0, 6, 0, 0);
         break;
     case 1:
-        setRno(0, 6, 2, 0);
+        setRno(this, 0, 6, 2, 0);
         break;
     case 2:
-        setRno(0, 6, 4, 0);
+        setRno(this, 0, 6, 4, 0);
         break;
     case 3:
-        setRno(0, 6, 0, 1);
+        setRno(this, 0, 6, 0, 1);
         break;
     case 4:
-        setRno(0, 6, 2, 1);
+        setRno(this, 0, 6, 2, 1);
         break;
     case 5:
-        setRno(0, 6, 4, 1);
+        setRno(this, 0, 6, 4, 1);
         break;
     }
 }
@@ -707,13 +707,13 @@ void cEm63::setMove_07(u32 step) {
     switch (step) {
     case 0:
     default:
-        setRno(0, 7, 0, 0);
+        setRno(this, 0, 7, 0, 0);
         break;
     case 1:
-        setRno(0, 7, 2, 0);
+        setRno(this, 0, 7, 2, 0);
         break;
     case 2:
-        setRno(0, 7, 4, 0);
+        setRno(this, 0, 7, 4, 0);
         break;
     }
 }
@@ -722,30 +722,30 @@ void cEm63::setMove_08(u32 step) {
     switch (step) {
     case 0:
     default:
-        setRno(0, 8, 0, 0);
+        setRno(this, 0, 8, 0, 0);
         break;
     case 1:
-        setRno(0, 8, 2, 0);
+        setRno(this, 0, 8, 2, 0);
         break;
     case 2:
-        setRno(0, 8, 4, 0);
+        setRno(this, 0, 8, 4, 0);
         break;
     case 3:
-        setRno(0, 8, 6, 0);
+        setRno(this, 0, 8, 6, 0);
         break;
     }
 }
 
 void cEm63::setMove_09(u8 type) {
-    setRno(0, 9, 0, type);
+    setRno(this, 0, 9, 0, type);
 }
 
 void cEm63::setMove_10(u8 type) {
-    setRno(0, 10, 0, type);
+    setRno(this, 0, 10, 0, type);
 }
 
 void cEm63::setMove_03() {
-    setRno(0, 3, 0, 0);
+    setRno(this, 0, 3, 0, 0);
 }
 
 u32 cEm63::isShoot() {

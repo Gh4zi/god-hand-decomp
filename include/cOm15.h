@@ -36,7 +36,7 @@ public:
 
     cOm15();
     virtual ~cOm15();
-    void hidePieces();
+    void setPiecesDisp(bool disp);
     virtual int Initialize();
     virtual void Move();
     void R0_wait();

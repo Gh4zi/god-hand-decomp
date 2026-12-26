@@ -62,4 +62,12 @@ public:
     /* size 0x310 */
 };
 
+/* the state and its steps. GUESS: the name */
+inline void setRno(cObj *obj, u8 no0, u8 no1, u8 no2, u8 no3) {
+    obj->m_Rno0 = no0;
+    obj->m_Rno1 = no1;
+    obj->m_Rno2 = no2;
+    obj->m_Rno3 = no3;
+}
+
 #endif

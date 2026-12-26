@@ -3,7 +3,7 @@
 - `pl01` (id 0x101): the hair, `emCloth` with four data sets by the costume (0/1, 2/3, 4/5, 6/7). `Sys.m_pHair`, `pl00` +0x68C. Done.
 - `pl03` (id 0x103): the figure he changes into for 300 frames, `g_EmManage.m_pPl03`; hidden it follows him, active he follows it.
 - `pl00::changePl03` (0x12c540), `setVib` (0x12c348), `addDamage` (0x12c0f8): declared, not written. 0x11a660 (state 70 of R0_move) is the state in which he changes.
-- The state in all of them: `m_Rno0` to `m_Rno3`, set by the inline `setRno(this, a, b, c, d)` of `cPlBase.h`; in `pl03::change` by plain stores, 0, 2 and 3 first, then the members, m_Rno1 among them.
+- The state in all of them: `m_Rno0` to `m_Rno3`, set by the inline `setRno(this, a, b, c, d)` of `cObj.h`; in `pl03::change` by plain stores, 0, 2 and 3 first, then the members, m_Rno1 among them.
   Tables of member pointers: `static void (pl03::*R0Table[])() = { ... &pl03::R0_scenario }`, called `(this->*R0Table[m_Rno0])()`; index 4 is the virtual `R0_scenario`. In `pl00` the table is 0x3bd0b8.
 - Flag words that the game loads with `lw`, not `lwu`, and tests twice: an `int` member with `flagTest(m, NO)`, set by `|= 1 << NO`, `&= ~(1 << NO)` (`li -2`). `pl00::m_PlFlag` (0x15F4) shows the same `lw`: try `int` there.
 - Motions: `m_pData[no] + (u32)m_pData`, two after each other (motion, sequence), `SetMotion(this, DATA(3), DATA(4), blend, 0.0f, 0, 0)`.

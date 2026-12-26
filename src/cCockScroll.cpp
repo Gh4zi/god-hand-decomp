@@ -18,7 +18,10 @@ void cCockScroll::roomInit() {
 }
 
 void cCockScroll::reset() {
-    clearState();
+    m_State = STATE_WAIT;
+    field_0x7a = 0;
+    field_0x7b = 0;
+    field_0x7c = 0;
     for (u16 i = 0; i < WORK_NUM; i++) {
         m_ID.resetWork(i);
     }

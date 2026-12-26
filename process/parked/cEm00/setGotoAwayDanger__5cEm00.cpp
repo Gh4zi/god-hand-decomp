@@ -26,7 +26,7 @@ int cEm00::setGotoAwayDanger() {
     case OBJ_ID_EM51:
     case OBJ_ID_EM78:
     case OBJ_ID_EM79:
-        setRno(0, 109, 0, 0);
+        setRno(this, 0, 109, 0, 0);
         break;
     case OBJ_ID_EM20:
     case OBJ_ID_EM21:
@@ -52,7 +52,7 @@ int cEm00::setGotoAwayDanger() {
         dir.z *= rate;
         pos = dir + *m_pPos;
         setGoto(pos, EM00_GOTO_AWAY_DANGER, 0, 60.0f);
-        setRno(0, 19, 0, 1);
+        setRno(this, 0, 19, 0, 1);
         break;
     }
     }

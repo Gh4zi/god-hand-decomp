@@ -18,18 +18,31 @@ cOm15::~cOm15() {
     }
 }
 
-/* Hides the meshes of the pieces. GUESS: the game removed this function; known are only its texts, the names of the meshes */
-void cOm15::hidePieces() {
-    getMeshPtr("_00m")->m_Flag |= MESH::NO_DISP;
-    getMeshPtr("_01m")->m_Flag |= MESH::NO_DISP;
-    getMeshPtr("_02m")->m_Flag |= MESH::NO_DISP;
-    getMeshPtr("_03m")->m_Flag |= MESH::NO_DISP;
-    getMeshPtr("_04m")->m_Flag |= MESH::NO_DISP;
-    getMeshPtr("_05m")->m_Flag |= MESH::NO_DISP;
-    getMeshPtr("_06m")->m_Flag |= MESH::NO_DISP;
-    getMeshPtr("_07m")->m_Flag |= MESH::NO_DISP;
-    getMeshPtr("_08m")->m_Flag |= MESH::NO_DISP;
-    getMeshPtr("_09m")->m_Flag |= MESH::NO_DISP;
+/* Shows or hides the meshes of the pieces. GUESS: the game removed this function; known are only its texts, the names of the meshes */
+void cOm15::setPiecesDisp(bool disp) {
+    if (disp) {
+        getMeshPtr("_00m")->m_Flag &= ~MESH::NO_DISP;
+        getMeshPtr("_01m")->m_Flag &= ~MESH::NO_DISP;
+        getMeshPtr("_02m")->m_Flag &= ~MESH::NO_DISP;
+        getMeshPtr("_03m")->m_Flag &= ~MESH::NO_DISP;
+        getMeshPtr("_04m")->m_Flag &= ~MESH::NO_DISP;
+        getMeshPtr("_05m")->m_Flag &= ~MESH::NO_DISP;
+        getMeshPtr("_06m")->m_Flag &= ~MESH::NO_DISP;
+        getMeshPtr("_07m")->m_Flag &= ~MESH::NO_DISP;
+        getMeshPtr("_08m")->m_Flag &= ~MESH::NO_DISP;
+        getMeshPtr("_09m")->m_Flag &= ~MESH::NO_DISP;
+    } else {
+        getMeshPtr("_00m")->m_Flag |= MESH::NO_DISP;
+        getMeshPtr("_01m")->m_Flag |= MESH::NO_DISP;
+        getMeshPtr("_02m")->m_Flag |= MESH::NO_DISP;
+        getMeshPtr("_03m")->m_Flag |= MESH::NO_DISP;
+        getMeshPtr("_04m")->m_Flag |= MESH::NO_DISP;
+        getMeshPtr("_05m")->m_Flag |= MESH::NO_DISP;
+        getMeshPtr("_06m")->m_Flag |= MESH::NO_DISP;
+        getMeshPtr("_07m")->m_Flag |= MESH::NO_DISP;
+        getMeshPtr("_08m")->m_Flag |= MESH::NO_DISP;
+        getMeshPtr("_09m")->m_Flag |= MESH::NO_DISP;
+    }
 }
 
 int cOm15::Initialize() {

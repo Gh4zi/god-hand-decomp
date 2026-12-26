@@ -44,13 +44,6 @@ public:
     virtual void StartAction() {}
     virtual int isDeadHit() { return 0; }   /* it can still be hit without energy */
     /* GUESS: the name; the game only shows its code */
-    void setRno(u8 no0, u8 no1, u8 no2, u8 no3) {
-        m_Rno0 = no0;
-        m_Rno1 = no1;
-        m_Rno2 = no2;
-        m_Rno3 = no3;
-    }
-
     u32 field_0x5b0;       /* 0x5B0 */
     int m_Stun;            /* 0x5B4: 0 to STUN_MAX; cEm00 is stunned from 200 on */
     f32 m_StunTime;        /* 0x5B8: until m_Stun gets smaller */

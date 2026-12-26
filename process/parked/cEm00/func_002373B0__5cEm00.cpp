@@ -37,7 +37,7 @@ void cEm00::func_002373B0() {
             *m_pPos += pPl->field_0x550;
         }
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -69,7 +69,7 @@ void cEm00::func_002373B0() {
         m_Rno2 = 3;
     case 3:
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -78,7 +78,7 @@ void cEm00::func_002373B0() {
             if (m_Hp <= 0) {
                 m_Hp = 1;
             }
-            setRno(1, 21, 0, 0);
+            setRno(this, 1, 21, 0, 0);
         }
         break;
     }

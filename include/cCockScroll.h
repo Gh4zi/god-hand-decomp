@@ -55,13 +55,6 @@ public:
     void setFlag1() { m_Flag |= FLAG_LOW; }
     void setFlag2() { m_Flag |= FLAG_2; }
 
-    void clearState() { /* GUESS: the name */
-        m_State = STATE_WAIT;
-        field_0x7a = 0;
-        field_0x7b = 0;
-        field_0x7c = 0;
-    }
-
     cIDWork *m_pWork[WORK_NUM]; /* 0x090 */
     cIDBase m_OtherID;          /* 0x0A0 */
     s16 m_MessNo[MESS_NUM];     /* 0x0F0 the lines that wait, the first one is shown */

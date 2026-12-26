@@ -98,7 +98,7 @@ int cEm00::func_0020D398() {
                     setHp(m_HpOld);
                     field_0x17c4 = -1;
                     field_0x17c8 = 0;
-                    setRno(0, 10, 0, 0);
+                    setRno(this, 0, 10, 0, 0);
                     return 1;
                 case OBJ_ID_EM20:
                 case OBJ_ID_EM21:
@@ -106,7 +106,7 @@ int cEm00::func_0020D398() {
                     setHp(m_HpOld);
                     field_0x17c4 = -1;
                     field_0x17c8 = 0;
-                    setRno(0, 18, 0, 1);
+                    setRno(this, 0, 18, 0, 1);
                     return 1;
                 }
             }
@@ -134,7 +134,7 @@ int cEm00::func_0020D398() {
                         setHp(m_HpOld);
                         field_0x17c4 = -1;
                         field_0x17c8 = 0;
-                        setRno(0, 10, 0, 0);
+                        setRno(this, 0, 10, 0, 0);
                         return 1;
                     case OBJ_ID_EM20:
                     case OBJ_ID_EM21:
@@ -142,7 +142,7 @@ int cEm00::func_0020D398() {
                         setHp(m_HpOld);
                         field_0x17c4 = -1;
                         field_0x17c8 = 0;
-                        setRno(0, 18, 0, 1);
+                        setRno(this, 0, 18, 0, 1);
                         return 1;
                     }
                 }
@@ -174,7 +174,7 @@ int cEm00::func_0020D398() {
                         setHp(m_HpOld);
                         field_0x17c4 = -1;
                         field_0x17c8 = 0;
-                        setRno(0, 10, 0, 0);
+                        setRno(this, 0, 10, 0, 0);
                         return 1;
                     case OBJ_ID_EM20:
                     case OBJ_ID_EM21:
@@ -182,7 +182,7 @@ int cEm00::func_0020D398() {
                         setHp(m_HpOld);
                         field_0x17c4 = -1;
                         field_0x17c8 = 0;
-                        setRno(0, 18, 0, 1);
+                        setRno(this, 0, 18, 0, 1);
                         return 1;
                     }
                 }
@@ -194,7 +194,7 @@ int cEm00::func_0020D398() {
         if (m_Flag2 & FLAG2_SUNGLASS_OFF) {
             isOk = 1;
             if (fRand0_1() < 0.15f) {
-                setRno(0, 10, 0, 0);
+                setRno(this, 0, 10, 0, 0);
                 return 1;
             }
         }
@@ -204,13 +204,13 @@ int cEm00::func_0020D398() {
         if (m_pDamageTake->getNo46() == 45) {
             isOk = 1;
             if (fRand0_1() < 0.25f) {
-                setRno(0, 10, 0, 0);
+                setRno(this, 0, 10, 0, 0);
                 return 1;
             }
         }
         if (m_Flag2 & 0x40000) {
             if (fRand0_1() < 0.1f) {
-                setRno(0, 10, 0, 0);
+                setRno(this, 0, 10, 0, 0);
                 return 1;
             }
             isOk = 1;
@@ -222,7 +222,7 @@ int cEm00::func_0020D398() {
         m_MutekiTime = 2.0f;
         field_0x17c4 = -1;
         field_0x17c8 = 0;
-        setRno(0, 0x70, 0, no3);
+        setRno(this, 0, 0x70, 0, no3);
         return 1;
     }
     return 0;

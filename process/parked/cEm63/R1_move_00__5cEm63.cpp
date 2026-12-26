@@ -51,9 +51,9 @@ void cEm63::R1_move_00() {
                     }
                     if (absAng < PI / 6.0f) {
                         if ((pEm->m_TgtDistSq > 100.0f && (irand() & 1) && CoreSave.getGameLevel() < 3) || CoreSave.getGameLevel() == 1) {
-                            setRno(0, 2, 0, 0);
+                            setRno(this, 0, 2, 0, 0);
                         } else {
-                            setRno(0, 1, 0, 0);
+                            setRno(this, 0, 1, 0, 0);
                             m_ShootWait = 450.0f;
                         }
                     }

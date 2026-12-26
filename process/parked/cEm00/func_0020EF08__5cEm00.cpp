@@ -5,42 +5,42 @@ int cEm00::func_0020EF08() {
     Turn_dest(*m_pPos, m_Rot.y, *Getplayer()->m_pPos, PI);
     if (m_pDamageTake->getNo46() == 30) {
         if (!(m_Flag & 0x1000000)) {
-            setRno(1, 26, 0, 0);
+            setRno(this, 1, 26, 0, 0);
             return 1;
         }
-        setRno(1, 27, 0, 2);
+        setRno(this, 1, 27, 0, 2);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 31) {
         if (!(m_Flag & 0x1000000)) {
-            setRno(1, 26, 0, 0);
+            setRno(this, 1, 26, 0, 0);
             return 1;
         }
-        setRno(1, 27, 0, 2);
+        setRno(this, 1, 27, 0, 2);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 33) {
         if (!(m_Flag & 0x1000000)) {
-            setRno(1, 26, 0, 0);
+            setRno(this, 1, 26, 0, 0);
             return 1;
         }
-        setRno(1, 27, 0, 2);
+        setRno(this, 1, 27, 0, 2);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 32) {
         if (!(m_Flag & 0x1000000)) {
-            setRno(1, 26, 0, 0);
+            setRno(this, 1, 26, 0, 0);
             return 1;
         }
-        setRno(1, 27, 0, 2);
+        setRno(this, 1, 27, 0, 2);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 34) {
         if (!(m_Flag & 0x1000000)) {
-            setRno(1, 26, 0, 0);
+            setRno(this, 1, 26, 0, 0);
             return 1;
         }
-        setRno(1, 27, 0, 2);
+        setRno(this, 1, 27, 0, 2);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 35) {
@@ -49,56 +49,56 @@ int cEm00::func_0020EF08() {
                 m_pEm6b->setMove_11();
             }
         } else {
-            setRno(1, 27, 0, 0);
+            setRno(this, 1, 27, 0, 0);
         }
         return 1;
     }
     if (m_pDamageTake->getNo46() == 37) {
         if (!(m_Flag & 0x1000000)) {
-            setRno(1, 26, 0, 0);
+            setRno(this, 1, 26, 0, 0);
             return 1;
         }
-        setRno(1, 27, 0, 2);
+        setRno(this, 1, 27, 0, 2);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 38) {
         if (!(m_Flag & 0x1000000)) {
-            setRno(1, 26, 0, 0);
+            setRno(this, 1, 26, 0, 0);
             return 1;
         }
-        setRno(1, 27, 0, 2);
+        setRno(this, 1, 27, 0, 2);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 40) {
         if (!(m_Flag & 0x1000000)) {
-            setRno(1, 26, 0, 0);
+            setRno(this, 1, 26, 0, 0);
             return 1;
         }
-        setRno(1, 27, 0, 2);
+        setRno(this, 1, 27, 0, 2);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 28) {
         if (!(m_Flag & 0x1000000)) {
-            setRno(1, 26, 0, 0);
+            setRno(this, 1, 26, 0, 0);
             return 1;
         }
-        setRno(1, 27, 0, 2);
+        setRno(this, 1, 27, 0, 2);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 29) {
         if (!(m_Flag & 0x1000000)) {
-            setRno(1, 26, 0, 0);
+            setRno(this, 1, 26, 0, 0);
             return 1;
         }
-        setRno(1, 27, 0, 2);
+        setRno(this, 1, 27, 0, 2);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 39) {
         if (!(m_Flag & 0x1000000)) {
-            setRno(1, 26, 0, 0);
+            setRno(this, 1, 26, 0, 0);
             return 1;
         }
-        setRno(1, 27, 0, 2);
+        setRno(this, 1, 27, 0, 2);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 44 || m_pDamageTake->getNo46() == 36) {
@@ -114,7 +114,7 @@ int cEm00::func_0020EF08() {
         return 1;
     }
     if (m_Hp <= 0) {
-        setRno(1, 26, 0, 0);
+        setRno(this, 1, 26, 0, 0);
         return 1;
     }
     if (m_Flag & 0x1000000) {
@@ -130,13 +130,13 @@ int cEm00::func_0020EF08() {
         case 24:
         case 27:
         case 44:
-            setRno(1, 27, 0, 0);
+            setRno(this, 1, 27, 0, 0);
             return 1;
         case 13:
-            setRno(1, 27, 0, 2);
+            setRno(this, 1, 27, 0, 2);
             return 1;
         default:
-            setRno(1, 27, 0, 1);
+            setRno(this, 1, 27, 0, 1);
             return 1;
         }
     }

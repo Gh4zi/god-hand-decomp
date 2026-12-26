@@ -8,22 +8,22 @@ int cEm00::func_0020E480() {
     Turn_dest(*m_pPos, m_Rot.y, *Getplayer()->m_pPos, PI);
     if (m_pDamageTake->getNo46() == 30) {
         if (m_Hp > 0) {
-            setRno(1, 5, 0, 0);
+            setRno(this, 1, 5, 0, 0);
         } else {
-            setRno(2, 2, 0, 0);
+            setRno(this, 2, 2, 0, 0);
         }
         return 1;
     }
     if (m_pDamageTake->getNo46() == 31) {
-        setRno(1, 11, 0, 0);
+        setRno(this, 1, 11, 0, 0);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 33) {
-        setRno(1, 19, 0, 0);
+        setRno(this, 1, 19, 0, 0);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 32) {
-        setRno(1, 11, 0, 1);
+        setRno(this, 1, 11, 0, 1);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 34) {
@@ -35,60 +35,60 @@ int cEm00::func_0020E480() {
     }
     if (m_pDamageTake->getNo46() == 35) {
         if (irand() % 2) {
-            setRno(1, 0, 0, 1);
+            setRno(this, 1, 0, 0, 1);
         } else {
-            setRno(1, 1, 0, 1);
+            setRno(this, 1, 1, 0, 1);
         }
         return 1;
     }
     if (m_pDamageTake->getNo46() == 37) {
         if (m_Hp > 0) {
-            setRno(1, 11, 0, 1);
+            setRno(this, 1, 11, 0, 1);
         } else {
-            setRno(2, 2, 0, 0);
+            setRno(this, 2, 2, 0, 0);
         }
         return 1;
     }
     if (m_pDamageTake->getNo46() == 38) {
-        setRno(1, 11, 0, 1);
+        setRno(this, 1, 11, 0, 1);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 40) {
         addStun(999);
         if (m_Hp <= 0) {
             if (m_HpOld < 2) {
-                setRno(1, 3, 0, 0);
+                setRno(this, 1, 3, 0, 0);
                 return 1;
             }
             m_Hp = 1;
         }
-        setRno(1, 1, 0, 1);
+        setRno(this, 1, 1, 0, 1);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 28) {
         m_MutekiTime = 15.0f;
         if (m_Hp <= 0) {
-            setRno(2, 2, 0, 0);
+            setRno(this, 2, 2, 0, 0);
         } else {
-            setRno(1, 8, 0, 2);
+            setRno(this, 1, 8, 0, 2);
         }
         return 1;
     }
     if (m_pDamageTake->getNo46() == 29) {
-        setRno(1, 4, 0, 0);
+        setRno(this, 1, 4, 0, 0);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 39) {
-        setRno(1, 3, 0, 0);
+        setRno(this, 1, 3, 0, 0);
         return 1;
     }
     if (m_pDamageTake->getNo46() == 36 || m_pDamageTake->getNo46() == 44) {
         field_0x17a4 = 0;
         m_MutekiTime = 3.0f;
         if (irand() % 2) {
-            setRno(1, 0, 0, 1);
+            setRno(this, 1, 0, 0, 1);
         } else {
-            setRno(1, 1, 0, 1);
+            setRno(this, 1, 1, 0, 1);
         }
         return 1;
     }
@@ -98,14 +98,14 @@ int cEm00::func_0020E480() {
     }
     if (field_0x3ac & 8) {
         if (m_Hp <= 0) {
-            setRno(2, 2, 0, 0);
+            setRno(this, 2, 2, 0, 0);
             return 1;
         }
         startShake();
         return 1;
     }
     if (m_Hp <= 0) {
-        setRno(2, 2, 0, 0);
+        setRno(this, 2, 2, 0, 0);
         return 1;
     }
     if ((field_0x3ac & 0x24) || (m_Flag & 0x20)) {
@@ -130,7 +130,7 @@ int cEm00::func_0020E480() {
                 SetEffectPos(eEffDataType_0, (eEffId)0x4C, 0, pos, 1.0f, -1);
             }
             CoreSave.addGameLevelPoint(100);
-            setRno(1, 18, 0, 0);
+            setRno(this, 1, 18, 0, 0);
             return 1;
         }
         switch (m_pDamageTake->getNo46()) {
@@ -158,7 +158,7 @@ int cEm00::func_0020E480() {
                     return 0;
                 }
                 setHp(m_HpOld);
-                setRno(0, ACT_GUARD_HIT, 0, 0);
+                setRno(this, 0, ACT_GUARD_HIT, 0, 0);
                 return 1;
             }
             break;
@@ -166,10 +166,10 @@ int cEm00::func_0020E480() {
         case 28:
         case 48:
         case 82:
-            setRno(1, 8, 0, 2);
+            setRno(this, 1, 8, 0, 2);
             return 1;
         case 85:
-            setRno(1, 3, 0, 2);
+            setRno(this, 1, 3, 0, 2);
             return 1;
         case 45:
         case 50:
@@ -190,7 +190,7 @@ int cEm00::func_0020E480() {
                 SetEffectPos(eEffDataType_0, (eEffId)0x4C, 0, pos, 1.0f, -1);
             }
             CoreSave.addGameLevelPoint(100);
-            setRno(1, 18, 0, 0);
+            setRno(this, 1, 18, 0, 0);
             return 1;
         case 51:
         case 53:
@@ -204,10 +204,10 @@ int cEm00::func_0020E480() {
             case OBJ_ID_EM72:
             case OBJ_ID_EM73:
             case OBJ_ID_EM74:
-                setRno(1, 4, 0, 0);
+                setRno(this, 1, 4, 0, 0);
                 break;
             default:
-                setRno(1, 3, 0, 0);
+                setRno(this, 1, 3, 0, 0);
                 break;
             }
             return 1;
@@ -231,17 +231,17 @@ int cEm00::func_0020E480() {
     switch (m_pDamageTake->getNo46()) {
     default:
         if (g_HeatSys.m_HeatMode || isDizzy() || (field_0x3ac & 0x100)) {
-            setRno(1, 1, 0, 0);
+            setRno(this, 1, 1, 0, 0);
         } else {
-            setRno(1, 0, 0, 0);
+            setRno(this, 1, 0, 0, 0);
         }
         return 1;
     case 44:
         field_0x17a4 = 0;
         if (irand() % 2) {
-            setRno(1, 0, 0, 1);
+            setRno(this, 1, 0, 0, 1);
         } else {
-            setRno(1, 1, 0, 1);
+            setRno(this, 1, 1, 0, 1);
         }
         return 1;
     case 1:
@@ -263,13 +263,13 @@ int cEm00::func_0020E480() {
     case 26:
     case 27:
         if (g_HeatSys.m_HeatMode || isDizzy() || (field_0x3ac & 0x100)) {
-            setRno(1, 1, 0, 0);
+            setRno(this, 1, 1, 0, 0);
         } else {
-            setRno(1, 1, 0, 0);
+            setRno(this, 1, 1, 0, 0);
         }
         return 1;
     case 13:
-        setRno(1, 4, 0, 0);
+        setRno(this, 1, 4, 0, 0);
         return 1;
     case 9:
     case 11:
@@ -277,11 +277,11 @@ int cEm00::func_0020E480() {
     case 48:
     case 82:
         field_0x17a4 = 0;
-        setRno(1, 8, 0, 2);
+        setRno(this, 1, 8, 0, 2);
         return 1;
     case 20:
     case 83:
-        setRno(1, 19, 0, 0);
+        setRno(this, 1, 19, 0, 0);
         return 1;
     case 42:
     case 46:
@@ -291,16 +291,16 @@ int cEm00::func_0020E480() {
     case 52:
     case 54:
         field_0x17a4 = 0;
-        setRno(1, 1, 0, 0);
+        setRno(this, 1, 1, 0, 0);
         return 1;
     case 51:
     case 53:
-        setRno(1, 3, 0, 0);
+        setRno(this, 1, 3, 0, 0);
         return 1;
     case 84:
         m_Scale.y = 0.3f;
         m_Hp = 0;
-        setRno(1, 19, 0, 0);
+        setRno(this, 1, 19, 0, 0);
         return 1;
     }
 }

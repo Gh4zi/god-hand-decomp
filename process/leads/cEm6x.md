@@ -2,7 +2,7 @@
 
 - Headers are complete. `cEm00.h` can now use: `field_0x740` = `cEm63 *`, 0x744 `cEm66 *`, 0x748 `cEm6b *`, 0x74C and 0x750 `cEm6c *`; the "follow" functions are `calcParentPos()`,
   0x27dd00 is `cEm63::isShoot()`, 0x27e7f0 `cEm66::setFall(cEm00 *)`, 0x27ea50 `cEm66::setMotion(int)`. `cOm60::setParent`, `setBounceSe` (0x1b15c8, 0x1b1928).
-- `m_Rno0`: 0 `R0_move`, 1 `R0_damage` (empty), 2 `R0_die`; `m_Rno1` = number of `R1_move_..`. `setMove_NN` begins it; `setRno(0, n, step, type)` (inline, `cEmBase.h`) with `switch (u32 or u8 step)` matches all of them, four stores by hand do not.
+- `m_Rno0`: 0 `R0_move`, 1 `R0_damage` (empty), 2 `R0_die`; `m_Rno1` = number of `R1_move_..`. `setMove_NN` begins it; `setRno(0, n, step, type)` (inline, `cObj.h`, written `setRno(this, ..)`) with `switch (u32 or u8 step)` matches all of them, four stores by hand do not.
 - `R0_die`: a local `EM_FUNC` table (`cEmBase.h`).
 - `li reg,0` that nobody reads at the start of a state = `int mode = 0;` given to `SetMotion` as its mode (`u16 mode` leaves nothing). `li 0; movn` = `int mode = 0; if (m_IsMirror) { mode |= 2; }` (`mode = 2` gives `movz`).
 - Order of the stores in `case 0` of a state decides one instruction: `m_WorkI[0] = 1; m_StateTimer = 1; m_Rno2++;`.
@@ -15,5 +15,4 @@
 - `cEm32` is complete but for `R1_move_land` (parked, registers). It sits on `g_EmManage.field_0x58c` (`cEm00 *`; a good name: the enemy that carries the bird).
   Drafted from `cEm30.cpp` in one go: 22 of 25 matched at once. `Rnd() % 240` as a frame needs `(int)`; a constant used three times in a function is a local (`int no = SEAT_PARTS;`).
 - `cEma5`: header only from the tool, not read.
-- Wrong leftovers (`deadstrip.py --notes`), seen but not solved: `cEmBase` after `isDeadHit`: the source gives `a08702f6` = `sb a3, 0x2f6(a0)`, the last instruction of the inline `setRno` when nobody inlined it away; the game has none there, so in the game
-  it has an even number of instructions (another order or type of its parameters) or is no member of `cEmBase` that this file writes. `cEmManage` after `func_00294B18` `27bd0010`, `cOm15` after its destructor `27bd0020`, `cEm00` after `func_002767E8` `27bd0010`: each one inline function with a frame and an odd length too many.
+- Wrong leftovers: all solved. The state is set by the free `setRno(this, 0, n, step, type)` of `cObj.h` (a member leaves one). In a class with its own `setRno` (`cEm00::setRno(no)`) write `::setRno(..)` where the compiler asks for it.

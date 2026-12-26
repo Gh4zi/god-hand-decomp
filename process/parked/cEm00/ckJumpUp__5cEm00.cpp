@@ -26,7 +26,7 @@ int cEm00::ckJumpUp() {
         }
         field_0x6d0 = pos;
         field_0x6e0 = angY;
-        setRno(0, 116, 0, 0);
+        setRno(this, 0, 116, 0, 0);
         return 1;
     }
     return 0;

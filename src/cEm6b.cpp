@@ -754,127 +754,127 @@ void cEm6b::calcParentPos() {
 INCLUDE_ASM(shoot__5cEm6bii);
 
 void cEm6b::setMove_00() {
-    setRno(0, 0, 0, 0);
+    setRno(this, 0, 0, 0, 0);
 }
 
 void cEm6b::setMove_01(u8 type) {
-    setRno(0, 1, 0, type);
+    setRno(this, 0, 1, 0, type);
 }
 
 void cEm6b::setMove_02(u8 type) {
-    setRno(0, 2, 0, type);
+    setRno(this, 0, 2, 0, type);
 }
 
 void cEm6b::setMove_03(u32 step, u8 type) {
     switch (step) {
     case 0:
     default:
-        setRno(0, 3, 0, type);
+        setRno(this, 0, 3, 0, type);
         break;
     case 1:
-        setRno(0, 3, 2, type);
+        setRno(this, 0, 3, 2, type);
         break;
     case 2:
-        setRno(0, 3, 4, type);
+        setRno(this, 0, 3, 4, type);
         break;
     case 3:
-        setRno(0, 3, 6, type);
+        setRno(this, 0, 3, 6, type);
         break;
     }
 }
 
 void cEm6b::setMove_04() {
-    setRno(0, 4, 0, 0);
+    setRno(this, 0, 4, 0, 0);
 }
 
 void cEm6b::setMove_05() {
-    setRno(0, 5, 0, 0);
+    setRno(this, 0, 5, 0, 0);
 }
 
 void cEm6b::setMove_06() {
-    setRno(0, 6, 0, 0);
+    setRno(this, 0, 6, 0, 0);
 }
 
 void cEm6b::setMove_07(u32 step) {
     switch (step) {
     case 0:
     default:
-        setRno(0, 7, 0, 0);
+        setRno(this, 0, 7, 0, 0);
         break;
     case 1:
-        setRno(0, 7, 2, 0);
+        setRno(this, 0, 7, 2, 0);
         break;
     case 2:
-        setRno(0, 7, 4, 0);
+        setRno(this, 0, 7, 4, 0);
         break;
     }
 }
 
 void cEm6b::setMove_08(u8 type) {
-    setRno(0, 8, 0, type);
+    setRno(this, 0, 8, 0, type);
 }
 
 void cEm6b::setMove_09(u8 type) {
-    setRno(0, 9, 0, type);
+    setRno(this, 0, 9, 0, type);
 }
 
 void cEm6b::setMove_10(u32 step) {
     switch (step) {
     case 0:
     default:
-        setRno(0, 10, 0, 0);
+        setRno(this, 0, 10, 0, 0);
         break;
     case 1:
-        setRno(0, 10, 2, 0);
+        setRno(this, 0, 10, 2, 0);
         break;
     case 2:
-        setRno(0, 10, 4, 0);
+        setRno(this, 0, 10, 4, 0);
         break;
     case 3:
-        setRno(0, 10, 6, 0);
+        setRno(this, 0, 10, 6, 0);
         break;
     }
 }
 
 void cEm6b::setMove_14(u8 type) {
-    setRno(0, 14, 0, type);
+    setRno(this, 0, 14, 0, type);
 }
 
 void cEm6b::setMove_15(u8 step) {
     switch (step) {
     case 0:
     default:
-        setRno(0, 15, 0, 0);
+        setRno(this, 0, 15, 0, 0);
         break;
     case 1:
-        setRno(0, 15, 2, 0);
+        setRno(this, 0, 15, 2, 0);
         break;
     }
 }
 
 void cEm6b::setMove_11() {
-    setRno(0, 11, 0, 0);
+    setRno(this, 0, 11, 0, 0);
 }
 
 void cEm6b::setMove_12() {
-    setRno(0, 12, 0, 0);
+    setRno(this, 0, 12, 0, 0);
 }
 
 void cEm6b::setMove_13(u8 type) {
-    setRno(0, 13, 0, type);
+    setRno(this, 0, 13, 0, type);
 }
 
 void cEm6b::setMove_16(u8 step) {
     switch (step) {
     case 0:
     default:
-        setRno(0, 16, 0, 0);
+        setRno(this, 0, 16, 0, 0);
         break;
     case 1:
-        setRno(0, 16, 2, 0);
+        setRno(this, 0, 16, 2, 0);
         break;
     case 2:
-        setRno(0, 16, 4, 0);
+        setRno(this, 0, 16, 4, 0);
         break;
     }
 }
@@ -883,13 +883,13 @@ void cEm6b::setMove_17(u8 step) {
     switch (step) {
     case 0:
     default:
-        setRno(0, 17, 0, 0);
+        setRno(this, 0, 17, 0, 0);
         break;
     case 1:
-        setRno(0, 17, 2, 0);
+        setRno(this, 0, 17, 2, 0);
         break;
     case 2:
-        setRno(0, 17, 4, 0);
+        setRno(this, 0, 17, 4, 0);
         break;
     }
 }

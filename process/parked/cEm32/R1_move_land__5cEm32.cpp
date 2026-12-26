@@ -34,7 +34,7 @@ void cEm32::R1_move_land() {
     }
     if (pSeat) {
         if (pSeat->m_Rno0 == 1 || capVu0MagnitudeSqXZ(*m_pPos, target) > 1.0f) {
-            setRno(0, 5, 0, 0);
+            setRno(this, 0, 5, 0, 0);
         }
     }
 }

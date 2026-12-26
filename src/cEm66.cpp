@@ -243,7 +243,7 @@ void cEm66::setFall(cEm00 *pEm) {
             m_Rot = pEm->m_Rot;
             calcParts();
         }
-        setRno(0, MOVE_FALL, 0, 0);
+        setRno(this, 0, MOVE_FALL, 0, 0);
     }
 }
 

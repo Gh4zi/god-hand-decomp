@@ -80,7 +80,7 @@ void cEm00::func_00235DB8() {
         g_CollSolidManage.SetActive(this, 0);
         m_MutekiTime = 3.0f;
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);

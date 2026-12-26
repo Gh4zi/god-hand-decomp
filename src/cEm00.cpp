@@ -51,7 +51,17 @@ int GetEm00CharIndex(eObjId id, eObjId kind);
 int func_0028FE58(cDataManager *pManager);         /* the number of the kinds that are loaded */
 int func_0028FED8(cDataManager *pManager, u32 no); /* the kind, 0xFFFF: no more */
 
-extern cVec ArenaCenter; /* the middle of the arena, the origin */
+/* seven places; the nearest one is taken. GUESS: the name */
+static cVec PlaceTbl[7] = {
+    cVec(-1.157f, 0.0f, -21.0f),
+    cVec(-0.121f, 0.0f, -3.74f),
+    cVec(-4.199f, 0.0f, -10.703f),
+    cVec(-4.834f, 0.0f, -10.53f),
+    cVec(-0.943f, 0.0f, -37.747f),
+    cVec(-5.98f, 0.0f, -32.094f),
+    cVec(-4.968f, 0.0f, -31.884f)
+};
+static cVec ArenaCenter = cVec(0.0f, 0.0f, 0.0f); /* the middle of the arena, the origin */
 
 f32 func_002DB6D0(const cVec &pos); /* the height of the ground below pos */
 void func_002DC260(cEm00 *pEm);     /* the buttons that it offers the player */
@@ -513,7 +523,7 @@ int cEm00::func_0020CAC8(int a) {
             isOk = 1;
         }
         if (isOk) {
-            setRno(0, 70, 0, 0);
+            setRno(this, 0, 70, 0, 0);
             return 1;
         }
         return 0;
@@ -735,7 +745,7 @@ int cEm00::func_0020CD00() {
             setHp(m_HpOld);
             field_0x17c4 = -1;
             field_0x17c8 = 0;
-            setRno(0, 10, 0, 0);
+            setRno(this, 0, 10, 0, 0);
             return 1;
         }
         return 0;
@@ -746,7 +756,7 @@ int cEm00::func_0020CD00() {
             setHp(m_HpOld);
             field_0x17c4 = -1;
             field_0x17c8 = 0;
-            setRno(0, 18, 0, 1);
+            setRno(this, 0, 18, 0, 1);
             return 1;
         }
         return 0;
@@ -900,9 +910,9 @@ int cEm00::func_0020DA18() {
         field_0x17c8 = 0;
         field_0x1867 = 0;
         if (field_0x564 == OBJ_ID_EM60) {
-            setRno(0, 10, 0, 0);
+            setRno(this, 0, 10, 0, 0);
         } else {
-            setRno(1, 9, 0, 0);
+            setRno(this, 1, 9, 0, 0);
         }
         return 1;
     }
@@ -1114,12 +1124,12 @@ void cEm00::func_00210EE8() {
         if (m_Flag & FLAG_START_ACTION) {
             field_0x6d0 = *m_pPos;
             field_0x6e0 = m_Rot.y;
-            setRno(0, 0x75, 0, 0);
+            setRno(this, 0, 0x75, 0, 0);
         }
         if (field_0x16c0 > 0.0f) {
             field_0x6d0 = *m_pPos;
             field_0x6e0 = m_Rot.y;
-            setRno(0, 0x75, 0, 0);
+            setRno(this, 0, 0x75, 0, 0);
         }
         break;
     }
@@ -1404,9 +1414,9 @@ void cEm00::func_002130C8() {
     }
     if (m_AngerTime > 0) {
         if (m_TgtDistSq > 64.0f && (field_0x564 == OBJ_ID_EM50 || field_0x564 == OBJ_ID_EM51)) {
-            setRno(0, 11, 0, 0);
+            setRno(this, 0, 11, 0, 0);
         } else {
-            setRno(0, 6, 0, 0);
+            setRno(this, 0, 6, 0, 0);
         }
         return;
     }
@@ -1668,7 +1678,7 @@ void cEm00::func_00213710() {
             case OBJ_ID_EM50:
             case OBJ_ID_EM78:
             case OBJ_ID_EM79:
-                setRno(0, 102, 0, 0);
+                setRno(this, 0, 102, 0, 0);
                 break;
             }
         }
@@ -3117,9 +3127,9 @@ void cEm00::func_00217560() {
                 }
             } else {
                 if (m_TgtDistSq < 4.0f) {
-                    setRno(0, 22, 0, 0);
+                    setRno(this, 0, 22, 0, 0);
                 } else if (m_TgtDistSq < 25.0f) {
-                    setRno(0, 23, 0, 0);
+                    setRno(this, 0, 23, 0, 0);
                 } else {
                     setNextAttack();
                 }
@@ -3329,7 +3339,7 @@ void cEm00::func_0021A218() {
         break;
     }
     if (field_0x16c0 > 0.0f) {
-        setRno(0, 19, 0, 0);
+        setRno(this, 0, 19, 0, 0);
     } else if (m_Flag & FLAG_START_ACTION) {
         setNextAfterAttack();
     }
@@ -3844,7 +3854,7 @@ void cEm00::func_00224090() {
             if (m_WorkI[0] < 4) {
                 if (field_0x564 == OBJ_ID_EM0A || field_0x564 == OBJ_ID_EM45) {
                     if (irand() % 3 == 0) {
-                        setRno(0, 102, 0, 1);
+                        setRno(this, 0, 102, 0, 1);
                         return;
                     }
                 }
@@ -4053,7 +4063,7 @@ void cEm00::func_00224A28() {
         m_MutekiTime = 2.0f;
         g_CollSolidManage.SetActive(this, 0);
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -4326,7 +4336,7 @@ void cEm00::func_002258C0() {
         }
         setAreaBlow(3);
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -5106,7 +5116,7 @@ void cEm00::func_002276B0() {
     case 7:
         if (moveMotion(this)) {
             if (m_TgtDistSq > 25.0f) {
-                setRno(0, 108, 0, 0);
+                setRno(this, 0, 108, 0, 0);
             } else {
                 setNextAfterAttack();
             }
@@ -5154,7 +5164,7 @@ void cEm00::func_00227BB0() {
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
         if (m_TgtDistSq < 484.0f) {
-            setRno(0, 37, 0, 0);
+            setRno(this, 0, 37, 0, 0);
         }
         break;
     }
@@ -5217,7 +5227,7 @@ void cEm00::func_00227CA8() {
         }
         if (moveMotion(this)) {
             if (m_TgtDistSq > 25.0f) {
-                setRno(0, 108, 0, 0);
+                setRno(this, 0, 108, 0, 0);
             } else {
                 setNextAfterAttack();
             }
@@ -6246,7 +6256,7 @@ void cEm00::func_0022B9E0() {
         m_Rno2++;
     case 5:
         if (moveMotion(this)) {
-            setRno(0, 107, 0, m_Rno3);
+            setRno(this, 0, 107, 0, m_Rno3);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -6886,7 +6896,7 @@ void cEm00::func_002363E8() {
     case 5:
         m_MutekiTime = 3.0f;
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -6927,7 +6937,7 @@ void cEm00::func_00236C60() {
             *m_pPos += pPl->field_0x550;
         }
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -6953,7 +6963,7 @@ void cEm00::func_00236D98() {
             *m_pPos += pPl->field_0x550;
         }
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -6972,7 +6982,7 @@ void cEm00::func_00236ED0() {
         m_Rno2++;
     case 1:
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -6983,7 +6993,7 @@ void cEm00::func_00236ED0() {
         m_Rno2++;
     case 3:
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -7018,7 +7028,7 @@ void cEm00::func_00237E90() {
         m_Rno2++;
     case 1:
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -7086,7 +7096,7 @@ void cEm00::func_002380D0() {
         }
         m_MutekiTime = 3.0f;
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -7142,7 +7152,7 @@ void cEm00::func_002387B8() {
         m_Rno2++;
     case 1:
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -7271,7 +7281,7 @@ void cEm00::func_00238C50() {
             *m_pPos += pPl->field_0x550;
         }
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -7307,7 +7317,7 @@ void cEm00::func_00238C50() {
         }
         if (moveMotion(this)) {
             if (CoreSave.getGameLevel() < 3) {
-                setRno(0, 108, 0, 0);
+                setRno(this, 0, 108, 0, 0);
             } else {
                 setNextAfterAttack();
             }
@@ -7347,7 +7357,7 @@ void cEm00::func_00238F10() {
         m_Rno2++;
     case 1:
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -7383,7 +7393,7 @@ void cEm00::func_00238F10() {
         if (moveMotion(this)) {
             if (m_Hp < 2) {
                 m_Hp = 0;
-                setRno(2, 0, 0, 0);
+                setRno(this, 2, 0, 0, 0);
                 return;
             }
             setNextAfterAttack();
@@ -7425,7 +7435,7 @@ void cEm00::func_00239570() {
         }
         m_MutekiTime = 3.0f;
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -7450,7 +7460,7 @@ void cEm00::func_00239698() {
         }
         m_MutekiTime = 3.0f;
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -7535,7 +7545,7 @@ void cEm00::func_002397C0() {
     case 5:
         m_MutekiTime = 3.0f;
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -7581,7 +7591,7 @@ void cEm00::func_0023A010() {
             *m_pPos += pPl->field_0x550;
         }
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -7632,7 +7642,7 @@ void cEm00::func_0023A138() {
         m_Rno2++;
     case 7:
         if (moveMotion(this)) {
-            setRno(0, 108, 0, 0);
+            setRno(this, 0, 108, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -7788,7 +7798,7 @@ void cEm00::func_0023D410() {
         m_Rno2++;
     case 1:
         if (moveMotion(this)) {
-            setRno(0, 110, 0, 0);
+            setRno(this, 0, 110, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -7965,13 +7975,13 @@ void cEm00::func_002412A8() {
                 if (m_StateTimer <= 0) {
                     field_0x6d0 = *m_pPos;
                     field_0x6e0 = m_Rot.y;
-                    setRno(0, 117, 0, 0);
+                    setRno(this, 0, 117, 0, 0);
                 }
             }
         } else {
             field_0x6d0 = *m_pPos;
             field_0x6e0 = m_Rot.y;
-            setRno(0, 117, 0, 0);
+            setRno(this, 0, 117, 0, 0);
         }
         break;
     }
@@ -8064,7 +8074,7 @@ void cEm00::func_00244398() {
         m_Flag |= 0x10000;
         if (moveMotion(this)) {
             m_Hp = 0;
-            setRno(2, 2, 0, 1);
+            setRno(this, 2, 2, 0, 1);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -8078,7 +8088,7 @@ void cEm00::func_00244398() {
         if (ChkLine(from, to, &hit, 0, 2, 0, 0, 0, 0, 0, 0, 0, true) == 1) {
             m_pPos->y = hit.y;
             decHp(50, 0, 0, 0);
-            setRno(1, 8, 2, 0);
+            setRno(this, 1, 8, 2, 0);
         }
         if (field_0x3ac & SEQ_BLOW1) {
             if (field_0x730) {
@@ -8542,7 +8552,7 @@ void cEm00::func_002477F0() {
 }
 
 void cEm00::endSit(cEm00 *pEm) {
-    pEm->setRno(0, 153, 2, 0);
+    setRno(pEm, 0, 153, 2, 0);
 }
 
 void cEm00::func_002478D8() {
@@ -8628,7 +8638,7 @@ void cEm00::func_00247E60() {
     case 1:
         m_Flag |= FLAG_ARMOR;
         if (moveMotion(this)) {
-            setRno(0, 156, 0, 0);
+            setRno(this, 0, 156, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -8748,7 +8758,7 @@ void cEm00::func_00249EF8() {
         m_Rno2++;
     case 1:
         if (moveMotion(this)) {
-            setRno(0, 161, 0, 0);
+            setRno(this, 0, 161, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -8843,10 +8853,10 @@ void cEm00::func_0024A768() {
         m_Flag |= FLAG_ARMOR;
         if (moveMotion(this)) {
             if (CoreSave.getGameLevel() < 3 && (irand() & 1) && m_TgtDistSq > 64.0f) {
-                setRno(0, 108, 0, 0);
+                setRno(this, 0, 108, 0, 0);
                 break;
             }
-            setRno(0, 161, 0, 0);
+            setRno(this, 0, 161, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -8907,7 +8917,7 @@ void cEm00::func_0024AA68() {
             m_WorkTime[0] -= m_MotionSpeed;
         }
         if (moveMotion(this)) {
-            setRno(0, 161, 0, 0);
+            setRno(this, 0, 161, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -8957,10 +8967,10 @@ void cEm00::func_0024ABC0() {
         m_Flag |= FLAG_ARMOR;
         if (moveMotion(this)) {
             if (CoreSave.getGameLevel() < 3 && (irand() & 1) && m_TgtDistSq > 64.0f) {
-                setRno(0, 108, 0, 0);
+                setRno(this, 0, 108, 0, 0);
                 break;
             }
-            setRno(0, 161, 0, 0);
+            setRno(this, 0, 161, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -9022,7 +9032,7 @@ void cEm00::func_0024B218() {
         m_Rno2++;
     case 1:
         if (moveMotion(this)) {
-            setRno(0, 161, 0, 0);
+            setRno(this, 0, 161, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -9078,10 +9088,10 @@ void cEm00::func_0024B3D0() {
         }
         if (moveMotion(this)) {
             if (CoreSave.getGameLevel() < 3 && (irand() & 1) && m_TgtDistSq > 64.0f) {
-                setRno(0, 108, 0, 0);
+                setRno(this, 0, 108, 0, 0);
                 break;
             }
-            setRno(0, 161, 0, 0);
+            setRno(this, 0, 161, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -9147,7 +9157,7 @@ int cEm00::ckClimbWall() {
     pos.y = m_pPos->y;
     field_0x6d0 = pos;
     field_0x6e0 = ang;
-    setRno(0, 117, 0, 0);
+    setRno(this, 0, 117, 0, 0);
     return 1;
 }
 
@@ -9225,7 +9235,7 @@ int cEm00::ckHitBackWall() {
         pos.y = m_pPos->y;
         field_0x6d0 = pos;
         field_0x6e0 = ang;
-        setRno(1, 23, 0, 0);
+        setRno(this, 1, 23, 0, 0);
         return 1;
     }
     }
@@ -9426,10 +9436,10 @@ void cEm00::func_00257560() {
         if (moveMotion(this)) {
             if (m_Hp <= 0) {
                 if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
-                    setRno(2, 3, 0, 0);
+                    setRno(this, 2, 3, 0, 0);
                 } else {
                     func_0025FE30(0x1000000, 0);
-                    setRno(2, 2, 0, 0);
+                    setRno(this, 2, 2, 0, 0);
                 }
             } else {
                 setNextAfterDamage();
@@ -9795,7 +9805,7 @@ void cEm00::func_00258C40() {
         m_Rno2++;
     case 1:
         if (moveMotion(this)) {
-            setRno(0, 110, 0, 0);
+            setRno(this, 0, 110, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -10354,10 +10364,10 @@ void cEm00::func_00259548() {
                     m_Rno2 = 2;
                 } else {
                     if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
-                        setRno(2, 3, 0, 0);
+                        setRno(this, 2, 3, 0, 0);
                     } else {
                         func_0025FE30(0x1000000, 0);
-                        setRno(2, 2, 0, 0);
+                        setRno(this, 2, 2, 0, 0);
                     }
                 }
             } else {
@@ -10377,10 +10387,10 @@ void cEm00::func_00259548() {
         m_WorkTime[0] -= m_MotionSpeed;
         if (m_WorkTime[0] <= 0.0f) {
             if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
-                setRno(2, 3, 0, 0);
+                setRno(this, 2, 3, 0, 0);
             } else {
                 func_0025FE30(0x1000000, 0);
-                setRno(2, 2, 0, 0);
+                setRno(this, 2, 2, 0, 0);
             }
         }
         break;
@@ -10736,7 +10746,7 @@ void cEm00::func_00259A88() {
         m_Rno2++;
     case 15:
         if (moveMotion(this)) {
-            setRno(0, 73, 2, 0);
+            setRno(this, 0, 73, 2, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -10882,7 +10892,7 @@ void cEm00::func_0025A3E8() {
             if (m_Rno3 == 0) {
                 setNextAfterAttack();
             } else {
-                setRno(0, 107, 0, 1);
+                setRno(this, 0, 107, 0, 1);
             }
         }
         addNullSpeed_Rotation(1.0f);
@@ -11181,7 +11191,7 @@ void cEm00::func_0025ADC0() {
         field_0x580 -= speed;
         if (moveMotion(this)) {
             m_Hp = 0;
-            setRno(2, 2, 0, 1);
+            setRno(this, 2, 2, 0, 1);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -11195,7 +11205,7 @@ void cEm00::func_0025ADC0() {
             if (ChkLine(from, to, &hit, 0, 2, 0x400, 0, 0, 0, 0, 0, 0, true) == 1) {
                 m_pPos->y = hit.y;
                 decHp(50, 0, 0, 0);
-                setRno(1, 8, 2, 0);
+                setRno(this, 1, 8, 2, 0);
             }
         }
         break;
@@ -11245,7 +11255,7 @@ void cEm00::func_0025B158() {
         field_0x434 |= 8;
         if (moveMotion(this) && (m_Hp <= 0)) {
             dropItem();
-            setRno(2, 2, 0, 1);
+            setRno(this, 2, 2, 0, 1);
             return;
         }
         addNullSpeed_Rotation(1.0f);
@@ -11276,7 +11286,7 @@ void cEm00::func_0025B158() {
         if (moveMotion(this)) {
             if (m_TgtDistSq < 6.25f) {
                 m_MutekiTime = 5.0f;
-                setRno(0, 10, 0, 0);
+                setRno(this, 0, 10, 0, 0);
                 return;
             }
             m_Rno2++;
@@ -11425,7 +11435,7 @@ void cEm00::func_0025B6E8() {
         break;
     }
     if (field_0x176c <= 0.0f) {
-        setRno(0, 165, 2, 0);
+        setRno(this, 0, 165, 2, 0);
     }
 }
 
@@ -11462,7 +11472,7 @@ void cEm00::func_0025B9F0() {
             m_DizzyTime = 150.0f;
         }
         if (moveMotion(this)) {
-            setRno(1, 15, 4, 0);
+            setRno(this, 1, 15, 4, 0);
             if (m_Hp < 2) {
                 m_Hp = 0;
             }
@@ -11549,11 +11559,11 @@ void cEm00::func_0025BCC0() {
         if (moveMotion(this)) {
             if (m_Hp <= 0) {
                 if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
-                    setRno(2, 3, 0, 0);
+                    setRno(this, 2, 3, 0, 0);
                     return;
                 }
                 func_0025FE30(0x1000000, 0);
-                setRno(2, 2, 0, 0);
+                setRno(this, 2, 2, 0, 0);
             } else {
                 setNextAfterDamage();
             }
@@ -11565,7 +11575,7 @@ void cEm00::func_0025BCC0() {
         } else {
             m_SeTimer = 999;
             if (field_0x186b >= 5 && m_Rno3 == 1 && (irand() & 1)) {
-                setRno(0, 77, 0, m_Rno3);
+                setRno(this, 0, 77, 0, m_Rno3);
                 ((pl00 *)pPl)->setCatched(this, 2);
             }
         }
@@ -11602,9 +11612,9 @@ void cEm00::func_0025C010() {
         }
         if (moveMotion(this)) {
             if (m_Hp <= 0) {
-                setRno(2, 4, 0, 0);
+                setRno(this, 2, 4, 0, 0);
             } else {
-                setRno(1, 22, 2, 0);
+                setRno(this, 1, 22, 2, 0);
             }
         }
         addNullSpeed_Rotation(1.0f);
@@ -11675,7 +11685,7 @@ void cEm00::func_0025C1D0() {
         if (moveMotion(this)) {
             if (m_Hp <= 0) {
                 func_0025FE30(0x1000000, 0);
-                setRno(2, 2, 0, 0);
+                setRno(this, 2, 2, 0, 0);
                 return;
             }
             setNextAfterDamage();
@@ -11716,11 +11726,11 @@ void cEm00::func_0025C5D8() {
         if (moveMotion(this)) {
             if (m_Hp <= 0) {
                 if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
-                    setRno(2, 3, 0, 0);
+                    setRno(this, 2, 3, 0, 0);
                     return;
                 }
                 func_0025FE30(0x1000000, 0);
-                setRno(2, 2, 0, 0);
+                setRno(this, 2, 2, 0, 0);
             } else {
                 setNextAfterDamage();
             }
@@ -11789,7 +11799,7 @@ void cEm00::func_0025C830() {
         if (moveMotion(this)) {
             if (m_Hp <= 0) {
                 func_0025FE30(0x1000000, 0);
-                setRno(2, 2, 0, 0);
+                setRno(this, 2, 2, 0, 0);
                 return;
             }
             setNextAfterAttack();
@@ -11819,7 +11829,7 @@ void cEm00::func_0025C830() {
         if (moveMotion(this)) {
             if (m_Hp <= 0) {
                 func_0025FE30(0x1000000, 0);
-                setRno(2, 2, 0, 0);
+                setRno(this, 2, 2, 0, 0);
                 return;
             }
             setNextAfterAttack();
@@ -11876,7 +11886,7 @@ void cEm00::func_0025CCC0() {
         m_Flag |= 0x10000;
         m_pPos->y = pPl->m_pPos->y - (m_Scale.y - 1.0f) * 0.1f;
         if (moveMotion(this)) {
-            setRno(1, 35, 0, 0);
+            setRno(this, 1, 35, 0, 0);
             return;
         }
         addNullSpeed_Rotation(1.0f);
@@ -11939,7 +11949,7 @@ void cEm00::func_0025D0B8() {
         if (moveMotion(this)) {
             m_Rno2 = 2;
             if (ckR700Area()) {
-                setRno(1, 4, 4, 1);
+                setRno(this, 1, 4, 4, 1);
                 return;
             }
         }
@@ -11958,13 +11968,13 @@ void cEm00::func_0025D0B8() {
         if (moveMotion(this)) {
             if (m_Hp <= 0) {
                 if (m_Flag2 & 0x100000) {
-                    setRno(2, 2, 0, 0);
+                    setRno(this, 2, 2, 0, 0);
                 } else if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
-                    setRno(2, 3, 0, 0);
+                    setRno(this, 2, 3, 0, 0);
                 } else if (func_0025FE30(0x1000000, 0)) {
-                    setRno(2, 2, 0, 0);
+                    setRno(this, 2, 2, 0, 0);
                 } else {
-                    setRno(2, 1, 0, 0);
+                    setRno(this, 2, 1, 0, 0);
                 }
             } else {
                 if (ckR700Area()) {
@@ -11980,11 +11990,11 @@ void cEm00::func_0025D0B8() {
         addNullSpeed(1.0f);
         if ((field_0x3ac & SEQ_NEXT) && m_Hp <= 0) {
             if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
-                setRno(2, 3, 0, 0);
+                setRno(this, 2, 3, 0, 0);
             } else if (func_0025FE30(0x1000000, 0)) {
-                setRno(2, 2, 0, 0);
+                setRno(this, 2, 2, 0, 0);
             } else {
-                setRno(2, 1, 0, 0);
+                setRno(this, 2, 1, 0, 0);
             }
         }
         break;
@@ -12005,7 +12015,7 @@ void cEm00::func_0025D0B8() {
         if ((wall = func_00271EB0()) == 0 || wall >= 3) {
             m_WorkTime[0] += m_MotionSpeed;
             if (m_WorkTime[0] > 60.0f) {
-                setRno(2, 2, 0, 1);
+                setRno(this, 2, 2, 0, 1);
             }
         }
         break;
@@ -12099,7 +12109,7 @@ void cEm00::func_0025D678() {
         }
         if (moveMotion(this)) {
             m_Hp = 0;
-            setRno(2, 2, 0, 0);
+            setRno(this, 2, 2, 0, 0);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -12176,7 +12186,7 @@ void cEm00::func_0025DB70() {
                 m_Rno2 = 6;
             } else {
                 m_Hp = 0;
-                setRno(2, 2, 0, 0);
+                setRno(this, 2, 2, 0, 0);
             }
         }
         addNullSpeed_Rotation(1.0f);
@@ -12272,7 +12282,7 @@ void cEm00::func_0025DE58() {
             }
             decHp((int)(m_WorkTime[0] * 20.0f), pPl, 0, 0);
             g_HeatSys.AddHeatGage(m_WorkTime[0], 0);
-            setRno(1, 4, 0, 2);
+            setRno(this, 1, 4, 0, 2);
         }
         addNullSpeed_Rotation(1.0f);
         addNullSpeed(1.0f);
@@ -12545,9 +12555,9 @@ void cEm00::func_0025E790() {
         field_0x434 |= 8;
         if (moveMotion(this)) {
             if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
-                setRno(2, 3, 0, 0);
+                setRno(this, 2, 3, 0, 0);
             } else {
-                setRno(2, 2, 0, 0);
+                setRno(this, 2, 2, 0, 0);
             }
         } else {
             addNullSpeed_Rotation(1.0f);
@@ -12728,9 +12738,9 @@ void cEm00::func_0025ED00() {
     case 1:
         if (moveMotion(this)) {
             if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
-                setRno(2, 3, 0, 0);
+                setRno(this, 2, 3, 0, 0);
             } else {
-                setRno(2, 2, 0, 0);
+                setRno(this, 2, 2, 0, 0);
             }
         } else {
             addNullSpeed_Rotation(1.0f);
@@ -12785,7 +12795,7 @@ void cEm00::func_0025FA18() {
             m_StateTimer--;
             return;
         }
-        setRno(2, 2, 0, 0);
+        setRno(this, 2, 2, 0, 0);
         break;
     case 2:
         SetMotion(this, m_pData[1359] + (u32)m_pData, m_pData[1360] + (u32)m_pData, 0, 0.0f, 0, 0);
@@ -12807,7 +12817,7 @@ void cEm00::func_0025FA18() {
             return;
         }
         ((pl00 *)pPl)->clearMotionCam(0, 1);
-        setRno(2, 2, 0, 0);
+        setRno(this, 2, 2, 0, 0);
         break;
     }
 }
@@ -12829,7 +12839,7 @@ void cEm00::func_0025FCF8() {
         m_Rno2++;
     case 1:
         if (moveMotion(this)) {
-            setRno(2, 2, 0, 0);
+            setRno(this, 2, 2, 0, 0);
         } else {
             addNullSpeed_Rotation(1.0f);
             addNullSpeed(1.0f);
@@ -14195,7 +14205,7 @@ int cEm00::setGotoOmbb() {
                 cVec pos;
                 pos = pOmbb->getPartsPos();
                 setGoto(pos, EM00_GOTO_OMBB, 0, 300.0f);
-                setRno(0, 19, 0, 0);
+                setRno(this, 0, 19, 0, 0);
                 field_0x17b1 = i;
                 pOmbb->setWait();
                 return 1;
@@ -14261,7 +14271,7 @@ int cEm00::setGotoKeepPos() {
     }
     m_Flag &= ~2;
     setGoto(field_0x1660, EM00_GOTO_6, 0, 450.0f);
-    setRno(0, 19, 0, 0);
+    setRno(this, 0, 19, 0, 0);
     return 1;
 }
 
@@ -14277,7 +14287,7 @@ int cEm00::setGotoEma2() {
         if (pEm && !g_EmManage.CkWait540()) {
             g_EmManage.m_Wait540 = 10;
             setGoto(*pEm->m_pPos, (EM00_GOTO_TYPE)16, 0, 300.0f);
-            setRno(0, 19, 0, 0);
+            setRno(this, 0, 19, 0, 0);
             return 1;
         }
     }
@@ -14322,7 +14332,7 @@ void cEm00::setGoto(const cVec &pos, EM00_GOTO_TYPE type, u32 a, f32 b) {
     field_0x16c0 = b;
     field_0x16c4 = type;
     if (a) {
-        setRno(0, 19, 0, 0);
+        setRno(this, 0, 19, 0, 0);
     }
     if (type == EM00_GOTO_15) {
         setAlphaMode(0);
@@ -14861,12 +14871,12 @@ INCLUDE_ASM(setNextAfterAttack__5cEm00);
 
 void cEm00::setDizzy() {
     if (field_0x564 == OBJ_ID_EM65 && (m_Flag2 & 0x20000000)) {
-        setRno(0, 159, 0, 1);
+        setRno(this, 0, 159, 0, 1);
     } else {
         if (field_0x564 == OBJ_ID_EM79) {
             dropWeapon();
         }
-        setRno(1, 15, 0, 0);
+        setRno(this, 1, 15, 0, 0);
     }
 }
 
@@ -16627,10 +16637,6 @@ void cEm00::fadeEm6a() {
     }
 }
 
-INCLUDE_ASM(func_00276618);
+INCLUDE_INLINE(__tf5cEm00, 80);
 
-INCLUDE_ASM(__tf5cEm00);
-
-INCLUDE_ASM(getDamageTake__5cEm00);
-
-INCLUDE_ASM(func_002767E8);
+INCLUDE_INLINE(getDamageTake__5cEm00, 8);
