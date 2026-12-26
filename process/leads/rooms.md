@@ -201,3 +201,11 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - A fade whose loop has a copy of the layer's address: `while (alpha < 1.0f) { alpha += ...; }`, not `do` (r607 `setFlame`). A `bool isFix` parameter that goes on to `setOpen` has no `sltu`, an `int` has.
 - Room 7: the place of the player tells `R007Init` the game and the table (x 5 to 35: poker, x -10 and z 5 to 35: black jack); r001 sends him there.
 - The same fires as in r607 may stand in other rooms of stage 6: flags of the room counted from the top with a test `no < 32` (`ckRoomFlag`, inline in `r607.cpp`).
+
+## r604, r204 (written in one go, one round of repairs each)
+
+- r604 lacks `taskLastEm`, `taskOpen`, `taskLever`; r204 lacks `taskPartBox`, `taskBattle`, `taskWonEvent`, `taskLostEvent` (`process/parked/r604/`, `r204/`): 26 functions matched, the
+  parked ones had one or two tries only and say what comes next. Begin with them.
+- Not begun: r022, r601, r600, r000. `tools/newunit.py modules/r601`, `draft.py --unit modules/r601`, then `draft_tidy.py`. In r601 7 of 13 drafts match untouched.
+  For r022, r600 and r000 the draft stops with a syntax error in the line `extern "C" cR022 *D_00003D0C;` (`_R600_MESS_HIT`, `DogRace`): the class is not declared there; write it (or its include) at the top of the source file first.
+- A task that gets `(void *)0` or `(void *)1` takes `void *arg` and copies it to an `int` first (r204 `taskPartBomb`).

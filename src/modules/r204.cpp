@@ -1,0 +1,312 @@
+#include <new>
+#include <stdio.h>
+#include <string.h>
+#include <stl_algobase.h>
+
+#include "bit.h"
+#include "cCoreSave.h"
+#include "cDataManager.h"
+#include "cEmManage.h"
+#include "cEmSetParam.h"
+#include "cEmWrap.h"
+#include "cEvent.h"
+#include "cObjBaseArray.h"
+#include "cOmItem.h"
+#include "cOmbb.h"
+#include "cPlBase.h"
+#include "cRoomSave.h"
+#include "cSaveManager.h"
+#include "cScenario.h"
+#include "cSceAtManager.h"
+#include "cSnd.h"
+#include "classFADE.h"
+#include "dbObj.h"
+#include "setScrollFlagScrollLayer.h"
+#include "include_asm.h"
+#include "types.h"
+#include "vec.h"
+
+/* A room with two parts; the enemies of a part are there only while the player is in it. In the first part he has to beat
+   them before their two bombs go off. */
+class cR204 {
+public:
+    enum { BOMB_NUM = 2 };
+
+    int m_Part;               /* 0x0 PART_... */
+    cOmbb *m_pBomb[BOMB_NUM]; /* 0x4 */
+};
+
+/* cR204::m_Part */
+enum {
+    PART_BOMB,
+    PART_BOX
+};
+
+/* the flags of the room */
+enum {
+    ROOM_FLAG_BATTLE = 0x80000000, /* the battle at the bombs has begun */
+    ROOM_FLAG_DOOR = 0x40000000,   /* the door is unlocked */
+    ROOM_FLAG_EM = 0x20000000      /* two more enemies are in the second part */
+};
+/* the bits of Sys.m_Flag5ec */
+enum {
+    BIT_BATTLE_START = 31, /* the first scene is over */
+    BIT_BATTLE_END = 30
+};
+
+enum {
+    AT_TO_BOMB,
+    AT_TO_BOMB_BACK,
+    AT_TO_BOX,
+    AT_TO_BOX_BACK,
+    AT_BOMB,
+    AT_BOX_EM,
+    AT_KEY = 14, /* where the key lies at the end */
+    AT_TO_BOX_BACK2 = 15
+};
+
+enum { JUMP_DOOR = 2 };
+
+static cR204 *pRoom;
+inline cR204 *&Room() { return pRoom; }
+
+static void taskPartBomb(void *arg);
+extern "C" void func_00000648(void);
+extern "C" void func_000009C8(void);
+static void taskBoxEm();
+static void taskStartEvent();
+extern "C" void func_000012D8(void);
+extern "C" void func_00001558(void);
+static void taskDoor();
+static void startAllEm();
+static int getFirstEmNum();
+static int getDeadEmNum();
+static int getBoxDeadNum();
+extern "C" void func_00001BD8(void);
+
+void R204Init() {
+    Room() = new cR204;
+    cOmBase *pole = objbaseArray.SearchOM("poll_31");
+    if (pole) {
+        pole->m_ModelFlag |= cModel::MODEL_CLIP_OFF;
+    }
+    g_DataManager.loadWait(OBJ_ID_OMBB, RoomHeap, true);
+    displayScrollLayer(1, true);
+    g_SceAt.AtDataSet_exec(AT_TO_BOMB, -1, (void *)taskPartBomb, (void *)0, AREA_TRG_NONE);
+    g_SceAt.AtDataSet_exec(AT_TO_BOMB_BACK, -1, (void *)taskPartBomb, (void *)1, AREA_TRG_NONE);
+    g_SceAt.AtDataSet_exec(AT_TO_BOX, -1, (void *)func_00000648, (void *)0, AREA_TRG_NONE);
+    g_SceAt.AtDataSet_exec(AT_TO_BOX_BACK, -1, (void *)func_00000648, (void *)1, AREA_TRG_NONE);
+    g_SceAt.AtDataSet_exec(AT_TO_BOX_BACK2, -1, (void *)func_00000648, (void *)1, AREA_TRG_NONE);
+    g_SceAt.AtDataSet_exec(AT_BOX_EM, -1, (void *)taskBoxEm, 0, AREA_TRG_NONE);
+}
+
+void R204Move() {
+}
+
+/* the player comes into the part with the bombs. arg 0: with a check point */
+static void taskPartBomb(void *arg) {
+    int mode = (int)arg;
+    Room()->m_Part = PART_BOMB;
+    g_EmManage.ReleaseEmAll();
+    {
+        cEmWrap em(7);
+        g_EmSet.setEm(em.m_No);
+    }
+    cOmBase *body = objbaseArray.SearchOM("dy_30");
+    if (mode == 0 && !(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_BATTLE)) {
+        Fade.start(0, 10, 0, 0, 0xFF000000, 0);
+        Sce()->taskExec(func_000009C8, -1);
+        if (body) {
+            body->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+        }
+        displayScrollLayer(1, true);
+    } else {
+        if (body) {
+            body->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+        }
+        displayScrollLayer(1, false);
+    }
+    if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_BATTLE) {
+        g_SceAt.SetDisable(AT_BOMB);
+    }
+    g_SceAt.SetDisable(AT_BOX_EM);
+    g_SceAt.SetDisable(AT_TO_BOMB);
+    g_SceAt.SetDisable(AT_TO_BOMB_BACK);
+    g_SceAt.SetEnable(AT_TO_BOX);
+    g_SceAt.SetEnable(AT_TO_BOX_BACK);
+    g_SceAt.SetEnable(AT_TO_BOX_BACK2);
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_DOOR)) {
+        g_SceAt.AtDataSet_exec(g_SceAt.getJumpPointAt(JUMP_DOOR), -1, (void *)taskDoor, 0, AREA_TRG_NONE);
+    }
+    func_00001BD8();
+    char name[10];
+    memset(name, 0, sizeof(name));
+    for (int i = 15; i < 29; i++) {
+        sprintf(name, "box_%02d", i);
+        cOmBase *box = objbaseArray.SearchOM(name);
+        if (box) {
+            box->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+        }
+    }
+    displayScrollLayer(2, false);
+    if (mode == 0) {
+        SaveManager()->setCheckPoint(false, 0, 0);
+    }
+    Sce()->exit();
+}
+
+INCLUDE_ASM(func_00000648);
+
+/* the states of func_000009C8 */
+enum {
+    BATTLE_INIT,
+    BATTLE_START,
+    BATTLE_WAIT, /* until the second enemy starts */
+    BATTLE_MAIN,
+    BATTLE_END
+};
+
+INCLUDE_ASM(func_000009C8);
+
+/* the enemies at the boxes: the last one comes when the other two are dead */
+static void taskBoxEm() {
+    int step = 0;
+    cEmWrap em0(10);
+    cEmWrap em1(11);
+    cEmWrap em2(12);
+    if (em2.isDead()) {
+        Sce()->exit();
+        return;
+    }
+    while (1) {
+        if (step == 0) {
+            step = 1;
+            em0.setGoto(*Getplayer()->m_pPos, EM00_GOTO_2, 0, 999999.9f);
+            em1.setGoto(*Getplayer()->m_pPos, EM00_GOTO_2, 0, 999999.9f);
+            g_SceAt.SetDisable(AT_BOX_EM);
+        }
+        if (em2.isDead()) {
+            Sce()->exit();
+            return;
+        }
+        if (getBoxDeadNum() >= 2) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    em2.setGoto(*Getplayer()->m_pPos, EM00_GOTO_2, 0, 999999.9f);
+    Sce()->exit();
+}
+
+static void taskStartEvent() {
+    while (!Sce()->isEventStartOk()) {
+        Sce()->sleep(1);
+    }
+    Fade.start(0, 10, 0, 0, 0, 0);
+    Event.playStartWait(44);
+    cEmWrap em(13);
+    g_EmSet.setEm(em.m_No);
+    cOmBase *body = objbaseArray.SearchOM("dy_30");
+    if (body) {
+        body->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+    }
+    bitOn(Sys.m_Flag5ec, BIT_BATTLE_START);
+    Sce()->exit();
+}
+
+INCLUDE_ASM(func_000012D8);
+
+INCLUDE_ASM(func_00001558);
+
+/* the door to the next room needs a key */
+static void taskDoor() {
+    if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_DOOR) {
+        Sce()->exit();
+        return;
+    }
+    if (CoreSave.getKeyNum() <= 0) {
+        Sce()->execUpCut(0x1000, (const char *)0, false, 0, 1);
+        Sce()->exit();
+    }
+    Snd.SeCall(SE_BLK_2, 20, -1, -1, 0, 0);
+    Sce()->execUpCut(0x1001, (const char *)0, false, 0, 1);
+    CoreSave.setKeyNum(0);
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_DOOR;
+    g_SceAt.AtDataReset(g_SceAt.getJumpPointAt(JUMP_DOOR));
+    Sce()->exit();
+}
+
+/* the enemies that did not start yet do it now */
+static void startAllEm() {
+    cEmWrap em0(0);
+    cEmWrap em1(3);
+    cEmWrap em2(4);
+    cEmWrap *ems[] = {&em0, &em1, &em2};
+    for (u32 i = 0; i < 3; i++) {
+        if (!ems[i]->CkActive()) {
+            ems[i]->StartAction();
+        }
+        ems[i]->SetRaderType(3);
+    }
+    cEmWrap em3(7);
+    if (!em3.CkActive()) {
+        em3.StartAction();
+    }
+}
+
+/* how many of the first three live */
+static int getFirstEmNum() {
+    cEmWrap em0(0);
+    cEmWrap em1(3);
+    cEmWrap em2(4);
+    cEmWrap *ems[] = {&em0, &em1, &em2};
+    int num = 0;
+    for (u32 i = 0; i < 3; i++) {
+        if (!ems[i]->isDead()) {
+            num++;
+        }
+    }
+    return num;
+}
+
+static int getDeadEmNum() {
+    int firstNum = 0;
+    int secondNum = 0;
+    cEmWrap em0(0);
+    cEmWrap em1(3);
+    cEmWrap em2(4);
+    cEmWrap em3(1);
+    cEmWrap em4(5);
+    cEmWrap em5(6);
+    cEmWrap em6(7);
+    cEmWrap *first[] = {&em0, &em1, &em2};
+    cEmWrap *second[] = {&em3, &em4, &em5, &em6};
+    for (u32 i = 0; i < 3; i++) {
+        if (first[i]->isDead()) {
+            firstNum++;
+        }
+    }
+    for (u32 i = 0; i < 4; i++) {
+        if (second[i]->isDead()) {
+            secondNum++;
+        }
+    }
+    return firstNum + secondNum;
+}
+
+/* of the first two at the boxes */
+static int getBoxDeadNum() {
+    cEmWrap em0(10);
+    cEmWrap em1(11);
+    int num = 0;
+    if (em0.isDead()) {
+        num++;
+    }
+    if (em1.isDead()) {
+        num++;
+    }
+    return num;
+}
+
+void func_00001BD8() {
+}

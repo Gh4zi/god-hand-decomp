@@ -1,33 +1,323 @@
+#include <new>
+
+#include "bit.h"
+#include "cCollisionScroll.h"
+#include "cCoreSave.h"
+#include "cEm00.h"
+#include "cEmManage.h"
+#include "cEmSetParam.h"
+#include "cEmWrap.h"
+#include "cHeatSys.h"
+#include "cObjBaseArray.h"
+#include "cOl2b.h"
+#include "cOl2c.h"
+#include "cOmBase.h"
+#include "cRoomSave.h"
+#include "cSaveManager.h"
+#include "cScenario.h"
+#include "cSceAtManager.h"
+#include "cSnd.h"
+#include "espSys.h"
+#include "r6xx.h"
+#include "setScrollFlagScrollLayer.h"
 #include "include_asm.h"
+#include "types.h"
+#include "vec.h"
 
-INCLUDE_ASM(R604Init__Fv);
+/* A room with a big arm that two levers turn. When the arm has stood in the fire it burns; turned to the other side it
+   then opens the way. */
+class cR604 {
+public:
+    int m_FireWait;    /* 0x0 how many frames the arm is in the fire */
+    cSceAtUnit m_Mess; /* 0x4 a message where the last enemy died */
+};
 
-INCLUDE_ASM(R604Move__Fv);
+/* the flags of the room */
+enum {
+    ROOM_FLAG_OPEN = 0x80000000, /* the way is open */
+    ROOM_FLAG_CAM = 0x40000000   /* the view of the room was shown */
+};
+/* the bits of Sys.m_Flag5ec */
+enum {
+    BIT_ARM_OPEN = 31,  /* the first lever was used last */
+    BIT_ARM_CLOSE = 30, /* the second one */
+    BIT_ARM_FIRE = 29,
+    BIT_FIRE = 28       /* the scene in which the fire begins was shown */
+};
 
-INCLUDE_ASM(R604End__Fv);
+enum {
+    AT_LAST_EM = 2,
+    AT_EM = 5,
+    AT_ADD_EM = 6,
+    AT_CAM = 7
+};
 
-INCLUDE_ASM(func_00000358);
+enum { LAYER_10 = 10 };
 
-INCLUDE_ASM(func_000006E0);
+/* setArm */
+enum {
+    ARM_OPEN,
+    ARM_OPEN_FIX, /* ..._FIX: at once */
+    ARM_CLOSE,
+    ARM_CLOSE_FIX,
+    ARM_INIT = 8,
+    ARM_INIT_FIX,
+    ARM_FIRE,
+    ARM_FIRE_END
+};
+
+/* showArm */
+enum {
+    ARM_CAM_OPEN,
+    ARM_CAM_CLOSE,
+    ARM_CAM_FIRE = 3
+};
+
+static cR604 *pRoom;
+inline cR604 *&Room() { return pRoom; }
+
+static void initRoom();
+static void taskEm();
+extern "C" void func_00000878(void);
+static void taskAddEm();
+static void taskCam();
+extern "C" void func_00000DE0(void);
+extern "C" void func_000010E0(void);
+static void setArm(int mode);
+static int getArmState();
+static int isArmActive();
+static int isFire();
+static int isFireStart();
+static void showArm(int no);
+
+void R604End();
+
+void R604Init() {
+    Room() = new cR604;
+    initRoom();
+    cOmBase *casket = objbaseArray.SearchOM("CasketG");
+    if (casket) {
+        casket->m_DropItem = OBJ_ID_ITEM_LIFE_3D0;
+    }
+    casket = objbaseArray.SearchOM("CasketR");
+    if (casket) {
+        casket->m_DropItem = 0xA3A;
+    }
+    Sce()->SetRoomExitFunc((void *)R604End, 0);
+}
+
+void R604Move() {
+    if (!bitCk(&Sys.m_Flag5ec, BIT_ARM_FIRE) && getArmState() == cOl2b::STATE_OPEN && isFire()) {
+        if (++Room()->m_FireWait > 10) {
+            bitOn(Sys.m_Flag5ec, BIT_ARM_FIRE);
+            setArm(ARM_FIRE);
+        }
+    }
+}
+
+void R604End() {
+}
+
+static void initRoom() {
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_OPEN)) {
+        r6xx_setLever("Lever01", R6XX_OBJ_CLOSE_FIX, PI / 3.0f, -PI / 3.0f);
+        r6xx_setLever("Lever02", R6XX_OBJ_CLOSE_FIX, -PI / 2.0f, 0.0f);
+        r6xx_setLever("Lever01", R6XX_OBJ_UNLOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+        r6xx_setLever("Lever02", R6XX_OBJ_UNLOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+        r6xx_setLever("Lever01", R6XX_OBJ_EVENT_OFF, R6XX_ROT_NONE, R6XX_ROT_NONE);
+        r6xx_setLever("Lever02", R6XX_OBJ_EVENT_OFF, R6XX_ROT_NONE, R6XX_ROT_NONE);
+        Room()->m_FireWait = 0;
+        setArm(ARM_INIT_FIX);
+        displayScrollLayer(LAYER_10, false);
+        setAlphaScrollLayer(LAYER_10, 0.0f);
+        g_CollScr.SetCollEnable("EX_FLR01", false);
+        g_CollScr.SetCollEnable("EX_WAL01", false);
+        g_CollScr.SetCollEnable("ST_WAL01", true);
+        bitOff(Sys.m_Flag5ec, BIT_FIRE);
+        bitOff(Sys.m_Flag5ec, BIT_ARM_FIRE);
+        bitOff(Sys.m_Flag5ec, BIT_ARM_OPEN);
+        bitOff(Sys.m_Flag5ec, BIT_ARM_CLOSE);
+        Sce()->taskExec(func_00000DE0, -1);
+        Sce()->taskExec(func_000010E0, -1);
+        Sce()->taskExec(taskEm, -1);
+        Sce()->taskExec(taskAddEm, -1);
+    } else {
+        r6xx_setLever("Lever01", R6XX_OBJ_CLOSE_FIX, PI / 3.0f, -PI / 3.0f);
+        r6xx_setLever("Lever02", R6XX_OBJ_OPEN_FIX, -PI / 2.0f, 0.0f);
+        r6xx_setLever("Lever01", R6XX_OBJ_LOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+        r6xx_setLever("Lever02", R6XX_OBJ_LOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+        setArm(ARM_INIT_FIX);
+        displayScrollLayer(LAYER_10, true);
+        setAlphaScrollLayer(LAYER_10, 1.0f);
+        g_CollScr.SetCollEnable("EX_FLR01", true);
+        g_CollScr.SetCollEnable("EX_WAL01", true);
+        g_CollScr.SetCollEnable("ST_WAL01", false);
+        cEmWrap ems[] = {1, 2, 3};
+        for (u32 i = 0; i < 3; i++) {
+            ems[i].release();
+        }
+        Sce()->taskExec(func_00000878, -1);
+    }
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_CAM)) {
+        Sce()->taskExec(taskCam, -1);
+    }
+}
+
+static void taskEm() {
+    while (!g_SceAt.isHit(AT_EM, SCE_HIT_0)) {
+        Sce()->sleep(1);
+    }
+    eSndId se = (eSndId)Snd.SeCall(SE_BLK_2, 190, -1, -1, 0, 0);
+    while (!Snd.SeEndCk(se)) {
+        Sce()->sleep(1);
+    }
+    Sce()->waitEventStartOk();
+    cEmWrap em(3);
+    g_EmSet.setEm(em.m_No);
+    em.setDropItem(OBJ_ID_ITEM_GOLD_1000);
+    Snd.SeCall(SE_BLK_2, 192, -1, -1, 0, 0);
+    Snd.SeCall(SE_BLK_2, 193, -1, -1, 0, 0);
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    em.setSuspend(false);
+    Sce()->setCam("A06");
+    Sce()->waitCam();
+    Sce()->endSoftEvent();
+    while (!em.isDead()) {
+        Sce()->sleep(1);
+    }
+    Sce()->exit();
+}
 
 INCLUDE_ASM(func_00000878);
 
-INCLUDE_ASM(func_00000B28);
+/* three more enemies come when the first three are dead */
+static void taskAddEm() {
+    while (!g_SceAt.isHit(AT_ADD_EM, SCE_HIT_0)) {
+        Sce()->sleep(1);
+    }
+    {
+        cEmWrap ems[] = {1, 2, 3};
+        int num = 0;
+        for (u32 i = 0; i < 3; i++) {
+            if (ems[i].isDead()) {
+                num++;
+            }
+        }
+        if (num < 3) {
+            Sce()->exit();
+        }
+    }
+    cEmWrap ems[] = {4, 5, 6};
+    cVec pos(25.38f, -15.7f, -104.68f);
+    Sce()->waitEventStartOk();
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    Snd.SeCall(SE_BLK_2, 50, -1, -1, 0, 0);
+    for (u32 i = 0; i < 3; i++) {
+        g_EmSet.setEm(ems[i].m_No);
+        ems[i].setSuspend(false);
+        ems[i].setGoto(pos, EM00_GOTO_2, 0, 999999.9f);
+    }
+    Sce()->setCam("A05");
+    Sce()->waitCam();
+    Sce()->endSoftEvent();
+    Sce()->exit();
+}
 
-INCLUDE_ASM(func_00000D20);
+static void taskCam() {
+    while (!g_SceAt.isHit(AT_CAM, SCE_HIT_0)) {
+        Sce()->sleep(1);
+    }
+    Sce()->waitEventStartOk();
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    Sce()->setCam("A03");
+    Sce()->waitCam();
+    Sce()->endSoftEvent();
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_CAM;
+    Sce()->exit();
+}
 
 INCLUDE_ASM(func_00000DE0);
 
 INCLUDE_ASM(func_000010E0);
 
-INCLUDE_ASM(func_00001420);
+static void setArm(int mode) {
+    cOl2b *arm = (cOl2b *)objbaseArray.SearchOM("arm");
+    if (arm) {
+        switch (mode) {
+        case ARM_INIT:
+            g_CollScr.SetCollEnable("EX_WAL02", true);
+            arm->setInit();
+            break;
+        case ARM_INIT_FIX:
+            g_CollScr.SetCollEnable("EX_WAL02", true);
+            arm->setInitFix();
+            break;
+        case ARM_OPEN:
+            g_CollScr.SetCollEnable("EX_WAL02", true);
+            arm->setOpen();
+            break;
+        case ARM_OPEN_FIX:
+            g_CollScr.SetCollEnable("EX_WAL02", true);
+            arm->setOpenFix();
+            break;
+        case ARM_CLOSE:
+            g_CollScr.SetCollEnable("EX_WAL02", false);
+            arm->setClose();
+            break;
+        case ARM_CLOSE_FIX:
+            g_CollScr.SetCollEnable("EX_WAL02", false);
+            arm->setCloseFix();
+            break;
+        case ARM_FIRE:
+            arm->setFire();
+            break;
+        case ARM_FIRE_END:
+            arm->clearFire();
+            break;
+        }
+    }
+}
 
-INCLUDE_ASM(func_000015E0);
+static int getArmState() {
+    cOl2b *arm = (cOl2b *)objbaseArray.SearchOM("arm");
+    if (!arm) {
+        return cOl2b::STATE_OPEN;
+    }
+    return arm->getState();
+}
 
-INCLUDE_ASM(func_00001668);
+static int isArmActive() {
+    cOl2b *arm = (cOl2b *)objbaseArray.SearchOM("arm");
+    if (!arm) {
+        return 0;
+    }
+    return arm->isActive();
+}
 
-INCLUDE_ASM(func_000016F0);
+static int isFire() {
+    cOl2c *lighter = (cOl2c *)objbaseArray.SearchOM("Zippo");
+    if (!lighter) {
+        return 0;
+    }
+    return lighter->isFire();
+}
 
-INCLUDE_ASM(func_00001778);
+static int isFireStart() {
+    cOl2c *lighter = (cOl2c *)objbaseArray.SearchOM("Zippo");
+    if (!lighter) {
+        return 0;
+    }
+    return lighter->isFireStart();
+}
 
-INCLUDE_ASM(func_00001800);
+/* the camera on the arm for a time */
+static void showArm(int no) {
+    const char *cam[] = {"A07", "A07", "A07", "A04", "A04", "A04"};
+    int time[] = {90, 90, 90, 90, 30, 20};
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    Sce()->setCam(cam[no]);
+    for (int i = 1; i < time[no]; i++) {
+        Sce()->sleep(1);
+    }
+    Sce()->endSoftEvent();
+}
