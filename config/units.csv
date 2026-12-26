@@ -219,8 +219,9 @@ start,unit,name_from,start_from,opt,inline,between
 0x1c0068,cOmItem,class,block,2,,
 0x1c27e8,cOmScrfix,class,block,2,,
 0x1c3c58,literals_429d60,guess,none,2,,
-0x1c3c58,cOmSetParam,guess,names,2,,0x1c3c58-0x1c3f38
-0x1c5f40,cOmThrow,class,names,2,,0x1c5f40-0x1c7d98
+0x1c3c58,cOmSetParam,class,names,2,,
+0x1c3f38,cOmSub,class,names,2,,
+0x1c7d98,cOmThrow,class,names,2,,
 0x1c8f80,cOmTrump,class,block,2,,
 0x1c9140,cOmWeapon,class,block,2,,
 0x1d0c78,BlackJack,guess,names,2,,0x1d0c78-0x1d0fd8

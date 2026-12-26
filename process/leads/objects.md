@@ -82,4 +82,4 @@
   (2,424 bytes, untouched: `draft.py --unit cObjBase -f KageDraw__8cObjBase` is readable; it needs names for 0x15ec60 and 0x15eee0 of `cSubScr`, 0x15a6a0 of `Quaternion_2`, 0x135ec8 of `obb`).
   What decided: a loop over `m_Sub[i]` and a table of angles takes no pointer to the `cOmSub`, but a `cVec` for the difference; `quarter = PI / 2.0f` and `size` as locals in front of two loops;
   `bool isReverse = (Rnd() & 1) == 0;` for `xori; andi`; `RAD(x)` as `x * (PI / 180.0f)`; `m_SeqEff[i].` written each time in place of a pointer.
-- Next, untouched: `cOmThrow` (the 14 of `cOmSub`, 7,720 bytes, `cOmSub.md`; the drafts take 0x1c5f48 to 0x1c7310 for methods of `cOmThrow`: rename them to `cOmSub` first), `cOmItem::R0_wait`, `objCock`, `objScroll`.
+- `cOmThrow` is done; `cOmSub` and `cOmSetParam` are files of their own (`cOmSub.md`). Next, untouched: `cOmSetParam`, `cOmItem::R0_wait`, `objCock`, `objScroll`.

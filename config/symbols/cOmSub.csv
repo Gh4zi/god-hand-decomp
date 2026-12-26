@@ -1,0 +1,11 @@
+image,addr,name,from
+main,0x1c3fc0,move1__6cOmSub,ours
+main,0x1c5f40,move2__6cOmSub,ours
+main,0x1c5f48,move3__6cOmSub,ours
+main,0x1c6968,setMove1_pos__6cOmSubUiRC4cVecff,ours
+main,0x1c6a60,setMove1_ang__6cOmSubUiRC4cVecffUi,ours
+main,0x1c6a90,setMove1__6cOmSubUiRC4cVecT2Uiff,ours
+main,0x1c6c30,setMove3_y__6cOmSubRC4cVecfff,ours
+main,0x1c6cb8,getVibration__6cOmSubR4cVecT1,ours
+main,0x1c7138,calcStartEnd__6cOmSub,ours
+main,0x1c7310,setStartPos__6cOmSub,ours

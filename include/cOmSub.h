@@ -13,7 +13,8 @@ public:
     enum {
         FLAG_KEEP_ANG = 0x1,  /* setEndPos leaves the angles alone */
         FLAG_KEEP_POS = 0x2,  /* setEndPos leaves the position alone */
-        FLAG_VIBRATION = 0x8
+        FLAG_VIBRATION = 0x8,
+        FLAG_GROUND = 0x10    /* move3: m_EndPos.y is the ground */
     };
 
     cOmSub() {
@@ -57,14 +58,39 @@ public:
             }
         }
     }
+    /* one of the three ways to move, and how far it has come. GUESS: the names */
+    enum { TYPE_1, TYPE_2, TYPE_3 };
+    enum {
+        STEP_INIT,
+        STEP_BEGIN, /* gets faster */
+        STEP_EVEN_INIT,
+        STEP_EVEN,
+        STEP_BRAKE_INIT,
+        STEP_BRAKE, /* gets slower */
+        STEP_FINISH,
+        STEP_END
+    };
+    enum { STEP3_INIT, STEP3_FALL, STEP3_FINISH, STEP3_END };
+
     int move(); /* 1: it still moves */
+    /* GUESS: the names of the functions without another word; the game only shows their code */
+    int move1(); /* faster, evenly, slower, in a given time */
+    int move2(); /* does nothing */
+    int move3(); /* it falls, and jumps up again until it is too slow */
     /* parts: -1 the whole object; move: how far; begin, end: the parts of the time for getting faster and slower */
     void initMove1_pos(cObj *obj, int parts, u32 time, const cVec &move, f32 begin, f32 end);
-    void initMove1_ang(cObj *obj, int parts, u32 time, const cVec &move, f32 begin, f32 end, u32 a);
-    void initMove3_y(cObj *obj, int parts, const cVec &move, f32 a, f32 b, f32 c);
+    void setMove1_pos(u32 time, const cVec &move, f32 begin, f32 end);
+    void initMove1_ang(cObj *obj, int parts, u32 time, const cVec &move, f32 begin, f32 end, u32 flag);
+    void setMove1_ang(u32 time, const cVec &move, f32 begin, f32 end, u32 flag);
+    void setMove1(u32 time, const cVec &movePos, const cVec &moveAng, u32 flag, f32 begin, f32 end);
+    void initMove3_y(cObj *obj, int parts, const cVec &speed, f32 accel, f32 height, f32 bounce);
+    void setMove3_y(const cVec &speed, f32 accel, f32 height, f32 bounce);
+    void getVibration(cVec &pos, cVec &ang); /* how far it shakes in this frame */
+    void calcStartEnd();
+    void setStartPos();
     void setEndPos();
     void setReverse(bool on); /* on: from the end to the place where it stands */
-    void setVibration(u32 begin, u32 end, f32 a, f32 b, f32 c);
+    void setVibration(u32 begin, u32 end, f32 rateBegin, f32 rate, f32 rateEnd);
 
     u8 m_Step;           /* 0x000 */
     u8 m_Reverse;        /* 0x001 */
@@ -74,14 +100,14 @@ public:
     cParts *m_pParts;    /* 0x008 what moves: a part or the object itself */
     cObj *m_pChild[8];   /* 0x00C they move along */
     f32 m_Count;         /* 0x02C */
-    f32 m_Time0;         /* 0x030 */
-    f32 m_Time1;         /* 0x034 */
-    f32 m_Time2;         /* 0x038 */
-    f32 m_Time3;         /* 0x03C */
+    f32 m_Time0;         /* 0x030 of the whole way */
+    f32 m_Time1;         /* 0x034 getting faster */
+    f32 m_Time2;         /* 0x038 evenly */
+    f32 m_Time3;         /* 0x03C getting slower */
     cVec *m_pPos;        /* 0x040 the position that is changed */
     u8 field_0x44[0xC];  /* 0x044 */
-    cVec field_0x50;     /* 0x050 */
-    cVec field_0x60;     /* 0x060 */
+    cVec m_SpeedPos;     /* 0x050 */
+    cVec m_SpeedAng;     /* 0x060 */
     cVec m_BasePos;      /* 0x070 where it stood */
     cVec m_BaseAng;      /* 0x080 */
     cVec m_MovePos;      /* 0x090 how far it goes */
@@ -90,20 +116,21 @@ public:
     cVec m_EndAng;       /* 0x0C0 */
     cVec m_StartPos;     /* 0x0D0 */
     cVec m_StartAng;     /* 0x0E0 */
-    cVec field_0xf0;     /* 0x0F0 */
-    cVec field_0x100;    /* 0x100 */
-    cVec field_0x110;    /* 0x110 */
-    cVec field_0x120;    /* 0x120 */
+    cVec m_AccelPos;     /* 0x0F0 at the start */
+    cVec m_BrakePos;     /* 0x100 at the end */
+    cVec m_AccelAng;     /* 0x110 */
+    cVec m_BrakeAng;     /* 0x120 */
     f32 m_RateBegin;     /* 0x130 */
     f32 m_RateEnd;       /* 0x134 */
     f32 m_RateBeginOrg;  /* 0x138 as given; setReverse exchanges the two */
     f32 m_RateEndOrg;    /* 0x13C */
     f32 m_VibBegin;      /* 0x140 */
     f32 m_VibEnd;        /* 0x144 */
-    f32 field_0x148;     /* 0x148 */
-    f32 field_0x14c;     /* 0x14C */
-    f32 field_0x150;     /* 0x150 */
-    u8 field_0x154[0xC]; /* 0x154 */
+    f32 m_VibRateBegin;  /* 0x148 how strongly it shakes in the first m_VibBegin frames */
+    f32 m_VibRate;       /* 0x14C between them */
+    f32 m_VibRateEnd;    /* 0x150 in the last m_VibEnd frames */
+    f32 m_BounceRate;    /* 0x154 how much of its speed it keeps when it hits the ground */
+    u8 field_0x158[0x8]; /* 0x158 */
     /* size 0x160: two of them lie side by side on the stack in r406 and r407 */
 };
 

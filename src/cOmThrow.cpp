@@ -15,36 +15,6 @@
 #include "pl00.h"
 #include "rnd.h"
 
-INCLUDE_ASM(func_001C5F40);
-
-INCLUDE_ASM(func_001C5F48);
-
-INCLUDE_ASM(initMove1_pos__6cOmSubP4cObjiUiRC4cVecff);
-
-INCLUDE_ASM(func_001C6968);
-
-INCLUDE_ASM(initMove1_ang__6cOmSubP4cObjiUiRC4cVecffUi);
-
-INCLUDE_ASM(func_001C6A60);
-
-INCLUDE_ASM(func_001C6A90);
-
-INCLUDE_ASM(initMove3_y__6cOmSubP4cObjiRC4cVecfff);
-
-INCLUDE_ASM(func_001C6C30);
-
-INCLUDE_ASM(func_001C6CB8);
-
-INCLUDE_ASM(func_001C7138);
-
-INCLUDE_ASM(func_001C7310);
-
-INCLUDE_ASM(setEndPos__6cOmSub);
-
-INCLUDE_ASM(setReverse__6cOmSubb);
-
-INCLUDE_ASM(setVibration__6cOmSubUiUifff);
-
 static void (cOmThrow::*R1_func[])() = {
     &cOmThrow::R1_carry,
     &cOmThrow::R1_throw,
