@@ -1108,7 +1108,7 @@ void pl00::R1_dodge() {
             break;
         case 2:
             m_MutekiTime = 5.0f;
-            func_00124540(5);
+            searchTarget(5);
             motion = DATA(16);
             seq = DATA(17);
             SetEffect(eEffDataType_0, (eEffId)0x16, this, 0, -1, (cObj *)-1);
@@ -1117,7 +1117,7 @@ void pl00::R1_dodge() {
             break;
         case 3:
             m_MutekiTime = 5.0f;
-            func_00124540(5);
+            searchTarget(5);
             motion = DATA(14);
             seq = DATA(15);
             SetEffect(eEffDataType_0, (eEffId)0x15, this, 0, -1, (cObj *)-1);
@@ -1141,7 +1141,7 @@ void pl00::R1_dodge() {
         case 2:
         case 3:
             if (m_pTarget == 0) {
-                func_00124540(5);
+                searchTarget(5);
             }
             break;
         }
@@ -1173,7 +1173,7 @@ void pl00::func_0010D0E0() {
         m_ComboCnt = 0;
         m_ComboNo = 0;
         clearPushLog();
-        func_00124540(5);
+        searchTarget(5);
         Snd.SeStop(m_LoopSe);
         m_LoopSe = SND_ID_0;
         switch (field_0x1614) {
@@ -1261,7 +1261,7 @@ void pl00::R1_combo() {
     }
     switch (m_Rno2) {
     case 0:
-        func_00124540(0);
+        searchTarget(0);
         m_WorkVec[0].z = 0.0f;
         if (m_pTarget) {
             dist = capVu0MagnitudeXZ(*m_pPos, *m_pTarget->getLockOnPos()) - 1.2f;
@@ -1521,7 +1521,7 @@ void pl00::func_0010DE70() {
     }
     switch (m_Rno2) {
     case 0:
-        func_00124540(1);
+        searchTarget(1);
         m_ComboCnt = 0;
         m_ComboNo = 0;
         if (field_0x648 > 0) {
@@ -1620,7 +1620,7 @@ void pl00::func_0010E230() {
                 }
             }
         }
-        func_00124540(0);
+        searchTarget(0);
         m_ComboCnt = 0;
         m_ComboNo = 0;
         if (field_0x648 > 0) {
@@ -1675,7 +1675,7 @@ void pl00::func_0010E5B8() {
     keepHp(1);
     switch (m_Rno2) {
     case 0:
-        func_00124540(0);
+        searchTarget(0);
         m_ComboCnt = 0;
         m_ComboNo = 0;
         if (field_0x648 > 0) {
@@ -1805,7 +1805,7 @@ void pl00::func_0010EBF8() {
     keepHp(1);
     switch (m_Rno2) {
     case 0:
-        func_00124540(0);
+        searchTarget(0);
         m_ComboCnt = 0;
         m_ComboNo = 0;
         if (field_0x648 > 0) {
@@ -1872,7 +1872,7 @@ void pl00::func_0010EE80() {
         setGodHandEffect();
         m_ComboCnt = 0;
         m_ComboNo = 0;
-        func_00124540(1);
+        searchTarget(1);
         if (m_Rno3) {
             if (Sys.m_Language != cSys::LANGUAGE_JP) {
                 setAttack1(230, 13, 29, 0, 291);
@@ -1992,7 +1992,7 @@ void pl00::func_0010F4B8() {
     case 0:
         m_ComboCnt = 0;
         m_ComboNo = 0;
-        func_00124540(0);
+        searchTarget(0);
         if (m_pTarget) {
             if (isIdInRange(m_pTarget->m_Id, OBJ_ID_EM, OBJ_ID_OM)) {
                 CoreSave.addGameLevelPoint(20);
@@ -2354,7 +2354,7 @@ void pl00::R1_weaponAttack() {
     case 0:
         m_ComboCnt = 0;
         m_ComboNo = 0;
-        func_00124540(0);
+        searchTarget(0);
         switch (m_Rno3) {
         default:
         case 0:
@@ -2586,7 +2586,7 @@ void pl00::R1_weaponThrow() {
     case 0:
         m_ComboCnt = 0;
         m_ComboNo = 0;
-        func_00124540(4);
+        searchTarget(4);
         if (m_pWeapon && m_pWeapon->m_Id == OBJ_ID_OMAF) {
             clearTarget();
         }
@@ -2680,7 +2680,7 @@ void pl00::R1_throwObj() {
     case 0:
         m_ComboCnt = 0;
         m_ComboNo = 0;
-        func_00124540(4);
+        searchTarget(4);
         if (m_pThrowObj) {
             SetMotion(m_pThrowObj, DATA(223), DATA(230), 3, 0.0f, 0, 0);
         }
@@ -3867,7 +3867,7 @@ void pl00::func_00114608() {
         m_ComboCnt = 0;
         m_ComboNo = 0;
         clearTarget();
-        func_00124540(3);
+        searchTarget(3);
         if (m_pTarget) {
             setPartsCam();
         }
@@ -9091,9 +9091,427 @@ void pl00::setHandMesh() {
 
 INCLUDE_ASM(checkPlCamera__4pl00);
 
-INCLUDE_ASM(checkCommand__4pl00i);
+int pl00::checkCommand(int a) {
+    if (m_PlFlag & PLFLAG_HEAT) {
+        bool isDec = true;
+        if (m_PlFlag & 0x200) {
+            isDec = false;
+        }
+        if (m_PlFlag & 0x80000) {
+            isDec = false;
+        }
+        if (g_HeatSys.SubHeatGage(0.0f, 1) && isDec && !(m_Rno0 == R0_MOVE && m_Rno1 == 9) &&
+            (!a || field_0x3ac & (SEQ_CANCEL | SEQ_MOVE | SEQ_NEXT)) && !(field_0x3ac & 0xC)) {
+            g_HeatSys.SetHeatMode(0);
+            m_MutekiTime = 3.0f;
+            setRno(this, R0_MOVE, 9, 0, 0);
+            return 1;
+        }
+    }
+    if (!a) {
+        if (!(m_PlFlag & PLFLAG_HEAT) && !g_HeatSys.m_HeatMode && !(m_PlFlag & PLFLAG_HEAT_END)) {
+            m_PlFlag |= PLFLAG_HEAT_END;
+            SetEffect(eEffDataType_0, (eEffId)0x2E, this, 0, -1, (cObj *)-1);
+        }
+    }
+    if (!a || field_0x3ac & SEQ_CANCEL) {
+        if (ckSucked()) {
+            return 1;
+        }
+    }
+    if (!a || field_0x3ac & SEQ_CANCEL) {
+        if (Sys.m_StopFlag[0] & 0x2000000) {
+            if (m_Rno0 == R0_MOVE && m_Rno1 == 0) {
+                return 0;
+            }
+            setJumpActBtn();
+            setRno(this, R0_MOVE, 0, 0, 0);
+            return 1;
+        }
+    }
+    if (!a || field_0x3ac & SEQ_NEXT) {
+        m_PlFlag |= 0x400;
+        if (Sys.m_Pad[0].m_Push & PAD_R2 && !g_HeatSys.m_HeatMode && g_HeatSys.GetHeatLv()) {
+            setRno(this, R0_MOVE, 8, 0, 0);
+            return 1;
+        }
+        if (m_PushR1 && !m_pThrowObj && CoreSave.getGodItem()) {
+            setRno(this, R0_MOVE, 43, 0, 0);
+            return 1;
+        }
+        if (m_pWeapon) {
+            if (m_PushTriangle) {
+                setRno(this, R0_MOVE, 20, 0, 1);
+                return 1;
+            }
+            if (m_PushSquare) {
+                setRno(this, R0_MOVE, 20, 0, 0);
+                return 1;
+            }
+            if (m_PushCross) {
+                setRno(this, R0_MOVE, 21, 0, 0);
+                return 1;
+            }
+        }
+        if (m_pThrowObj) {
+            if (m_PushSquare || m_PushTriangle || m_PushCross) {
+                setRno(this, R0_MOVE, 22, 0, 0);
+                return 1;
+            }
+        }
+        if (m_ComboCnt == 0) {
+            cGameObj *obj = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 2.5f, PI / 2.0f, 0, 0, 0);
+            if (obj) {
+                f32 diff = m_pPos->y - obj->getLockOnPos()->y;
+                diff = absF(diff);
+                if (func_00124FD8(obj) && diff < 0.5f) {
+                    if (m_PushTriangle && m_StickOnL && m_StickAngAbsL < PI / 4.0f) {
+                        m_pTarget = obj;
+                        field_0x648 = 60;
+                        setRno(this, R0_MOVE, 14, 0, 0);
+                        return 1;
+                    }
+                    if (!m_pThrowObj && !m_pWeapon) {
+                        SetActionStamp(obj);
+                    }
+                }
+            }
+        }
+        if (m_PushTriangle) {
+            searchTarget(0);
+            if (m_pTarget) {
+                f32 diff = m_pTarget->getLockOnPos()->y - m_pPos->y;
+                f32 dist = capVu0MagnitudeSqXZ(*m_pPos, *m_pTarget->getLockOnPos());
+                if (diff > 1.2f && dist < 4.0f && m_StickOnL) {
+                    if (m_StickAngAbsL > 135.0f * (PI / 180.0f)) {
+                        setRno(this, R0_MOVE, 16, 0, 1);
+                        return 1;
+                    }
+                    setRno(this, R0_MOVE, 16, 0, 0);
+                    return 1;
+                }
+            }
+        }
+        checkKickBomb();
+        checkClearFire();
+        if (m_PushCross) {
+            if (m_StickOnL && m_StickAngAbsL > 135.0f * (PI / 180.0f)) {
+                if (isComboEnd(5) && a && !(field_0x3ac & SEQ_MOVE)) {
+                    return 0;
+                }
+                m_ComboNo = 5;
+                m_ComboCnt = 0;
+                setRno(this, R0_MOVE, 11, 0, 0);
+                return 1;
+            }
+            if (m_PlFlag & 0x8000) {
+                setRno(this, R0_MOVE, 12, 0, 2);
+                return 1;
+            }
+            if (isComboEnd(2) && a && !(field_0x3ac & SEQ_MOVE)) {
+                return 0;
+            }
+            m_ComboNo = 2;
+            m_ComboCnt = 0;
+            setRno(this, R0_MOVE, 11, 0, 0);
+            return 1;
+        }
+        if (m_PushTriangle) {
+            if (m_StickOnL && m_StickAngAbsL > 135.0f * (PI / 180.0f)) {
+                if (isComboEnd(4) && a && !(field_0x3ac & SEQ_MOVE)) {
+                    return 0;
+                }
+                m_ComboNo = 4;
+                m_ComboCnt = 0;
+                setRno(this, R0_MOVE, 11, 0, 0);
+                return 1;
+            }
+            if (m_PlFlag & 0x8000) {
+                setRno(this, R0_MOVE, 12, 0, 1);
+                return 1;
+            }
+            if (m_PlFlag & 0x10000) {
+                setRno(this, R0_MOVE, 13, 0, 0);
+                return 1;
+            }
+            if (m_PlFlag & 0x20000) {
+                setRno(this, R0_MOVE, 15, 0, 0);
+                return 1;
+            }
+            if (isComboEnd(1) && a && !(field_0x3ac & SEQ_MOVE)) {
+                return 0;
+            }
+            m_ComboNo = 1;
+            m_ComboCnt = 0;
+            setRno(this, R0_MOVE, 11, 0, 0);
+            return 1;
+        }
+        if (m_PushSquare) {
+            if (m_StickOnL && m_StickAngAbsL > 135.0f * (PI / 180.0f)) {
+                if (isComboEnd(3) && a && !(field_0x3ac & SEQ_MOVE)) {
+                    return 0;
+                }
+                m_ComboNo = 3;
+                m_ComboCnt = 0;
+                setRno(this, R0_MOVE, 11, 0, 0);
+                return 1;
+            }
+            if (m_PlFlag & 0x8000) {
+                setRno(this, R0_MOVE, 12, 0, 0);
+                return 1;
+            }
+            if (isComboEnd(0) && a && !(field_0x3ac & SEQ_MOVE)) {
+                return 0;
+            }
+            if (m_ComboNo != 0) {
+                m_ComboNo = 0;
+                m_ComboCnt = 0;
+            }
+            setRno(this, R0_MOVE, 11, 0, 0);
+            return 1;
+        }
+        if (Sys.m_Pad[0].m_Push & PAD_L2 && !m_pThrowObj) {
+            if (m_Rno0 == R0_MOVE && m_Rno1 == 10) {
+                return 0;
+            }
+            setRno(this, R0_MOVE, 10, 0, 0);
+            return 1;
+        }
+    }
+    if ((!a || field_0x3ac & SEQ_CANCEL) && !m_pThrowObj) {
+        m_PlFlag |= 0x400;
+        if (m_DoublePush) {
+            setRno(this, R0_MOVE, 6, 0, 0);
+            return 1;
+        }
+        if (m_StickPushR) {
+            if (CamManager.isCk_CamClass(1)) {
+                cPlCamera *cam = &CamManager.m_PlCamera;
+                if (cam && cam->m_Mode != 0) {
+                    return 0;
+                }
+            }
+            if (m_StickAngAbsR < PI / 4.0f) {
+                field_0x1603 = 2;
+                setRno(this, R0_MOVE, 7, 0, 0);
+                return 1;
+            }
+            if (m_StickAngAbsR > 135.0f * (PI / 180.0f)) {
+                m_MutekiTime = 5.0f;
+                setRno(this, R0_MOVE, 6, 0, 1);
+                return 1;
+            }
+            if (m_StickAngR > 0.0f) {
+                m_MutekiTime = 5.0f;
+                setRno(this, R0_MOVE, 6, 0, 2);
+                return 1;
+            }
+            m_MutekiTime = 5.0f;
+            setRno(this, R0_MOVE, 6, 0, 3);
+            return 1;
+        }
+    }
+    if (!a || field_0x3ac & SEQ_NEXT) {
+        m_PlFlag |= 0x400;
+        if (Sys.m_Pad[0].m_Push & PAD_L1) {
+            if (m_Rno0 == R0_MOVE && m_Rno1 == 4) {
+                return 0;
+            }
+            setRno(this, R0_MOVE, 4, 0, 0);
+            return 1;
+        }
+    }
+    if ((!a || field_0x3ac & SEQ_CANCEL) && !m_pThrowObj && !m_pWeapon) {
+        m_PlFlag |= 0x100;
+    }
+    if (!a || field_0x3ac & SEQ_MOVE) {
+        m_PlFlag |= 0x400;
+        if (m_PlFlag & PLFLAG_HEAT_END) {
+            if (!m_pThrowObj) {
+                if (!m_pWeapon) {
+                    m_pNextWeapon = searchWeapon();
+                    if (m_pNextWeapon) {
+                        if (m_pNextWeapon->isOnGround()) {
+                            SetActionTakeNextWeapon(*m_pNextWeapon->m_pPos);
+                        } else {
+                            SetActionTakeWeapon(*m_pNextWeapon->m_pPos);
+                        }
+                    }
+                }
+                if (!m_pThrowObj && !m_pWeapon) {
+                    field_0x6a4 = searchThrowObj();
+                    if (field_0x6a4) {
+                        SetActionTakeThrowObj(*field_0x6a4->m_pPos);
+                    }
+                }
+            }
+            checkSceAt13();
+        }
+        if (!m_StickOnL) {
+            if (a) {
+                return 0;
+            }
+            if (field_0x1601 > 0) {
+                return 0;
+            }
+            if (field_0x1602 > 0) {
+                return 0;
+            }
+            if (m_Rno0 == R0_MOVE && m_Rno1 == 0) {
+                return 0;
+            }
+            setJumpActBtn();
+            setRno(this, R0_MOVE, 0, 0, 0);
+            return 1;
+        } else {
+            if (m_StickAngAbsL < 70.0f * (PI / 180.0f)) {
+                if (m_StickPowL < 10000.0f) {
+                    if (m_Rno0 == R0_MOVE && m_Rno1 == 1) {
+                        return 0;
+                    }
+                    setJumpActBtn();
+                    setRno(this, R0_MOVE, 1, 0, 0);
+                    return 1;
+                }
+                if (m_Rno0 == R0_MOVE && m_Rno1 == 2) {
+                    return 0;
+                }
+                setJumpActBtn();
+                if (m_PlFlag & 0x4000) {
+                    setRno(this, R0_MOVE, 2, 0, 1);
+                } else {
+                    setRno(this, R0_MOVE, 2, 0, 0);
+                }
+                return 1;
+            }
+            if (m_StickAngAbsL > 120.0f * (PI / 180.0f)) {
+                if (m_Rno0 == R0_MOVE && m_Rno1 == 3) {
+                    return 0;
+                }
+                setJumpActBtn();
+                setRno(this, R0_MOVE, 3, 0, 0);
+                return 1;
+            }
+            if (m_Rno0 == R0_MOVE && m_Rno1 == 0) {
+                return 0;
+            }
+            setJumpActBtn();
+            setRno(this, R0_MOVE, 0, 0, 0);
+            return 1;
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM(func_00124540__4pl00i);
+int pl00::searchTarget(int type) {
+    cGameObj *obj;
+
+    if (type != 2) {
+        checkTarget(1);
+        if (m_pTarget) {
+            field_0x648 = 20;
+            return 1;
+        }
+    }
+    switch (type) {
+    default:
+    case 0:
+        if (field_0x5d8 != 4) {
+            m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 2.0f, PI / 2.0f, 0, 0, 0);
+            if (m_pTarget) {
+                break;
+            }
+            m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 4.0f, PI / 6.0f, 0, 0, 0);
+            if (m_pTarget) {
+                break;
+            }
+            m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 6.0f, PI / 6.0f, 0, 0, 0);
+            if (m_pTarget) {
+                break;
+            }
+            m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 4.0f, 135.0f * (PI / 180.0f), 0, 0, 0);
+            if (m_pTarget) {
+                break;
+            }
+            m_pTarget = (cGameObj *)g_EmManage.GetTargetNear(*m_pPos, m_Rot.y, 3.0f, PI / 3.0f, 0, 0);
+        } else {
+            m_pTarget = (cGameObj *)g_EmManage.GetTargetNear(*m_pPos, m_Rot.y, 2.0f, PI / 6.0f, 0, 0);
+            if (m_pTarget) {
+                break;
+            }
+            m_pTarget = (cGameObj *)g_EmManage.GetTargetNear(*m_pPos, m_Rot.y, 4.0f, PI / 6.0f, 0, 0);
+            if (m_pTarget) {
+                break;
+            }
+            m_pTarget = (cGameObj *)g_EmManage.GetTargetNear(*m_pPos, m_Rot.y, 4.0f, PI, 0, 0);
+        }
+        break;
+    case 1:
+        m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 8.0f, PI / 4.0f, 0, 0, 1);
+        if (m_pTarget) {
+            break;
+        }
+        m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 3.0f, PI / 2.0f, 0, 0, 1);
+        if (m_pTarget) {
+            break;
+        }
+        m_pTarget = (cGameObj *)g_EmManage.GetTargetNear(*m_pPos, m_Rot.y, 3.0f, PI / 2.0f, 0, 0);
+        break;
+    case 2:
+        m_pTarget = (cGameObj *)g_EmManage.GetTargetNear(*m_pPos, m_Rot.y, 4.0f, PI / 6.0f, 0, 0);
+        obj = (cGameObj *)g_EmManage.GetTargetNear(*m_pPos, m_Rot.y, 5.5f, PI, m_pTarget, 0);
+        if (obj) {
+            m_pTarget = obj;
+        }
+        break;
+    case 3:
+        m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 2.0f, PI / 4.0f, 0, 0, 1);
+        if (m_pTarget) {
+            break;
+        }
+        m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 4.0f, PI, 0, 0, 1);
+        if (m_pTarget) {
+            break;
+        }
+        m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 30.0f, PI, 0, 0, 1);
+        break;
+    case 4:
+        m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 3.0f, PI / 4.0f, 0, 2, 1);
+        if (m_pTarget) {
+            break;
+        }
+        m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 6.0f, PI / 4.0f, 0, 2, 1);
+        if (m_pTarget) {
+            break;
+        }
+        m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 9.0f, PI / 4.0f, 0, 2, 1);
+        if (m_pTarget) {
+            break;
+        }
+        m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 12.0f, PI / 4.0f, 0, 2, 1);
+        if (m_pTarget) {
+            break;
+        }
+        m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 20.0f, PI / 6.0f, 0, 2, 1);
+        break;
+    case 5:
+        m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 2.0f, PI / 6.0f, 0, 0, 0);
+        if (m_pTarget) {
+            break;
+        }
+        m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 4.0f, PI / 6.0f, 0, 0, 0);
+        if (m_pTarget) {
+            break;
+        }
+        m_pTarget = (cGameObj *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 4.0f, 135.0f * (PI / 180.0f), 0, 0, 0);
+        break;
+    }
+    if (m_pTarget) {
+        field_0x648 = 20;
+        return 1;
+    }
+    return 0;
+}
 
 void pl00::checkTarget(int isDistance) {
     if (field_0x648 <= 0) {

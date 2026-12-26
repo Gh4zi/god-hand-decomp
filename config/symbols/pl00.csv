@@ -135,7 +135,7 @@ main,0x123460,moveHeat__4pl00,ours
 main,0x1236e8,setHandMesh__4pl00,ours
 main,0x123908,checkPlCamera__4pl00,ours
 main,0x123938,checkCommand__4pl00i,ours
-main,0x124540,func_00124540__4pl00i,ours
+main,0x124540,searchTarget__4pl00i,ours
 main,0x124c30,checkTarget__4pl00i,ours
 main,0x124e58,clearTarget__4pl00,ours
 main,0x124e68,turnTarget__4pl00f,ours

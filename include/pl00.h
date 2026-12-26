@@ -30,7 +30,9 @@ public:
         SEQ_ATTACK1 = 0x1, /* the blow of setAttack1 can hit now */
         SEQ_ATTACK2 = 0x2,
         SEQ_ATTACK = SEQ_ATTACK1 | SEQ_ATTACK2,
-        SEQ_NEXT = 0x10     /* the next blow of the combination can follow */
+        SEQ_NEXT = 0x10,    /* the next blow of the combination can follow */
+        SEQ_MOVE = 0x20,    /* he can walk again */
+        SEQ_CANCEL = 0x40   /* he can dodge */
     };
     enum { /* m_PlFlag. GUESS: the names */
         PLFLAG_HEAT = 0x10,       /* R1_heatStart sets it, R1_heatEnd takes it away and sets the next one */
@@ -236,7 +238,7 @@ public:
     void checkPlCamera(); /* does nothing */
     void checkTarget(int isDistance); /* clearTarget() when it is dead, gone, or with isDistance behind him or more than 6 m away */
     bool func_00124FD8(cGameObj *obj); /* an enemy that lies on the ground */
-    int func_00124540(int a);
+    int searchTarget(int type); /* m_pTarget: the nearest enemy, first in front of him; how far and how wide is chosen by type. GUESS: the name */
     /* the damage of his own blows does not kill him. GUESS: the name */
     void keepHp(int min) {
         if (m_Hp < min) {
