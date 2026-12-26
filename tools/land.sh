@@ -11,17 +11,21 @@
 # The lane may be edited while this runs. In its first second it takes a snapshot of the lane's files (the line
 # "snapshot taken"); everything after that works on the snapshot, without touching a file of the lane:
 #   - It is joined with main in git's store and looked at by itself: conflicts, protected files, personal details, old files, the rules.
+#   - Its changed source files, joined with main, are compiled and compared in the lane's own container (tools/quick.py, some seconds). What is
+#     wrong there is refused at once and never reaches the others.
 #   - It goes into the queue, .git/land.queue/. One landing at a time has the lock; it takes all that wait, makes one commit of
 #     each, one on top of the other, and checks the last state once, in a checkout of its own (build/land/ in the container of the main
 #     folder, whose build is always near main). When that is right, all of them go to main, and each landing brings up its own lane.
-#   - When it is not right, the two halves are checked each for itself, down to the one that is wrong: only that one is refused.
+#   - When it is not right and what failed names a file that some of them change, the others are checked without these, and these for themselves
+#     afterwards. When nothing is named, the two halves are checked each for itself. So down to the one that is wrong: only that one is refused,
+#     and only by a check of its own.
 #   - What changes tools/, configure.py or config/compiler.json also has to pass tools/selftest.py; it is checked after the others, so they
 #     do not wait for these tests. Two that wait and do not fit together: the later one stays in the queue until the first has landed.
 #   - Nothing goes to main but what was checked; the only difference is the progress display in the last commit.
 #   - A landing that is ended leaves the queue. When it had the lock, the next one goes on.
 # Where the join has a conflict, tools/joinlines.py tries again line by line: git calls it a conflict when the two sides changed lines
 # next to each other or added lines at the same place. What it joins goes through the same check as everything else. Before that check, which
-# may have to wait for its turn, the rules of tools/check_rules.py are looked at in a second or two.
+# may have to wait for its turn, the rules of tools/check_rules.py are looked at in a second or two, beside tools/quick.py.
 # After a landing that changes include/, tools/retry_parked.py tells which saved versions of functions became better.
 # At the end the lane is brought up to the new main, and what was edited meanwhile stays as uncommitted work. The same
 # happens when the landing failed on a main that is newer than the lane. Where both sides changed the same lines, the
@@ -226,6 +230,24 @@ rules() {
     echo "$o" | grep -q '^rules: [1-9]' || return 0         # it did not come to its end: the check itself decides
     return 1
 }
+# The changed sources alone, in the lane's container: build/quick/ there is a checkout with caches of its own. What does not come to its end
+# says nothing: the check itself decides.
+QUICK='set -e; mkdir -p build/quick; cd build/quick; exec 9>>/tmp/quick.lock; flock 9
+find . -mindepth 1 -maxdepth 1 ! -name build ! -name asm -exec rm -rf {} +
+tar xf -; mkdir -p build asm; ln -s /work/disc disc; ln -s /work/tools/compilers tools/compilers; exec python3 tools/quick.py "$@"'
+quick() {   # quick COMMIT BASE -> 0, or 1 with "QUICK FAIL - <why>" as the last line
+    local o last; local -a files
+    mapfile -t files < <(git diff --name-only --no-renames --diff-filter=d "$2" "$1" -- src include config/symbols config/symbols.csv)
+    [ ${#files[@]} -gt 0 ] || return 0
+    o="$(git -c core.autocrlf=false archive --format=tar "$1" README.md configure.py config include src tools |
+         DK_TIMEOUT=200 tools/dk.sh -i bash -c "$QUICK" - "${files[@]}" 2>&1)"
+    last="$(echo "$o" | grep . | tail -1)"
+    case "$last" in
+    "QUICK OK - "*) echo "$last" ;;
+    "QUICK FAIL - "*) echo "$o" | tail -45 | cut -c1-1500; return 1 ;;
+    *) echo "the check of the changed files did not come to its end: the full check decides" ;;
+    esac
+}
 # The number in README.md changes only here. -> LAND: the checked commit with the progress display of its own check
 display() {
     local f mode id; LAND="$1"
@@ -278,9 +300,19 @@ answer() { printf '%s\n' "$2" "$3" > "$1/result.new" && mv "$1/result.new" "$1/r
 refuse() { cat "$MINE/text" >> "$1/text"; answer "$1" "REFUSED $2" "$3"; }
 name_of() { local n="${1##*/}"; echo "${n#*.}"; }
 
+# named TEXT COMMIT: does what a failed check says name a file that the commit changes, by its path or as the unit or object of this name?
+named() {
+    { echo "$1"; echo "=files="; git diff --name-only --no-renames "$2^" "$2" -- src include config; } | awk '
+        function stem(p) {sub(/^.*\//, "", p); sub(/\..*$/, "", p); return p}
+        /^=files=$/ {files = 1; next}
+        !files {gsub(/[^A-Za-z0-9_.\/]+/, " "); n = split($0, w, " "); for (i = 1; i <= n; i++) {sub(/\.+$/, "", w[i]); said[w[i]] = unit[stem(w[i])] = 1}; next}
+        $0 in said || /^(src|config\/symbols)\// && stem($0) in unit {hit = 1}
+        END {exit !hit}'
+}
+
 together() {   # together ENTRY...: join them, check the last state, land them; or find out which one is wrong
-    local e f i base state half from work of p u try
-    local -a take news
+    local e f i base state half said from work of p u try
+    local -a take news they rest
     for try in 1 2 3; do
         take=(); news=(); base="$(git rev-parse main)"; state="$base"
         for e in "$@"; do
@@ -294,12 +326,18 @@ together() {   # together ENTRY...: join them, check the last state, land them; 
         done
         [ ${#take[@]} -gt 0 ] || return 0
         echo "on $(git rev-parse --short "$base") the work of ${#take[@]}:$(for e in "${take[@]}"; do printf ' %s' "$(name_of "$e")"; done)"
-        if ! rules "$state" > "$MINE/text" 2>&1; then f="the rules for the source (above)"
-        elif ! check "$state" "$base" > "$MINE/text" 2>&1; then f="$FAILED"
+        if ! rules "$state" > "$MINE/text" 2>&1; then f="the rules for the source (above)"; said="$(cat "$MINE/text")"
+        elif ! check "$state" "$base" > "$MINE/text" 2>&1; then f="$FAILED"; said="$(echo "$out" | grep -vE '^(leftovers|timing|store|progress|apart|configure|rules):')"
         else f=""; fi
         if [ -n "$f" ]; then
             if [ ${#take[@]} = 1 ]; then refuse "${take[0]}" "$base" "$f"; return 0; fi
             echo "not right together: $f"
+            they=(); rest=()
+            for i in "${!take[@]}"; do if named "$said" "${news[i]}"; then they+=("${take[i]}"); else rest+=("${take[i]}"); fi; done
+            if [ ${#they[@]} -gt 0 ] && [ ${#rest[@]} -gt 0 ]; then
+                echo "what failed names a file of:$(for e in "${they[@]}"; do printf ' %s' "$(name_of "$e")"; done); first the others without it"
+                together "${rest[@]}"; together "${they[@]}"; return 0
+            fi
             half=$(((${#take[@]} + 1) / 2))
             together "${take[@]:0:half}"; together "${take[@]:half}"; return 0
         fi
@@ -351,7 +389,10 @@ clash() {    # clash BASE REASON
 }
 base="$(git rev-parse main)"
 fits "$from" "$work" "$base" "$branch" "${ALLOW_PROTECTED:-0}" "${ALLOW_UNDO:-0}" || { case "$WHY" in "conflict with"*) clash "$base" "$WHY" ;; esac; no "$WHY"; }
-rules "$NEW" || behind "$base" "the rules for the source (above)"
+quick "$NEW" "$base" > "$MINE/quick" 2>&1 & looked=$!                      # both at the same time: neither needs the other
+rules "$NEW" || { wait $looked; behind "$base" "the rules for the source (above)"; }
+wait $looked; ok=$?; cat "$MINE/quick"
+[ $ok = 0 ] || behind "$base" "$(grep '^QUICK FAIL - ' "$MINE/quick" | tail -1 | sed 's/^QUICK FAIL - /the check of the changed files: /')"
 
 mkdir -p "$QUEUE"; name="$(date +%s%N).$lane"; ENTRY="$QUEUE/making.$name"
 mkdir "$ENTRY" && owner $$ > "$ENTRY/pid" && echo "$from $work $branch ${ALLOW_PROTECTED:-0} ${ALLOW_UNDO:-0}" > "$ENTRY/item" &&

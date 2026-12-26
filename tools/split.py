@@ -217,12 +217,19 @@ class Unit:
 def given_in(places):
     """{address: given name} of the functions of a unit; configure.py makes its step depend on them."""
     lo, hi = places.get('.text', (0, 0))
-    return {a: n for a, n in sorted(given.names('main').items()) if lo <= a < hi}
+    return {a: n for a, n in _given()[0] if lo <= a < hi}
+
+
+@functools.lru_cache(None)
+def _given():
+    """-> [(address, given name)] in order, {virtual table: address}"""
+    rows = sorted(given.names('main').items())
+    return rows, {n: a for a, n in rows if n.startswith('_vt$')}
 
 
 def tables():
     """{virtual table: address} of all files; configure.py makes the step of every unit depend on them."""
-    return {n: a for a, n in sorted(given.names('main').items()) if n.startswith('_vt$')}
+    return dict(_given()[1])
 
 
 @functools.lru_cache(None)

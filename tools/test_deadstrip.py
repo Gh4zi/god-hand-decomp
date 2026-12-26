@@ -181,7 +181,7 @@ def counted():
         with open(p, 'w', encoding='utf-8') as f:
             f.write(text.replace(old, new) if old else text + new)
         c = cc.compile(p, image='main')
-        out, lost, _ = P.comparison((src, 'main', {}, c.key, c.obj))
+        out, lost, *_ = P.comparison((src, 'main', {}, c.key, c.obj))
         return sum(ok for _, ok, _ in out), [t for _, ok, t in out if not ok], lost
     try:
         n, bad, lost = version('', '')

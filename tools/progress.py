@@ -32,7 +32,9 @@ A function of a source of main that the game does not have is accepted only when
 as the original linker did, and finds all others in their places. See removed().
 
 A result is kept (build/progress_cache.json and the store of tools/store.py) under a hash of all that it depends on, see inputs(). A comparison
-that reads any other file of the repo says so and is not kept.
+that reads any other file of the repo says so and is not kept. Of the given names a result depends on those that its object uses and those of the
+functions of its file (some()), so a new name elsewhere compares nothing again; one with a miss, or with a variable
+that has no name yet, on all names of its image.
 
 Exit 1 when a function that is C does not match or is not compared (named on stderr) or a table is missing.
 """
@@ -44,11 +46,13 @@ import hashlib
 import importlib
 import json
 import os
+import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import given  # noqa: E402
+import objcmp  # noqa: E402
 import store  # noqa: E402
 
 WORKERS = min(8, os.cpu_count() or 1)
@@ -101,16 +105,51 @@ SOURCES = set()             # read only for whether they are complete
 WATCHING = []               # not empty during a comparison
 
 
-def inputs(src, image):
+def symbols(path):
+    """The names of all symbols of an object."""
+    b = store.read(path)
+    at, size, n = struct.unpack_from("<I", b, 32)[0], *struct.unpack_from("<2H", b, 46)
+    secs = [struct.unpack_from("<10I", b, at + i * size) for i in range(n)]
+    out = set()
+    for s in secs:
+        if s[1] == 2:
+            base = secs[s[6]][4]
+            out |= {b[base + x[0]:b.index(b"\0", base + x[0])].decode("latin-1") for x in struct.iter_unpack("<3I2BH", b[s[4]:s[4] + s[5]])}
+    return out - {""}
+
+
+@functools.lru_cache(None)
+def given_rows(image):
+    """The given names of an image -> {name: [(address, table, from)]}, {address: name}"""
+    by = collections.defaultdict(list)
+    for g in given.read()[0]:
+        if g.image == image:
+            by[g.name].append((g.addr, g.where.split(":")[0], g.how))
+    return by, given.names(image)
+
+
+def some(src, image, names):
+    """The given names that a comparison in which every function matches and every reference has a name can depend on: those of the symbols of
+    its object, those of the places that an automatic name (func_001F7D48) of it stands for, and those of the functions of its file."""
+    by, at = given_rows(image)
+    if image == "main" and places(src) is None:
+        return given.digest(image)
+    spans = [unit_range(src), inline_range(src, image)] if image == "main" else [inline_range(src, image)]
+    here = {int(m[1], 16) for m in map(objcmp.AUTO.search, names) if m}
+    return [sorted((n, x) for n in names if n in by for x in by[n]),
+            sorted((a, n) for a, n in at.items() if a in here or any(lo <= a < hi for lo, hi in spans))]
+
+
+def inputs(src, image, names=None):
     """Hash of all that decides a comparison, but for the object: the scripts, the programs, the game's file and
-    what config/ says about this source and this image."""
+    what config/ says about this source and this image. names: the symbols of the object, then of the given names only some() of them."""
     import cc
     import deadstrip
     import image as im
     unit = os.path.splitext(src)[0].split("/")[-1]
     return store.digest(store.scripts("progress", "try"), store.container(), image, src, deadstrip.partial(src),
                         file_hash(im.MAIN if image == "main" else os.path.join(im.MODDIR, image + ".rel")),
-                        [store.rows(t, image) for t in ("functions.csv", "module_sections.csv")], given.digest(image),
+                        [store.rows(t, image) for t in ("functions.csv", "module_sections.csv")], given.digest(image) if names is None else some(src, image, names),
                         store.rows("module_units.csv", unit, "unit"), (places(src), inline_range(src, image)) if image == "main" else "",
                         json.dumps(cc.config().get("units", {}).get(src, {}), sort_keys=True))
 
@@ -121,13 +160,13 @@ def file_hash(path):
 
 
 def compiled(job):
-    """(source, image) -> (key, path of the object, '') or (None, None, why not)"""
+    """(source, image) -> (key, path of the object, '', its symbols) or (None, None, why not, None)"""
     import cc
     try:
         c = cc.compile(os.path.join(ROOT, job[0]), image=job[1])
-        return c.key, c.obj, ""
+        return c.key, c.obj, "", symbols(c.obj)
     except cc.CompileError as e:
-        return None, None, "does not compile: %s" % str(e).split("\n")[0]
+        return None, None, "does not compile: %s" % str(e).split("\n")[0], None
 
 
 @functools.lru_cache(1)
@@ -136,23 +175,33 @@ def loaded(path):
 
 
 def unit_result(job):
-    """One source for one image -> [[ref, matches, text]], [texts of the functions not compared]; from the store or compared now."""
-    k, job = job
+    """One source for one image -> [[ref, matches, text]], [texts of the functions not compared], the key it is kept under or None; from the
+    store or compared now. The two keys: with the names that its object uses, and with all names of the image."""
+    (k, full), job = job
     kept = []
 
     def make():
-        out, lost, other = comparison(job)
+        data = store.get("compare", full)
+        if data:
+            kept.append((*json.loads(data), full))
+            return None
+        out, lost, other, sure = comparison(job)
         if other:
             print("progress.py: not kept, it depends on %s too" % other[0], file=sys.stderr)
-            kept.append((out, lost))
+            kept.append((out, lost, None))
             return None
-        return json.dumps([out, lost]).encode()
+        data = json.dumps([out, lost]).encode()
+        if not sure or lost or not all(ok for _, ok, _ in out):
+            store.put("compare", full, data)
+            kept.append((out, lost, full))
+            return None
+        return data
     data = store.result("compare", k, make)
-    return (*json.loads(data), True) if data else (*kept[0], False)
+    return (*json.loads(data), k) if data else kept[0]
 
 
 def comparison(job):
-    """-> [[ref, matches, text]], [texts of the functions not compared], [what it depends on that is not in the key]"""
+    """-> [[ref, matches, text]], [texts of the functions not compared], [what it depends on that is not in the key], has every reference a name?"""
     src, image, names, key, obj = job
     if watch not in HOOKS:
         HOOKS.append(watch)
@@ -170,7 +219,7 @@ def comparison(job):
         WATCHING.pop()
     if not ready[1].clean():
         OTHER.add("the source in another form")
-    known = {r.name for r in res}
+    known, sure = {r.name for r in res}, not any(r.unnamed or r.notes for r in res)
     lost = {n: "%s: no function of %s is known for it" % (n, image) for n in ready[1].funcs if n not in known}
     # a copy of an inline function that belongs to another unit is not in the build: tools/deadstrip.py
     # removes it, and checks that the unit has all its functions and no other
@@ -189,7 +238,7 @@ def comparison(job):
         res = [r for r in res if r.name not in weak or lo <= r.addr < hi]
     out = [[ref(image, r.addr), r.match, "" if r.match else T.head(r)] for r in res]
     out += [[src, False, e] for e in errs]
-    return out, list(lost.values()), sorted(OTHER)
+    return out, list(lost.values()), sorted(OTHER), sure
 
 
 HOOKS = []
@@ -259,23 +308,24 @@ def collect(manifest, count_asm=False, memo_path=MEMO):
         objs = dict(zip(first, ex.map(compiled, first.values())))
     got, todo, new = {}, [], {}
     for s, im, names in jobs:
-        key, obj, why = objs[same[s, im]]
+        key, obj, why, syms = objs[same[s, im]]
         if not key:
             got[s, im] = [[s, False, why]], []
             continue
-        k = store.digest(key, inputs(s, im), json.dumps(names, sort_keys=True))
-        if k in memo:
+        ks = [store.digest(key, inputs(s, im, x), json.dumps(names, sort_keys=True)) for x in (syms, None)]
+        k = next((k for k in ks if k in memo), None)
+        if k:
             got[s, im] = new[k] = memo[k]
         else:
-            todo.append((k, (s, im, names, key, obj)))
+            todo.append((ks, (s, im, names, key, obj)))
     if len(todo) < 4:
         res = [unit_result(j) for j in todo]
     else:
         with cf.ProcessPoolExecutor(WORKERS) as ex:
             res = list(ex.map(unit_result, todo, chunksize=2))
-    for (k, j), (out, un, keep) in zip(todo, res):
+    for (_, j), (out, un, k) in zip(todo, res):
         got[j[:2]] = out, un
-        if keep:
+        if k:
             new[k] = out, un
     done, bad, lost = {}, [], []
     for s, im, _ in jobs:
@@ -283,7 +333,7 @@ def collect(manifest, count_asm=False, memo_path=MEMO):
             if ok:
                 done[r] = s
             else:
-                bad.append(text)
+                bad.append("%s: %s" % (s, text) if s not in text else text)
         lost += ["%s: %s" % (s, n) for n in got[s, im][1]]
     if set(new) != set(memo):
         cc.put(memo_path, json.dumps(new).encode())

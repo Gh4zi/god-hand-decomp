@@ -637,7 +637,7 @@ class Work:
         names = next((u.get('functions', {}) for u in self.cppscan.manifest() if u['src'] == path), {})
         for i in [image] + [x for x in T.module_file(path) if x != image]:
             c = self.cc.compile(os.path.join(ROOT, path), image=i)
-            out, lost, _ = self.progress.comparison((path, i, names, c.key, c.obj))
+            out, lost, *_ = self.progress.comparison((path, i, names, c.key, c.obj))
             wrong = [t for _, ok, t in out if not ok] + lost
             if wrong:
                 return '%s: %s' % (i, wrong[0][:200])

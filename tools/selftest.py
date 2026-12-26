@@ -245,12 +245,17 @@ STAND_IN = """#!/usr/bin/env bash
 [ "$1" = -i ] && shift
 [ "$1" = --first ] && exit 0
 case "$*" in
+*quick.py*)
+    cat > "$STAND/quick.tar"; echo "$@" | tr ' ' '\n' | grep -E '^(src|include|config)/' > "$STAND/quick.files"
+    if [ -s "$STAND/quick" ]; then cat "$STAND/quick"; rm "$STAND/quick"; exit 1; fi
+    echo "QUICK OK - 1 changed sources" ;;
 *verify.sh*)
     n="$(ls "$STAND" | grep -c '^check')"; cat > "$STAND/check$n.tar"
     [ ! -x "$STAND/meanwhile" ] || { mv "$STAND/meanwhile" "$STAND/once"; "$STAND/once" > "$STAND/once.txt" 2>&1; }
     v="VERIFY PASS - files: 1 of 1 identical"; rc=0
     if [ -s "$STAND/answers" ]; then v="$(head -1 "$STAND/answers")"; sed -i 1d "$STAND/answers"; rc=1; fi
-    if tar xOf "$STAND/check$n.tar" src/wrong.txt >/dev/null 2>&1; then v="VERIFY FAIL - the build of src/wrong.txt"; rc=1; fi
+    if tar xOf "$STAND/check$n.tar" src/wrong.txt >/dev/null 2>&1; then echo "wrong: size 0x10, 0x20 in the game"; v="VERIFY FAIL - the build"; rc=1; fi
+    if tar xOf "$STAND/check$n.tar" src/secret.txt >/dev/null 2>&1; then v="VERIFY FAIL - a rebuilt file differs"; rc=1; fi
     echo "$v"
     for a in "$@"; do last="$a"; done
     if [ "$last" = tools ]; then
@@ -314,8 +319,12 @@ def queue(repo, stand, env, sh, main):
         sh("git", "show", "--format=%s", "--name-only", x.split()[2])[1].split() == ["work", "of", k, "src/w%s.txt" % k[1]] for k, x in end.items()), end)
     end, n, out = together({"src/x0.txt": "0\n"}, {"q1": {"src/x1.txt": "1\n"}, "q2": {"src/wrong.txt": "2\n"}, "q3": {"src/x3.txt": "3\n"}, "q4": {"src/x4.txt": "4\n"}})
     check("land.sh: of four that wait one is wrong: only this one is refused, with its reason", [k for k in end if not good(end[k])] == ["q2"] and "the check failed" in end["q2"]
-          and "src/wrong.txt" in out and n <= 6 and main("src/x4.txt") == "4\n", (n, end, out[-900:]))
+          and "wrong: size" in out and main("src/x4.txt") == "4\n", (n, end, out[-900:]))
+    check("land.sh: ... the message names its file: the others are checked without it first", n == 4 and "names a file of: q2;" in out, (n, out[-900:]))
     check("land.sh: ... and its work is still in its lane", os.path.exists(os.path.join(repo, "q2", "src/wrong.txt")) and sh("git", "cat-file", "-e", "main:src/wrong.txt")[0] != 0)
+    end, n, out = together({"src/v0.txt": "0\n"}, {"q1": {"src/v1.txt": "1\n"}, "q2": {"src/v2.txt": "2\n"}, "q3": {"src/secret.txt": "3\n"}, "q4": {"src/v4.txt": "4\n"}})
+    check("land.sh: ... and when nothing is named, halves find it", [k for k in end if not good(end[k])] == ["q3"] and "names a file" not in out and n <= 6
+          and main("src/v4.txt") == "4\n", (n, end, out[-900:]))
     end, n, out = together({"src/y0.txt": "0\n"}, {"q1": {"src/w1.txt": "one\n"}, "q2": {"src/w1.txt": "two\n"}, "q3": {"tools/y.py": "3\n"}})
     refused = [k for k in end if not good(end[k])]
     check("land.sh: two that wait change the same file: one lands, the other has the conflict", len(refused) == 1 and refused[0] in ("q1", "q2") and
@@ -385,6 +394,15 @@ def landed():
         put(stand, "answers", "".join(a + "\n" for a in x))
     ok, out, n = land(0, [("src/new.txt", None, "new\n")])
     check("land.sh: a landing", ok is True and n == 1 and main("src/new.txt") == "new\n", out[-600:])
+    # the check of the changed files alone, in the lane
+    put(stand, "quick", "src/new.txt: function 2 of the file is a in the game, b in the source\nQUICK FAIL - src/new.txt (above)\n")
+    ok, out, n = land(0, [("src/new.txt", "new", "bad")])
+    check("land.sh: a changed file that is wrong is refused before the queue", ok is False and n == 0 and "function 2 of the file" in out and
+          "the check of the changed files: src/new.txt (above)" in out.strip().split("\n")[-1] and main("src/new.txt") == "new\n", out[-600:])
+    put(stand, "quick", "Killed\n")
+    ok, out, n = land(0, [("src/new.txt", "bad", "new"), ("src/beside.txt", None, "more\n")])
+    check("land.sh: ... one that breaks off says nothing", ok is True and n == 1 and "did not come to its end" in out and
+          tree_read(os.path.join(stand, "quick.files")) == b"src/beside.txt\n", out[-600:])
     # neighbouring lines: a conflict for git, none line by line
     ok, out, n = land(0, [("config/symbols.csv", "0x12,name18", "0x12,Mine"), ("src/u.cpp", "/* two */", "/* two, mine */")])
     check("land.sh: the first of two that change neighbouring lines", ok is True, out[-600:])
@@ -783,9 +801,9 @@ def keys():
     for n, _ in jobs:
         put(root, n, "int x;\n")
 
-    def key():
+    def key(names=None):
         code = "import sys, json; sys.path.insert(0, 'tools'); import progress as P; print(json.dumps([P.inputs(*x) for x in json.loads(sys.argv[1])]))"
-        p = subprocess.run([sys.executable, "-c", code, json.dumps(jobs)], cwd=root, capture_output=True, text=True,
+        p = subprocess.run([sys.executable, "-c", code, json.dumps([j + (names,) for j in jobs] if names else jobs)], cwd=root, capture_output=True, text=True,
                            env={k: v for k, v in os.environ.items() if not k.startswith("CC_")})
         return json.loads(p.stdout) if p.returncode == 0 else p.stderr[-600:]
     first = key()
@@ -815,6 +833,21 @@ def keys():
         if not t:
             os.remove(p)
     check("keys: as before", key() == first)
+    # with the symbols of the object only the given names that it uses count, and those of the functions of its file
+    import split
+    unit, (_, hi) = next((u, d[".text"]) for u, d in split.units() if ".text" in d)
+    jobs[:] = [("src/%s.cpp" % unit, "main"), jobs[1]]
+    put(root, jobs[0][0], "int x;\n") if not os.path.exists(os.path.join(root, jobs[0][0])) else None
+    names, table = ["used__Fv", "func_00100ABC", "own"], os.path.join(root, "config", "symbols", "x.csv")
+    first = key(names)
+    for what, row, want in (("that it does not use", "main,0x100ab0,other__Fv,ours", []), ("that it uses", "main,0x100ab0,used__Fv,ours", [0]),
+                            ("of a place that it calls by its address", "main,0x100abc,other__Fv,ours", [0]), ("of a function of its file", "main,0x%x,other__Fv,ours" % (hi - 4), [0]),
+                            ("that it uses, for another file only", "main,0x100ab0,own,static", [0]), ("that it uses, in another module", jobs[1][1] + ",0x100ab0,used__Fv,ours", [1])):
+        with open(table, "w", encoding="utf-8", newline="") as fh:
+            fh.write("image,addr,name,from\n" + row + "\n")
+        got = key(names)
+        check("keys: a new name " + what, [i for i, (a, b) in enumerate(zip(first, got)) if a != b] == want, got)
+    os.remove(table)
 
 
 def given_names():
