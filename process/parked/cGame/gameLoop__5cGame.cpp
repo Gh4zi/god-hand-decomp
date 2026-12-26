@@ -9,7 +9,7 @@ extern void *PlFile[];
 
 extern int FrameTime; /* GUESS: the name; how long the last frame took */
 extern int D_005CAFF4;
-extern u8 D_005FEC58[];
+extern cSkillListManager SkillListManager;
 
 void cGame::gameLoop() {
     FrameTime = *T1_COUNT;

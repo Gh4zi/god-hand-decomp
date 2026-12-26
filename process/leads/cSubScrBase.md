@@ -20,14 +20,14 @@
   s8 0x2A0 photo that is chosen, 0x2A1 photo that is shown, u8 0x2A2 flags (1: changes, 2: loads), 0x2A3 frames until it is loaded, 0x2A4 number of photos. `m_Cursor`: the line, `m_Cursor2`: step of the change (0 to 5).
   Groups: `ID_DATA` 4 with the numbers 0, 1, 2 and texts 3 ("idsubscrmenu"); group 0x180 is 12 of `ID_DATA_COMMON`. Lines lead to WAZA, GOD_REEL, MAP, OPTION, NONE.
   Data: `s16[5]` 0x3bd9d8 = {46, 96, 153, 201, 254} (y of the line); table 0x41f718: 24 times { char path[0x20]; u16 stage; u16 minute; }, "id/photo/orivia_tex001.tm2" on, stage 1 to 6 with 0, 15, 30, 45 each.
-  0x5fec58 (`func_002C8EF8` sets it up, +0x10 = number of the blows) is the list of the blows that `cSubScrWaza` uses, too.
+  0x5fec58 (`cSkillListManager::SetData` sets it up, +0x10 = number of the blows) is the list of the blows that `cSubScrWaza` uses, too.
 - For cIDManager.h: `ID_DATA_SLOT = 17`; the classes cast their own `ID_DATA_NO` until these are there.
 - `v *= mtx` (`mtx.h`) instead of `sceVu0ApplyMatrix(v, mtx, v)`: the address of `v` is made anew in a loop, not kept in a saved register.
 
 ## `cSubScrShopMain` and `cSubScrWaza`: read, not written yet (only `INCLUDE_ASM` lines)
 
 - `cSubScrMap.cpp` is the pattern: works by `enum`, `show()` / `hide()`, `getMessage()->`, a number of the file that is loaded again after a store: an inline function with a reference. `m_Mode` 1: a stage is over, 2 and 3: the casino.
-- **The list of the blows is the class `cSkillListManager`** (modules have the same code with names; `card.py` says "probable"). `SKILL_LIST` of `skillList.h` and `D_005FEC58` should be renamed to it with these functions of main:
+- **The list of the blows is the class `cSkillListManager`** (modules have the same code with names; `card.py` says "probable"). `SKILL_LIST` of `cSkillListManager.h` and `SkillListManager` should be renamed to it with these functions of main:
   0x2c8e60 constructor, 0x2c8eb0 `AllRelease()`, 0x2c8ef8 `SetData()`, 0x2c9008 `GetSaveData(int)`, 0x2c9060 `GetData(int)`, 0x2c90a0 `RenewList(unsigned char)`, 0x2c97c8 `SkipList(PL_SKILL)`,
   0x2c9818 `Renew_List_Flag(PL_SKILL, unsigned int&, unsigned int, unsigned char)`, 0x2c9950 `DataSort_SortNo()`, 0x2c9a90 `ckData(int)`, 0x2c9ad0 `ckNewData(int)`, 0x2c9b10 `dropNewData(int)`,
   0x2c9b78 `AddSkill(PL_SKILL, unsigned char)`, 0x2c9bb0 `AddListSkill(int, unsigned char)`, 0x2c9bf8 `SubListSkill(int)`. All of them in a file of their own between `cSescr` and `cSnd`.

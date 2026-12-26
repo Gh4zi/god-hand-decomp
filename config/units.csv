@@ -312,6 +312,7 @@ start,unit,name_from,start_from,opt,inline,between
 0x2c3280,cScenario,guess,names,2,,0x2c31d0-0x2c39b0
 0x2c53a8,cScrSpriteDraw,guess,init,2,,
 0x2c7d18,cSescr,guess,names,2,,0x2c7d18-0x2c7fd0
+0x2c8e60,cSkillListManager,class,names,2,,0x2c8e60-0x2c8e60
 0x2c9c88,cSnd,guess,init,2,,
 0x2cc500,cBgm,class,init,2,,
 0x2cd638,file_2cd638,guess,names,2,,0x2cd638-0x2cd9e8

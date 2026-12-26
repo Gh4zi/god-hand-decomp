@@ -130,7 +130,7 @@ public:
     u8 m_FadeStep;                     /* 0xED4 */
     int m_FadeCount;                   /* 0xED8 */
     u8 m_Flag;                         /* 0xEDC */
-    u8 m_ShopNo;                       /* 0xEDD cSubScrShopEntrance::SELECT_...: which side of the shop */
+    s8 m_ShopNo;                       /* 0xEDD cSubScrShopEntrance::SELECT_...: which side of the shop */
     u32 m_StopFlag;                    /* 0xEE0 what Sys had before the first screen */
     u32 m_StopFlag2;                   /* 0xEE4 */
     eSubScrId m_History[SUB_SCR_NUM];  /* 0xEE8 the screens that were left to open the next one */

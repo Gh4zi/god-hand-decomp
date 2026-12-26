@@ -1,0 +1,3 @@
+image,addr,name,from
+main,0x16ede0,setNext__11cSubScrWaza,ours
+main,0x16ee10,setSkillKind__11cSubScrWazaUs,ours

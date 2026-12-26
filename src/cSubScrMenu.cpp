@@ -16,7 +16,7 @@
 #include "packet.h"
 #include "pad.h"
 #include "range.h"
-#include "skillList.h"
+#include "cSkillListManager.h"
 #include "string.h"
 #include "Sys.h"
 
@@ -177,7 +177,7 @@ void cSubScrMenu::open() {
     bitOnTop(&Sys.m_StopFlag2, 2);
     bitOnTop(&Sys.m_StopFlag2, 3);
     bitOnTop(&Sys.m_StopFlag2, 4);
-    func_002C8EF8(&D_005FEC58);
+    SkillListManager.SetData();
 }
 
 void cSubScrMenu::close() {

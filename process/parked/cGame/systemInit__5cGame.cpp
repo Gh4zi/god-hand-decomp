@@ -18,6 +18,6 @@ void cGame::systemInit() {
     SaveLoad->systemInit();
     g_DataManager.systemInit(0);
     g_EmdManager.systemInit(&RoomHeap);
-    func_002C8EF8(D_005FEC58);
+    SkillListManager.SetData();
     m_Step = STEP_STAGE_INIT;
 }
