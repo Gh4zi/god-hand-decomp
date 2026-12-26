@@ -1212,9 +1212,9 @@ int cEmManage::startPair270(cEm00 *pEm) {
     return 0;
 }
 
-INCLUDE_ASM(func_00293C40);
+INCLUDE_ASM(func_00293C40__9cEmManagei);
 
-INCLUDE_ASM(func_00294488);
+INCLUDE_ASM(func_00294488__9cEmManage);
 
 void cEmManage::EntryOmbb(cOmBase *pOmbb) {
     for (u32 i = 0; i < 2; i++) {

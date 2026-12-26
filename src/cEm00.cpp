@@ -40408,7 +40408,2397 @@ int cEm00::ckAttackHit() {
 
 /* ---- the reaction to a blow ---- */
 
-INCLUDE_ASM(setNextAttack__5cEm00);
+/* The choice of the next attack by the kind of enemy, the distance and the level: first what comes before every attack (a weapon, a
+   change of its state, the player behind it), then the blows from near, then those from far away, for which field_0x16e0 must have run
+   out. 1: a new state has begun. */
+int cEm00::setNextAttack() {
+    pl00 *pPl = (pl00 *)Getplayer();
+    f32 angAbs;
+    f32 plAngAbs;
+    f32 angRange;
+    f32 range;
+
+    if (field_0x564 == OBJ_ID_EM79) {
+        dropWeapon();
+    }
+    if (field_0x16c0 > 0.0f) {
+        setRno(this, 0, 19, 0, 0);
+        return 1;
+    }
+    if (checkFall()) {
+        setRno(this, 0, 137, 0, 0);
+        return 1;
+    }
+    if (m_FallTime > 0.0f) {
+        setRno(this, 0, 137, 0, 0);
+        return 1;
+    }
+    if (ckR403Pair()) {
+        return 1;
+    }
+    if (setGotoAwayDanger()) {
+        return 1;
+    }
+    if (setGotoOmbb()) {
+        return 1;
+    }
+    if (setGotoKeepPos()) {
+        return 1;
+    }
+    if (setGotoEma2()) {
+        return 1;
+    }
+    if (field_0x770 > 0.0f) {
+        setRno(this, 0, 54, 0, 0);
+        return 1;
+    }
+    if (Getplayer()->m_Hp <= 0) {
+        return 0;
+    }
+    if (bitCkTop(Sys.m_Flag5e4, 7)) {
+        return 0;
+    }
+    if (g_EmManage.field_0x5b5) {
+        return 0;
+    }
+    if (g_EmManage.CkPlSorry()) {
+        if (field_0x564 == OBJ_ID_EM6A) {
+            return 0;
+        }
+        if (m_TgtDistSq < 2.25f) {
+            setRno(this, 0, 7, 0, 1);
+            return 1;
+        }
+        setRno(this, 0, 108, 0, 0);
+        return 1;
+    }
+    if (field_0x564 != OBJ_ID_EM6A && pPl->m_pWeapon && m_TgtDistSq < 16.0f && !(m_Flag2 & 0x40000000) && pPl->m_pWeapon->m_Id == OBJ_ID_OM80) {
+        m_Flag2 |= 0x40000000;
+        setRno(this, 0, 108, 0, 1);
+        return 1;
+    }
+    if (g_EmManage.CkPlCatched()) {
+        return 0;
+    }
+    if (isDizzy()) {
+        setDizzy();
+        return 1;
+    }
+    if ((field_0x564 == OBJ_ID_EM08 || field_0x564 == OBJ_ID_EM2F) && field_0x700 && field_0x700->isBoomerang() && capVu0MagnitudeSqXZ(*field_0x700->m_pPos, *m_pPos) < 0.8f * 0.8f) {
+        setRno(this, 0, 14, 4, 0);
+        return 1;
+    }
+    if (field_0x564 == OBJ_ID_EM78 && searchItem3D1()) {
+        setRno(this, 0, 29, 0, 0);
+        return 1;
+    }
+    if (field_0x564 == OBJ_ID_EM11) {
+        if (field_0x1730 <= 0.0f) {
+            m_MutekiTime = 3.0f;
+            setRno(this, 0, 126, 0, 0);
+            return 1;
+        }
+        if (setGotoFarPlace()) {
+            return 1;
+        }
+    }
+    if ((field_0x564 == OBJ_ID_EM56 || field_0x564 == OBJ_ID_EM7E) && field_0x186b != 4) {
+        if (m_Flag2 & FLAG2_SUNGLASS_OFF) {
+            if (field_0x1750 <= 0.0f) {
+                m_Flag |= FLAG_ARMOR;
+                m_Flag2 &= ~FLAG2_SUNGLASS_OFF;
+                field_0x174c = 1500.0f;
+                switch (CoreSave.getGameLevel()) {
+                case 1:
+                default:
+                    field_0x174c = 1500.0f;
+                    break;
+                case 2:
+                    field_0x174c = 1200.0f;
+                    break;
+                case 3:
+                    field_0x174c = 900.0f;
+                    break;
+                case 4:
+                    field_0x174c = 900.0f;
+                    break;
+                case 5:
+                    field_0x174c = 600.0f;
+                    break;
+                }
+                field_0x1750 = 0.0f;
+                setRno(this, 0, 142, 0, 0);
+                return 1;
+            }
+        } else if (field_0x174c <= 0.0f && (m_Hp <= m_HpMax / 2 || field_0x564 == OBJ_ID_EM7E) && !(g_HeatSys.m_HeatMode && m_TgtDistSq < 16.0f)) {
+            m_Flag2 |= FLAG2_SUNGLASS_OFF;
+            m_Flag |= FLAG_ARMOR;
+            field_0x174c = 0.0f;
+            field_0x1750 = 450.0f;
+            switch (CoreSave.getGameLevel()) {
+            case 1:
+            default:
+                field_0x1750 = 450.0f;
+                break;
+            case 2:
+                field_0x1750 = 450.0f;
+                break;
+            case 3:
+                field_0x1750 = 450.0f;
+                break;
+            case 4:
+                field_0x1750 = 450.0f;
+                break;
+            case 5:
+                field_0x1750 = 450.0f;
+                break;
+            }
+            setRno(this, 0, 141, 0, 0);
+            return 1;
+        }
+    }
+    if (field_0x564 == OBJ_ID_EM65 && m_Hp <= m_HpMax / 2 && m_pEm66 == 0 && !(m_Flag2 & 0x20000000) && field_0x1764 <= 0.0f) {
+        setRno(this, 0, 155, 0, 0);
+        return 1;
+    }
+    if (ckR700FloorAction()) {
+        return 1;
+    }
+    if (m_TgtDistSq < 25.0f && (Sys.m_FrameNo & 7) == (field_0x17d0 & 7) && setGotoWeapon()) {
+        return 1;
+    }
+    if ((m_Flag & 2) && m_TgtDistSq < 49.0f && g_EmManage.CkPlBombHit()) {
+        setRno(this, 0, 108, 0, 0);
+        return 1;
+    }
+    if (field_0x564 == OBJ_ID_EM3B && field_0x16e4 > 0.0f) {
+        return 0;
+    }
+    if (m_IsAttackHit) {
+        return 0;
+    }
+    if (m_AttackWait) {
+        return 0;
+    }
+    if (g_EmManage.m_SlotWait > 0) {
+        return 0;
+    }
+    if (m_AngerTime == 0 && g_EmManage.m_EmWait > 0) {
+        return 0;
+    }
+    if (!(m_Flag & FLAG_SEE_PLAYER)) {
+        return 0;
+    }
+    if (!isKind(OBJ_ID_EM6A)) {
+        f32 height = m_pPos->y - Getplayer()->m_pPos->y;
+        height = absF(height);
+        if (height > 1.5f) {
+            return 0;
+        }
+    }
+    angAbs = Turn_dest(*m_pPos, m_Rot.y, field_0x1690, PI);
+    angAbs = absF(angAbs);
+    switch (field_0x564) {
+    case OBJ_ID_EM09:
+    case OBJ_ID_EM0A:
+    case OBJ_ID_EM0B:
+    case OBJ_ID_EM0C:
+    case OBJ_ID_EM0D:
+    case OBJ_ID_EM0E:
+    case OBJ_ID_EM18:
+    case OBJ_ID_EM1C:
+    case OBJ_ID_EM25:
+    case OBJ_ID_EM2C:
+    case OBJ_ID_EM2D:
+    case OBJ_ID_EM2E:
+    case OBJ_ID_EM2F:
+    case OBJ_ID_EM45:
+    case OBJ_ID_EM46:
+    case OBJ_ID_EM47:
+    case OBJ_ID_EM4D:
+    case OBJ_ID_EM4F:
+    case OBJ_ID_EM52:
+    case OBJ_ID_EM5A:
+    case OBJ_ID_EM78:
+    case OBJ_ID_EM79:
+        if (angAbs > PI * 3.0f / 4.0f && m_TgtDistSq < 6.25f) {
+            setRno(this, 0, 68, 0, 0);
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM1F:
+        if (!(m_Flag2 & 0x100000) && angAbs > PI * 3.0f / 4.0f && m_TgtDistSq < 6.25f) {
+            setRno(this, 0, 68, 0, 0);
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM64:
+        if (field_0x16e4 > 0.0f) {
+            break;
+        }
+        if (angAbs > PI / 6.0f && m_TgtDistSq < 25.0f) {
+            if (!(irand() & 3) && m_pEm63 && !m_pEm63->isShoot()) {
+                setRno(this, 0, 69, 0, 0);
+                return 1;
+            }
+            setRno(this, 0, 68, 0, 0);
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM65:
+        if (field_0x16e4 > 0.0f) {
+            break;
+        }
+        if (m_Flag2 & 0x20000000) {
+            if (angAbs > PI / 6.0f && m_TgtDistSq < 25.0f && m_TgtDistSq < 12.25f) {
+                m_Flag |= FLAG_ARMOR;
+                setRno(this, 0, 158, 0, 0);
+                return 1;
+            }
+        } else if (angAbs > PI / 6.0f && m_TgtDistSq < 25.0f) {
+            if (!(irand() & 3)) {
+                setRno(this, 0, 47, 0, 0);
+                return 1;
+            }
+            setRno(this, 0, 68, 0, 0);
+            return 1;
+        }
+        break;
+    }
+    if (func_00268068(0)) {
+        return 1;
+    }
+    if (field_0x564 != OBJ_ID_EM6A) {
+        switch (CoreSave.getGameLevel()) {
+        case 1:
+        default:
+            angRange = PI / 6.0f;
+            break;
+        case 2:
+            angRange = PI / 3.0f;
+            break;
+        case 3:
+            angRange = 70.0f * (PI / 180.0f);
+            break;
+        case 4:
+            angRange = PI / 2.0f;
+            break;
+        case 5:
+            angRange = PI * 3.0f / 4.0f;
+            break;
+        }
+        if (angAbs > angRange) {
+            return 0;
+        }
+    }
+    plAngAbs = Turn_dest(*Getplayer()->m_pPos, Getplayer()->m_Rot.y, *m_pPos, PI);
+    plAngAbs = absF(plAngAbs);
+    switch (field_0x564) {
+    default: {
+        switch (CoreSave.getGameLevel()) {
+        case 1:
+        default:
+            angRange = PI / 3.0f;
+            break;
+        case 2:
+            angRange = PI / 2.0f;
+            break;
+        case 3:
+        case 4:
+            angRange = PI * 3.0f / 4.0f;
+            break;
+        case 5:
+            angRange = PI;
+            break;
+        }
+        if (plAngAbs > angRange) {
+            if (Sys.m_Language == cSys::LANGUAGE_JP && CoreSave.getGameLevel() < 3) {
+                return 0;
+            }
+            field_0x171c -= m_MotionSpeed;
+            if (field_0x171c > 0.0f) {
+                return 0;
+            }
+        } else {
+            field_0x171c = CoreSave.getGameLevel() < 3 ? 600.0f : 300.0f;
+        }
+        break;
+    }
+    case OBJ_ID_EM08:
+    case OBJ_ID_EM0B:
+    case OBJ_ID_EM13:
+    case OBJ_ID_EM14:
+    case OBJ_ID_EM15:
+    case OBJ_ID_EM17:
+    case OBJ_ID_EM1C:
+    case OBJ_ID_EM20:
+    case OBJ_ID_EM21:
+    case OBJ_ID_EM22:
+    case OBJ_ID_EM23:
+    case OBJ_ID_EM50:
+    case OBJ_ID_EM51:
+    case OBJ_ID_EM52:
+    case OBJ_ID_EM56:
+    case OBJ_ID_EM60:
+    case OBJ_ID_EM64:
+    case OBJ_ID_EM65:
+    case OBJ_ID_EM6A:
+    case OBJ_ID_EM70:
+    case OBJ_ID_EM71:
+    case OBJ_ID_EM72:
+    case OBJ_ID_EM73:
+    case OBJ_ID_EM74:
+    case OBJ_ID_EM75:
+    case OBJ_ID_EM76:
+    case OBJ_ID_EM78:
+    case OBJ_ID_EM79:
+    case OBJ_ID_EM7E:
+        break;
+    }
+    if (field_0x6ec) {
+        switch (field_0x564) {
+        case OBJ_ID_EM27:
+        case OBJ_ID_EM28:
+        case OBJ_ID_EM29:
+        case OBJ_ID_EM2A:
+        case OBJ_ID_EM2B:
+        case OBJ_ID_EM2C:
+        case OBJ_ID_EM2D:
+        case OBJ_ID_EM2E:
+        case OBJ_ID_EM2F:
+        case OBJ_ID_EM3A:
+        case OBJ_ID_EM4A:
+        case OBJ_ID_EM4B:
+        case OBJ_ID_EM5A:
+            if (m_TgtDistSq < 20.25f && (irand() & 1)) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            break;
+        default:
+            if (m_TgtDistSq < 20.25f && !(irand() & 7)) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            break;
+        }
+        if (m_TgtDistSq < 9.0f) {
+            setRno(this, 0, 71, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        return 0;
+    }
+    switch (field_0x564) {
+    case OBJ_ID_EM02:
+    case OBJ_ID_EM03:
+    case OBJ_ID_EM16:
+    case OBJ_ID_EM1A:
+    case OBJ_ID_EM1B:
+    case OBJ_ID_EM1C:
+    case OBJ_ID_EM1D:
+    case OBJ_ID_EM1E:
+    case OBJ_ID_EM2C:
+    case OBJ_ID_EM2D:
+    case OBJ_ID_EM2E:
+    case OBJ_ID_EM2F:
+    case OBJ_ID_EM48:
+    case OBJ_ID_EM4C:
+    case OBJ_ID_EM5A:
+        if (!(m_Flag & 0x80000) && m_AngerTime <= 0) {
+            int hp = m_Hp;
+            if (hp < m_HpMax / 3 && m_TgtDistSq > 16.0f && m_TgtDistSq < 64.0f && g_EmManage.func_00291010(*m_pPos, m_Rot.y, 8.0f, PI, this, 0, 0) == 0) {
+                m_Flag |= 0x80000;
+                setRno(this, 0, 67, 0, 0);
+                setAttackWait(0, 30);
+                field_0x16e0 = 300;
+                return 1;
+            }
+        }
+        break;
+    }
+    switch (field_0x564) {
+    case OBJ_ID_EM00:
+    case OBJ_ID_EM01:
+    case OBJ_ID_EM04:
+    case OBJ_ID_EM14:
+    case OBJ_ID_EM15:
+    case OBJ_ID_EM27:
+    case OBJ_ID_EM28:
+    case OBJ_ID_EM2B:
+    case OBJ_ID_EM3A:
+    case OBJ_ID_EM3B:
+    case OBJ_ID_EM40:
+    case OBJ_ID_EM4A:
+        if (field_0x564 == OBJ_ID_EM15 && field_0x16e4 <= 0.0f) {
+            field_0x16e4 = 900.0f;
+            switch (CoreSave.getGameLevel()) {
+            case 1:
+            default:
+                g_EmManage.SetWaitTime(210.0f);
+                break;
+            case 2:
+                g_EmManage.SetWaitTime(210.0f);
+                break;
+            case 3:
+                g_EmManage.SetWaitTime(210.0f);
+                break;
+            case 4:
+                g_EmManage.SetWaitTime(210.0f);
+                break;
+            case 5:
+                g_EmManage.SetWaitTime(300.0f);
+                break;
+            }
+        }
+        if ((field_0x564 == OBJ_ID_EM14 || field_0x564 == OBJ_ID_EM15) && CoreSave.getGameLevel() >= 2 && g_EmManage.CkWaitTime()) {
+            if (m_TgtDistSq < 9.0f) {
+                setRno(this, 0, 10, 0, 1);
+                return 1;
+            }
+            if (m_TgtDistSq < 25.0f) {
+                setRno(this, 0, 23, 0, 1);
+                return 1;
+            }
+            return 0;
+        }
+        if (field_0x564 == OBJ_ID_EM14 && field_0x16e4 <= 0.0f && g_EmManage.startPair()) {
+            field_0x16e4 = 900.0f;
+            return 1;
+        }
+        if (pPl->func_0012C4F0() && field_0x564 == OBJ_ID_EM15 && m_TgtDistSq > 6.25f && isSameHeight()) {
+            setRno(this, 0, 75, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        switch (CoreSave.getGameLevel()) {
+        case 1:
+            break;
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+            if (m_TgtDistSq > 9.0f && m_TgtDistSq < 25.0f && field_0x16e0 == 0) {
+                cVec dir;
+                dir = *Getplayer()->m_pPos - *m_pPos;
+                f32 z = dir.z;
+                f32 ang = capVu0Atan2(dir.x, z);
+                field_0x17a0 = (cGameObj *)g_EmManage.func_00291010(*m_pPos, ang, 1.5f, PI / 6.0f, this, 0, 0);
+                if (field_0x17a0 && field_0x17a0->m_Rno0 == 0 && field_0x17a0->m_Id == m_Id) {
+                    switch (field_0x17a0->field_0x564) {
+                    case OBJ_ID_EM1F:
+                    case OBJ_ID_EM05:
+                    case OBJ_ID_EM06:
+                    case OBJ_ID_EM07:
+                    case OBJ_ID_EM08:
+                    case OBJ_ID_EM09:
+                    case OBJ_ID_EM0F:
+                    case OBJ_ID_EM10:
+                    case OBJ_ID_EM11:
+                    case OBJ_ID_EM24:
+                    case OBJ_ID_EM26:
+                    case OBJ_ID_EM41:
+                    case OBJ_ID_EM70:
+                    case OBJ_ID_EM71:
+                    case OBJ_ID_EM72:
+                    case OBJ_ID_EM73:
+                    case OBJ_ID_EM74:
+                        break;
+                    default:
+                        field_0x16e0 = 300;
+                        setRno(this, 0, 66, 0, 0);
+                        setAttackWait(0, 30);
+                        return 1;
+                    }
+                }
+            }
+            break;
+        }
+        if (CoreSave.getGameLevel() >= 2) {
+            switch (CoreSave.getGameLevel()) {
+            case 1:
+            default:
+                angRange = PI / 6.0f;
+                break;
+            case 2:
+                angRange = PI / 4.0f;
+                break;
+            case 3:
+            case 4:
+                angRange = PI / 3.0f;
+                break;
+            case 5:
+                angRange = PI / 2.0f;
+                break;
+            }
+            if (m_BackAngAbs < angRange) {
+                switch (field_0x564) {
+                case OBJ_ID_EM2B:
+                case OBJ_ID_EM3A:
+                    if (m_TgtDistSq > 9.0f && m_TgtDistSq < 16.0f) {
+                        setRno(this, 0, 23, 0, 0);
+                        field_0x16e0 = 300;
+                        return 1;
+                    }
+                    break;
+                case OBJ_ID_EM4A:
+                    if (m_TgtDistSq > 16.0f && m_TgtDistSq < 25.0f) {
+                        setRno(this, 0, 23, 0, 0);
+                        field_0x16e0 = 300;
+                        return 1;
+                    }
+                    break;
+                case OBJ_ID_EM28:
+                    if (field_0x16e0 == 0) {
+                        if (irand() & 1) {
+                            if (m_TgtDistSq > 9.0f && m_TgtDistSq < 16.0f) {
+                                setRno(this, 0, 23, 0, 0);
+                                field_0x16e0 = 300;
+                                return 1;
+                            }
+                        } else {
+                            field_0x16e0 = 30;
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+        {
+            range = 6.25f;
+            if (CoreSave.getGameLevel() < 2) {
+                range = 4.0f;
+            }
+            if (m_TgtDistSq < range) {
+                if (!(irand() & 7) && isSameHeight()) {
+                    setRno(this, 0, 75, 0, 0);
+                    setAttackWait(100, 30);
+                    return 1;
+                }
+                switch (field_0x564) {
+                case OBJ_ID_EM04:
+                case OBJ_ID_EM27:
+                case OBJ_ID_EM28:
+                case OBJ_ID_EM2B:
+                case OBJ_ID_EM3A:
+                case OBJ_ID_EM43:
+                case OBJ_ID_EM44:
+                case OBJ_ID_EM4A:
+                    if (irand() & 1) {
+                        setRno(this, 0, 22, 0, 0);
+                        setAttackWait(100, 30);
+                        return 1;
+                    }
+                default:
+                    if (field_0x564 == OBJ_ID_EM14 && !(irand() & 3)) {
+                        setRno(this, 0, 22, 0, 0);
+                        setAttackWait(100, 30);
+                        return 1;
+                    }
+                    if (field_0x564 == OBJ_ID_EM15 && !(irand() & 3) && isSameHeight()) {
+                        setRno(this, 0, 75, 0, 0);
+                        setAttackWait(100, 30);
+                        return 1;
+                    }
+                    setRno(this, 0, 21, 0, 0);
+                    setAttackWait(100, 30);
+                    return 1;
+                }
+            }
+        }
+        break;
+    case OBJ_ID_EM5B: {
+        if (CoreSave.getGameLevel() >= 2) {
+            switch (CoreSave.getGameLevel()) {
+            case 1:
+            default:
+                angRange = PI / 6.0f;
+                break;
+            case 2:
+                angRange = PI / 4.0f;
+                break;
+            case 3:
+            case 4:
+                angRange = PI / 3.0f;
+                break;
+            case 5:
+                angRange = PI / 2.0f;
+                break;
+            }
+            if (m_BackAngAbs < angRange && m_TgtDistSq > 9.0f && m_TgtDistSq < 16.0f) {
+                setRno(this, 0, 23, 0, 0);
+                field_0x16e0 = 300;
+                return 1;
+            }
+        }
+        range = 6.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if (!(irand() & 3)) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM42:
+    case OBJ_ID_EM43:
+    case OBJ_ID_EM44: {
+        range = 9.0f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 6.25f;
+        }
+        if (m_TgtDistSq < range) {
+            if (irand() % 12 == 0 && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            switch (field_0x564) {
+            case OBJ_ID_EM43:
+            case OBJ_ID_EM44:
+                if (!(irand() & 3) && isSameHeight()) {
+                    setRno(this, 0, 75, 0, 0);
+                    setAttackWait(100, 30);
+                    return 1;
+                }
+                if (irand() & 1) {
+                    setRno(this, 0, 22, 0, 0);
+                    setAttackWait(100, 30);
+                    return 1;
+                }
+                break;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM02:
+    case OBJ_ID_EM03:
+    case OBJ_ID_EM16:
+    case OBJ_ID_EM29:
+    case OBJ_ID_EM2A:
+    case OBJ_ID_EM4B:
+        switch (CoreSave.getGameLevel()) {
+        case 1:
+            break;
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+            if (m_TgtDistSq < 4.0f && field_0x16e0 == 0 && (irand() & 1) == 0) {
+                switch ((u32)m_FloorAttr) {
+                case 1:
+                case 5:
+                case 8:
+                case 9:
+                    setRno(this, 0, 24, 0, 0);
+                    setAttackWait(0, 30);
+                    field_0x16e0 = 300;
+                    return 1;
+                }
+            }
+            break;
+        }
+        {
+            range = 9.0f;
+            if (CoreSave.getGameLevel() < 2) {
+                range = 4.0f;
+            }
+            if (m_TgtDistSq < range) {
+                if (!(irand() & 7) && isSameHeight()) {
+                    setRno(this, 0, 75, 0, 0);
+                    setAttackWait(100, 30);
+                    return 1;
+                }
+                switch (field_0x564) {
+                case OBJ_ID_EM13:
+                case OBJ_ID_EM17:
+                case OBJ_ID_EM29:
+                case OBJ_ID_EM2A:
+                case OBJ_ID_EM4B:
+                case OBJ_ID_EM56:
+                case OBJ_ID_EM7E:
+                    if (irand() & 1) {
+                        setRno(this, 0, 22, 0, 0);
+                        setAttackWait(100, 30);
+                        return 1;
+                    }
+                    setRno(this, 0, 21, 0, 0);
+                    setAttackWait(100, 30);
+                    return 1;
+                default:
+                    setRno(this, 0, 21, 0, 0);
+                    setAttackWait(100, 30);
+                    return 1;
+                }
+            }
+        }
+        if (CoreSave.getGameLevel() >= 2) {
+            switch (CoreSave.getGameLevel()) {
+            case 1:
+            default:
+                angRange = PI / 6.0f;
+                break;
+            case 2:
+                angRange = PI / 4.0f;
+                break;
+            case 3:
+            case 4:
+                angRange = PI / 3.0f;
+                break;
+            case 5:
+                angRange = PI / 2.0f;
+                break;
+            }
+            if (m_BackAngAbs < angRange) {
+                switch (field_0x564) {
+                case OBJ_ID_EM29:
+                case OBJ_ID_EM2A:
+                case OBJ_ID_EM4B:
+                    if (m_TgtDistSq > 9.0f && m_TgtDistSq < 16.0f) {
+                        setRno(this, 0, 23, 0, 0);
+                        return 1;
+                    }
+                    break;
+                }
+            }
+        }
+        break;
+    case OBJ_ID_EM13:
+    case OBJ_ID_EM17: {
+        switch (CoreSave.getGameLevel()) {
+        case 1:
+            break;
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+            if (m_TgtDistSq > 9.0f && m_TgtDistSq < 25.0f && field_0x16e0 == 0) {
+                cVec dir;
+                dir = *Getplayer()->m_pPos - *m_pPos;
+                f32 z = dir.z;
+                f32 ang = capVu0Atan2(dir.x, z);
+                field_0x17a0 = (cGameObj *)g_EmManage.func_00291010(*m_pPos, ang, 1.5f, PI / 6.0f, this, 0, 0);
+                if (field_0x17a0 && field_0x17a0->m_Rno0 == 0 && field_0x17a0->m_Id == m_Id) {
+                    switch (field_0x17a0->field_0x564) {
+                    case OBJ_ID_EM1F:
+                    case OBJ_ID_EM05:
+                    case OBJ_ID_EM06:
+                    case OBJ_ID_EM07:
+                    case OBJ_ID_EM08:
+                    case OBJ_ID_EM09:
+                    case OBJ_ID_EM0F:
+                    case OBJ_ID_EM10:
+                    case OBJ_ID_EM11:
+                    case OBJ_ID_EM24:
+                    case OBJ_ID_EM26:
+                    case OBJ_ID_EM41:
+                    case OBJ_ID_EM70:
+                    case OBJ_ID_EM71:
+                    case OBJ_ID_EM72:
+                    case OBJ_ID_EM73:
+                    case OBJ_ID_EM74:
+                        break;
+                    default:
+                        field_0x16e0 = 300;
+                        setRno(this, 0, 66, 0, 0);
+                        setAttackWait(0, 30);
+                        return 1;
+                    }
+                }
+            }
+            break;
+        }
+        range = 9.0f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if (!(irand() & 7) && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            if (irand() & 1) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            if (field_0x564 == OBJ_ID_EM13 && (irand() & 1)) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM76:
+        range = 25.0f;
+        if (m_TgtDistSq < range && (m_Flag2 & 0x200) && ((m_Flag2 & 0x100) || (irand() & 1)) && isSameHeight()) {
+            setRno(this, 0, 75, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+    case OBJ_ID_EM75: {
+        if (m_Flag2 & 0x10000) {
+            setRno(this, 0, 138, 0, 0);
+            return 1;
+        }
+        if (field_0x1869 <= 0) {
+            setRno(this, 0, 138, 0, 0);
+            return 1;
+        }
+        range = 9.0f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if (m_Hp <= m_HpMax / 2 && (irand() & 1) && !(m_Flag2 & 0x10380)) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            if (m_TgtDistSq < 6.25f && !(irand() & 3) && isBackFree()) {
+                setRno(this, 0, 10, 0, 1);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        if (m_TgtDistSq > 9.0f && m_TgtDistSq < 16.0f) {
+            if (!(m_Flag2 & 0x100) || field_0x1869 <= 0) {
+                setRno(this, 0, 23, 0, 0);
+                return 1;
+            }
+        }
+        break;
+    }
+    case OBJ_ID_EM50:
+    case OBJ_ID_EM51:
+        if (m_TgtDistSq < 9.0f) {
+            if (irand() % 3 == 0 && field_0x16e0 == 0 && (irand() & 1)) {
+                if (field_0x564 == OBJ_ID_EM51 && (irand() & 3)) {
+                    setRno(this, 0, 34, 0, 0);
+                    return 1;
+                }
+                setRno(this, 0, 33, 0, 0);
+                setAttackWait(100, 30);
+                field_0x16e0 = 300;
+                return 1;
+            }
+            if ((!(irand() & 7) || pPl->func_0012C4F0() || (pPl->func_0010B670() && (irand() & 1))) && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            if (irand() % 3 == 1) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM60:
+        if (m_TgtDistSq < 20.25f) {
+            if (irand() % 5 == 3) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            if (irand() % 5 == 3) {
+                setRno(this, 0, 34, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM64:
+        if (field_0x16e4 > 0.0f) {
+            break;
+        }
+        if (m_TgtDistSq < 16.0f) {
+            if (irand() % 3 == 0 && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM65:
+        if (field_0x16e4 > 0.0f) {
+            break;
+        }
+        if (m_TgtDistSq < 9.0f) {
+            if (m_Flag2 & 0x20000000) {
+                if (!(irand() & 3) && isSameHeight()) {
+                    setRno(this, 0, 75, 0, 0);
+                    setAttackWait(100, 30);
+                    return 1;
+                }
+                if (!(irand() & 3)) {
+                    setRno(this, 0, 35, 0, 0);
+                    return 1;
+                }
+                setRno(this, 0, 21, 0, 0);
+                return 1;
+            }
+            if (!(irand() & 3)) {
+                setRno(this, 0, 35, 0, 0);
+                return 1;
+            }
+            if (irand() % 5 == 3) {
+                setRno(this, 0, 47, 0, 0);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM0A:
+    case OBJ_ID_EM45: {
+        range = 6.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if (!(irand() & 7) && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM0D: {
+        range = 6.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if (!(irand() & 7) && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            if (!(irand() & 7)) {
+                setRno(this, 0, 37, 0, 0);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM18:
+    case OBJ_ID_EM46: {
+        range = 9.0f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 6.25f;
+        }
+        if (m_TgtDistSq < range) {
+            if ((!(irand() & 7) || pPl->func_0012C4F0() || (pPl->func_0010B670() && (irand() & 1))) && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            if (irand() & 1) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        if (m_TgtDistSq > 9.0f && m_TgtDistSq < 16.0f) {
+            switch (CoreSave.getGameLevel()) {
+            case 1:
+            default:
+                angRange = PI / 6.0f;
+                break;
+            case 2:
+                angRange = PI / 4.0f;
+                break;
+            case 3:
+            case 4:
+                angRange = PI / 3.0f;
+                break;
+            case 5:
+                angRange = PI / 2.0f;
+                break;
+            }
+            if (m_BackAngAbs < angRange && (irand() & 1)) {
+                setRno(this, 0, 23, 0, 0);
+                return 1;
+            }
+            setRno(this, 0, 22, 0, 0);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM47: {
+        range = 12.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 9.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if (!(irand() & 3) && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            if ((irand() & 1) || m_TgtDistSq > 9.0f) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM78: {
+        range = 9.0f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 6.25f;
+        }
+        if (m_TgtDistSq < range) {
+            if ((irand() % 3 == 0 || pPl->func_0012C4F0() || (pPl->func_0010B670() && (irand() & 1))) && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        if (m_TgtDistSq > 9.0f && m_TgtDistSq < 16.0f) {
+            if (irand() % 6 == 0 && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 23, 0, 0);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM79: {
+        range = 9.0f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 6.25f;
+        }
+        if (m_TgtDistSq < range) {
+            if ((irand() % 6 == 0 || pPl->func_0012C4F0() || (pPl->func_0010B670() && (irand() & 1))) && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            if (irand() % 3 == 0) {
+                setRno(this, 0, 74, 0, 0);
+                return 1;
+            }
+            if (irand() & 1) {
+                setRno(this, 0, 22, 0, 0);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        if (m_TgtDistSq > 9.0f && m_TgtDistSq < 20.25f) {
+            if (irand() % 6 == 0 && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 23, 0, 0);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM0C:
+    case OBJ_ID_EM4F: {
+        range = 6.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if (!(irand() & 7) && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        switch (CoreSave.getGameLevel()) {
+        case 1:
+        default:
+            angRange = PI / 6.0f;
+            break;
+        case 2:
+            angRange = PI / 4.0f;
+            break;
+        case 3:
+        case 4:
+            angRange = PI / 3.0f;
+            break;
+        case 5:
+            angRange = PI / 2.0f;
+            break;
+        }
+        if (m_BackAngAbs < angRange && CoreSave.getGameLevel() >= 2 && m_TgtDistSq > 9.0f && m_TgtDistSq < 16.0f) {
+            setRno(this, 0, 23, 0, 0);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM0E: {
+        range = 6.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if (irand() & 1) {
+                setRno(this, 0, 40, 0, 0);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        if (m_TgtDistSq > 9.0f && m_TgtDistSq < 16.0f && !g_EmManage.CkWait541()) {
+            g_EmManage.m_Wait541 = -106;
+            switch (CoreSave.getGameLevel()) {
+            case 1:
+            default:
+                angRange = PI / 6.0f;
+                break;
+            case 2:
+                angRange = PI / 4.0f;
+                break;
+            case 3:
+            case 4:
+                angRange = PI / 3.0f;
+                break;
+            case 5:
+                angRange = PI / 2.0f;
+                break;
+            }
+            if (m_BackAngAbs < angRange) {
+                if ((irand() & 1) && CoreSave.getGameLevel() >= 2) {
+                    setRno(this, 0, 23, 0, 0);
+                } else {
+                    setRno(this, 0, 39, 0, 0);
+                }
+                return 1;
+            }
+        }
+        break;
+    }
+    case OBJ_ID_EM0B:
+        range = 6.25f;
+        if (m_TgtDistSq < range) {
+            if (CoreSave.getGameLevel() >= 2 && !(irand() & 3)) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM1A:
+    case OBJ_ID_EM1B:
+    case OBJ_ID_EM1D:
+    case OBJ_ID_EM1E:
+    case OBJ_ID_EM2C:
+    case OBJ_ID_EM2D:
+    case OBJ_ID_EM2E:
+    case OBJ_ID_EM2F:
+    case OBJ_ID_EM48:
+    case OBJ_ID_EM49:
+    case OBJ_ID_EM4C:
+    case OBJ_ID_EM4E:
+    case OBJ_ID_EM5A: {
+        range = 6.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            switch (field_0x564) {
+            case OBJ_ID_EM2C:
+            case OBJ_ID_EM2D:
+            case OBJ_ID_EM2E:
+            case OBJ_ID_EM2F:
+            case OBJ_ID_EM5A:
+                if (irand() & 1) {
+                    setRno(this, 0, 22, 0, 0);
+                    setAttackWait(100, 30);
+                    return 1;
+                }
+            default:
+                if ((!(irand() & 7) || pPl->func_0012C4F0() || (pPl->func_0010B670() && (irand() & 1))) && isSameHeight()) {
+                    setRno(this, 0, 75, 0, 0);
+                    setAttackWait(100, 30);
+                    return 1;
+                }
+                setRno(this, 0, 21, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+        }
+        break;
+    }
+    case OBJ_ID_EM25:
+    case OBJ_ID_EM4D: {
+        range = 6.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if (irand() & 1) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        if (field_0x564 == OBJ_ID_EM25) {
+            switch (CoreSave.getGameLevel()) {
+            case 1:
+            default:
+                angRange = PI / 6.0f;
+                break;
+            case 2:
+                angRange = PI / 4.0f;
+                break;
+            case 3:
+            case 4:
+                angRange = PI / 3.0f;
+                break;
+            case 5:
+                angRange = PI / 2.0f;
+                break;
+            }
+            if (m_BackAngAbs < angRange && m_TgtDistSq > 9.0f && m_TgtDistSq < 16.0f && CoreSave.getGameLevel() >= 2) {
+                setRno(this, 0, 23, 0, 0);
+                return 1;
+            }
+        }
+        break;
+    }
+    case OBJ_ID_EM1C: {
+        range = 6.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if (!(irand() & 3)) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            if (field_0x6f0 && irand() % 3 == 0) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM52: {
+        range = 6.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if (pPl->isPl03()) {
+                setRno(this, 0, 21, 0, 0);
+                return 1;
+            }
+            if ((!(irand() & 7) || pPl->func_0012C4F0() || (pPl->func_0010B670() && (irand() & 1))) && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            if (!(irand() & 7)) {
+                m_Flag |= FLAG_ARMOR;
+                setRno(this, 0, 51, 0, 0);
+                return 1;
+            }
+            if (!(irand() & 7)) {
+                m_Flag |= FLAG_ARMOR;
+                setRno(this, 0, 69, 0, 0);
+                return 1;
+            }
+            if (m_Rno0 == 1) {
+                if (irand() & 1) {
+                    m_Flag |= FLAG_ARMOR;
+                    setRno(this, 0, 51, 0, 0);
+                    return 1;
+                }
+                m_Flag |= FLAG_ARMOR;
+                setRno(this, 0, 69, 0, 0);
+                return 1;
+            }
+            if (!(irand() & 7)) {
+                setRno(this, 0, 44, 0, 0);
+                return 1;
+            }
+            if (irand() & 1) {
+                setRno(this, 0, 22, 0, 0);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM05:
+    case OBJ_ID_EM07:
+    case OBJ_ID_EM08:
+    case OBJ_ID_EM24: {
+        range = 6.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if (field_0x564 == OBJ_ID_EM08 && field_0x16e4 <= 0.0f && !(irand() & 3)) {
+                setRno(this, 0, 45, 0, 0);
+                field_0x16e4 = 300.0f;
+                return 1;
+            }
+            if (!(irand() & 3)) {
+                setRno(this, 0, 10, 0, 1);
+                return 1;
+            }
+            if (field_0x700 && field_0x700->isBoomerang()) {
+                setRno(this, 0, 43, 0, 0);
+                return 1;
+            }
+            if (irand() & 1) {
+                setRno(this, 0, 43, 0, 0);
+            } else {
+                setRno(this, 0, 21, 0, 0);
+            }
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM06: {
+        range = 16.0f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 12.25f;
+        }
+        if (m_TgtDistSq < range) {
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM41: {
+        range = 6.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if ((!(irand() & 3) || (pPl->func_0010B670() && (irand() & 1))) && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                return 1;
+            }
+            if (irand() & 1) {
+                setRno(this, 0, 22, 0, 0);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM09: {
+        range = 20.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 16.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if (irand() & 1) {
+                setRno(this, 0, 22, 0, 0);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM1F: {
+        range = 20.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 16.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if (!(m_Flag2 & 0x100000) && (irand() & 1)) {
+                setRno(this, 0, 22, 0, 0);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    }
+    default: {
+        range = 6.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM0F:
+        if (m_TgtDistSq < 20.25f) {
+            if (field_0x1714 > 0.0f || (irand() & 1)) {
+                if (m_TgtDistSq > 6.25f) {
+                    if (isSameHeight() == 0) {
+                        break;
+                    }
+                    if (irand() & 1) {
+                        setRno(this, 0, 75, 0, 0);
+                    } else {
+                        setRno(this, 0, 99, 0, 0);
+                    }
+                    return 1;
+                }
+                if ((irand() & 1) == 0) {
+                    setRno(this, 0, 10, 0, 1);
+                    return 1;
+                }
+                setRno(this, 0, 21, 0, 0);
+                return 1;
+            }
+            if (irand() & 1) {
+                setRno(this, 0, 10, 0, 1);
+            } else {
+                setRno(this, 0, 52, 0, 0);
+            }
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM10:
+    case OBJ_ID_EM26:
+        if (m_TgtDistSq < 16.0f) {
+            if (irand() & 1) {
+                setRno(this, 0, 21, 0, 0);
+                return 1;
+            }
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM11:
+        if (getChildNum() < 2 && getItemNumInRoom() < 10) {
+            setRno(this, 0, 132, 0, 0);
+            return 1;
+        }
+        if (m_TgtDistSq < 16.0f) {
+            if (setGotoPlayerSide(6.0f)) {
+                return 1;
+            }
+            setRno(this, 0, 10, 0, 1);
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM70:
+    case OBJ_ID_EM71:
+    case OBJ_ID_EM72:
+    case OBJ_ID_EM73:
+    case OBJ_ID_EM74: {
+        if ((irand() & 1) || field_0x186b == 3) {
+            if (irand() & 1) {
+                if (g_EmManage.func_00294488()) {
+                    return 1;
+                }
+            } else {
+                if (g_EmManage.func_00293C40(0)) {
+                    return 1;
+                }
+            }
+        } else {
+            if (g_EmManage.func_00293C40(1)) {
+                return 1;
+            }
+        }
+        if (g_EmManage.startPair270(this)) {
+            return 1;
+        }
+        if (m_TgtDistSq < 16.0f) {
+            u32 num;
+            switch (CoreSave.getGameLevel()) {
+            case 1:
+            default:
+                num = 1;
+                break;
+            case 2:
+                num = 2;
+                break;
+            case 3:
+                num = 3;
+                break;
+            case 4:
+                num = 4;
+                break;
+            case 5:
+                num = 5;
+                break;
+            }
+            if (field_0x16d8 < num && m_TgtDistSq > 9.0f) {
+                setRno(this, 0, 55, 0, 0);
+                return 1;
+            }
+            if (m_TgtDistSq < 6.25f) {
+                if (!(irand() & 3)) {
+                    setRno(this, 0, 10, 0, 1);
+                    return 1;
+                }
+                setRno(this, 0, 21, 0, 0);
+                return 1;
+            }
+        }
+        break;
+    }
+    case OBJ_ID_EM20:
+    case OBJ_ID_EM22:
+        if (m_TgtDistSq < 9.0f) {
+            if (CoreSave.getGameLevel() >= 2 && irand() % 5 == 3) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM21:
+        if (m_TgtDistSq < 9.0f) {
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM23: {
+        range = 9.0f;
+        if (field_0x6f4 == 0) {
+            range = 2.25f;
+        }
+        if (m_TgtDistSq < range) {
+            if (irand() % 3 == 0 && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                return 1;
+            }
+            if (field_0x6f4 == 0 && irand() % 3 == 0 && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                return 1;
+            }
+            if (field_0x6f4) {
+                setRno(this, 0, 22, 0, 0);
+            } else if (irand() & 1) {
+                setRno(this, 0, 22, 0, 0);
+            } else {
+                setRno(this, 0, 21, 0, 0);
+            }
+            setAttackWait(100, 30);
+            return 1;
+        }
+        if (field_0x6f4 && m_TgtDistSq > 9.0f && m_TgtDistSq < 16.0f) {
+            if ((irand() & 1) && field_0x16e0 <= 0) {
+                setRno(this, 0, 36, 0, 0);
+                field_0x16e0 = 300;
+            } else {
+                setRno(this, 0, 23, 0, 0);
+            }
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM56:
+    case OBJ_ID_EM7E: {
+        range = 6.25f;
+        if (CoreSave.getGameLevel() < 2) {
+            range = 4.0f;
+        }
+        if (m_TgtDistSq < range) {
+            if ((!(irand() & 3) || pPl->func_0012C4F0() || (pPl->func_0010B670() && (irand() & 1))) && isSameHeight()) {
+                setRno(this, 0, 75, 0, 0);
+                return 1;
+            }
+            if (irand() & 1) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 21, 0, 0);
+            setAttackWait(100, 30);
+            return 1;
+        }
+        if (m_TgtDistSq > 9.0f && m_TgtDistSq < 16.0f) {
+            if (irand() & 3) {
+                setRno(this, 0, 23, 0, 0);
+            } else {
+                setRno(this, 0, 22, 0, 0);
+            }
+            return 1;
+        }
+        break;
+    }
+    case OBJ_ID_EM6A: {
+        if (m_pEm6b && m_pEm6b->isShoot()) {
+            break;
+        }
+        if (m_TgtDistSq > 36.0f && irand() % 3 == 0 && m_pEm6b) {
+            m_pEm6b->setMove_05();
+            return 0;
+        }
+        if (field_0x16e4 <= 0.0f && getItemNumInRoom() < 5) {
+            int num = g_EmManage.getKindEmNum(OBJ_ID_EM20, OBJ_ID_EM20);
+            num += g_EmManage.getKindEmNum(OBJ_ID_EM20, OBJ_ID_EM21);
+            num += g_EmManage.getKindEmNum(OBJ_ID_EM20, OBJ_ID_EM22);
+            if (num < 2) {
+                field_0x16e4 = 5400.0f;
+                setRno(this, 0, 172, 0, 0);
+                return 1;
+            }
+        }
+        f32 dist = capVu0MagnitudeSqXZ(*Getplayer()->m_pPos, ArenaCenter);
+        if (field_0x16e0 <= 0 && dist > 64.0f) {
+            if (m_TgtDistSq > 100.0f && (irand() & 1)) {
+                setRno(this, 0, 162, 0, 0);
+                return 1;
+            }
+            setRno(this, 0, 169, 0, 0);
+            field_0x16e0 = 600;
+            return 1;
+        }
+        if (m_TgtDistSq < 36.0f) {
+            if (!(irand() & 7) && m_pEm6b) {
+                m_pEm6b->setMove_05();
+                return 0;
+            }
+            switch (irand() % 5) {
+            default:
+            case 0:
+                setRno(this, 0, 163, 0, 0);
+                break;
+            case 1:
+                setRno(this, 0, 163, 0, 0);
+                break;
+            case 2:
+                setRno(this, 0, 164, 0, 0);
+                break;
+            case 3:
+            case 4:
+                setRno(this, 0, 170, 0, 0);
+                break;
+            }
+            return 1;
+        }
+        if (m_TgtDistSq > 100.0f) {
+            u32 type;
+            if (m_Hp <= m_HpMax / 2) {
+                type = irand() % 3;
+            } else {
+                type = irand() & 1;
+            }
+            switch (type) {
+            case 0:
+            default:
+                setRno(this, 0, 166, 0, 0);
+                break;
+            case 1:
+                setRno(this, 0, 171, 0, 0);
+                break;
+            case 2:
+                setRno(this, 0, 168, 0, 0);
+                break;
+            }
+            return 1;
+        }
+        break;
+    }
+    }
+    if (field_0x16e0 != 0) {
+        return 0;
+    }
+    switch (field_0x564) {
+    case OBJ_ID_EM14:
+    case OBJ_ID_EM15:
+        if (m_TgtDistSq > 9.0f && m_TgtDistSq < 16.0f && CoreSave.getGameLevel() >= 2) {
+            if (!(irand() & 1)) {
+                setRno(this, 0, 23, 0, 0);
+                field_0x16e0 = 300;
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM28:
+        if (m_TgtDistSq > 12.25f) {
+            if (m_Flag2 & 8) {
+                setRno(this, 0, 16, 0, 0);
+            } else {
+                setRno(this, 0, 15, 0, 0);
+            }
+            field_0x16e0 = 300;
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM50:
+    case OBJ_ID_EM51:
+        switch (CoreSave.getGameLevel()) {
+        case 1:
+            break;
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+            if (m_TgtDistSq > 12.25f && m_TgtDistSq < 225.0f) {
+                if (irand() % 3 == 0 || (m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                    field_0x16e0 = 300;
+                    m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+                    if (m_TgtDistSq > 12.25f && m_TgtDistSq < 20.25f && irand() % 3 == 0) {
+                        setRno(this, 0, 30, 0, 0);
+                        return 1;
+                    }
+                    if (m_TgtDistSq > 49.0f || (irand() & 1)) {
+                        if (field_0x564 == OBJ_ID_EM51 && (irand() & 3)) {
+                            setRno(this, 0, 35, 0, 1);
+                        } else {
+                            setRno(this, 0, 35, 0, 0);
+                        }
+                    } else {
+                        setRno(this, 0, 32, 0, 0);
+                    }
+                    return 1;
+                }
+                field_0x16e0 = 30;
+            }
+            break;
+        }
+    case OBJ_ID_EM0A:
+    case OBJ_ID_EM47:
+        if (plAngAbs < PI / 6.0f && m_TgtDistSq > 36.0f && m_TgtDistSq < 225.0f) {
+            if (irand() % 3 == 0 || (m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+                switch (CoreSave.getGameLevel()) {
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                default:
+                    if (irand() & 3) {
+                        setRno(this, 0, 26, 0, 0);
+                    } else {
+                        if ((field_0x564 == OBJ_ID_EM50 || field_0x564 == OBJ_ID_EM51) && (irand() & 1)) {
+                            if (field_0x564 == OBJ_ID_EM51 && (irand() & 3)) {
+                                setRno(this, 0, 35, 0, 1);
+                            } else {
+                                setRno(this, 0, 35, 0, 0);
+                            }
+                        } else {
+                            setRno(this, 0, 25, 0, 0);
+                        }
+                    }
+                    break;
+                case 5:
+                    if ((field_0x564 == OBJ_ID_EM50 || field_0x564 == OBJ_ID_EM51) && (irand() & 1)) {
+                        if (field_0x564 == OBJ_ID_EM51 && (irand() & 3)) {
+                            setRno(this, 0, 35, 0, 1);
+                        } else {
+                            setRno(this, 0, 35, 0, 0);
+                        }
+                    } else {
+                        setRno(this, 0, 25, 0, 0);
+                    }
+                    break;
+                }
+                field_0x16e0 = 300;
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM45:
+        if (plAngAbs < PI / 6.0f && m_TgtDistSq > 36.0f && m_TgtDistSq < 100.0f) {
+            if (irand() % 3 == 0 || (m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+                setRno(this, 0, 28, 0, 0);
+                field_0x16e0 = 300;
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM60:
+        if (m_TgtDistSq > 12.25f && m_TgtDistSq < 225.0f) {
+            if (irand() % 3 == 0 || (m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                field_0x16e0 = 300;
+                m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+                if (m_TgtDistSq < 25.0f && (irand() & 1)) {
+                    setRno(this, 0, 22, 0, 0);
+                    return 1;
+                }
+                if (irand() & 1) {
+                    setRno(this, 0, 35, 0, 0);
+                } else {
+                    setRno(this, 0, 26, 0, 0);
+                }
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM64:
+        if (field_0x16e4 > 0.0f) {
+            break;
+        }
+        if (m_TgtDistSq > 49.0f && m_TgtDistSq < 225.0f && m_pEm63 && !m_pEm63->isShoot()) {
+            if (irand() % 3 == 0 || (m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+                if (irand() & 1) {
+                    setRno(this, 0, 69, 0, 0);
+                    return 1;
+                }
+                field_0x16e0 = 300;
+                setRno(this, 0, 26, 0, 0);
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM65:
+        if (field_0x16e4 > 0.0f) {
+            break;
+        }
+        if (m_Flag2 & 0x20000000) {
+            if (m_TgtDistSq > 16.0f && m_TgtDistSq < 144.0f) {
+                u32 rate;
+                switch (CoreSave.getGameLevel()) {
+                case 1:
+                default:
+                    rate = 4;
+                    break;
+                case 2:
+                    rate = 8;
+                    break;
+                case 3:
+                case 4:
+                    rate = 12;
+                    break;
+                case 5:
+                    rate = 16;
+                    break;
+                }
+                if ((irand() & 0x1F) < rate) {
+                    if (irand() & 1) {
+                        setRno(this, 0, 23, 0, 0);
+                    } else {
+                        setRno(this, 0, 49, 0, 0);
+                    }
+                    field_0x16e0 = 900;
+                    return 1;
+                }
+                field_0x16e0 = 30;
+            }
+        } else if (m_TgtDistSq > 25.0f && m_TgtDistSq < 49.0f) {
+            if (irand() % 5 == 3) {
+                if (irand() & 1) {
+                    setRno(this, 0, 48, 0, 0);
+                } else {
+                    setRno(this, 0, 23, 0, 0);
+                }
+                field_0x16e0 = 300;
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM78:
+        if (Sys.m_RoomNo == 0x303 && m_TgtDistSq > 9.0f && m_Hp < m_HpMax / 2 && field_0x1728 <= 0.0f) {
+            setRno(this, 0, 140, 0, 0);
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM0C:
+    case OBJ_ID_EM4F:
+        if (plAngAbs < PI / 6.0f && m_TgtDistSq > 36.0f && m_TgtDistSq < 225.0f) {
+            if (irand() % 3 == 0 || (m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+                setRno(this, 0, 25, 0, 0);
+                field_0x16e0 = 300;
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM0D:
+        if (plAngAbs < PI / 6.0f && m_TgtDistSq > 36.0f && m_TgtDistSq < 225.0f) {
+            if (irand() % 3 == 0 || (m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+                setRno(this, 0, 37, 0, 0);
+                field_0x16e0 = 300;
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM0E:
+        if (plAngAbs < PI / 6.0f && m_TgtDistSq > 16.0f && m_TgtDistSq < 225.0f && !g_EmManage.CkWait541()) {
+            if (irand() % 3 == 0 || (m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+                g_EmManage.m_Wait541 = -106;
+                setRno(this, 0, 39, 0, 0);
+                field_0x16e0 = 300;
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM13:
+    case OBJ_ID_EM17:
+        if (plAngAbs < PI / 6.0f && m_TgtDistSq > 16.0f && m_TgtDistSq < 225.0f && !g_EmManage.CkWait541()) {
+            if (irand() % 3 == 0 || (m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+                g_EmManage.m_Wait541 = -106;
+                setRno(this, 0, 73, 0, 0);
+                field_0x16e0 = 300;
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM0B:
+        if (plAngAbs < PI / 6.0f) {
+            if (m_TgtDistSq > 16.0f && m_TgtDistSq < 225.0f) {
+                if (irand() & 1) {
+                    setRno(this, 0, 31, 0, 0);
+                } else {
+                    setRno(this, 0, 27, 0, 0);
+                }
+                field_0x16e0 = 300;
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM0F:
+        if (plAngAbs < PI / 6.0f && field_0x1714 <= 0.0f && m_TgtDistSq > 16.0f && m_TgtDistSq < 36.0f) {
+            if (m_Hp < m_HpMax / 2) {
+                setRno(this, 0, 54, 0, 0);
+                return 1;
+            }
+            if ((irand() & 1) && !(m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                field_0x16e0 = 30;
+                return 1;
+            }
+            m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+            if (((irand() & 1) || m_TgtDistSq > 64.0f)) {
+                setRno(this, 0, 52, 0, 0);
+            } else {
+                setRno(this, 0, 99, 0, 0);
+            }
+            setAttackWait(100, 30);
+            return 1;
+            field_0x16e0 = 30;
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM10:
+    case OBJ_ID_EM26:
+        if (plAngAbs < PI / 6.0f && m_TgtDistSq > 16.0f && m_TgtDistSq < 64.0f) {
+            if (irand() % 3 == 0 || (m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+                setRno(this, 0, 50, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            field_0x16e0 = 30;
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM70:
+    case OBJ_ID_EM71:
+    case OBJ_ID_EM72:
+    case OBJ_ID_EM73:
+    case OBJ_ID_EM74:
+        if (m_TgtDistSq > 36.0f && m_TgtDistSq < 225.0f && CoreSave.getGameLevel() >= 2 && field_0x16e4 <= 0.0f) {
+            if (!(irand() & 3) || (m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+                setRno(this, 0, 56, 0, 0);
+                field_0x16e4 = 300.0f;
+                return 1;
+            }
+            field_0x16e4 = 30.0f;
+        }
+        break;
+    case OBJ_ID_EM05:
+    case OBJ_ID_EM07:
+    case OBJ_ID_EM24:
+        if (m_TgtDistSq > 6.25f && m_TgtDistSq < 225.0f) {
+            if ((irand() & 1) && !(m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                field_0x16e0 = 30;
+                break;
+            }
+            m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+            if ((irand() & 3) && m_TgtDistSq > 16.0f && !g_EmManage.CkWait541() && plAngAbs < PI / 6.0f) {
+                switch (irand() & 1) {
+                default:
+                case 0:
+                    setRno(this, 0, 12, 0, 0);
+                    break;
+                case 1:
+                    setRno(this, 0, 17, 0, 0);
+                    break;
+                }
+                setAttackWait(100, 30);
+                return 1;
+            }
+            if (pPl->m_pNearEm == this && m_TgtDistSq > 16.0f && m_TgtDistSq < 36.0f) {
+                if (irand() & 1) {
+                    setRno(this, 0, 41, 0, 0);
+                } else {
+                    setRno(this, 0, 13, 0, 0);
+                }
+                setAttackWait(100, 30);
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM41:
+        if (m_TgtDistSq > 9.0f && m_TgtDistSq < 16.0f) {
+            if (irand() & 1) {
+                setRno(this, 0, 23, 0, 0);
+                field_0x16e0 = 300;
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM06:
+        if (pPl->m_pNearEm == this && m_TgtDistSq > 16.0f && m_TgtDistSq < 36.0f) {
+            if ((irand() & 1) && !(m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                field_0x16e0 = 30;
+                break;
+            }
+            m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+            if (irand() & 1) {
+                setRno(this, 0, 41, 0, 0);
+            } else {
+                setRno(this, 0, 13, 0, 0);
+            }
+            setAttackWait(100, 30);
+            return 1;
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM08:
+        if (m_TgtDistSq > 6.25f && m_TgtDistSq < 225.0f) {
+            if ((irand() & 1) && !(m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                field_0x16e0 = 30;
+                break;
+            }
+            m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+            if ((irand() & 3) && m_TgtDistSq > 16.0f && plAngAbs < PI / 6.0f && field_0x700 && !field_0x700->isBoomerang()) {
+                setRno(this, 0, 14, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            if (m_TgtDistSq < 16.0f) {
+                setRno(this, 0, 42, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM20:
+        if (m_TgtDistSq > 16.0f && m_TgtDistSq < 225.0f) {
+            if (!(irand() & 3) || (m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+                switch (CoreSave.getGameLevel()) {
+                case 1:
+                    break;
+                case 2:
+                case 3:
+                case 4:
+                case 5:
+                    setRno(this, 0, 35, 0, 2);
+                    setAttackWait(100, 30);
+                    return 1;
+                }
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM21:
+    case OBJ_ID_EM22:
+        if (m_TgtDistSq > 16.0f && m_TgtDistSq < 225.0f) {
+            if (!(irand() & 3) || (m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+                switch (CoreSave.getGameLevel()) {
+                case 1:
+                    break;
+                case 2:
+                case 3:
+                case 4:
+                case 5:
+                    setRno(this, 0, 46, 0, 0);
+                    setAttackWait(100, 30);
+                    return 1;
+                }
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM23:
+        if (m_TgtDistSq > 9.0f && m_TgtDistSq < 36.0f) {
+            field_0x16e0 = 30;
+            if (irand() % 5 == 3) {
+                setRno(this, 0, 36, 0, 0);
+                field_0x16e0 = 300;
+                return 1;
+            }
+        }
+        break;
+    case OBJ_ID_EM1A:
+    case OBJ_ID_EM1B:
+    case OBJ_ID_EM1D:
+    case OBJ_ID_EM1E:
+    case OBJ_ID_EM25:
+    case OBJ_ID_EM2C:
+    case OBJ_ID_EM2D:
+    case OBJ_ID_EM2E:
+    case OBJ_ID_EM48:
+    case OBJ_ID_EM4C:
+    case OBJ_ID_EM4D:
+    case OBJ_ID_EM5A:
+        if ((field_0x564 == OBJ_ID_EM2C || field_0x564 == OBJ_ID_EM5A) && m_TgtDistSq > 6.25f && m_TgtDistSq < 12.25f && CoreSave.getGameLevel() >= 2) {
+            setRno(this, 0, 23, 0, 0);
+            return 1;
+        }
+        if (field_0x6f0) {
+            if (m_TgtDistSq < 25.0f) {
+                setRno(this, 0, 72, 0, 0);
+                setAttackWait(100, 30);
+                field_0x16e0 = 30;
+                return 1;
+            }
+        } else if (field_0x186b >= 4 && m_TgtDistSq > 9.0f && m_TgtDistSq < 25.0f && field_0x564 != OBJ_ID_EM1B && field_0x564 != OBJ_ID_EM2D) {
+            if (!(irand() & 3)) {
+                if (isSameHeight()) {
+                    setRno(this, 0, 75, 0, 0);
+                    field_0x16e0 = 300;
+                    return 1;
+                }
+                return 0;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM49:
+    case OBJ_ID_EM4E:
+        if (field_0x6f0) {
+            if (m_TgtDistSq < 25.0f) {
+                setRno(this, 0, 72, 0, 0);
+                setAttackWait(100, 30);
+                field_0x16e0 = 30;
+                return 1;
+            }
+        } else if (!(m_Flag & FLAG_DEVIL) && m_TgtDistSq > 16.0f && m_TgtDistSq < 36.0f && m_Hp < m_HpMax / 3) {
+            if (irand() & 1) {
+                tagEFF_PARAM param;
+                param.field_0x40 = m_Scale.y;
+                SetEffect((eEffDataType)88, (eEffId)177, this, &param, 11, (cObj *)-1);
+                m_AngerTime = 999;
+                field_0x770 = 90.0f;
+                field_0x1718 = 0.0f;
+                setRno(this, 0, 54, 0, 0);
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM2F:
+        if (m_TgtDistSq < 25.0f && field_0x6f0) {
+            setRno(this, 0, 72, 0, 0);
+            setAttackWait(100, 30);
+            field_0x16e0 = 30;
+            return 1;
+        }
+        if (m_TgtDistSq > 6.25f && m_TgtDistSq < 225.0f) {
+            if ((irand() & 1) && !(m_Flag2 & FLAG2_GOTO_PL_SIDE)) {
+                field_0x16e0 = 30;
+                break;
+            }
+            m_Flag2 &= ~FLAG2_GOTO_PL_SIDE;
+            if ((irand() & 3) && m_TgtDistSq > 16.0f && plAngAbs < PI / 6.0f && field_0x700 && !field_0x700->isBoomerang()) {
+                setRno(this, 0, 14, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            field_0x16e0 = 30;
+        }
+        break;
+    case OBJ_ID_EM1C:
+        if (m_TgtDistSq < 20.25f && field_0x6f0) {
+            if (irand() % 3 == 0 && m_Hp < m_HpMax / 2) {
+                setRno(this, 0, 22, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            if (irand() % 3 == 0) {
+                setRno(this, 0, 75, 0, 0);
+                setAttackWait(100, 30);
+                return 1;
+            }
+            setRno(this, 0, 72, 0, 0);
+            setAttackWait(100, 30);
+            field_0x16e0 = 30;
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM52:
+        if (pPl->isPl03()) {
+            break;
+        }
+        if (m_TgtDistSq > 9.0f && m_TgtDistSq < 25.0f && !(irand() & 3) && isSameHeight()) {
+            setRno(this, 0, 75, 0, 0);
+            return 1;
+        }
+        if (m_TgtDistSq > 16.0f) {
+            setRno(this, 0, 35, 0, 0);
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM75:
+    case OBJ_ID_EM76:
+        if ((m_Flag2 & 0x100) && field_0x1869 > 0 && m_TgtDistSq > 9.0f) {
+            setRno(this, 0, 57, 0, 0);
+            return 1;
+        }
+        if (!(m_Flag2 & 0x380) && m_TgtDistSq > 9.0f && field_0x17a8 > 30) {
+            setRno(this, 0, 58, 0, 0);
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM56:
+    case OBJ_ID_EM7E:
+        if (!(m_Flag2 & FLAG2_SUNGLASS_OFF) && m_TgtDistSq > 16.0f) {
+            setRno(this, 0, 35, 0, 0);
+            field_0x16e0 = 450;
+            return 1;
+        }
+        break;
+    case OBJ_ID_EM09:
+        if (m_TgtDistSq > 36.0f && m_TgtDistSq < 64.0f) {
+            switch (CoreSave.getGameLevel()) {
+            case 1:
+            default:
+                angRange = PI / 6.0f;
+                break;
+            case 2:
+                angRange = PI / 4.0f;
+                break;
+            case 3:
+            case 4:
+                angRange = PI / 3.0f;
+                break;
+            case 5:
+                angRange = PI / 2.0f;
+                break;
+            }
+            if (m_BackAngAbs < angRange) {
+                setRno(this, 0, 23, 0, 0);
+                field_0x16e0 = 150;
+                return 1;
+            }
+        }
+        break;
+    case OBJ_ID_EM1F:
+        if (!(m_Flag2 & 0x100000)) {
+            if (m_TgtDistSq > 9.0f && field_0x16e4 <= 0.0f && (u32)g_EmManage.getKindEmNum(m_Id, field_0x564) < 2) {
+                setRno(this, 0, 139, 0, 0);
+                return 1;
+            }
+            switch (CoreSave.getGameLevel()) {
+            case 1:
+            default:
+                angRange = PI / 6.0f;
+                break;
+            case 2:
+                angRange = PI / 4.0f;
+                break;
+            case 3:
+            case 4:
+                angRange = PI / 3.0f;
+                break;
+            case 5:
+                angRange = PI / 2.0f;
+                break;
+            }
+            if (m_BackAngAbs < angRange && m_TgtDistSq > 12.25f && m_TgtDistSq < 16.0f) {
+                setRno(this, 0, 23, 0, 0);
+                field_0x16e0 = 150;
+                return 1;
+            }
+        }
+        break;
+    }
+    return 0;
+}
 
 /* ---- effects of the body, the parts of the model, weapons in the hand ---- */
 
