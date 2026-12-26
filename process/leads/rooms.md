@@ -125,4 +125,47 @@ r04e, r400, r023, r202, r401, r704 match complete with stand-ins; r801 lacks one
 - A class of a room can have a constructor of its own (r003 `new cR003`: the three values are stored after the pointer).
 - A float loop whose start is copied to its end (r205 `taskOpenDoor`): the step is one local (`f32 speed = 0.1f; f32 way = speed;`), and the wait stands in a `do { } while (0)`, which stops the compiler from turning the loop round.
 - Address of a local that the game makes anew at every call instead of keeping it in a register: the call goes through a small inline function with a `const cVec &` (r003 `addWind`).
-- Next: r206, r305, r505, r105, then the battle of r103 (0x670): not begun.
+- Next: r505, r105, r200, r101, r001, then the battle of r103 (0x670): not begun.
+
+## Near-copies among the rooms that are left (26 December 2026)
+
+Function (bytes) = likeness and the other function; `*`: that one is finished, begin with `tools/sisters.py` on it. Below 0.84 nothing is listed.
+
+- **r000**: 0xc28 (284) = 1.00 r000 0xe68, .92 r000 0x14b8; 0xe68 (284) = 1.00 r000 0xc28, .92 r000 0x14b8; 0xf88 (328) = 1.00 r000 0x1220, .93 r000 0x10d0, .93 r000 0x1368; 0x10d0 (332) = 1.00 r000 0x1368, .93 r000 0xf88, .93 r000 0x1220; 0x1220 (328) = 1.00 r000 0xf88, .93 r000 0x10d0, .93 r000 0x1368; 0x1368 (332) = 1.00 r000 0x10d0, .93 r000 0xf88, .93 r000 0x1220; 0x14b8 (284) = .92 r000 0xc28, .92 r000 0xe68; 0x2468 (72) = 1.00 r301 0x1fa8, 1.00 r402 0x2a0*, 1.00 r608 0x1408*; 0x3548 (204) = 1.00 r105 0x3b8.
+- **r003**: 0x1a0 (132) = .86 r002 0x1a0*; 0x3d8 (888) = 1.00 r105 0x10f8.
+- **r020**: 0x220 (36) = .95 r500 0x1d8*; 0x3540 (412) = .85 r020 0x36e0; 0x36e0 (440) = .85 r020 0x3540.
+- **r021**: 0x3e8 (472) = .89 r022 0x3c0; 0x1c40 (208) = .98 r022 0x1668; 0x1d10 (672) = 1.00 r022 0x1730; 0x1fb0 (628) = .94 r022 0x19d0; 0x2300 (204) = .97 r022 0x1cd8; 0x2a68 (20) = 1.00 r002 0x518*, 1.00 r002 0x530*.
+- **r022**: 0x3c0 (536) = .89 r021 0x3e8; 0x900 (48) = 1.00 r301 0x4378; 0x12f8 (436) = 1.00 r022 0x14b0; 0x14b0 (436) = 1.00 r022 0x12f8; 0x1668 (200) = .98 r021 0x1c40; 0x1730 (668) = 1.00 r021 0x1d10; 0x19d0 (560) = .94 r021 0x1fb0; 0x1cd8 (208) = .97 r021 0x2300.
+- **r040**: 0x2f0 (408) = .87 r301 0x4238; 0x568 (200) = 1.00 r040 0x630; 0x630 (200) = 1.00 r040 0x568; 0xea8 (324) = .87 r040 0x1030; 0x1030 (344) = .87 r040 0xea8; 0x1df8 (416) = 1.00 r040 0x2168, .84 r040 0x1fc8; 0x1fc8 (416) = .84 r040 0x1df8, .84 r040 0x2168; 0x2168 (416) = 1.00 r040 0x1df8, .84 r040 0x1fc8; 0x2b28 (180) = .97 r043 0x288*, .94 r501 0x2750, .93 r102 0x2a50.
+- **r100**: 0x9b0 (136) = .87 r200 0xc90; 0xa38 (392) = .90 r205 0x440*; 0x1028 (204) = .89 r300 0x18c8, .88 r100 0x2cb0, .87 r600 0x1ff0*; 0x10f8 (184) = .91 r101 0x18b0, .91 r300 0x1988, .91 r301 0x720; 0x2cb0 (180) = .97 r409 0x3c8, .88 r100 0x1028, .84 r600 0x1ff0*.
+- **r101**: 0x6e8 (1664) = .89 r701 0xe28; 0x18b0 (176) = 1.00 r300 0x1988, 1.00 r301 0x720, 1.00 r304 0x430.
+- **r102**: 0x2a50 (172) = .96 r043 0x288*, .94 r501 0x2750, .93 r040 0x2b28.
+- **r105**: 0x3b8 (204) = 1.00 r000 0x3548; 0x488 (128) = .86 r104 0x4b8*; 0x1010 (232) = .85 r507 0xc20*; 0x10f8 (888) = 1.00 r003 0x3d8.
+- **r200**: 0xc90 (104) = .87 r100 0x9b0; 0x1208 (312) = 1.00 r200 0x1340, .89 r205 0x300*; 0x1340 (312) = 1.00 r200 0x1208, .89 r205 0x300*; 0x1478 (124) = 1.00 r200 0x14f8; 0x14f8 (124) = 1.00 r200 0x1478.
+- **r201**: 0x2430 (248) = 1.00 r201 0x2528, .86 r303 0x2a8*, .86 r204 0x17a8; 0x2528 (248) = 1.00 r201 0x2430, .86 r303 0x2a8*, .86 r204 0x17a8.
+- **r204**: 0x17a8 (304) = .93 r606 0xbd8*, .86 r201 0x2430, .86 r201 0x2528.
+- **r300**: 0xc90 (248) = .95 r303 0x2a8*, .93 r304 0x1788, .85 r201 0x2430; 0x1558 (136) = 1.00 r300 0x15e0; 0x15e0 (136) = 1.00 r300 0x1558; 0x18c8 (192) = .94 r600 0x1ff0*, .89 r100 0x1028, .87 r043 0x288*; 0x1988 (176) = 1.00 r101 0x18b0, 1.00 r301 0x720, 1.00 r304 0x430.
+- **r301**: 0x720 (176) = 1.00 r101 0x18b0, 1.00 r300 0x1988, 1.00 r304 0x430; 0x1fa8 (72) = 1.00 r000 0x2468, 1.00 r402 0x2a0*, 1.00 r608 0x1408*; 0x2618 (144) = .88 r301 0x41b8; 0x41b8 (128) = .88 r301 0x2618; 0x4238 (320) = .87 r040 0x2f0; 0x4378 (48) = 1.00 r022 0x900.
+- **r304**: 0x430 (176) = 1.00 r101 0x18b0, 1.00 r300 0x1988, 1.00 r301 0x720; 0x698 (272) = .85 r304 0x7a8; 0x7a8 (252) = .85 r304 0x698; 0x11a0 (480) = 1.00 r304 0x1380, .86 r404 0xe08; 0x1380 (480) = 1.00 r304 0x11a0, .86 r404 0xe08; 0x1788 (232) = .98 r303 0x2a8*, .93 r300 0xc90, .85 r201 0x2430.
+- **r305**: 0x7d8 (172) = .85 r305 0xf28; 0xf28 (156) = .85 r305 0x7d8.
+- **r404**: 0xe08 (408) = .86 r600 0x1888, .86 r304 0x11a0, .86 r304 0x1380; 0x11e0 (372) = 1.00 r404 0x1358, 1.00 r404 0x14d0; 0x1358 (372) = 1.00 r404 0x11e0, 1.00 r404 0x14d0; 0x14d0 (372) = 1.00 r404 0x11e0, 1.00 r404 0x1358.
+- **r409**: 0x3c8 (184) = .97 r100 0x2cb0, .85 r100 0x1028.
+- **r501**: 0x1a0 (68) = 1.00 r504 0x1a0*, 1.00 r506 0x1a0*; 0x2750 (168) = .98 r043 0x288*, .94 r040 0x2b28, .94 r102 0x2a50.
+- **r505**: 0x1a0 (52) = 1.00 r500 0x1a0*, 1.00 r507 0x1a0*, .93 r508 0x1a0*.
+- **r600**: 0x1a0 (72) = .86 r043 0x1a0*; 0xc40 (212) = .93 r600 0x1310; 0x1310 (184) = .93 r600 0xc40; 0x1888 (456) = .86 r404 0xe08, .84 r607 0x1040; 0x1a50 (132) = .97 r604 0x1668, .88 r600 0x2240*.
+- **r604**: 0x1668 (132) = .97 r600 0x1a50, .91 r600 0x2240*.
+- **r607**: 0x1040 (608) = .84 r600 0x1888.
+- **r700**: 0xa10 (600) = .96 r701 0x540; 0x1b50 (448) = .90 r700 0x1d10; 0x1d10 (456) = .90 r700 0x1b50; 0x23e0 (144) = .85 r701 0xad8; 0x2470 (80) = .84 r000 0x2468, .84 r301 0x1fa8, .84 r402 0x2a0*.
+- **r701**: 0x540 (636) = .96 r700 0xa10; 0xad8 (168) = .85 r701 0xb80, .85 r700 0x23e0; 0xb80 (172) = .85 r701 0xad8; 0xe28 (1512) = .89 r101 0x6e8.
+
+## r206 (whole) and r305 (lacks `R305Init`, `process/parked/r305/`)
+
+- **`process/tools/draft.py --unit modules/r206` works for rooms** (after `tools/newunit.py modules/r206`): 5 seconds, few drafts compile, but `scratch/draft/r206.cpp` is a readable text of the whole room with the right calls and constants. Write the file from it in one go: 9 of 19 functions of r206 and 5 of 17 of r305 matched at the first compile, the rest within 5 rounds.
+  It shows a wrong member of `Sys`: `m_StopFlag[1] & 0x80000000` is `bitCk(&Sys.m_Flag5ec, 31)` with `bitOn`, `bitOff`.
+- A flag of the room that ends a loop (`if (...) break;` at the top or the end of the body): `bitCk(&g_RoomSave.m_pSave->m_Flag, 31)`; with a plain `&` the test goes to the end of the loop or has other registers (r206 `taskAddEm`, `taskGate`).
+- A result of `SearchOM` that goes into a member of the room: always a local first (r206 `R206Init`, four times). One pointer for the same object in both arms of an `if` (`gate`).
+- `x <= radius + 1.0f` with the sum in front of the differences: a local `limit` (r206 `isStatueAt`). Two constants in saved registers in front of a loop: `speed` and `limit` as locals (r206 `taskOpenGate`).
+- A gate or door made of parts: `getParts(0)`, `getParts(1)` with `PARTS_NO_CALC_WORLD`, each part is moved by `m_pPos->x` (r206 `taskOpenGate`).
+- A timer that is tested before it counts: `if (timer-- < 0)` (r206). An even number of a free word: `(u32)getFree(n) % 2 == 0`.
+- r305: `cVec`s in blocks of their own give the places on the stack (`SetParam`); the speed of a turn is a local in front of `SetTgtTurn`; `a = b = pos` for `m_PosOld` and `*m_pPos`; a `switch` with an empty last case. `(int)(Rnd() % 20) * 0.01f`: without the cast the compiler converts from `u32`.
+- New: `cOm5e.h` (a statue that slides, only what r206 uses), `cOm71::isMotionEnd`. r105, r505, r200, r101 and r001 have their source files with `INCLUDE_ASM` lines; not begun. r505: declare the class first (`this`), then the drafts compile; there is the one place for the question of `fpuFraction` (`ElectricTask` or `Move`), not looked at yet.

@@ -76,3 +76,7 @@ two globals are open), `motion_math.cpp` (`RoundFloat` 21), `mesh.cpp` (`scrollT
 `initEm` needed `setEm(&m_pSave->m_Em[i], &pSet[i])` with this `ftoi`: the address of the element was no cause of its own.
 
 Not done: 0x2951b0 with the new form; `setEmAll` (95.6 with `itof`, 92.8 at best without `volatile`, 89.4 without `itof`; left are stack places); `keepEm` (92.6); the places in r501 and r505; the finished files against the new header.
+
+## The place in r505 (26 December 2026, read only, nothing compiled)
+`cR505::ElectricTask` 0xcc4: `mtc1 $v0, $f12; cvt.s.w; div.s $f12, $f12, $f1; cvt.w.s $f0, $f12; cvt.s.w $f0, $f0; sub.s $f12, $f12, $f0`, then the constants 2 pi and pi: a counter (+0x14 of a small object, one more in each frame)
+divided by its period (+0x18, only when it is above 0) and the fraction of it as an angle from -pi to pi. That is the picture of `fpuFraction` (3a) with the result in the register of the number. The function is not written yet; it decides the question.

@@ -43,6 +43,7 @@ public:
     void SetMotion100();
     void SetMotion102();
     void SetTexColor(u16 color);
+    bool isMotionEnd() const { return (m_Stat & (1 << STAT_MOTION_END)) != 0; } /* GUESS: the name */
 
     u32 m_Stat;     /* 0x600: STAT_... */
     u16 m_TexColor; /* 0x604: below COLOR_NUM */
