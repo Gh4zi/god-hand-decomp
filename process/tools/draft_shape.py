@@ -5,7 +5,11 @@ draft_text.py uses it.
 """
 import re
 
-import headertext as ht
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+import headertext as ht  # noqa: E402
 
 
 def ind(l):
@@ -177,6 +181,42 @@ def loops(t):
     return '\n'.join(L)
 
 
+def searches(t):
+    """Walks along a list, whose first test stands in front of the loop."""
+    # loop: if (A) { if (B) { step; goto loop; } X; }
+    t = re.sub(r'(?m)^(loop_\d+):\n( *)if \((.*)\) \{\n\2    if \((.*)\) \{\n((?:\2        .*\n)*?)\2        goto \1;\n\2    \}\n((?:\2    .*\n)*?)\2\}\n',
+               lambda m: '%swhile (%s) {\n%s    if (%s) {\n%s%s        break;\n%s    }\n%s%s}\n' % (
+                   m[2], m[3], m[2], negate(m[4]), re.sub(r'(?m)^', '    ', m[6]) if m[6] else '', m[2], m[2], re.sub(r'(?m)^    ', '', m[5]), m[2])
+               if 'goto %s;' % m[1] not in m[5] + m[6] and 'goto %s;' % m[1] not in t[m.end():] and not re.search(r'(?:return[^;]*|goto \w+);\n\Z', m[6] or '') else m[0], t)
+    # p = first; if (p) { do { S; p = p->next; } while (p); }
+    I = r'(?m)^( *)(\w+) = (.*);\n((?:\1[^ \n}].*;\n){0,4}?)\1if \((?:\2|\2 != 0|\2 != NULL)\) \{\n'
+    t = re.sub(I + r'\1    do \{\n((?:\1        .*\n)*?)\1        \2 = (.*);\n\1    \} while \((?:\2|\2 != 0|\2 != NULL)\);\n\1\}\n',
+               lambda m: '%s%sfor (%s = %s; %s; %s = %s) {\n%s%s}\n' % (m[4], m[1], m[2], m[3], m[2], m[2], m[6], re.sub(r'(?m)^    ', '', m[5]), m[1])
+               if m[2] not in re.findall(r'\w+', m[4]) and 'continue;' not in m[5] else m[0], t)
+    # the same with a value that is read in front of the loop and at its end
+    t = re.sub(I + r'\1    (\w+) = (.*);\n\1    while \(1\) \{\n((?:\1        .*\n)*?)\1        \2 = (.*);\n\1        if \((?:\2 == (?:0|NULL)|!\2)\) \{\n\1            break;\n\1        \}\n\1        \5 = \6;\n\1    \}\n\1\}\n',
+               lambda m: '%s%sfor (%s = %s; %s; %s = %s) {\n%s    %s = %s;\n%s%s}\n' % (m[4], m[1], m[2], m[3], m[2], m[2], m[8], m[1], m[5], m[6], re.sub(r'(?m)^    ', '', m[7]), m[1])
+               if m[2] not in re.findall(r'\w+', m[4]) and 'continue;' not in m[7] else m[0], t)
+    return t
+
+
+def guards(t):
+    """if (n != 0) { for (i = 0; i < n; i++) { .. } } : the compiler asks once in front of the loop"""
+    L = t.split('\n')
+    i = 0
+    while i + 2 < len(L):
+        m = re.match(r'( *)if \((.*)\) \{$', L[i])
+        f = m and re.match(r'%s    for \((\w+) = 0; \1 < (?:\(s32\) )?(.*); \1\+\+\) \{$' % m[1], L[i + 1])
+        if f:
+            c = re.sub(r'^\(s32\) ', '', re.sub(r' (?:!=|>) 0$', '', m[2]))
+            e = next((k for k in range(i + 2, len(L)) if L[k] == m[1] + '    }'), None)
+            if c == f[2] and e is not None and e + 1 < len(L) and L[e + 1] == m[1] + '}':
+                L[i:e + 2] = [x[4:] for x in L[i + 1:e + 1]]
+                continue
+        i += 1
+    return '\n'.join(L)
+
+
 def one_loop(L, n, lab):
     jump = 'goto %s;' % lab
     first = next((k for k in range(n + 1, len(L)) if L[k].strip() and not re.match(r'\w+:$', L[k].strip())), None)
@@ -194,6 +234,23 @@ def one_loop(L, n, lab):
     if len([x for x in late if x in inside]) > 1:            # the loop goes on behind this line: draft_text.jumps() copies the ends first
         return False
     deeper = lambda lines: ['    ' + x if x.strip() and not re.match(r'(?:block|loop)_\d+:$', x) else x for x in lines]
+    ends = lambda x: re.match(r' *(?:return\b.*|break|continue|goto \w+);$', x)
+    if ind(L[e]) != d:
+        k = next((k for k in range(end - 1, e, -1) if L[k].strip() and not LABEL.match(L[k].strip())), e)
+        back = [x for x in range(n, k) if LABEL.match(L[x].strip())]
+        if k > e and ind(L[k]) == d and ends(L[k]) and all(L[x].strip()[:-1] == lab for x in back) and L[k].strip() != jump:
+            # every way ends with a jump: the block is the body of a loop without a test
+            out = {L[x].strip()[:-1] for x in range(k + 1, min(k + 4, len(L))) if LABEL.match(L[x].strip()) and all(L[y].strip() == '}' or LABEL.match(L[y].strip()) for y in range(k + 1, x))}
+            new = ['%swhile (1) {' % pad] + deeper(L[n + 1:k + 1]) + [pad + '}']
+            for x, l in enumerate(new):
+                if l.strip() == jump:
+                    if inner(new, 0, len(new), x) == 'loop':
+                        return False
+                    new[x] = l.replace(jump, 'continue;')
+                elif re.match(r' *goto (block_\d+);$', l) and l.strip()[5:-1] in out and not inner(new, 0, len(new), x):
+                    new[x] = re.sub(r'goto \w+;', 'break;', l)
+            L[n:k + 1] = new
+            return True
     if ind(L[e]) == d:                                       # S; goto loop;
         body, cond = L[n + 1:e], None
     else:

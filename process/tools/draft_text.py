@@ -343,9 +343,10 @@ def function(known, f, text):
             if not k:
                 t = re.sub(r'\*\(cVec \*\) &m%X\b|\*\(\(cVec \*\) &m%X\)' % (x, x), v, t)
                 t = re.sub(r'\(cVec \*\) &m%X\b' % x, '&' + v, t)
+                t = re.sub(r'\bm%X(?= = cVec\(|\.[xyzw]\b)' % x, v, t)
     t = re.sub(r'(?m)\} else \{\n *default:\n *\}', '}', t)
     t = shape.globals_(shape.names(t), set(known.accessor.values()))
-    t = shape.loops(t)
+    t = shape.loops(shape.searches(t))
     if any(shape.LABEL.match(l) and l.startswith('loop') for l in t.split('\n')):
         t = jumps(t)
         t = shape.loops(t)
@@ -366,7 +367,8 @@ def function(known, f, text):
     if not hasattr(known, 'inlines'):
         known.inlines = shape.Inlines(known)
     t = known.inlines.fold(t, fn.cls)
-    t = shape.ramps(t)
+    t = shape.searches(t)
+    t = shape.guards(shape.ramps(t))
     t = rooms(known, t, decl)
     t = shape.rows(t)
     t = locals_(known, fn, t, decl)
@@ -465,6 +467,11 @@ def fn_key(n):
 def finish(known, fn, t):
     t = fields(t)
     t = shape.flags(t)
+    t = re.sub(r'\b(if|while) ((?:flagTest|bitTest|bitCk)\((?:[^()]|\([^()]*\))*\))(?= \{)', r'\1 (\2)', t)
+    t = re.sub(r'(?m)^( *v[0-9A-F]+)\.x = \(f32\) (cVec\(.*\);)$', r'\1 = \2', t)
+    t = re.sub(r'FIELD\(s32, &(v[0-9A-F]+), 0(?:x0)?\)', r'\1', t)
+    if fn.cls:
+        t = re.sub(r'\b(var_\w+) = %s\(\);' % fn.cls, r'\1 = new (this) %s;' % fn.cls, t)
     t = re.sub(r'(?<![\w.>)])\(\((\(\w+ \*\) [^()]*(?:\([^()]*\))?)\)\)->', r'(\1)->', t)
     t = re.sub(r'\(bitwise (\w+)\) (FIELD\([^()]*\)|%s)' % MEMBER, r'*(\1 *)&\2', t)
     t = re.sub(r'\(bitwise (\w+)\) ', r'(\1) /* the bits */ ', t)

@@ -19,8 +19,6 @@
 #include "Sys.h"
 
 extern "C" int func_002BE240(classPAD_WORK *, const char *, int, const char *); /* a driver for the other processor */
-extern "C" void func_002AEFA8(cMessage *);
-extern "C" void func_002AF028(cMessage *);
 void BootMovieTask();
 void MoveEffect();
 void ObjTrans();
@@ -87,7 +85,7 @@ void cMc::DllRelease() {
 void cMc::Move() {
     CamWork()->move();
     MoveEffect();
-    func_002AEFA8(Message);
+    Message->move();
     getCockpit()->move();
     for (cObjBase **p = objbaseArray.begin(); p != objbaseArray.end(); p++) {
         cObjBase *pObj = *p;
@@ -103,7 +101,7 @@ void cMc::Move() {
 
 void cMc::Trans() {
     ObjTrans();
-    func_002AF028(Message);
+    Message->draw();
 }
 
 static void SaveTask();

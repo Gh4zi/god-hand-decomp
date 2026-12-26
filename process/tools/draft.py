@@ -14,6 +14,7 @@ The names temp_.., var_.. and v10 are left for you to name; M2C_ERROR, unk.. and
 import argparse
 import json
 import multiprocessing
+import multiprocessing.pool
 import os
 import re
 import subprocess
@@ -80,6 +81,18 @@ def definitions(text):
     return out
 
 
+def crashes(path, image, text):
+    """Does the compiler end without a message on this text?"""
+    open(path, 'w', encoding='utf8', newline='\n').write(text)
+    try:
+        cc.compile(path, image=image)
+        return False
+    except cc.CompileError as e:
+        return 'exit -' in str(e)
+    finally:
+        os.remove(path)
+
+
 def compile_all(path, image, blocks, head):
     """Compile; what the compiler says about a function is put right (draft_fix.py) or the function goes.
     -> ({name: error}, the object); blocks gets the text that compiles"""
@@ -105,18 +118,15 @@ def compile_all(path, image, blocks, head):
                 got.setdefault(w, []).append((k, msg.strip()))
         if not got and 'exit -' in log:                       # the compiler itself ends: which function does it?
             live = [x for x in blocks if blocks[x]]
-            lo, hi = 0, len(live)
-            while lo < hi:
-                mid = (lo + hi) // 2
-                open(path, 'w', encoding='utf8', newline='\n').write(head({x: blocks[x] for x in live[:mid + 1]}))
-                try:
-                    cc.compile(path, image=image)
-                    broken = False
-                except cc.CompileError as e:
-                    broken = 'exit -' in str(e)
-                lo, hi = (lo, mid) if broken else (mid + 1, hi)
-            if lo < len(live):
-                got[live[lo]] = [(0, 'the compiler ends without a word')]
+            groups = [live[i::8] for i in range(8) if live[i::8]]
+            with multiprocessing.pool.ThreadPool(8) as pool:
+                while groups:
+                    ends = pool.map(lambda j: crashes('%s_%d.cpp' % (path[:-4], j[0]), image, head({x: blocks[x] for x in j[1]})), list(enumerate(groups)))
+                    broken = [g for g, e in zip(groups, ends) if e]
+                    for g in broken:
+                        if len(g) == 1:
+                            got[g[0]] = [(0, 'the compiler ends without a word')]
+                    groups = [h for g in broken if len(g) > 1 for h in (g[::2], g[1::2])]
         if not got:
             print('the file does not compile:\n' + log[:1500])
             return None, None

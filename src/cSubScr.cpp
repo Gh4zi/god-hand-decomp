@@ -25,7 +25,6 @@
 
 void ObjTrans();
 void Trans_Clipmatrix_set();
-extern "C" void func_002AF028(cMessage *);
 
 extern u32 FilterTime; /* GUESS: the name; how long the filters take, in counts of T1 */
 
@@ -115,7 +114,7 @@ void Trans() {
     ScrDraw->drawInit();
     ObjTrans();
     g_Sce->trans();
-    func_002AF028(Message);
+    Message->draw();
     TransEsp();
     Cockpit->trans();
     SubScr->trans();

@@ -528,6 +528,8 @@ def stack_of(text, name):
         for k, o in enumerate(re.findall(r'(0x\w+|-0x\w+)?\(\$(sp)\)|\(\$(?!sp)\w+\)', a)):
             if o[1] == 'sp':
                 n = int(o[0] or '0', 16)
+                if op not in ('vunit', 'mcopy'):
+                    ALL.setdefault(name, {})[n] = 'cVec'
                 at[n] = max(at.get(n, 0), 64 if op in ('vunit', 'mcopy') else 16)
     kind = {}
     for a, (t, n) in OBJECTS.get(name, {}).items():
@@ -536,6 +538,9 @@ def stack_of(text, name):
     for a in EXTRA.get(name, ()):
         at.setdefault(a, 16)
     if KNOWN_ROWS is not None:
+        for a in at:
+            if at[a] == 16:
+                ALL.setdefault(name, {}).setdefault(a, 'cVec')
         KNOWN_ROWS[name] = {o: sorted((b - o) // 16 for b, k in ALL.get(name, {}).items() if k == 'cVec' and o <= b < o + 64) for o in at if at[o] == 64}
     out, p = [], 0
     for o in sorted(at):
@@ -557,6 +562,18 @@ def pad(a, b):
     return ' '.join('s32 sp%X;' % x for x in range(a, b, 4))
 
 
+_info = tr.get_stack_info
+
+
+def get_stack_info(function, state, global_info, *a, **k):
+    """What the frame holds beside the vectors has no type yet: m2c finds one for each place."""
+    t = global_info.typepool.get_struct_by_tag_name('_m2c_stack_%s' % function.name, global_info.arch, global_info.typemap)
+    if t is not None:
+        t.fields[:] = [x for x in t.fields if not re.fullmatch(r'sp[0-9A-F]+', x.name)]
+    return _info(function, state, global_info, *a, **k)
+
+
+tr.get_stack_info = get_stack_info
 EXTRA, OBJECTS, ALL = {}, {}, {}
 KNOWN_ROWS = None                                            # {function: {place of a matrix: [rows that are vectors in another block]}}
 

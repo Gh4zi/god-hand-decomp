@@ -40,6 +40,7 @@ struct MessScript {
         FLAG_200 = 0x200,
         FLAG_SELECTED = 0x400,
         FLAG_STOP = 0x800,        /* the text waits for FLAG_GO */
+        FLAG_USED = 0x1000,       /* set by init(), cleared by end() */
         FLAG_4000 = 0x4000,
         FLAG_WAIT = 0x8000        /* m_WaitTime counts */
     };
@@ -130,6 +131,14 @@ struct MessScript {
     int codeWaitCutFrame();
 
     void setMessage(u16 no);
+    /* GUESS: the names of these six */
+    void init(u16 no, u8 group, cObj *obj);
+    void clear();
+    void draw();
+    void link(MessScript *prev, MessScript *next, s16 priority, u16 id);
+    MessScript *unlink(); /* the one behind it */
+    void end();
+    void startClose();
     void setObj(cObj *obj);
 
     void setState(int state) {
@@ -139,7 +148,10 @@ struct MessScript {
         m_StateSub = 0;
     }
 
-    u8 field_0x00[0xC];     /* 0x00 */
+    u16 m_Id;               /* 0x00 */
+    s16 m_Priority;         /* 0x02 */
+    MessScript *m_pPrev;    /* 0x04 */
+    MessScript *m_pNext;    /* 0x08 */
     u8 m_State;             /* 0x0C eState */
     u8 m_Step;              /* 0x0D inside the state */
     u8 m_StepSub;           /* 0x0E */

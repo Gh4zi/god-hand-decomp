@@ -351,9 +351,8 @@ class Known:
                     out += self.fields(u, at + o, seen)
                 continue
             size = self.db.sizeof(no)
-            if bits % 8 or bits < 8 * size or not size:
-                if bits % 8 or not size:
-                    continue
+            if not size or bits != 8 * size:                 # a bit field: the whole of its type would move what is behind it
+                continue
             n = ident(n)
             out.append((n, self.c(no, n), at + o, size, t.name))
             if t.union:
