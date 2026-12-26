@@ -1,6 +1,10 @@
 #include "cCockPlBar.h"
 #include "cCoreSave.h"
 #include "cHeatSys.h"
+#include "gp.h"
+#include "memory.h"
+#include "mtx.h"
+#include "packet.h"
 #include "include_asm.h"
 
 void cCockPlBar::systemInit() {
@@ -42,7 +46,7 @@ void cCockPlBar::roomInit() {
     m_GodID.startAnim();
     m_LevelID.restartAnim();
     m_LevelID.setAnim(0);
-    field_0x180 = 0.0f;
+    m_LevelRate = 0.0f;
     m_Level = CoreSave.getGameLevel();
     if (m_Level == 4) {
         m_Level = 3;
@@ -94,7 +98,54 @@ void cCockPlBar::roomInit() {
 
 INCLUDE_ASM(move__10cCockPlBar);
 
-INCLUDE_ASM(trans__10cCockPlBar);
+void cCockPlBar::trans() {
+    m_LevelID.trans();
+    f32 ang = 0.115f;
+    GP_INFO info;
+        info.m_Uv[0] = 0.87043f;
+    info.m_Uv[1] = 0.0f;
+    info.m_Uv[2] = 0.999999f;
+    info.m_Uv[3] = 0.06145f;
+    info.m_Flag = GP_INFO::UV_RECT;
+    u32 *pTex = IDManager->getCommonTexAddr(ID_TEX_GAME_LEVEL);
+    cVec center(46.0f, 394.0f, 0.0f);
+    cVec dir(5.0f, 40.0f, 0.0f);
+    cMatrix mtx;
+    cVec pos[LEVEL_POINT_NUM];
+    f32 s[LEVEL_POINT_NUM];
+    f32 t[LEVEL_POINT_NUM];
+    pos[0] = center;
+    s[0] = 0.0f;
+    t[0] = 1.0f;
+    pos[1] = center + dir;
+    s[1] = 0.0f;
+    t[1] = 0.0f;
+    m_LevelRate = CoreSave.getGameLevelRate();
+    ang *= m_LevelRate;
+    memset(mtx.m, 0, sizeof(mtx.m));
+    mtx.m[0][0] = 1.0f;
+    mtx.m[1][1] = 1.0f;
+    mtx.m[2][2] = 1.0f;
+    mtx.m[3][3] = 1.0f;
+    cVec rot(0.0f, 0.0f, ang);
+    MtxRotVec(mtx, rot);
+    for (int i = 2; i < LEVEL_POINT_NUM; i++) {
+        dir *= mtx;
+        pos[i].x = dir.x * 0.9f + center.x;
+        pos[i].y = dir.y + center.y;
+        s[i] = m_LevelRate * ((i - 1.0f) / 31.0f);
+        t[i] = 0.0f;
+    }
+    GP_FAN_WORK *pWork = Gp_draw_fan((f32(*)[4])pos, s, t, LEVEL_POINT_NUM, 0x80808080, 1, pTex, STENCIL_COCKPIT_ADDR, 0x1CF0, &info, OT_TYPE_6, 5);
+    if (pWork) {
+        pWork->test.data = 0x3001D;
+    }
+    m_ID.trans();
+    m_GodID.trans();
+    if ((f32)CoreSave.getVital() / (f32)CoreSave.getVitalMax() < 0.2f) {
+        m_DangerID.trans();
+    }
+}
 
 void cCockPlBar::initData() {
     roomInit();

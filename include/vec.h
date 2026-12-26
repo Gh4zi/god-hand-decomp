@@ -166,6 +166,7 @@ public:
 
     cVec &row(int no) { return *(cVec *)m[no]; }
     const cVec &row(int no) const { return *(const cVec *)m[no]; }
+    f32 &at(int no, int column) { return m[no][column]; } /* GUESS: the name */
 
     operator Row *() { return m; }
     operator const Row *() const { return m; }

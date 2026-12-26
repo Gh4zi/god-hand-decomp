@@ -63,6 +63,8 @@ enum eIdNo {
 
 /* the number of a texture in the file of ID_DATA_COMMON */
 enum {
+    ID_TEX_ROULETTE_CLOCK = 14, /* the time that is left in cCockRoulette */
+    ID_TEX_GAME_LEVEL = 33, /* the way to the next level in cCockPlBar */
     ID_TEX_RADER = 54 /* the marks of cCockRader */
 };
 

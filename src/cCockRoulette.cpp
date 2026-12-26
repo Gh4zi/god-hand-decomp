@@ -1,7 +1,11 @@
 #include "cCockRoulette.h"
 #include "bit.h"
+#include "gp.h"
 #include "include_asm.h"
 #include "memory.h"
+#include "mtx.h"
+#include "packet.h"
+#include "string.h"
 #include "Sys.h"
 
 /* the places of the two pictures of a blow in its texture */
@@ -288,4 +292,60 @@ void cCockRoulette::moveClose() {
     }
 }
 
-INCLUDE_ASM(trans__13cCockRoulette);
+void cCockRoulette::trans() {
+    if (m_Mode == MODE_SELECT) {
+        m_ClockID.trans();
+        GP_INFO info;
+        info.m_Uv[0] = 0.0f;
+        info.m_Uv[1] = 0.0f;
+        info.m_Uv[2] = 1.0f;
+        info.m_Uv[3] = 1.0f;
+        info.m_Flag = GP_INFO::UV_RECT;
+        u32 *pTex = IDManager->getCommonTexAddr(ID_TEX_ROULETTE_CLOCK);
+        cVec center(m_ClockID.getIDWork(0)->m_X + 1.0f, m_ClockID.getIDWork(0)->m_Y, 0.0f);
+        cVec dir(0.0f, -26.0f, 0.0f);
+        f32 ang = m_Timer * 6.284f / getSelectTime() / 31.0f;
+        cMatrix mtx;
+        cVec pos[CLOCK_POINT_NUM];
+        f32 s[CLOCK_POINT_NUM];
+        f32 t[CLOCK_POINT_NUM];
+        pos[0] = center;
+        s[0] = 1.0f;
+        t[0] = 0.5f;
+        pos[1] = center + dir;
+        s[1] = 0.0f;
+        t[1] = 0.0f;
+        memset(mtx.m, 0, sizeof(mtx.m));
+        mtx.m[0][0] = 1.0f;
+        mtx.m[1][1] = 1.0f;
+        mtx.m[2][2] = 1.0f;
+        mtx.m[3][3] = 1.0f;
+        cVec rot(0.0f, 0.0f, ang);
+        MtxRotVec(mtx, rot);
+        for (int i = 2; i < CLOCK_POINT_NUM; i++) {
+            dir *= mtx;
+            pos[i].x = dir.x * 0.9f + center.x;
+            pos[i].y = dir.y * 0.99f + center.y;
+            s[i] = 0.0f;
+            t[i] = (i - 2) / 31.0f;
+        }
+        GP_FAN_WORK *pWork = Gp_draw_fan((f32(*)[4])pos, s, t, CLOCK_POINT_NUM, 0x80808080, 1, pTex, STENCIL_COCKPIT_ADDR, 0x1CF0, &info, OT_TYPE_6, 5);
+        if (pWork) {
+            pWork->test.data = 0x3001D;
+        }
+        m_ClockFrontID.trans();
+    }
+    if (m_Mode == MODE_SELECT && m_ScrollY > 1.0f) {
+        m_ReelID[2].trans();
+        m_ReelID[1].trans();
+        m_ReelID[0].trans();
+        m_ReelID[3].trans();
+        m_ReelID[4].trans();
+    } else if (m_Mode != MODE_WAIT) {
+        m_ReelID[1].trans();
+        m_ReelID[0].trans();
+        m_ReelID[2].trans();
+        m_ReelID[3].trans();
+        m_ReelID[4].trans();
+    }
+}

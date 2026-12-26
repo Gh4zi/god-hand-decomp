@@ -35,7 +35,26 @@ void cCamera::reset() {
     resetVib();
 }
 
-INCLUDE_ASM(calcRotation__C7cCameraRC4cVecT1);
+cVec cCamera::calcRotation(const cVec &from, const cVec &to) const {
+    cVec dir = from - to;
+    cVec rot;
+    if (dir.x == 0.0f && dir.z == 0.0f) {
+        rot.y = 0.0f;
+    } else {
+        f32 z = dir.z;
+        rot.y = capVu0Atan2(dir.x, z);
+    }
+    cMatrix mtx;
+    MtxInitRotY(mtx, -rot.y);
+    dir *= mtx;
+    if (dir.y == 0.0f && dir.z == 0.0f) {
+        rot.x = 0.0f;
+    } else {
+        rot.x = -capVu0Atan2(dir.y, dir.z);
+    }
+    rot.z = 0.0f;
+    return rot;
+}
 
 cVec cCamera::getScreenPos(const cVec &pos) const {
     cVec screen;
@@ -80,6 +99,65 @@ void cCamera::move() {
     update();
 }
 
-INCLUDE_ASM(updateView__7cCamera);
+void cCamera::updateView() {
+    cVec eye(m_Pos.x, m_Pos.y, m_Pos.z);
+    eye *= m_ParentMtx;
+    cVec target;
+    sceVu0ApplyMatrix(target, m_ParentMtx, m_Target);
+    cVec dir = target - m_Pos;
+    sceVu0FVECTOR d;
+    sceVu0FVECTOR u;
+    d[0] = dir.x;
+    d[1] = dir.y;
+    d[2] = dir.z;
+    d[3] = 1.0f;
+    u[0] = m_Up.x;
+    u[1] = m_Up.y;
+    u[2] = m_Up.z;
+    u[3] = 1.0f;
+    sceVu0CameraMatrix(m_ViewMtx, eye, d, u);
+}
 
-INCLUDE_ASM(update__7cCamera);
+/* The distance of the picture from the eye, in pixels. GUESS: the name */
+inline f32 calcScreenDist(f32 fov) { return DISPLAY_HF / DISPLAY_SCALE_Y * 0.5f / tanf(fov * PI / 360.0f); }
+
+/* What lies between -x and x, -y and y at nearZ is between -w and w behind this matrix. GUESS: the name */
+inline void calcFrustum(cMatrix &mtx, f32 x, f32 y, f32 nearZ, f32 farZ) {
+    MtxInitUnit(mtx);
+    mtx.at(2, 2) = (farZ + nearZ) / (farZ - nearZ);
+    mtx.at(3, 2) = -2.0f * farZ * nearZ / (farZ - nearZ);
+    mtx.at(2, 3) = 1.0f;
+    mtx.at(3, 3) = 0.0f;
+    mtx.at(0, 0) = -(2.0f * nearZ / (x + x));
+    mtx.at(1, 1) = -(2.0f * nearZ / (y + y));
+}
+
+/* The same for the camera and a part of the picture, width and height in pixels. GUESS: the name */
+inline void calcClipMatrix(cMatrix &mtx, const cCamera *cam, f32 width, f32 height, f32 nearZ, f32 farZ) {
+    cMatrix view;
+    MtxCopy(view, cam->m_ViewMtx);
+    f32 dist = calcScreenDist(cam->m_Fov);
+    f32 x = width * nearZ / dist;
+    f32 y = height * nearZ / dist;
+    calcFrustum(mtx, x, y, nearZ, farZ);
+    MtxMul(mtx, view);
+}
+
+void cCamera::update() {
+    f32 dist = calcScreenDist(m_Fov);
+    f32 zMax = 2031585.0f / (m_Fov + m_Fov);
+    sceVu0ViewScreenMatrix(m_ProjMtx, dist, (f32)DISPLAY_W / 640.0f, DISPLAY_SCALE_Y, 2048.0f, 2048.0f, 1.0f, zMax * 2.0f, 0.1f, 600.0f);
+    m_ProjMtx.m[0][0] = -m_ProjMtx.m[0][0];
+    m_ProjMtx.m[1][1] = -m_ProjMtx.m[1][1];
+    updateView();
+    if (m_VibTimeY) {
+        m_ViewMtx.m[3][1] += m_VibWidthY * capVu0Sin(m_VibAngleY);
+    }
+    if (m_VibTimeX) {
+        m_ViewMtx.m[3][0] += m_VibWidthX * capVu0Sin(m_VibAngleX);
+    }
+    MtxMultiply(m_ScreenMtx, m_ProjMtx, m_ViewMtx);
+    calcClipMatrix(m_ClipMtx, this, 512.0f, 448.0f, 0.1f, 600.0f);
+    calcClipMatrix(m_ClipMtx2, this, 512.0f, 448.0f, 0.1f, 600.0f);
+    calcClipMatrix(m_ClipMtxWide, this, 1600.0f, 1600.0f, 0.1f, 600.0f);
+}

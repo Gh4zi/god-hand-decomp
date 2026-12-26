@@ -65,7 +65,20 @@ void cAreaCamManager::calcLookAt(f32 *pAngle, f32 *pDist, const cVec &pos, const
     }
 }
 
-INCLUDE_ASM(calcLookAtRate__15cAreaCamManagerG4cVecT1);
+f32 cAreaCamManager::calcLookAtRate(cVec dir, cVec rot) {
+    AREA_CAM *area = m_pHit;
+    cVec front;
+    front.set(V0001[0], V0001[1], 1.0f);
+    cMatrix mtx;
+    MtxInitUnit(mtx);
+    MtxRotVec(mtx, rot);
+    front *= mtx;
+    f32 ang = capVu0Acos(sceVu0InnerProduct(dir, front));
+    if (area->m_Angle < ang) {
+        return 0.0f;
+    }
+    return (area->m_Angle - ang) / area->m_Angle;
+}
 
 void cAreaCamManager::move(cPlCamera *camera) {
     cPlBase *pl = Getplayer();

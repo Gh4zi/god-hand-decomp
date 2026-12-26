@@ -19,6 +19,10 @@ public:
     f32 GetHeatGageRate(); /* 0 to 1 */
     void SetHeatMode(u8 mode);
     f32 GetHeatGageMin();
+    /* GUESS: the names of these */
+    int isHeatMode() { return m_HeatMode; }
+    f32 getHeatGage() { return m_HeatGage; }
+    f32 getHeatGageMax() { return m_HeatGageMax; }
 
     f32 m_HeatGageMax; /* 0x00 */
     f32 m_HeatGage;    /* 0x04 */

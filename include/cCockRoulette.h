@@ -12,7 +12,8 @@ public:
     enum {
         SKILL_MAX = 35,
         REEL_NUM = 5, /* so many can be seen */
-        WORK_NUM = 5
+        WORK_NUM = 5,
+        CLOCK_POINT_NUM = 33 /* points of the fan that shows m_Timer */
     };
     /* bits of m_Flag */
     enum {

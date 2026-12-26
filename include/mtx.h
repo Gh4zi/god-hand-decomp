@@ -40,8 +40,13 @@ void MtxInitRot2D(cMatrix &mtx, f32 ang);
 
 void MtxInitRotY(cMatrix &m, f32 ang);
 
+/* GUESS: the names of these; the game only shows their code */
+inline void MtxInitUnit(cMatrix &mtx) { sceVu0UnitMatrix(mtx.m); }
+inline void MtxRotVec(cMatrix &mtx, const cVec &rot) { sceVu0RotMatrix(mtx.m, mtx.m, rot.v); }
+inline void MtxMul(cMatrix &mtx, const cMatrix &o) { sceVu0MulMatrix(mtx.m, mtx.m, o.m); }
+
 inline cVec &cVec::operator*=(const cMatrix &m) {
-    sceVu0ApplyMatrix(v, m, v);
+    sceVu0ApplyMatrix(v, m.m, v);
     return *this;
 }
 inline cVec operator*(const cMatrix &m, const cVec &v) {

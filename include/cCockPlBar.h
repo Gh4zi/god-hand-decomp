@@ -57,6 +57,9 @@ public:
         LEVEL_WORK_UP = 9,
         LEVEL_WORK_NUM = 12
     };
+    enum {
+        LEVEL_POINT_NUM = 33 /* points of the fan that shows m_LevelRate */
+    };
 
     virtual void systemInit();
     virtual void roomInit();
@@ -70,7 +73,7 @@ public:
     cIDBase m_GodID;                         /* 0x0E0 */
     cIDWork *m_pGodWork[GOD_WORK_NUM];       /* 0x130 */
     u16 m_Level;                             /* 0x17C 0 to 3 */
-    f32 field_0x180;                         /* 0x180 */
+    f32 m_LevelRate;                         /* 0x180 how far it is to the next level, 0 to 1 */
     cIDBase m_LevelID;                       /* 0x190 */
     cIDWork *m_pLevelWork[LEVEL_WORK_NUM];   /* 0x1E0 */
     cIDBase m_DangerID;                      /* 0x210 drawn while the vitality is low */
