@@ -49,7 +49,7 @@
   an empty case more (`case 3: break;` in `R1_wait`, `case OBJ_ID_OM61:` beside `default:` in `R1_weaponAttack`) changes the tree or the table of a switch.
 - `field_0x5dc = m_MotionSpeed = 1.0f;` stores 0x5DC first. `dist = capVu0LengthSq(v); dist = sqrtf(dist);` as two statements gives the `nop; nop` in front of `sqrt.s`.
 - 0x580 and 0x590 (`field_0x580`, `field_0x590` of `cGameObj`) are used by the states beside `m_WorkVec` (0x1580): look at the offset.
-- Left of the first half: only 0x1158e8 and `R1_jump` (one cause, the order of two `addu`; `permute.py` found nothing better in 6 minutes).
+- Left of the first half: only 0x1158e8 and `R1_jump` (one cause, the order of two `addu`; adding `m_pData` to `seq` first in statements of their own does not change it; `permute.py` on 0x1158e8, 7,533 versions, found nothing better).
 - `pos *= mtx` and not `sceVu0ApplyMatrix(pos, mtx, pos)`: the second keeps the address of `pos` in a saved register. `ang = Turn_dest(..); ang = absF(ang);` as two statements gives one `mov.s` more than one.
 - A `switch` over the kind of a blow is one over an `enum` (`getNo46()` returns `eDamageNo`): with an `int` the compiler weighs the cases like letters and puts another one first.
 
