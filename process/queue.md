@@ -2,22 +2,30 @@
 
 Written by the main session. A part is `open`, or `lane N` while an agent works on it. Delete done parts at each checkpoint. Notes of a part: `process/leads/<name>.md`; drafts that nearly match: `process/parked/<unit>/`.
 
-## First: twelve parts, ready to hand out (one per lane; 20 to 30 KB each, neighbours together)
+## Running (26 December 2026, 23:00 UTC)
 
 | lane | part |
 | --- | --- |
-| 1 | `abs.s` as a helper (`asm_abs.md`): **a fresh `decomp-wall` tries to refute it**, the main session decides. Accepted: it takes the place of the FAKE loop `fpuAbs` in `include/fpu.h`, and `cSceAtManager::hitCheckUnit`, `cOm5d::R1_hide`, `esp35::setup` land. Then the small tool repairs below, then the draft scripts for every kind of file (see T3) |
-| 2 | `pl00`, second half (`player.md`): 0x123160, 0x123460, then `checkCommand` (0x123938) to the end with `setSkill` (0x1269e0) and the roulette 0x125048. `decomp-wall` for the largest |
-| 3 | `cEventActor`: 10 parked (7,960 bytes; `ExtraInitialize` 94%, `ExtraRelease` 95%, `getCostumeModelId` 98%), `Event` left-overs, then whole rooms: see "Rooms" |
-| 4 | `cOtTag`, the parked of `cGame`, 2 of `ColiseumEmSelect`, `cSaveManager`, `cSnd`: see "System files" |
-| 5 | `cEm00`, first third (`enemies.md`): parked 0x20d398 (98%), 0x20d140, 0x20dcf0, 0x20e480, 0x20ef08 (one cause is written down there), then 0x212c08, 0x20f3c0 and the others. Owns `cEm00.h`, `turn.h` |
-| 6 | `pl00`, first half: 14 states; the next ones are 0x10c300, 0x10c5a8, 0x10be18, 0x10cd38, then 0x114e28 to 0x115310. Owns `pl00.h`, `cPlBase.h` |
-| 7 | Cockpit rest (`cockpit.md`): `cCockMiddleBoss::move`, `removeDead`, `cCockPlBar::move`, `trans`, `cCockRoulette::trans`, `reset`, `moveSelect`, `cCockGameOver::moveColiseum` (95.65%); then the cameras: `cMotCamera`, `cCamManager`, `cCamera` (14,340), `cPlCamera` (8,252) |
-| 8 | `Slot2` (10 KB, the same machine as `Slot1`; `slot_reel.md`), `Slot1` `mainTask`, `moveStart`, `moveRot`; near-copies at 0x1e2008 (9 of about 550 bytes); `cSubScrMap` (0x1627a0, 10,024), open functions of `cSubScr`; then `cSubScrShopMain` (0x168528, 15,600) |
-| 9 | `cEm00`, second third: 76 open; near: 0x244cf8, 0x247320, 0x248fe0, `ckJumpUp`, 0x249960; not tried again: 0x22af90, 0x2373b0. `process/tools/em_batch.py` compiles many drafts at once |
-| 10 | `cEm00`, last third: 0x24f050 to 0x256898, 0x2580b8, 0x25e600, 0x25f1f0, 0x25fe30, 0x260438, 0x2606e8, 0x268068, 0x26db00, 0x2705d8, 0x271eb0 (machine drafts, never compiled: make them again with `em_draft.py`), parked `setGotoAwayDanger` (98%), `ckSeePlayer`, 0x2744e0; names for the 25 states landed in 348f1e5 |
-| 11 | Effects (`effects.md`): the drawing of `esp08` (91%), `esp18`, `esp07`; `calcDepth` (95.65%); then `esp02`, `esp04`, `esp06`, `esp19`, `esp37`, `esp21`, `esp05`, `esp25`, `esp29`, `esp36::setup`, `espStrip::Trans` with its copy, `espSys` (7,672) |
-| 12 | `cEma5`, the wrong leftovers that the build names (`cEmManage`, `cOm15`, `cEm00`: a member `setRno` leaves a function over, `setRno(this, ...)` of `cPlBase.h` does not), then `cOm59`, `cOl40`, `cOm5a`, `cOmb3`, `cOmSub`; `cEm6b::shoot` (99.6%), `cEm32::R1_move_land` (93%) |
+| 1 | Tools: landings, comparisons that depend only on the names they use; then `draft.py` on files with open functions |
+| 2 | `ColiseumBattle` (89), 0x125f38 of `pl00`, the wrong leftover behind `__tf4pl00` |
+| 3 | Rooms r505, r105, r200, r101, r001, r701, r604 (`rooms.md`) |
+| 4 | Empty constructors of `dbObj`; `texture`, `stageData`, `scroll_set`, `PathFinding`, `objCock`, `objScroll`, `main` |
+| 5 | `cEm00`, first third: 0x208be0, 0x20a178, 0x21a538, 0x21fd50, 0x2022d0, the destructor (`enemies.md`); then `clothMove`. Owns `cEm00.h`, `turn.h`, `pl00.h`, `cPlBase.h` |
+| 6 | `McPort`: `cMcLoad`, `cMcSave`, `cMcBoot` (27 KB), `DispInit`, `GetNewFile` (`McPort.md`) |
+| 7 | `obb`, three of `cPlCamera`, `Quaternion`, `Quaternion_2`, `IK`, `cSpline`, `motion_math`; `R0_wait` of `cOl0c`, `cOl1c`, `cOl30`, `cOm57` |
+| 8 | `cSubScrShopMain` (15,600), `cSubScrWaza` (12,636) (`cSubScrBase.md`) |
+| 9 | `cEm00`, second third: 20 larger states, then the last third from the end downwards |
+| 10 | `cEm00`, last third: 0x262000 to 0x271eb0, then to the end |
+| 11 | Effects: `espWork`, `espEmitter`, `esp06`, `esp19`, `esp37` and the others (`effects.md`) |
+| 12 | `cOl40`, `cOm5a`, `cOmItem`, `cOmThrow`, `cOl21`, `cOmScrfix`, `cObjBase`, `cOl2b`, `cOl1b` (`objects.md`) |
+
+## Reserve, in this order
+
+1. **Rooms without a source** (bytes): r604 5,552; r304 5,628; r404 5,764; r300 6,264; r607 6,432; r204 6,668; r022 7,052; r601 7,284; r600 8,748; r000 9,760; r021 10,004; r201 10,192; r102 10,536; r409 10,640; r700 11,404; r100 11,876; r040 12,292; r020 14,020; r301 17,040; r501 22,068; r103, r003, r500, r508 small.
+2. **Minigames**, one lane each: `BlackJackId` with `BlackJack`, `PokerId` with `Poker`, `dogRaceDraw` with `DogRace`.
+3. **Large, untouched:** `classCFILTER_TAG` (46,380), `setScrollFlagScrollLayer` (18,264), `cMessage` (14,264), `cPadVib` (12,420), `cMc` (5,660), `sde_dir` (4,820).
+4. `cSnd_2` (65 open), `cModel` (19), `cArea` (19), `cGameObj` (14).
+5. Leftovers, by cause: cockpit `cCockPlBar::move` (99.53%), `cCockMiddleBoss::move` (49%), `removeDead`, `reset`, `moveSelect`, `moveColiseum`, `cAreaCamManager::search`; `pl00` `moveGodReel` (94.6%), 0x1158e8, `R1_jump` (99%), `ClothReset`; `cEm00` 0x214de0 (99.8%), 0x252070, 0x253048, 0x2557f8, `ckSeePlayer`; `R305Init` (70%); `cOmb3::R0_break` (98.9%).
 
 `SetEffectPos` returns `int` (since 9d7628b): parked functions that call it are worth another try.
 

@@ -1,15 +1,12 @@
 # State
 
-**Where we are: 36.43% (26 December 2026, evening): mass work; 3,374 of 6,348 functions in C++.** 925,368 of 2,540,208 bytes
-(main program 5,273 functions / 2,128,324 bytes; modules 1,083 / 412,324). All 82 files of the game are rebuilt byte for byte (`tools/verify.sh` passed at the end of the session).
-The user ended the session on 26 December 2026; no agent runs, all 12 lanes are clean, nothing is unlanded. In a new chat "continue" is enough.
+**Where we are: 48.73% (26 December 2026, 23:00 UTC): mass work, twelve lanes running.** 3,924 of 6,348 functions in C++, 1,237,916 of 2,540,208 bytes; the newest number stands in `README.md`.
+Work was taken up again at 22:08 UTC. After a restart: `tools/lane.sh status`, land or save what lies in the lanes, then hand out the first table of `process/queue.md` again.
 
 **Next steps**
-1. `tools/lane.sh sync N` for all lanes, then launch the twelve parts of the first table of `process/queue.md`, one per lane, at once. Docker has room for 12 lanes.
-2. Decision of the main session: `abs.s` as a helper. Five functions in five files match with it and with nothing else (`process/leads/asm_abs.md`); a fresh agent has to try to refute it first (lane 1 of the queue). Until then `fpuAbs` in `include/fpu.h` is a loop that runs once, marked FAKE, and that loop is refuted as the explanation.
-3. Not done at the last checkpoint: `python tools/propagate.py --start` once, and the reading of three landed functions (`process/playbook.md` §5).
-4. `leftovers: 5 wrong` in the build (`cCockScroll`, `cEm00`, `cEmBase`, `cEmManage`, `cOm15`): lane 12 of the queue. They do not touch the hashes.
-5. The new landing queue has not yet run with many real lanes waiting: look at the first joint landings (`tools/land.sh`).
+1. Refill each lane from the reserve in `process/queue.md` as soon as it reports. Untouched files and rooms first, parked functions last.
+2. Checkpoint about 00:10 UTC on 27 December: `tools/verify.sh`, result of `tools/propagate.py --status`, `check_rules.py --list`, the wrong leftovers that the landings name, the speed measurement below.
+3. `abs.s` is decided (`fpuAbs` in `include/fpu.h`); `fpuFraction` is open: lane 3 looks for the evidence in room r505.
 
 **Speed** (measured 26 December 2026). Until this day every comparison read hundreds of small files through the slow shared folder. Now the commands work on a copy on the container's own disk that follows each edit (`tools/look.py`, `tools/dk.sh`): `try.py --all` on a small file 1.5 s in place of 30 to 49 s,
 `verify.sh` in the main folder 42 s in place of 3.5 minutes (the load was lower for the second number). Landings that wait are checked together and land together. Pace of the day before most of this was in: about 190 KB per hour with 8 to 12 lanes. **Measure again after two hours of the next session and tell the user the real gain**: it was promised to them.
@@ -50,7 +47,7 @@ The user ended the session on 26 December 2026; no agent runs, all 12 lanes are 
 | Compiler builds in `tools/compilers/` | there already, nothing to download |
 | Other builds of the same compiler from the public collection `decompme/compilers` (`tools/get_compilers.sh --candidates`) | allowed; all seven are there |
 | A changed copy of the compiler (`tools/late_loads.py`) | allowed, on the strict terms of `CLAUDE.md` §4; not in use |
-| Small assembly helpers that the original programmers wrote themselves | allowed, only when certain: the four conditions of `CLAUDE.md` §4. In use: the operations of `include/vu0.h`, `operator-` of `include/vec.h`, `fpuSqrt`, `ftoi` and `fpuTruncate` of `include/fpu.h` (reviews: `process/leads/asm_vec_review.md`, `asm_rare_review.md`, `asm_sqrt_review.md`, `asm_conv_review.md`). Not allowed: the inline product of two matrices, `itof`, `sortMinMax`; open: `fpuFraction`, `abs.s` |
+| Small assembly helpers that the original programmers wrote themselves | allowed, only when certain: the four conditions of `CLAUDE.md` §4. In use: the operations of `include/vu0.h`, `operator-` of `include/vec.h`, `fpuSqrt`, `ftoi`, `fpuTruncate` and `fpuAbs` of `include/fpu.h` (reviews: `process/leads/asm_vec_review.md`, `asm_rare_review.md`, `asm_sqrt_review.md`, `asm_conv_review.md`). Not allowed: the inline product of two matrices, `itof`, `sortMinMax`; open: `fpuFraction`, `abs.s` |
 
 ## Progress log (one line per checkpoint)
 
