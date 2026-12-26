@@ -35,9 +35,11 @@ public:
     enum { /* m_PlFlag. GUESS: the names */
         PLFLAG_HEAT = 0x10,       /* R1_heatStart sets it, R1_heatEnd takes it away and sets the next one */
         PLFLAG_HEAT_END = 0x20,
+        PLFLAG_DIZZY = 0x40,      /* the effect of moveDizzyEffect is on */
         PLFLAG_NO_GROUND = 0x80,  /* a jump */
         PLFLAG_PL03 = 0x1000,     /* the other figure is there */
-        PLFLAG_NO_WALL = 0x2000
+        PLFLAG_NO_WALL = 0x2000,
+        PLFLAG_GOD_REEL = 0x800000 /* setGodReelEffect in this frame */
     };
     pl00();
     virtual ~pl00();
@@ -229,6 +231,10 @@ public:
     void setSkill(int no, int a);
     int checkCommand(int a); /* 1: a new action has begun */
     bool isPl03();
+    void moveAlpha(); /* he fades when the camera is near. GUESS: the names of these */
+    void moveHeat();  /* the gauge runs down, the light of his arm */
+    void checkPlCamera(); /* does nothing */
+    void checkTarget(int isDistance); /* clearTarget() when it is dead, gone, or with isDistance behind him or more than 6 m away */
     bool func_00124FD8(cGameObj *obj); /* an enemy that lies on the ground */
     int func_00124540(int a);
     /* the damage of his own blows does not kill him. GUESS: the name */
@@ -240,12 +246,29 @@ public:
     void func_00129430();
     void setOmBF(); /* makes an object 0x3BF in front of him */
     void throwObj(); /* what he holds, at the target. GUESS: the names of these two */
-    void func_00129EB0();
+    /* a bomb that lies in front of him (cOm60). GUESS: the names of all these */
+    int checkKickBomb(); /* 1: the button for it is offered */
+    void kickBomb();
+    /* a fuse that burns near him (cOmbb) */
+    void checkClearFire(); /* offers the button for it */
+    const cVec &getFirePos(); /* his own place when there is none */
+    void clearFire();
+    cVec getFuturePos(f32 rate); /* where he is after so many frames when he goes on like in the last ones */
+    cOmWeapon *searchWeapon(); /* one that he can take */
     void takeWeapon();
-    void func_0012BC00(int no, int a); /* sends an OBJ 0x3BE from him, no 0x29 to 0x2F */
-    int func_0012C000(int no);
-    void func_0012BFB8();
-    void func_0012BB38();
+    void throwWeapon(); /* what he holds, at the target */
+    void throwWeapon(cOmWeapon *pWeapon);
+    cOmThrow *searchThrowObj();
+    void takeThrowObj();
+    int isEventStartOk(); /* he does nothing that a scene must wait for */
+    void setOmBE(int type, u32 no); /* sends a cOmbe from him, OMBE_TYPE_41 to 47; no: which one of several */
+    int isComboEnd(int no); /* the combination no has reached its last blow */
+    void setJumpActBtn();
+    void moveDizzyEffect();
+    int checkSceAt13(); /* 1: he stands at the unit SCE_AT_13 of r608, the button for it is offered */
+    int isLow();        /* he lies or crouches */
+    int checkFallDamage(); /* 1: he has fallen into a hole */
+    void endGodReelEffect();
     int func_0012C4F0();
     void func_0012C708();
     bool func_0012C748();
@@ -280,7 +303,7 @@ public:
     int field_0x5e8;         /* 0x05E8 */
     int field_0x5ec;         /* 0x05EC */
     s16 field_0x5f0;         /* 0x05F0 */
-    s16 field_0x5f2;         /* 0x05F2 */
+    u16 field_0x5f2;         /* 0x05F2 */
     int field_0x5f4;         /* 0x05F4 0 when field_0x5f8 has run down */
     int field_0x5f8;         /* 0x05F8 */
     int field_0x5fc;         /* 0x05FC frames */
@@ -306,7 +329,7 @@ public:
     s8 m_DoublePushWait;     /* 0x0628 frames in which the second push counts */
     cVec field_0x630;        /* 0x0630 the place before the last one */
     cGameObj *m_pTarget;     /* 0x0640 turnTarget */
-    cObj *field_0x644;       /* 0x0644 */
+    cGameObj *m_pGodReelEm;  /* 0x0644 GUESS: the name; the enemy with the effect of setGodReelEffect */
     s8 field_0x648;          /* 0x0648 */
     u8 m_IsAttackHit;        /* 0x0649 1: this blow has hit already */
     cVec field_0x650;        /* 0x0650 */
@@ -321,8 +344,8 @@ public:
     cOmWeapon *m_pWeapon;    /* 0x0698 what he holds, 0 = nothing */
     int field_0x69c;         /* 0x069C */
     cOmThrow *m_pThrowObj;   /* 0x06A0 */
-    int field_0x6a4;         /* 0x06A4 */
-    cObjBase *m_pPaper;      /* 0x06A8 GUESS: the name; the model that setPaper gives him, 0 = none */
+    cOmThrow *field_0x6a4;   /* 0x06A4 takeThrowObj takes this one when it is there */
+    cOmWeapon *m_pPaper;     /* 0x06A8 GUESS: the name; the model that setPaper gives him, 0 = none */
     GP_KAGE_WORK m_Kage[2];  /* 0x06B0 */
     MESH *m_pMeshGodHand;    /* 0x1550 "GH_00"; 0 in the costumes that hide it */
     MESH *m_pMeshHandR[4];   /* 0x1554 "RH_00" to "RH_03" */

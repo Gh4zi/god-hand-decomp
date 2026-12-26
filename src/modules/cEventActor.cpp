@@ -12,6 +12,7 @@
 #include "memory.h"
 #include "motion.h"
 #include "motion_math.h"
+#include "cOmWeapon.h"
 #include "pl00.h"
 #include "pl01.h"
 #include "string.h"

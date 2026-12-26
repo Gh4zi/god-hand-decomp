@@ -12,7 +12,11 @@ class cPlCamera : public cCamera {
 public:
     void setCamUpdate(u32 a);
 
-    u8 field_0x360[0x1D0]; /* 0x360 */
+    u8 field_0x360[0x1C0]; /* 0x360 */
+    int m_Mode;            /* 0x520 GUESS: the name; pl00::moveAlpha knows 0 and 1 */
+    u8 field_0x524[0x4];   /* 0x524 */
+    u32 m_Flag;            /* 0x528 */
+    u8 field_0x52c[0x4];   /* 0x52C */
 };
 
 /* moved by data */

@@ -15,6 +15,12 @@ void displayOmLayer(u32 layer, bool on);
 void func_002DC4B8(cObj *pObj);
 f32 getGroundHeight(const cVec &pos); /* GUESS: the name; the height of the floor below, from 0.5 above it; pos.y when there is none */
 
+/* each offers the player one thing to do with the action button now */
+void SetActionJumpUp();
+void SetActionJumpDown();
+void SetActionKickBomb();
+void SetActionClearFire(); /* GUESS: the name; pl00::clearFire */
+extern "C" void func_002DBE98(); /* the state 46 of pl00, only in r608 */
 void setEscapeActBtn(); /* GUESS: the name; the button to get free while an enemy holds the player */
 void setMashActBtn(); /* GUESS: the name; the button that he presses again and again for blows at the enemy he sits on */
 

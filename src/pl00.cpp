@@ -11,25 +11,37 @@
 #include "cEm00.h"
 #include "cEm3f.h"
 #include "cEmManage.h"
+#include "cEm6b.h"
+#include "cEm6c.h"
 #include "cEma2.h"
 #include "cHeatSys.h"
+#include "cOm60.h"
 #include "cOmThrow.h"
 #include "cOmWeapon.h"
+#include "cOmbb.h"
+#include "cOmbe.h"
+#include "cSceAtManager.h"
 #include "cSnd.h"
 #include "capVu0.h"
+#include "cDataManager.h"
+#include "cObjBaseArray.h"
 #include "dbObj.h"
+#include "fpu.h"
 #include "include_asm.h"
+#include "math.h"
 #include "mesh.h"
 #include "motion.h"
+#include "mtx.h"
+#include "pad.h"
 #include "pl01.h"
+#include "pl03.h"
+#include "range.h"
 #include "rnd.h"
 #include "setScrollFlagScrollLayer.h"
 #include "stageData.h"
 #include "turn.h"
 
-extern "C" void func_001CF8B0(cOmWeapon *);
-extern "C" void func_001C8D48(cOmThrow *);
-extern "C" void func_001CF3A8(cObjBase *);
+extern u16 D_005CAC94;
 
 #define DATA(no) (m_pData[no] + (u32)m_pData)
 
@@ -89,10 +101,14 @@ struct PL_MOVE_PARAM {
     f32 m_Rate2;       /* 0x1C */
     f32 m_Rate4;       /* 0x20 */
     f32 m_Rate5;       /* 0x24 */
-    f32 field_0x28[5]; /* 0x28 */
+    f32 m_AlphaNear1;  /* 0x28 so near he cannot be seen, in the mode 1 of the camera */
+    f32 m_AlphaFar1;   /* 0x2C so far he is not transparent */
+    f32 m_AlphaNear;   /* 0x30 the same two in the mode 0 */
+    f32 m_AlphaFar;    /* 0x34 */
+    f32 m_HeatSpeed;   /* 0x38 how much the gauge runs down in a frame */
 };
 static const PL_MOVE_PARAM MoveParam = {
-    0.88f, 0.7f, 0.0f, 0.10471975803375244f, 0.05026548355817795f, 0.7f, 0.7f, 0.7f, 0.5f, 0.5f, { 1.0f, 6.0f, 0.3f, 2.1f, 0.4f }
+    0.88f, 0.7f, 0.0f, 0.10471975803375244f, 0.05026548355817795f, 0.7f, 0.7f, 0.7f, 0.5f, 0.5f, 1.0f, 6.0f, 0.3f, 2.1f, 0.4f
 };
 
 pl00::pl00() {
@@ -307,7 +323,7 @@ int pl00::Initialize() {
     m_LoopSe = SND_ID_0;
     field_0x5fc = 0;
     m_pTarget = 0;
-    field_0x644 = 0;
+    m_pGodReelEm = 0;
     setRno(this, 0, 0, 0, 0);
     SetMotion(this, DATA(10), DATA(10), 0, 0.0f, 0, 0);
     moveMotion(this);
@@ -694,7 +710,7 @@ void pl00::func_0010C930() {
         break;
     }
     if (!checkCommand(0)) {
-        func_0012BFB8();
+        setJumpActBtn();
     }
 }
 
@@ -1401,7 +1417,7 @@ void pl00::func_0010FE18() {
     moveAttack();
     if ((field_0x3ac & SEQ_ATTACK) && m_WorkI[0]) {
         m_WorkI[0] = 0;
-        func_00129EB0();
+        kickBomb();
     }
     checkCommand(1);
 }
@@ -1761,14 +1777,14 @@ void pl00::func_00111DD8() {
         case 2:
         case 4:
         case 6:
-            func_0012BC00(0x29, 0);
+            setOmBE(0x29, 0);
             break;
         case 1:
         case 3:
         case 5:
         case 7:
-            func_0012BC00(0x2A, 0);
-            func_0012BC00(0x2B, 0);
+            setOmBE(0x2A, 0);
+            setOmBE(0x2B, 0);
             break;
         }
     }
@@ -1819,7 +1835,7 @@ void pl00::func_001120A8() {
     }
     if ((field_0x3ac & SEQ_ATTACK1) && m_WorkI[0]) {
         m_WorkI[0] = 0;
-        func_0012BC00(0x2F, 0);
+        setOmBE(0x2F, 0);
     }
     if (field_0x3ac & 0x100) {
         g_EmManage.SetSpeedRate(0.05f);
@@ -1968,7 +1984,7 @@ void pl00::func_001127F8() {
     }
     if ((field_0x3ac & SEQ_ATTACK1) && m_WorkI[0]) {
         m_WorkI[0] = 0;
-        func_0012BC00(0x2E, 0);
+        setOmBE(0x2E, 0);
     }
     if (checkCommand(1)) {
         endGodHandEffect();
@@ -2021,11 +2037,11 @@ void pl00::func_00112A48() {
     if ((field_0x3ac & SEQ_ATTACK1) && m_WorkI[0]) {
         m_WorkI[0] = 0;
         if (m_Rno3) {
-            func_0012BC00(0x2D, 0);
-            func_0012BC00(0x2D, 1);
-            func_0012BC00(0x2D, 2);
+            setOmBE(0x2D, 0);
+            setOmBE(0x2D, 1);
+            setOmBE(0x2D, 2);
         } else {
-            func_0012BC00(0x2C, 0);
+            setOmBE(0x2C, 0);
         }
     }
     if (field_0x3ac & 0x100) {
@@ -7125,9 +7141,83 @@ void pl00::R1_dieBlow() {
     }
 }
 
-INCLUDE_ASM(func_00123160);
+INCLUDE_ASM(moveAlpha__4pl00);
 
-INCLUDE_ASM(func_00123460);
+void pl00::moveHeat() {
+    f32 speed = MoveParam.m_HeatSpeed;
+    if (m_pPaper && !(m_PlFlag & PLFLAG_HEAT_END)) {
+        m_pPaper->setFly();
+        m_pPaper = 0;
+        CoreSave.clearPaper();
+    }
+    if (m_Rno0 == R0_SUB_SCREEN) {
+        return;
+    }
+    if (m_Rno0 == R0_CANNON) {
+        return;
+    }
+    if (Sys.m_Flag58c[0] & cSys::FLAG58C_KEEP_GOD_ITEM) {
+        g_HeatSys.SetHeatGage(g_HeatSys.m_HeatGageMax);
+        if (CoreSave.getGodItemNum() < 3u) {
+            CoreSave.addGodItem(1);
+        }
+    }
+    bool isDec = isFlagClear(m_PlFlag, 0x200);
+    if (g_HeatSys.m_HeatMode && isDec) {
+        if (m_PlFlag & 0x80000) {
+            speed *= 0.25f;
+        }
+        g_HeatSys.SubHeatGage(speed * m_MotionSpeed, 1);
+    }
+    if (m_PlFlag & PLFLAG_HEAT_END) {
+        if (g_HeatSys.GetHeatLv() == 0) {
+            if (field_0x5f2 != 0) {
+                KillEffect(this, 3, eEspEraseMode_2);
+                field_0x5f2 = 0;
+            }
+        } else if (field_0x5f2 != 1) {
+            KillEffect(this, 3, eEspEraseMode_2);
+            field_0x5f2 = 1;
+            switch (CoreSave.getCostumeNo()) {
+            default:
+            case 0:
+            case 2:
+            case 4:
+            case 6:
+                SetEffect(eEffDataType_0, (eEffId)0x25, Getplayer(), 0, 3, (cObj *)-1);
+                break;
+            case 1:
+            case 3:
+            case 5:
+            case 7:
+                SetEffect(eEffDataType_0, (eEffId)0x73, Getplayer(), 0, 3, (cObj *)-1);
+                break;
+            }
+        }
+    } else {
+        if (field_0x5f2 != 3) {
+            field_0x5f2 = 3;
+            switch (CoreSave.getCostumeNo()) {
+            default:
+            case 0:
+            case 2:
+            case 4:
+            case 6:
+                SetEffect(eEffDataType_0, (eEffId)0x21, this, 0, 3, (cObj *)-1);
+                break;
+            case 1:
+            case 3:
+            case 5:
+            case 7:
+                SetEffect(eEffDataType_0, (eEffId)0x72, Getplayer(), 0, 3, (cObj *)-1);
+                break;
+            }
+        }
+    }
+    field_0x5dc = 1.0f;
+    m_MotionSpeed = 1.0f;
+    SetMotionStep(this, 1.0f);
+}
 
 void pl00::setHandMesh() {
     if (!(m_PlFlag & 0x20)) {
@@ -7221,13 +7311,59 @@ void pl00::setHandMesh() {
     }
 }
 
-INCLUDE_ASM(func_00123908);
+INCLUDE_ASM(checkPlCamera__4pl00);
 
 INCLUDE_ASM(checkCommand__4pl00i);
 
 INCLUDE_ASM(func_00124540__4pl00i);
 
-INCLUDE_ASM(func_00124C30);
+void pl00::checkTarget(int isDistance) {
+    if (field_0x648 <= 0) {
+        clearTarget();
+        return;
+    }
+    if (m_pTarget) {
+        if (isIdInRange(m_pTarget->m_Id, OBJ_ID_EM, 0x300)) {
+            cEmBase *em = (cEmBase *)m_pTarget;
+            if (!g_EmManage.ChkActiveEm(em)) {
+                clearTarget();
+                return;
+            }
+            if (em->m_LockOff) {
+                clearTarget();
+                return;
+            }
+            if (em->m_Hp <= 0 && !em->isDeadHit()) {
+                clearTarget();
+                return;
+            }
+        }
+        if (isIdInRange(m_pTarget->m_Id, OBJ_ID_OM, 0x500)) {
+            if (m_pTarget->m_ModelFlag & MODEL_SUSPEND || m_pTarget->m_ModelFlag & MODEL_RELEASED) {
+                clearTarget();
+                return;
+            }
+            if (!((cOmBase *)m_pTarget)->canTarget()) {
+                clearTarget();
+                return;
+            }
+        }
+    }
+    if (isDistance && m_pTarget) {
+        f32 dist = capVu0MagnitudeSqXZ(*m_pPos, *m_pTarget->getLockOnPos());
+        if (dist > 0.25f) {
+            f32 diff = Turn_dest(*m_pPos, m_Rot.y, *m_pTarget->getLockOnPos(), PI);
+            diff = absF(diff);
+            if (diff > PI / 2.0f) {
+                clearTarget();
+                return;
+            }
+        }
+        if (dist > 36.0f) {
+            clearTarget();
+        }
+    }
+}
 
 void pl00::clearTarget() {
     m_pTarget = 0;
@@ -7588,23 +7724,206 @@ void pl00::setCatchPos(cEm00 *em, const cVec &ofs, int mode, f32 angY) {
     }
 }
 
-INCLUDE_ASM(setOmBF__4pl00);
+void pl00::setOmBF() {
+    g_DataManager.setData(OBJ_ID_OMBF, (void *)DATA(196));
+    cGameObj *pObj = (cGameObj *)CreateObj(OBJ_ID_OMBF, OBJ_ID_NONE);
+    if (pObj) {
+        cVec ofs;
+        ofs.set(0.0f, 3.0f, -0.3f);
+        pObj->Initialize();
+        *pObj->m_pPos = m_Mtx * ofs;
+        pObj->m_Rot = m_Rot;
+        pObj->m_Rot.z = pObj->m_Rot.x = -10.0f * (PI / 180.0f);
+    }
+}
 
-INCLUDE_ASM(func_00129CC8);
+INCLUDE_ASM(checkKickBomb__4pl00);
 
-INCLUDE_ASM(func_00129EB0__4pl00);
+INCLUDE_ASM(kickBomb__4pl00);
 
-INCLUDE_ASM(func_0012A108);
+INCLUDE_ASM(checkClearFire__4pl00);
 
-INCLUDE_ASM(func_0012A2E0);
+const cVec &pl00::getFirePos() {
+    cVec pos;
+    for (u32 i = 0; i < 2; i++) {
+        cOmbb *pFire = (cOmbb *)g_EmManage.GetOmbb(i);
+        if (!pFire) continue;
+        if (!pFire->isFire()) continue;
+        pos = pFire->getPartsPos();
+        if (capVu0MagnitudeSqXZ(pos, *m_pPos) > 12.25f) continue;
+        return pFire->getPartsPos();
+    }
+    return *m_pPos;
+}
 
-INCLUDE_ASM(func_0012A3C0);
+void pl00::clearFire() {
+    for (u32 i = 0; i < 2; i++) {
+        cOmbb *pFire = (cOmbb *)g_EmManage.GetOmbb(i);
+        if (!pFire) continue;
+        if (!pFire->isFire()) continue;
+        cVec pos;
+        cMatrix inv;
+        MtxInverse(inv, m_Mtx);
+        pos = inv * pFire->getPartsPos();
+        if (pos.x < -32.0f) continue;
+        if (pos.x > 3.0f) continue;
+        if (pos.z < -3.0f) continue;
+        if (pos.z > 3.0f) continue;
+        if (pos.y < -0.5f) continue;
+        if (pos.y > 0.5f) continue;
+        pFire->clearFire();
+        return;
+    }
+}
 
-INCLUDE_ASM(func_0012A578);
+cVec pl00::getFuturePos(f32 rate) {
+    cVec pos;
+    pos = *m_pPos - field_0x630;
+    pos *= rate;
+    pos += *m_pPos;
+    return pos;
+}
 
-INCLUDE_ASM(func_0012A610);
+cOmWeapon *pl00::searchWeapon() {
+    cVec center;
+    cObjBase **p = objbaseArray.m_pList->m_pBegin;
+    cObjBase **pEnd = objbaseArray.m_pList->m_pEnd;
+    center.x = 0.0f;
+    center.y = 0.0f;
+    center.z = 0.0f;
+    center *= m_Mtx;
+    while (p != pEnd) {
+        cObjBase **pNow = p++;
+        cObj *pObj = (cObj *)*pNow;
+        if (pObj->m_ModelFlag & MODEL_SUSPEND) continue;
+        if (pObj->m_ModelFlag & MODEL_RELEASED) continue;
+        if (!isIdInRange(pObj->m_Id, OBJ_ID_OM, OBJ_ID_EF)) continue;
+        switch (pObj->m_Id) {
+        case OBJ_ID_OM61:
+        case OBJ_ID_OM62:
+        case OBJ_ID_OM63:
+        case OBJ_ID_OM68:
+        case OBJ_ID_OM6D:
+        case OBJ_ID_OM75:
+        case OBJ_ID_OM77:
+        case OBJ_ID_OM78:
+        case OBJ_ID_OM79:
+        case OBJ_ID_OM7B:
+        case 0x380:
+        case 0x390:
+        case 0x3A8:
+        case 0x3A9:
+        case 0x3AA:
+        case 0x3AB:
+        case 0x3AD:
+        case 0x3AE:
+        case 0x3AF:
+        case 0x3B4:
+        case 0x3B7: {
+            cOmWeapon *pWeapon = (cOmWeapon *)*pNow;
+            if (!pWeapon->ckGetEnable()) continue;
+            if (capVu0MagnitudeSqXZ(center, *pWeapon->m_pPos) > 4.0f) continue;
+            f32 height = pWeapon->m_pPos->y - m_pPos->y;
+            if (pWeapon->isOnGround()) {
+                height -= 1.0f;
+            }
+            if (height > 1.7f) continue;
+            if (height < -0.5f) continue;
+            if (pWeapon->isOnGround()) {
+                f32 diff = Turn_dest(*m_pPos, m_Rot.y, *pWeapon->m_pPos, PI);
+                diff = absF(diff);
+                if (diff > PI / 6.0f) continue;
+            }
+            cVec from;
+            cVec to;
+            from = *m_pPos;
+            to = *pWeapon->m_pPos;
+            from.y += 0.5f;
+            to.y += 0.5f;
+            if (ChkLine(from, to, 0, 0, 7, 0x18, 0, 0, 0, 0, 0, 0, true)) continue;
+            return pWeapon;
+        }
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM(takeWeapon__4pl00);
+void pl00::takeWeapon() {
+    if (!m_pWeapon) {
+        m_pWeapon = searchWeapon();
+    }
+    if (m_pWeapon) {
+        cVec pos;
+        cVec rot;
+        switch (m_pWeapon->m_Id) {
+        default:
+        case OBJ_ID_OM61:
+        case OBJ_ID_OM62:
+        case 0x3B7:
+            pos.set(-0.2f, -0.03f, 0.3f);
+            break;
+        case OBJ_ID_OM68:
+        case OBJ_ID_OM79:
+            pos.set(-0.24f, -0.03f, 0.42f);
+            break;
+        case 0x3AF:
+            pos.set(-0.13f, -0.03f, 0.15f);
+            break;
+        case OBJ_ID_OM75:
+            pos.set(-0.25f, -0.03f, 0.45f);
+            break;
+        case OBJ_ID_OM77:
+        case OBJ_ID_OM78:
+            pos.set(-0.24f, -0.02f, 0.46f);
+            break;
+        case 0x3AD:
+        case 0x3B4:
+            pos.set(-0.31f, -0.05f, 0.6f);
+            break;
+        case 0x3A9:
+            pos.set(-0.37f, -0.05f, 0.8f);
+            break;
+        case 0x3AA:
+        case 0x3AB:
+            pos.set(-0.38f, -0.03f, 0.83f);
+            break;
+        case OBJ_ID_OM6D:
+        case 0x3AE:
+            pos.set(-0.23f, -0.03f, 0.4f);
+            break;
+        case OBJ_ID_OM63:
+            pos.set(-0.3f, -0.07f, 0.4f);
+            break;
+        case 0x3A8:
+            pos.set(-0.37f, -0.04f, 0.81f);
+            break;
+        case OBJ_ID_OM7B:
+        case 0x390:
+            pos.set(-0.11f, -0.05f, 0.04f);
+            break;
+        }
+        switch (m_pWeapon->m_Id) {
+        default:
+            rot.x = 0.0f;
+            rot.y = -20.0f * (PI / 180.0f);
+            rot.z = 0.0f;
+            break;
+        case OBJ_ID_OM77:
+        case OBJ_ID_OM78:
+            rot.x = 0.0f;
+            rot.y = 20.0f * (PI / 180.0f);
+            rot.z = PI;
+            break;
+        case OBJ_ID_OM7B:
+        case 0x390:
+            rot.x = 0.3f;
+            rot.y = PI;
+            rot.z = 1.5f;
+            break;
+        }
+        m_pWeapon->setParent(this, 10, pos, rot);
+    }
+}
 
 void pl00::dropWeapon() {
     if (m_pWeapon) {
@@ -7615,14 +7934,99 @@ void pl00::dropWeapon() {
 
 void pl00::DiscardWeapon() {
     if (m_pWeapon) {
-        func_001CF8B0(m_pWeapon);
+        m_pWeapon->setDiscard();
         m_pWeapon = 0;
     }
 }
 
-INCLUDE_ASM(func_0012AC98);
+void pl00::throwWeapon() {
+    if (m_pWeapon) {
+        cParts *hand = getParts(10);
+        if (hand) {
+            cVec speed;
+            cVec pos;
+            pos = *hand->m_pPos;
+            if (m_pTarget) {
+                cVec to;
+                if (!isIdInRange(m_pTarget->m_Id, OBJ_ID_EM, OBJ_ID_OM)) {
+                    const cVec *lock = m_pTarget->getLockOnPos();
+                    to.x = lock->x;
+                    to.y = lock->y;
+                    to.z = lock->z;
+                    to.y += 1.0f;
+                } else {
+                    cParts *body = m_pTarget->getParts(0);
+                    if (body) {
+                        to = *body->m_pPos;
+                        to.y += 0.5f;
+                    } else {
+                        const cVec *lock = m_pTarget->getLockOnPos();
+                        to.x = lock->x;
+                        to.y = lock->y;
+                        to.z = lock->z;
+                        to.y += 1.6f;
+                    }
+                }
+                speed = to - pos;
+                speed = speed.normalize();
+                speed *= 0.7f;
+            } else {
+                speed.x = 0.0f;
+                speed.y = 0.01f;
+                speed.z = 0.7f;
+                capVu0ApplyMatrixXYZ(speed, m_Mtx, speed);
+            }
+            if (m_pWeapon->m_Id == 0x3AF) {
+                speed.x = 0.0f;
+                speed.y = 0.3f;
+                speed.z = 0.34f;
+                capVu0ApplyMatrixXYZ(speed, m_Mtx, speed);
+            }
+            *m_pWeapon->m_pPos = pos;
+            m_pWeapon->m_PosOld = pos;
+            m_pWeapon->setThrowPL(speed);
+            m_pWeapon = 0;
+        }
+    }
+}
 
-INCLUDE_ASM(func_0012AFE8);
+void pl00::throwWeapon(cOmWeapon *pWeapon) {
+    if (pWeapon) {
+        cParts *body = pWeapon->getParts(0);
+        if (body) {
+            cVec speed;
+            cVec pos;
+            pos = *body->m_pPos;
+            if (m_pTarget) {
+                cVec to;
+                cParts *parts = m_pTarget->getParts(0);
+                if (parts) {
+                    to = *parts->m_pPos;
+                    to.y += 0.5f;
+                } else {
+                    const cVec *lock = m_pTarget->getLockOnPos();
+                    to.x = lock->x;
+                    to.y = lock->y;
+                    to.z = lock->z;
+                    to.y += 1.6f;
+                }
+                speed = to - pos;
+                speed = speed.normalize();
+                speed *= 0.7f;
+            } else {
+                speed.x = 0.0f;
+                speed.y = 0.0f;
+                speed.z = 0.7f;
+                capVu0ApplyMatrixXYZ(speed, m_Mtx, speed);
+            }
+            *pWeapon->m_pPos = pos;
+            pWeapon->m_PosOld = pos;
+            pWeapon->setThrowPL(speed);
+            Snd.SeCall(SE_BLK_0, 0x12E, *this, 0, 0, 0, 0);
+            Snd.SeCall(SE_BLK_0, 0x104, *this, 0, 0, 0, 0);
+        }
+    }
+}
 
 void pl00::damageWeapon(int damage) {
     if (m_pWeapon && m_pWeapon->SetDamage(damage)) {
@@ -7631,11 +8035,97 @@ void pl00::damageWeapon(int damage) {
     }
 }
 
-INCLUDE_ASM(func_0012B328);
+cOmThrow *pl00::searchThrowObj() {
+    cVec center;
+    cObjBase **p = objbaseArray.m_pList->m_pBegin;
+    cObjBase **pEnd = objbaseArray.m_pList->m_pEnd;
+    cOmThrow *pNear = 0;
+    center.x = 0.0f;
+    center.y = 0.0f;
+    center.z = 0.8f;
+    center *= m_Mtx;
+    f32 distMin = 2.25f;
+    while (p != pEnd) {
+        cObjBase **pNow = p++;
+        cOmBase *pObj = (cOmBase *)*pNow;
+        if (pObj->m_ModelFlag & MODEL_SUSPEND) continue;
+        if (pObj->m_ModelFlag & MODEL_RELEASED) continue;
+        if (!isIdInRange(pObj->m_Id, OBJ_ID_OM, OBJ_ID_EF)) continue;
+        if (!pObj->canCarry()) continue;
+        if (m_Rno0 != R0_MOVE) continue;
+        f32 dist = capVu0MagnitudeSqXZ(center, *((cOmBase *)*pNow)->m_pPos);
+        if (dist > distMin) continue;
+        f32 height = m_pPos->y - pObj->m_pPos->y;
+        height = absF(height);
+        if (height > 0.5f) continue;
+        f32 diff = Turn_dest(*m_pPos, m_Rot.y, *pObj->m_pPos, PI);
+        diff = absF(diff);
+        if (diff > PI / 3.0f) continue;
+        cVec from;
+        cVec to;
+        from = m_PosOld;
+        to = *pObj->m_pPos;
+        from.y += 0.5f;
+        to.y += 0.5f;
+        if (ChkLine(from, to, 0, 0, 7, 0x10, 0, 0, 0, 0, 0, 0, true)) continue;
+        pNear = (cOmThrow *)pObj;
+        distMin = dist;
+    }
+    return pNear;
+}
 
-INCLUDE_ASM(func_0012B5C0);
+void pl00::takeThrowObj() {
+    if (field_0x6a4) {
+        m_pThrowObj = field_0x6a4;
+    }
+    if (!m_pThrowObj) {
+        m_pThrowObj = searchThrowObj();
+    }
+    if (m_pThrowObj) {
+        m_pThrowObj->SetParent(this);
+    }
+}
 
-INCLUDE_ASM(throwObj__4pl00);
+void pl00::throwObj() {
+    if (m_pThrowObj) {
+        cVec speed;
+        cVec pos;
+        pos = *m_pPos;
+        pos.y += 1.6f;
+        if (m_pTarget) {
+            cVec to;
+            if (!isIdInRange(m_pTarget->m_Id, OBJ_ID_EM, OBJ_ID_OM)) {
+                const cVec *lock = m_pTarget->getLockOnPos();
+                to.x = lock->x;
+                to.y = lock->y;
+                to.z = lock->z;
+                to.y += 1.0f;
+            } else {
+                cParts *body = m_pTarget->getParts(0);
+                if (body) {
+                    to = *body->m_pPos;
+                    to.y += 0.5f;
+                } else {
+                    const cVec *lock = m_pTarget->getLockOnPos();
+                    to.x = lock->x;
+                    to.y = lock->y;
+                    to.z = lock->z;
+                    to.y += 1.6f;
+                }
+            }
+            speed = to - pos;
+            speed = speed.normalize();
+            speed *= 0.7f;
+        } else {
+            speed.set(0.0f, 0.01f, 0.7f);
+            capVu0ApplyMatrixXYZ(speed, m_Mtx, speed);
+        }
+        m_pThrowObj->SetThrow(speed);
+        *m_pThrowObj->m_pPos = pos;
+        m_pThrowObj->m_PosOld = pos;
+        m_pThrowObj = 0;
+    }
+}
 
 void pl00::dropThrowObj() {
     if (m_pThrowObj) {
@@ -7657,7 +8147,7 @@ void pl00::DiscardThrowObj() {
         speed.x = 0.0f;
         speed.y = 0.1f;
         speed.z = 0.0f;
-        func_001C8D48(m_pThrowObj);
+        m_pThrowObj->SetDiscard();
         *m_pThrowObj->m_pPos = *m_pPos;
         m_pThrowObj->m_pPos->y += 1.6f;
         m_pThrowObj->m_PosOld = *m_pThrowObj->m_pPos;
@@ -7680,13 +8170,138 @@ int pl00::CkSubScreen() {
     }
 }
 
-INCLUDE_ASM(func_0012BAF0);
+int pl00::isEventStartOk() {
+    if (m_PlFlag & 0x400) {
+        return 1;
+    }
+    if (m_Rno0 != R0_MOVE) {
+        return 0;
+    }
+    switch (m_Rno1) {
+    default:
+        return 0;
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        return 1;
+    }
+}
 
-INCLUDE_ASM(func_0012BB38__4pl00);
+void pl00::moveDizzyEffect() {
+    if (m_Rno0 == R0_DAMAGE && m_Rno1 == 6) {
+        if (!(m_PlFlag & PLFLAG_DIZZY)) {
+            m_PlFlag |= PLFLAG_DIZZY;
+            SetEffectParts(eEffDataType_0, (eEffId)4, this, 4, 0.0f, 0.0f, 0.0f, 1.0f, 4);
+        }
+    } else if (m_PlFlag & PLFLAG_DIZZY) {
+        m_PlFlag &= ~PLFLAG_DIZZY;
+        KillEffect(this, 4, eEspEraseMode_2);
+    }
+}
 
-INCLUDE_ASM(Trans_Extra__4pl00);
+void pl00::Trans_Extra() {
+    KageDraw();
+}
 
-INCLUDE_ASM(func_0012BC00__4pl00ii);
+void pl00::setOmBE(int type, u32 no) {
+    cOmbe *pObj = (cOmbe *)CreateObj(OBJ_ID_OMBE, OBJ_ID_NONE);
+    if (pObj) {
+        cMatrix mtx;
+        cVec pos;
+        cVec speed;
+        speed.x = 0.0f;
+        speed.y = 0.0f;
+        switch (type) {
+        default:
+        case OMBE_TYPE_41:
+            speed.z = 0.8f;
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 1.3f;
+            pos.z = 0.0f;
+            pos *= m_Mtx;
+            break;
+        case OMBE_TYPE_42:
+            speed.z = 0.8f;
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 1.0f;
+            pos.y = 1.3f;
+            pos.z = 0.0f;
+            pos *= m_Mtx;
+            break;
+        case OMBE_TYPE_43:
+            speed.z = 0.8f;
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = -1.0f;
+            pos.y = 1.3f;
+            pos.z = 0.0f;
+            pos *= m_Mtx;
+            break;
+        case OMBE_TYPE_47: {
+            speed.z = 1.5f;
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = -1.0f;
+            pos.y = 1.3f;
+            pos.z = 0.0f;
+            pos *= m_Mtx;
+            cParts *hand = getParts(10);
+            if (hand) {
+                pos = *hand->m_pPos;
+            }
+            break;
+        }
+        case OMBE_TYPE_44:
+            speed.z = 1.5f;
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 1.3f;
+            pos.z = 0.0f;
+            pos *= m_Mtx;
+            break;
+        case OMBE_TYPE_45:
+            switch (no) {
+            default:
+            case 0:
+                speed.x = 0.0f;
+                break;
+            case 1:
+                speed.x = 0.1f;
+                break;
+            case 2:
+                speed.x = -0.1f;
+                break;
+            }
+            speed.z = 1.5f;
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 1.3f;
+            pos.z = 0.0f;
+            pos *= m_Mtx;
+            break;
+        case OMBE_TYPE_46:
+            speed.z = 1.5f;
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 1.3f;
+            pos.z = 0.0f;
+            pos *= m_Mtx;
+            break;
+        }
+        pObj->Initialize();
+        *pObj->m_pPos = pos;
+        pObj->m_PosOld = *pObj->m_pPos;
+        pObj->m_Rot.set(0.0f, 0.0f, 0.0f);
+        pObj->SetSpeed(this, speed, (OMBE_TYPE)type);
+    }
+}
 
 int pl00::ckAtkActBtnEnable() {
     if (m_pThrowObj) {
@@ -7707,17 +8322,138 @@ int pl00::ckAtkActBtnEnable() {
     return 0;
 }
 
-INCLUDE_ASM(func_0012BFB8__4pl00);
+void pl00::setJumpActBtn() {
+    if (!m_pThrowObj) {
+        SetActionJumpUp();
+        SetActionJumpDown();
+        m_PlFlag |= 0x100;
+    }
+}
 
-INCLUDE_ASM(func_0012C000__4pl00i);
+int pl00::isComboEnd(int no) {
+    switch (no) {
+    default:
+    case 0:
+        if (g_HeatSys.m_HeatMode) {
+            return 0;
+        }
+        if (m_ComboNo == 0 && m_ComboCnt >= CoreSave.getComboMax(m_ComboNo)) {
+            return 1;
+        }
+        return 0;
+    case 1:
+        if (m_ComboNo == 1 && m_ComboCnt >= CoreSave.getComboMax(m_ComboNo)) {
+            return 1;
+        }
+        return 0;
+    case 2:
+        if (m_ComboNo == 2 && m_ComboCnt >= CoreSave.getComboMax(m_ComboNo)) {
+            return 1;
+        }
+        return 0;
+    case 3:
+        if (m_ComboNo == 3 && m_ComboCnt >= CoreSave.getComboMax(m_ComboNo)) {
+            return 1;
+        }
+        return 0;
+    case 4:
+        if (m_ComboNo == 4 && m_ComboCnt >= CoreSave.getComboMax(m_ComboNo)) {
+            return 1;
+        }
+        return 0;
+    case 5:
+        if (m_ComboNo == 5 && m_ComboCnt >= CoreSave.getComboMax(m_ComboNo)) {
+            return 1;
+        }
+        return 0;
+    }
+}
 
 void pl00::setEventWait() {
     setRno(this, R0_MOVE, 69, 0, 0);
 }
 
-INCLUDE_ASM(addDamage__4pl00i);
+int pl00::addDamage(int damage) {
+    int hpOld = m_Hp;
+    int damageOld = damage;
+    f32 rate;
+    switch (CoreSave.getGameLevel()) {
+    default:
+    case 1:
+        rate = 0.6f;
+        break;
+    case 2:
+        rate = 0.8f;
+        break;
+    case 3:
+    case 4:
+        rate = 1.0f;
+        break;
+    case 5:
+        rate = 1.2f;
+        break;
+    }
+    if (CoreSave.getGameDifficulty() == DIFFICULTY_EASY && !(CoreSave.m_pSave->m_Flag & CORE_SAVE::FLAG_COLISEUM)) {
+        rate *= 0.5f;
+    } else {
+        rate *= 0.75f;
+    }
+    if (!CoreSave.isHard() && D_005CAC94 >= 2) {
+        if (D_005CAC94 >= 4) {
+            rate *= 0.7f;
+        } else if (D_005CAC94 >= 3) {
+            rate *= 0.8f;
+        } else {
+            rate *= 0.9f;
+        }
+    }
+    damage = (int)(damage * rate + 0.5f);
+    if (damage > 32000) {
+        damage = 32000;
+    }
+    if (damageOld > 0 && damage <= 0) {
+        damage = 1;
+    }
+    m_Hp -= damage;
+    if (m_Hp <= 0) {
+        m_Hp = 0;
+    }
+    if (hpOld > 10 && m_Hp <= 0) {
+        m_Hp = 1;
+    }
+    if (damage > 0) {
+        f32 gage = damage * (1.0f / m_HpMax) * 10.0f;
+        if (gage > 10.0f) {
+            gage = 10.0f;
+        }
+        g_HeatSys.AddHeatGage(gage, 0);
+    }
+    return m_Hp;
+}
 
-INCLUDE_ASM(setVib__4pl00Ui);
+void pl00::setVib(u32 no) {
+    if (bitCkTop(Sys.m_Flag58c, cSys::NO58C_NO_VIB)) {
+        return;
+    }
+    switch (no) {
+    default:
+    case 0:
+        g_ps2.Pad_act_set(0x3FF0000, 0x40000 << Sys.m_Unknown564);
+        break;
+    case 1:
+        g_ps2.Pad_act_set(0x3FF0000, 0x60000 << Sys.m_Unknown564);
+        break;
+    case 2:
+        g_ps2.Pad_act_set(0x3FF0000, 0xA0000 << Sys.m_Unknown564);
+        break;
+    case 3:
+        g_ps2.Pad_act_set(0x3FF0000, 0xE0000 << Sys.m_Unknown564);
+        break;
+    case 4:
+        g_ps2.Pad_act_set(0x3280000, 0x20000 << Sys.m_Unknown564);
+        break;
+    }
+}
 
 void pl00::reset() {
     clearMotionCam(0, 0);
@@ -7729,7 +8465,7 @@ void pl00::reset() {
     m_IK.InverseKinematics(this);
     calcWorldParts();
     if (m_pPaper) {
-        func_001CF3A8(m_pPaper);
+        m_pPaper->calcParentPos();
         m_pPaper->calcParts();
     }
     m_PlFlag &= ~0x10;
@@ -7756,7 +8492,43 @@ bool pl00::isPl03() {
     return ret;
 }
 
-INCLUDE_ASM(changePl03__4pl00i);
+void pl00::changePl03(int on) {
+    pl03 *pl = g_EmManage.m_pPl03;
+    m_MutekiTime = 15.0f;
+    SetEffectPos((eEffDataType)0xAA, (eEffId)11, 0, *m_pPos, 1.0f, -1);
+    Snd.SeCall(SE_BLK_2, 0xD1, *this, 0, 0, 0, 0);
+    setVib(0);
+    switch (on) {
+    default:
+    case 0:
+        m_ModelFlag &= ~MODEL_NO_CLIP_OUT;
+        if (m_pHair) {
+            m_pHair->m_ModelFlag &= ~MODEL_NO_CLIP_OUT;
+        }
+        m_PlFlag &= ~PLFLAG_PL03;
+        reset();
+        setRno(this, R0_MOVE, 70, 4, 0);
+        SetMotion(this, DATA(446), DATA(447), 0, 0.0f, 0, 0);
+        moveMotion(this);
+        calcParts();
+        m_IK.InverseKinematics(this);
+        calcWorldParts();
+        if (pl) {
+            pl->change(0);
+        }
+        break;
+    case 1:
+        if (pl) {
+            m_PlFlag &= ~PLFLAG_PL03;
+            clearMotionCam(0, 0);
+            clearActionButton();
+            m_ModelFlag |= MODEL_NO_CLIP_OUT;
+            pl->change(1);
+            pl->m_MutekiTime = 15.0f;
+        }
+        break;
+    }
+}
 
 void pl00::func_0012C708() {
     field_0x5fc = 600;
@@ -7767,11 +8539,69 @@ bool pl00::func_0012C748() {
     return field_0x5fc != 0;
 }
 
-INCLUDE_ASM(func_0012C758);
+int pl00::checkSceAt13() {
+    if (Sys.m_RoomNo != 0x608) {
+        return 0;
+    }
+    if (m_pWeapon) {
+        return 0;
+    }
+    if (m_pThrowObj) {
+        return 0;
+    }
+    if (g_SceAt.isHitAt13(*m_pPos, 0) == 1) {
+        func_002DBE98();
+        return 1;
+    }
+    return 0;
+}
 
-INCLUDE_ASM(setSuspend__4pl00b);
+void pl00::setSuspend(bool suspend) {
+    cPlBase::setSuspend(suspend);
+    if (GetJacket()) {
+        ((cGameObj *)GetJacket())->setSuspend(suspend);
+    }
+    if (m_pWeapon) {
+        m_pWeapon->setSuspend(suspend);
+    }
+    if (m_pThrowObj) {
+        m_pThrowObj->setSuspend(suspend);
+    }
+    if (m_pPaper) {
+        m_pPaper->setSuspend(suspend);
+    }
+}
 
-INCLUDE_ASM(setPaper__4pl00);
+void pl00::setPaper() {
+    if (!m_pPaper) {
+        CoreSave.setPaper();
+        m_pPaper = (cOmWeapon *)CreateObj(OBJ_ID_OM76, OBJ_ID_NONE);
+        if (m_pPaper) {
+            m_pPaper->Initialize();
+            *m_pPaper->m_pPos = *m_pPos;
+            m_pPaper->m_PosOld = *m_pPos;
+            m_pPaper->m_Rot.set(0.0f, 0.0f, 0.0f);
+            cVec pos;
+            cVec rot;
+            pos.set(0.0f, 0.047f, -0.14f);
+            switch (CoreSave.getCostumeNo()) {
+            case 0:
+            case 1:
+            case 6:
+            case 7:
+                break;
+            case 2:
+            case 3:
+            case 4:
+            case 5:
+                pos.z = -0.155f;
+                break;
+            }
+            rot.set(0.0f, 0.0f, 0.0f);
+            m_pPaper->setParent(this, 2, pos, rot);
+        }
+    }
+}
 
 bool pl00::func_0012CA48() {
     bool ret = false;
@@ -7781,13 +8611,77 @@ bool pl00::func_0012CA48() {
     return ret;
 }
 
-INCLUDE_ASM(func_0012CA60);
+int pl00::isLow() {
+    if (m_PlFlag & 0x200000) {
+        return 1;
+    }
+    cParts *body = getParts(0);
+    if (body && body->m_pPos->y < m_pPos->y + 0.8f) {
+        return 1;
+    }
+    return 0;
+}
 
-INCLUDE_ASM(func_0012CAE0);
+int pl00::checkFallDamage() {
+    if (m_WorkTime > 0.0f) {
+        return 0;
+    }
+    if (m_MutekiTime > 0.0f) {
+        return 0;
+    }
+    if (flagTest(Sys.m_Flag58c[0], 3)) {
+        return 0;
+    }
+    if (g_SceAt.isHitFall(*m_pPos, &field_0x15e0) == 1) {
+        m_WorkTime = 90.0f;
+        if (Sys.m_Stage == 5) {
+            SetEffect(eEffDataType_0, (eEffId)0x4B, this, 0, -1, (cObj *)-1);
+        }
+        if (m_Hp > 10) {
+            m_Hp -= 25;
+            if (m_Hp <= 0) {
+                m_Hp = 1;
+            }
+        } else {
+            m_Hp = 0;
+        }
+        setRno(this, R0_DAMAGE, 7, 0, 0);
+        return 1;
+    }
+    return 0;
+}
 
-INCLUDE_ASM(func_0012CC00);
+void pl00::endGodReelEffect() {
+    if (m_pGodReelEm && !(m_PlFlag & PLFLAG_GOD_REEL)) {
+        if (m_pGodReelEm->field_0x564 == OBJ_ID_EM6A) {
+            KillEffect(eEffDataType_0, (eEffId)0x79, eEspEraseMode_2);
+        }
+        KillEffect(eEffDataType_0, (eEffId)0x61, eEspEraseMode_2);
+        m_pGodReelEm = 0;
+    }
+}
 
-INCLUDE_ASM(setGodReelEffect__4pl00);
+void pl00::setGodReelEffect() {
+    if (!m_pGodReelEm && m_pTarget) {
+        m_pGodReelEm = m_pTarget;
+        m_PlFlag |= PLFLAG_GOD_REEL;
+        if (m_pGodReelEm->field_0x564 != OBJ_ID_EM6A) {
+            SetEffect(eEffDataType_0, (eEffId)0x61, m_pGodReelEm, 0, 6, (cObj *)-1);
+        } else {
+            SetEffect(eEffDataType_0, (eEffId)0x79, m_pGodReelEm, 0, 6, (cObj *)-1);
+            cEm00 *em = (cEm00 *)m_pGodReelEm;
+            if (em->m_pEm6b) {
+                SetEffect(eEffDataType_0, (eEffId)0x79, em->m_pEm6b, 0, 6, (cObj *)-1);
+            }
+            if (em->m_pEm6c) {
+                SetEffect(eEffDataType_0, (eEffId)0x79, em->m_pEm6c, 0, 6, (cObj *)-1);
+            }
+            if (em->m_pEm6c2) {
+                SetEffect(eEffDataType_0, (eEffId)0x79, em->m_pEm6c2, 0, 6, (cObj *)-1);
+            }
+        }
+    }
+}
 
 void pl00::setJump(f32 angY) {
     field_0x670 = angY;

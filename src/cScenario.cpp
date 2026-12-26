@@ -30,7 +30,6 @@ struct cWorldTime;
 extern cActionButton g_ActBtn;
 extern cWorldTime WorldTime;
 
-extern "C" int func_0012BAF0(pl00 *);
 extern "C" void func_001F7360(cActionButton *);
 extern "C" void func_002D9BD0(cWorldTime *);
 extern "C" void func_002D9BD8(cWorldTime *);
@@ -191,7 +190,7 @@ int cScenario::isEventStartOk() {
     if (bitCk(Sys.m_Flag5e4, 30)) {
         return 0;
     }
-    return func_0012BAF0((pl00 *)Getplayer()) != 0;
+    return ((pl00 *)Getplayer())->isEventStartOk() != 0;
 }
 
 void cScenario::waitEventStartOk() {

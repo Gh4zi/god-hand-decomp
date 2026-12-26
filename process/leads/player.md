@@ -58,4 +58,7 @@
 - The head of a state: when only the order at the top differs, try `m_ModelFlag |= 0x10000; m_MutekiTime = 5.0f; m_PlFlag |= ...;` in the other orders, all in one `--variants` run (`R1_catched13`, 0x11a2c0).
 - `cVec pos; pos.x = ; pos.y = ; pos.z = ;` one by one, not `set()`. `*m_pPos = mtx * ofs + pos;` has two places of 16 bytes more than `ofs *= mtx; *m_pPos = pos + ofs;`.
 - `if (m_pThrowObj) { ... m_Rno3 = 3; }`: `motion` and `seq` first, then `m_Rno3`.
-- Left: 0x123160 (his transparency by the camera), 0x123460 (heat gage, the light of the god hand), then `checkCommand` to the end. Their drafts come from `em_draft.py --class pl00`; these need more by hand.
+- The small functions behind `checkCommand` (weapons, bombs, throwing, damage, vibration, the other figure) are written. Left: `checkCommand`, 0x124540 (its attacks), `moveGodReel`, 0x125F38 (called by `cEmManage::Main`), `setSkill`;
+  parked with a cause: `moveAlpha`, `kickBomb`, `checkKickBomb`, `checkClearFire`, `checkPlCamera`.
+- `isComboEnd(no)`, `checkSceAt13` and the `SetAction...()` of `setScrollFlagScrollLayer.h` are what `checkCommand` asks. `diff = absF(diff)` with the same variable; a flag of `Sys` by its number: `bitCkTop(Sys.m_Flag58c, cSys::NO58C_NO_VIB)`;
+  vectors by single members, not `set()`; the place of an enemy: `const cVec *lock = m_pTarget->getLockOnPos(); to.x = lock->x; ...`.

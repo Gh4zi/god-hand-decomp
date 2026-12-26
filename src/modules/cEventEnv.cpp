@@ -14,6 +14,7 @@
 #include "cSnd.h"
 #include "memory.h"
 #include "pad.h"
+#include "cOmWeapon.h"
 #include "pl00.h"
 #include "string.h"
 #include "Sys.h"
