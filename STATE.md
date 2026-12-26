@@ -1,15 +1,17 @@
 # State
 
-**Where we are: 48.73% (26 December 2026, 23:00 UTC): mass work, twelve lanes running.** 3,924 of 6,348 functions in C++, 1,237,916 of 2,540,208 bytes; the newest number stands in `README.md`.
-Work was taken up again at 22:08 UTC. After a restart: `tools/lane.sh status`, land or save what lies in the lanes, then hand out the first table of `process/queue.md` again.
+**Where we are: 63.41% (27 December 2026, 00:00 UTC): mass work.** 4,700 of 6,348 functions in C++, 1,610,672 of 2,540,208 bytes. `tools/verify.sh` passed at the end: 82 of 82 files identical; 0 violations, 14 FAKE places.
+The user ended the session; no agent runs, all 12 lanes are clean, nothing is unlanded. In a new chat "continue" is enough.
 
 **Next steps**
-1. Refill each lane from the reserve in `process/queue.md` as soon as it reports. Untouched files and rooms first, parked functions last.
-2. Checkpoint about 00:10 UTC on 27 December: `tools/verify.sh`, result of `tools/propagate.py --status`, `check_rules.py --list`, the wrong leftovers that the landings name, the speed measurement below.
-3. `abs.s` is decided (`fpuAbs` in `include/fpu.h`); `fpuFraction` is open: lane 3 looks for the evidence in room r505.
+1. `tools/lane.sh sync N` for all lanes, then launch the twelve parts of `process/queue.md` at once. **Lane 6 lands the border of `Poker` first**, before lane 8 touches that file.
+2. Refill each lane from the reserve as soon as it reports. Untouched files and rooms first, parked functions last.
+3. At the first checkpoint: start `tools/propagate.py` again and read what it lands (the result of its run in this session was not looked at); read three landed functions as a reviewer (`process/playbook.md` §5).
+4. Seven wrong leftovers that the build names (they do not touch the hashes): `ColiseumBattle` after `SetMess` (an unused `cVec::magnitude()`), `Quaternion_2`, `cEm00` after `getDamageTake`, `espEmitter` (2), `espWork`, `objScroll`; each stands with the lane that has the file.
+5. `fpuFraction` is not decided (`process/leads/asm_conv_review.md`): no full match shows it yet. Until then it is not allowed.
 
-**Speed** (measured 26 December 2026). Until this day every comparison read hundreds of small files through the slow shared folder. Now the commands work on a copy on the container's own disk that follows each edit (`tools/look.py`, `tools/dk.sh`): `try.py --all` on a small file 1.5 s in place of 30 to 49 s,
-`verify.sh` in the main folder 42 s in place of 3.5 minutes (the load was lower for the second number). Landings that wait are checked together and land together. Pace of the day before most of this was in: about 190 KB per hour with 8 to 12 lanes. **Measure again after two hours of the next session and tell the user the real gain**: it was promised to them.
+**Speed**: 26.98% of the game (685 KB) in 1 hour 45 minutes with twelve lanes, about 390 KB per hour, twice the average of the days before. Reasons: commands on a fast copy, joined landings, drafts by script, untouched files first.
+Per agent 2 to 37 KB, about 12 on average. Best: whole untouched files (37 KB, 30 KB, 26 KB), large states of `cEm00` with `em_short.py` (34 KB, 22 KB), rooms (23 KB). Worst: agents that began with parked or half-finished large functions (1 to 4 KB).
 
 ## What is known (measured during the set-up)
 
@@ -59,3 +61,4 @@ Work was taken up again at 22:08 UTC. After a restart: `tools/lane.sh status`, l
 - 2026-12-25: 12.28%, 1,488 functions; `-fno-static-dtors` found (main without its sound code); header for drawing packets; `cObj`, `cEvent`, `cEmWrap` complete; the frame of `cEm00` begun.
 - 2026-12-26: 16.77%, 2,053 functions; `ftoi` and `fpuTruncate` decided after a review; `cDamageUnit`, `cSceAtManager`, `cSaveManager`, `cEm00` begun or nearly whole; pace measured: agents were stopped too early and the parts were too small, both changed.
 - 2026-12-26: 36.43%, 3,374 functions; most of the day's gain from `pl00`, `cEm00`, the objects, the cockpit and the `Event` module; drafts of the states nearly final by script; commands work on a fast copy, landings are joined; `sortMinMax` stays not done (`INCLUDE_INLINE`), it is no assembly helper.
+- 2026-12-27: 63.41%, 4,700 functions; `fpuAbs` and the constructor of `cVec` decided; `dbObj`, `ColiseumBattle`, the cameras, `cSubScrMap`, `cMcLoad`, 14 rooms and the largest functions of `cEm00` and `pl00` (22.5, 21.9 and 10.8 KB); the constant that held up the filters is explained.

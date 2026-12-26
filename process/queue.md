@@ -2,30 +2,30 @@
 
 Written by the main session. A part is `open`, or `lane N` while an agent works on it. Delete done parts at each checkpoint. Notes of a part: `process/leads/<name>.md`; drafts that nearly match: `process/parked/<unit>/`.
 
-## Running (26 December 2026, 23:00 UTC)
+## First: twelve parts, ready to hand out (one per lane, aim 25 KB each)
 
 | lane | part |
 | --- | --- |
-| 1 | Tools: landings, comparisons that depend only on the names they use; then `draft.py` on files with open functions |
-| 2 | `ColiseumBattle` (89), 0x125f38 of `pl00`, the wrong leftover behind `__tf4pl00` |
-| 3 | Rooms r505, r105, r200, r101, r001, r701, r604 (`rooms.md`) |
-| 4 | Empty constructors of `dbObj`; `texture`, `stageData`, `scroll_set`, `PathFinding`, `objCock`, `objScroll`, `main` |
-| 5 | `cEm00`, first third: 0x208be0, 0x20a178, 0x21a538, 0x21fd50, 0x2022d0, the destructor (`enemies.md`); then `clothMove`. Owns `cEm00.h`, `turn.h`, `pl00.h`, `cPlBase.h` |
-| 6 | `McPort`: `cMcLoad`, `cMcSave`, `cMcBoot` (27 KB), `DispInit`, `GetNewFile` (`McPort.md`) |
-| 7 | `obb`, three of `cPlCamera`, `Quaternion`, `Quaternion_2`, `IK`, `cSpline`, `motion_math`; `R0_wait` of `cOl0c`, `cOl1c`, `cOl30`, `cOm57` |
-| 8 | `cSubScrShopMain` (15,600), `cSubScrWaza` (12,636) (`cSubScrBase.md`) |
-| 9 | `cEm00`, second third: 20 larger states, then the last third from the end downwards |
-| 10 | `cEm00`, last third: 0x262000 to 0x271eb0, then to the end |
-| 11 | Effects: `espWork`, `espEmitter`, `esp06`, `esp19`, `esp37` and the others (`effects.md`) |
-| 12 | `cOl40`, `cOm5a`, `cOmItem`, `cOmThrow`, `cOl21`, `cOmScrfix`, `cObjBase`, `cOl2b`, `cOl1b` (`objects.md`) |
+| 1 | `cMessage` (63 of 88 open; next the class `cMessDrawFont`; `cMessage.md`), then `cGameObj`, `cModel`, `cSnd_2` (65), `sde_dir`; in passing the drafts: calls through tables of member functions (`draft.md`) |
+| 2 | Filters (`filter.md`; the 0xE00 question is solved): 0x29ac10, 0x29e8e0, 0x299de0, 0x29bab8, 0x2a39a8, `roomInit`, `makeClut`, `Fil_clut_set`, names for the seven that have only an address; 0x1ee9a0 |
+| 3 | Rooms r601 (7,284), r600 (8,748), r000 (9,760), r022 (7,052), then the parked of r604 and r204 (`rooms.md`) |
+| 4 | `setScrollFlagScrollLayer` (18,264; 30 of 74 drafts match untouched, name and land them first), then `main` (14,664), `texture` (19 open), `scroll_set` (6) |
+| 5 | `cEm00::setup` (0x2022d0, untouched), `ckDamage` (71%), then the five parked of `clothMove` (0x106bf8 at 96.85% first). Owns `cEm00.h`, `turn.h`, `pl00.h`, `cPlBase.h` |
+| 6 | **First and at once: `Poker` begins at 0x1d6db0** (`minigames.md`), then `BlackJack` (no source file yet), `BlackJackId::Trans` with the two `trans` of `DogRace`, then the system files below |
+| 7 | `IK` (26), `cSpline` (28), untouched; `Quaternion_2` (15 open), `motion_math` (5), three of `cPlCamera` (`Quaternion.md`; `process/tools/vasm.py` prints vector code readably). At most 4 rounds on one function |
+| 8 | `cPadVib`: split it into its files first (`cPadVib.md`; look at 0x2bda20 to 0x2bdf80), then `checkSphereCapsule` and the rest; `PokerId`, `Poker` when lane 6 has landed the border; `cCollisionScroll` (7) |
+| 9 | `cEm00`, untouched small ones from 0x256898 on: `createBomb`, `setSuspend`, `setPos` and the others (`enemies.md`); then `tools/permute.py` on the parked 0x252070, 0x253048, 0x268dc8, 0x2557f8; names for 0x22fae0, 0x232500, 0x20da18 |
+| 10 | Rooms r021 (10,004), r201 (10,192), r102 (10,536): a second lane for the rooms |
+| 11 | Effects (`effects.md`): `esp06`, `esp19`, `esp37`, `esp21`, `esp36`, `esp08`, `esp18`, `esp07` (drafted only); `espBase::init` (96.4%); 11 parked of `espSys` (`addFile`, `removeFile` with early returns); the setters of `espEmitter` |
+| 12 | `cOmSetParam`, `cOmItem::R0_wait` (6,736), `cObjBase::KageDraw`, `cOmTrump::Initialize`, `cOmWeapon::R1_boomerang`; then `cOmSub` (10 parked, 14 KB, one form of `addPos` / `addAng` decides them: `cOmSub.md`) |
 
 ## Reserve, in this order
 
-1. **Rooms without a source** (bytes): r604 5,552; r304 5,628; r404 5,764; r300 6,264; r607 6,432; r204 6,668; r022 7,052; r601 7,284; r600 8,748; r000 9,760; r021 10,004; r201 10,192; r102 10,536; r409 10,640; r700 11,404; r100 11,876; r040 12,292; r020 14,020; r301 17,040; r501 22,068; r103, r003, r500, r508 small.
-2. **Minigames**, one lane each: `BlackJackId` with `BlackJack`, `PokerId` with `Poker`, `dogRaceDraw` with `DogRace`.
-3. **Large, untouched:** `classCFILTER_TAG` (46,380), `setScrollFlagScrollLayer` (18,264), `cMessage` (14,264), `cPadVib` (12,420), `cMc` (5,660), `sde_dir` (4,820).
-4. `cSnd_2` (65 open), `cModel` (19), `cArea` (19), `cGameObj` (14).
-5. Leftovers, by cause: cockpit `cCockPlBar::move` (99.53%), `cCockMiddleBoss::move` (49%), `removeDead`, `reset`, `moveSelect`, `moveColiseum`, `cAreaCamManager::search`; `pl00` `moveGodReel` (94.6%), 0x1158e8, `R1_jump` (99%), `ClothReset`; `cEm00` 0x214de0 (99.8%), 0x252070, 0x253048, 0x2557f8, `ckSeePlayer`; `R305Init` (70%); `cOmb3::R0_break` (98.9%).
+1. **Rooms** (bytes): r409 10,640; r700 11,404; r100 11,876; r040 12,292; r020 14,020; r301 17,040; r501 22,068; r103, r003, r500, r508 small.
+2. `cArea` (19 open), `sde_dir` (4,820), `cScenario` (6), `cCoreSave` (5), `cEmSetParam` (6).
+3. In one step, when no lane has open work on it: the names of the motion members of `cObjBase` (list in `Quaternion.md`, 56 users).
+4. Leftovers, by cause: `cEm00` `Move` (99.42%), 0x21fd50 (99.55%), 0x214de0 (99.8%), `ckSeePlayer`, 0x249960, `ckJumpUp`; `DogRace` `moveRace` (99.8%), `checkGoal`, `moveBet`, `init`, `moveDoor`; `cSubScrWaza` `trans` (99.5%), `move` (95.8%); `cSubScrShopMain` (4); `cCockPlBar::move` (99.53%), `cCockMiddleBoss::move`, `removeDead`, `reset`, `moveSelect`, `moveColiseum`;
+   `pl00` `moveGodReel` (94.6%), 0x1158e8, `R1_jump`; 11 of `Quaternion`; 7 of `espEmitter`; `cMcSave`, `cMcSys`, `cMcBoot` (6); single functions of finished rooms and objects.
 
 `SetEffectPos` returns `int` (since 9d7628b): parked functions that call it are worth another try.
 
