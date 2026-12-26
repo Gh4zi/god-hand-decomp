@@ -56,7 +56,7 @@ So in the game a local or an inline function stands between the root and a call:
 - `cEm00`: throwBomb, func_00274D18, cEm00::moveEm64Look, setGotoAwayDanger, moveHang, func_0024A0B0, func_00248738, func_00248058, moveSwing (4), func_00253048
 - `cEm63`: cEm63::moveSwing
 - `cEmManage`: func_00291010
-- `cEma2`: func_002890A0
+- `cEma2`: cEma2::moveHang
 - `cEma5`: cEma5::moveHang
 - `cEma6`: func_0028CB90
 - `cGameObj`: func_002A87E8 (2)

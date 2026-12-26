@@ -1,0 +1,13 @@
+image,addr,name,from
+main,0x1b43c8,R0_wait__5cOmb3,ours
+main,0x1b4460,R0_shake__5cOmb3,ours
+main,0x1b4528,R0_spin__5cOmb3,ours
+main,0x1b48e0,moveSpin__5cOmb3,ours
+main,0x1b4a18,R0_break__5cOmb3,ours
+main,0x1b4d08,setPiece__5cOmb3iRC4cVecT2,ours
+main,0x1b4f48,setAllPiece__5cOmb3,ours
+main,0x1b5160,R0_die__5cOmb3,ours
+main,0x1b51b0,moveToPoint__5cOmb3,ours
+main,0x1b5430,startHit__5cOmb3,ours
+main,0x1b54e8,moveHit__5cOmb3,ours
+main,0x1b55a0,releaseColl__5cOmb3,ours

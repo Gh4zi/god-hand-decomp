@@ -1,33 +1,161 @@
-/* The woman of the room r408 who has to be saved; what other files use so far. */
+/* The woman of the room r408 who has to be saved, and other people who are in trouble (OBJ_ID_EMA2, OBJ_ID_EMA3).
+   m_Set.field_0x28 chooses the model, m_Set.field_0x30 what she does at the start. */
 #ifndef CEMA2_H
 #define CEMA2_H
 
 #include "types.h"
 #include "cEmBase.h"
+#include "cEmManage.h"
+#include "cObjBase.h"
 #include "vec.h"
+
+class cDamageTake;
+class cOmItem;
+class cOmWeapon;
+struct MESH;
 
 class cEma2 : public cEmBase {
 public:
+    /* m_EmaFlag */
+    enum {
+        EMA_FAR_FADE = 1,         /* she fades out when she is far away */
+        EMA_SIT = 2,              /* she sits on the ground in this frame: other motions when she is hit */
+        EMA_ITEM_GIVEN = 4,
+        EMA_ESCAPE = 8,           /* StartEscape */
+        EMA_NO_FADE = 0x10,       /* she is always seen, and does not touch the walls */
+        EMA_NO_WALL = 0x20,       /* no check of the walls in this frame */
+        EMA_40 = 0x40,            /* the player has hit her while no enemy was near: she gives nothing */
+        EMA_SWITCH = 0x80,        /* gotoSwitch */
+        EMA_KISS = 0x100,         /* ckKiss */
+        EMA_STUMBLED = 0x200,     /* she stumbles only once on her way */
+        EMA_NO_GROUND = 0x10000   /* no check of the ground in this frame */
+    };
+    /* m_Rno0 */
+    enum {
+        R0_MOVE = 0,
+        R0_DAMAGE = 1,
+        R0_DIE = 2
+    };
+    /* m_Rno1 in R0_move */
+    enum {
+        MOVE_THANK = 0,
+        MOVE_STAND = 1,
+        MOVE_FEAR = 2,
+        MOVE_WAIT = 3,
+        MOVE_ESCAPE = 4,
+        MOVE_POISON = 5,
+        MOVE_FIRE = 6,
+        MOVE_SWITCH = 7,
+        MOVE_08 = 8,
+        MOVE_09 = 9,
+        MOVE_10 = 10,
+        MOVE_11 = 11,
+        MOVE_12 = 12
+    };
+    /* m_Rno2 in R1_move_thank */
+    enum {
+        THANK_SIT = 0,
+        THANK_FEAR = 2,      /* until no enemy is near */
+        THANK_STAND_UP = 4,
+        THANK_LOOK = 6,      /* she has given it */
+        THANK_GIVE = 8,
+        THANK_HOLD = 10,     /* until the player takes it */
+        THANK_END = 12
+    };
+    /* m_Rno2 in R1_move_switch */
+    enum {
+        SWITCH_WAIT = 0,     /* for gotoSwitch */
+        SWITCH_GO = 2,
+        SWITCH_PUSH = 4,
+        SWITCH_LOOK = 6,
+        SWITCH_RETURN = 8,   /* to the player */
+        SWITCH_KISS = 10,
+        SWITCH_KISS_END = 12,
+        SWITCH_END = 14,
+        SWITCH_SIT = 16,     /* an enemy is near */
+        SWITCH_FEAR = 18,
+        SWITCH_STAND_UP = 20
+    };
+    /* m_Rno1 in R0_damage */
+    enum {
+        DAMAGE_MOTION = 0,
+        DAMAGE_SIT = 1
+    };
+    /* m_Rno1 in R0_die */
+    enum {
+        DIE_MOTION = 0,
+        DIE_SIT = 1,
+        DIE_FADE = 2
+    };
+
     cEma2();
     virtual ~cEma2();
-    virtual int vfunc_19(int, int);
+    virtual int setup(const SET_EM_DATA *pSet, cEmBase *pParent);
     virtual void Release();
     virtual void Move();
+    /* GUESS: the names of the functions that are not virtual, up to initModel */
+    void checkDamage();
+    void R0_move();
+    void R1_move_thank();  /* she stands up and gives the player a thing when no enemy is near */
+    void R1_move_stand();
+    void R1_move_fear();   /* she sits until no enemy is near, or the player comes */
+    void R1_move_wait();   /* the same with other motions, chosen by m_Rno3 */
+    void R1_move_escape(); /* to m_EscPos */
+    void R1_move_poison();
+    void R1_move_fire();   /* near the two cOmbb */
+    void R1_move_switch(); /* r408: to m_SwitchPos, then back to the player */
+    void R1_move_08();     /* she sinks when she is dead; func_002896B0 takes energy from her */
+    void R1_move_09();
+    void R1_move_10();     /* StartEscape kills her */
+    void R1_move_11();
+    void R1_move_12();
+    void R0_damage();
+    void R1_damage_motion();
+    void R1_damage_sit();
+    void R0_die();
+    void R1_die_motion();
+    void R1_die_sit();
+    void R1_die_fade();
     virtual bool isClip() const;
     virtual void vfunc_20();
+    int initModel();
     void setDamage();
     void StartEscape();
     void SetEscPos(const cVec &pos);
     void SetPoison();
     void SetPoisonDie();
+    /* GUESS: the names of these three */
+    void moveHang();    /* a part that hangs loosely */
+    int isSeePlayer();  /* nothing stands between her and the player */
+    int isFire();       /* one of the two cOmbb gives fire */
     void gotoSwitch(const cVec &pos);
-    void func_002896B0(); /* in state 0, 8: the next step */
+    int ckCatchPlayer(); /* 1: she can hold the player. GUESS: the name */
     void GetPlMotion(int type, f32 a, f32 b); /* GUESS: the name, after cEm00; type is not used. The motion of the player that goes with hers */
     int ckKiss(); /* 1: she has kissed the player */
+    void func_002896B0(); /* in R1_move_08: the next step */
 
-    u8 field_0x670[0xF41];  /* 0x0670 */
-    u8 field_0x15b1;        /* 0x15B1 bit 0: ckKiss */
-    u8 field_0x15b2[0x5E];  /* 0x15B2 */
+    cDamageTake *m_pDamageTake; /* 0x670 */
+    int m_DamageTakeColl[4];    /* 0x674 */
+    u8 field_0x684[0xC];        /* 0x684 */
+    GP_KAGE_WORK m_KageWork[2]; /* 0x690 */
+    SET_EM_DATA m_Set;          /* 0x1530 */
+    cVec m_NextPos;             /* 0x1570: the next point of her way */
+    cVec field_0x1580;          /* 0x1580 */
+    cVec m_EscPos;              /* 0x1590: where she runs to */
+    cVec m_SwitchPos;           /* 0x15A0 */
+    u32 m_EmaFlag;              /* 0x15B0 */
+    f32 m_Gravity;              /* 0x15B4 */
+    f32 m_FallSpeed;            /* 0x15B8 */
+    f32 m_VoiceTime;            /* 0x15BC: until she cries for help again */
+    f32 m_EnemyTime;            /* 0x15C0: 150 frames from the last one with an enemy near */
+    cOmItem *m_pItem;           /* 0x15C4: what she holds in her hand */
+    int field_0x15c8;           /* 0x15C8 */
+    MESH *m_pHandR[4];          /* 0x15CC */
+    MESH *m_pHandL[4];          /* 0x15DC */
+    cOmWeapon *m_pWeapon;       /* 0x15EC */
+    cVec m_HangPos;             /* 0x15F0: where the end of the loose part is */
+    f32 m_HangSpeed;            /* 0x1600 */
+    u8 m_IsFadeOut;             /* 0x1604: with EMA_FAR_FADE */
     /* size 0x1610 */
 };
 

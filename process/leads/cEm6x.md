@@ -14,5 +14,8 @@
 - `(m_Flag & BIT) == 0` gives `lw; andi; bnel`, `!flagTest(m_Flag, 0)` gives `lwu`, `!(m_Flag & BIT)` gives `lbu; xori`.
 - `cEm32` is complete but for `R1_move_land` (parked, registers). It sits on `g_EmManage.field_0x58c` (`cEm00 *`; a good name: the enemy that carries the bird).
   Drafted from `cEm30.cpp` in one go: 22 of 25 matched at once. `Rnd() % 240` as a frame needs `(int)`; a constant used three times in a function is a local (`int no = SEAT_PARTS;`).
-- `cEma5` is complete. `cEma2` (0x284a28 to 0x289728, 40 functions, 19 KB, no source file yet) is its big sister: take `setup`, `Move`, `checkDamage`, the `R0_` and `R1_` functions, `initModel`, `moveHang` from there.
+- `cEma5` and `cEma2` are complete (whole draft from the script, then six rounds). What decided:
+  `li v0,0` that nobody reads between the stores of `m_HpMax` and `m_Hp` = `m_HpMax = hp; setHp(hp);`; `height = absF(height); if (height < 1.0f)` for `mov.s b,a; bc1f; neg.s b,a`;
+  a `switch` with `slti` in front of its second `case`: one more `case` with the value of `default` (`case OBJ_ID_EMA2: default:`); `isFlagClear()` for `lbu; andi` of one byte of a flag word;
+  `int isEnemy = 1; if (!func_00291010(..)) { isEnemy = 0; }` for `movz` with the 1 set before the call.
 - Wrong leftovers: all solved. The state is set by the free `setRno(this, 0, n, step, type)` of `cObj.h` (a member leaves one). In a class with its own `setRno` (`cEm00::setRno(no)`) write `::setRno(..)` where the compiler asks for it.

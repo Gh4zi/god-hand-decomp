@@ -61,11 +61,11 @@
 - `cOm2d` (two parts that break one after the other; the source of `cOl12` without posts) and `cOmb5` (shoots two `cOmb6`) are complete. `cOme9`: only `R0_break` is open (`process/parked/cOme9/`).
 - A member set through an inline function that takes a `cVec` by value (`setStartPos(cVec pos)`, `cScrPiece::changeScale(cVec scale)`): the vector is copied with `lqc2` / `sqc2` first, then member by member with a test for the same address.
 - `m_Rno0` to `m_Rno3` first and `bitOn(m_OmStat, ..)` behind them: also where the asm loads `m_OmStat` early.
-- `cOmb3` (not begun; r300 gives it its points): walks along `SetPointTbl` (0x604, number 0x608, next 0x60A) and spins. Table of states 0x3bdd38: 0x1b43c8 wait (0x62C to 0x630), 0x1b4460 shakes, 0x1b4528 spins, 0x1b4a18 breaks, 0x1b5160 dies.
-  Flags at 0x600: bit 0 = backwards, 1 = to and fro, 2, 4 = hit (red). 0x64C the `cCollisionScrollBox`, 0x650 damage taken, 0x654 and 0x658 blows, 0x648 the sound, 0x660 eight `cScrPiece`, 0x960 `s16` timer, 0x964 how far it leans.
-  0x1b51b0 goes to the next point, 0x1b5430 hit, 0x1b54e8 end of the hit, 0x1b55a0 releases everything (its destructor and the end of 0x1b4f48 call it).
+- `cOmb3` is complete but for `R0_break` (parked, 98.9%, three instructions in front of the loop). What decided: `m_Flag(0)` in the initialiser list (stored before the pieces are made);
+  the vector of the place of a collision is a local in its own block, the one of the angle a temporary; `m_HitTime % 2 != 0` for `bnel`; `bitTest` (`lwu; dsra`) for the bits of `m_Flag`.
 - `cOm1f`, `cOl0e`, `cOm5d` are complete but for `cOm5d::R1_hide` (`process/parked/cOm5d/`). Models: `cOm1f` press that follows the player (range, `cOmSub`), `cOl0e` pillar that falls (`cOl12` with a fade by distance), `cOm5d` comes out of the ground.
-  `cOl40`, `cOm5a`, `cOmb3`: source files with their `INCLUDE_ASM` lines only, no headers for `cOl40`, `cOmb3` yet.
+  `cOl40`, `cOm5a`: source files with their `INCLUDE_ASM` lines only, no header for `cOl40` yet. Way that worked for `cEma2` and `cOmb3`: `process/tools/draft.py --unit X` once without members,
+  read it, write header and whole file by hand from it and from the sister, `tools/try.py --all`: 32 of 44 and 19 of 26 matched at once.
 - `cOm59` (an arm of `cOm5c`, header complete): open are `Initialize`, `moveParent`, `R1_strike` (all parked) and `getLockOnPos`. `R1_strike` waits for a header of `cOm5c`.
 - Drafts for an object: `process/tools/em_draft.py --class cOm59 0x1aa478 ...` works for `cOm..` and `cOl..` too; write a header with the members first, then run it. `python3 tools/funcasm.py` prints one function whole into `build/last/funcasm.txt` only when it is cut.
 - `Move`: `m_MotionSpeed = g_EmManage.GetSpeedRate() * Sys.m_SpeedRate;`. A part that is given to `SeCall` stands in a local before it (`cParts *pParts = getParts(5);`).
