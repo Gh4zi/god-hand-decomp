@@ -3,10 +3,14 @@ main,0x169258,moveCursor__15cSubScrShopMain,ours
 main,0x169358,moveSkill__15cSubScrShopMain,ours
 main,0x169df8,moveCommand__15cSubScrShopMain,ours
 main,0x16a4d8,moveItem__15cSubScrShopMain,ours
-main,0x16b1f8,controlList__15cSubScrShopMaini,ours
+main,0x16b1f8,controlList__15cSubScrShopMainUi,ours
 main,0x16bc78,controlSkill__15cSubScrShopMain,ours
 main,0x16bca0,controlCommand__15cSubScrShopMain,ours
 main,0x16bcc0,controlItem__15cSubScrShopMain,ours
 main,0x16bce0,setSkillKind__15cSubScrShopMainUs,ours
+main,0x3bd9ec,ItemNo,static
+main,0x41fe50,MenuX,static
+main,0x41fe60,LineY,static
+main,0x41fe78,AnswerX,static
 main,0x42ab60,ShopItemTbl,ours
 main,0x42ad58,ShopCommandTbl,ours

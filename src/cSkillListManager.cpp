@@ -52,7 +52,7 @@ int cSkillListManager::SetData() {
 }
 
 SKILL_DATA *cSkillListManager::GetSaveData(int no) {
-    if (!m_pTable || !m_Num || m_Num < no || !m_Head.m_TableNum) {
+    if (!m_pTable || !m_Num || (int)m_Num < no || !m_Head.m_TableNum) {
         return 0;
     }
     if (no >= m_Head.m_TableNum) {

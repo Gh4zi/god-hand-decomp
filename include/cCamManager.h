@@ -33,7 +33,7 @@ public:
     void setMotCamera(u8 copy);
     void setPartsCamera(u8 copy);
     void setSubScrCamera(u8 copy);
-    void setOldCamera(); /* GUESS: the name; changes the last two */
+    void setOldCamera(u8 copy); /* GUESS: the name; copy is not used; changes the last two */
     u32 isCk_CamClass(u32 mask); /* is a camera of these kinds in use? */
     void moveMotCamera(); /* GUESS: the name; it has its turn before the enemies */
     void move();

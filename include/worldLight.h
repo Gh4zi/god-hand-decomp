@@ -97,6 +97,9 @@ public:
     }
     LIGHT_DATA_TBL *getLight(int no) { return &m_LightTbl[no]; } /* GUESS: the name */
     u16 getFreeDelCode(); /* 0: all are used */
+    /* GUESS: the names of these two; the light on the player in a sub screen */
+    void setSubScrLight();
+    void resetSubScrLight();
 
     u8 m_BgColor[4];                       /* 0x00 the colour behind the picture */
     u8 m_Color1[4];                        /* 0x04 GUESS: the names; five colours, each with a range */

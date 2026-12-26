@@ -24,7 +24,13 @@
 - For cIDManager.h: `ID_DATA_SLOT = 17`; the classes cast their own `ID_DATA_NO` until these are there.
 - `v *= mtx` (`mtx.h`) instead of `sceVu0ApplyMatrix(v, mtx, v)`: the address of `v` is made anew in a loop, not kept in a saved register.
 
-## `cSubScrShopMain` and `cSubScrWaza`: read, not written yet (only `INCLUDE_ASM` lines)
+## `cSubScrShopMain` and `cSubScrWaza`
+
+- `cSubScrShopMain`: 12 of 16 functions; `move`, `moveSkill`, `moveCommand`, `moveItem` stand complete in `process/parked/cSubScrShopMain/` (their flow is right). The names of places, steps and lines are enums of the header.
+- `cSubScrWaza`: open are `move` (5,348 bytes), `control` (3,752), `trans` (796). All members stand in the header; `process/tools/draft.py --unit cSubScrWaza` gives drafts that read well.
+  Helpful: `bitOn` / `bitOff` with a bit number for `m_Flag` (a mask of an enum gives `lui; ori`), `bitOnTop(&Sys.m_StopFlag2, n)`, `m_Num` and `m_Price` are u32; numbers of the damage: copy from `moveSkill` and `trans` of the shop.
+  `trans` ends with a picture over all: `Gp_draw_polyFT4` of four `cVec` at sp+0x60 from (-1, -1) to (513, 448), texture 3 of the group 5.
+- The rest was read before writing:
 
 - `cSubScrMap.cpp` is the pattern: works by `enum`, `show()` / `hide()`, `getMessage()->`, a number of the file that is loaded again after a store: an inline function with a reference. `m_Mode` 1: a stage is over, 2 and 3: the casino.
 - **The list of the blows is the class `cSkillListManager`** (modules have the same code with names; `card.py` says "probable"). `SKILL_LIST` of `cSkillListManager.h` and `SkillListManager` should be renamed to it with these functions of main:

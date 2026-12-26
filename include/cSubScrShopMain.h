@@ -8,6 +8,89 @@
 
 class cSubScrShopMain : public cSubScrBase {
 public:
+    /* cSubScr::m_ShopNo */
+    enum {
+        SHOP_BUY = 0,
+        SHOP_SELL = 1
+    };
+    /* m_Cursor */
+    enum {
+        STEP_START = 0,
+        STEP_MENU = 1,
+        STEP_LIST_IN = 2,
+        STEP_SKILL = 3,
+        STEP_COMMAND = 4,
+        STEP_ITEM = 5,
+        STEP_LIST_OUT = 6,
+        STEP_END = 7
+    };
+    /* m_Cursor2 */
+    enum {
+        LIST_STEP_START = 0,
+        LIST_STEP_LIST = 1,
+        LIST_STEP_ANSWER = 2, /* yes or no */
+        LIST_STEP_EQUIP = 3,  /* use what was bought now? */
+        LIST_STEP_END = 4
+    };
+    /* m_Menu; who sells has only the first line and the way out */
+    enum {
+        MENU_SKILL = 0,
+        MENU_COMMAND = 1, /* the blows of the god reel */
+        MENU_ITEM = 2,
+        MENU_EXIT = 3,
+        MENU_NUM = 4
+    };
+    /* bits of m_Bought */
+    enum {
+        BOUGHT_SKILL = 1,
+        BOUGHT_COMMAND = 2
+    };
+    /* places in m_pWork */
+    enum {
+        WORK_TITLE_SELL = 0,
+        WORK_TITLE_BUY = 1,
+        WORK_MENU_CURSOR = 2,
+        WORK_HELP = 3, /* a text and its shadow */
+        WORK_ANSWER_CURSOR = 5,
+        WORK_ANSWER = 6, /* yes and no, each with its shadow */
+        WORK_GOLD = 10,
+        WORK_MENU_SELL = 11, /* covers the lines that are missing */
+        WORK_PICTURE = 12,
+        WORK_PICTURE_REEL = 13,
+        WORK_PICTURE_BACK = 14,
+        WORK_KIND = 15,
+        WORK_KIND_SHADOW = 17,
+        WORK_KIND_BACK = 41, /* there is none here, only in cSubScrWaza */
+        WORK_NUM = 19
+    };
+    /* places in m_pListWork */
+    enum {
+        LIST_ALL = 0, /* all others hang on it */
+        LIST_CURSOR = 1,
+        LIST_TITLE = 2, /* for each menu */
+        /* for each line */
+        LIST_NAME = 5,
+        LIST_PRICE = 11,
+        LIST_HAVE = 17,
+        LIST_SLIDER = 23,
+        LIST_NO = 24,
+        LIST_PL = 30, /* the frame around the player */
+        LIST_NEW = 31,
+        LIST_NUM = 37
+    };
+    enum {
+        LINE_NUM = 6,
+        KIND_NUM = 2,
+        POWER_NUM = 5,
+        POWER_TIME = 20,
+        LIST_MOVE = 350, /* how far the list goes out of the picture */
+        LIST_SPEED = 100,
+        ID_DATA_SHOP = 10,
+        WORK_NO_JP = 2, /* GUESS: number of a bit of cIDWork::m_Flag that only the Japanese text gets */
+        SHOP_ITEM_NUM = 18,
+        SHOP_COMMAND_NUM = 31
+    };
+
     virtual void init();
     virtual void open();
     virtual void close();
@@ -19,7 +102,7 @@ public:
     void moveSkill();
     void moveCommand();
     void moveItem();
-    void controlList(int num); /* num: the lines of the list */
+    void controlList(u32 num); /* num: the lines of the list */
     void controlSkill();
     void controlCommand();
     void controlItem();
@@ -41,7 +124,7 @@ public:
     s16 m_CommandNum;             /* 0x202 */
     s16 m_ItemNum;                /* 0x204 */
     cIDBase m_PowerId;            /* 0x210 */
-    u16 m_PowerTime[5];           /* 0x260 the numbers of the damage that rise */
+    s16 m_PowerTime[5];           /* 0x260 the numbers of the damage that rise */
     int m_Power[5];               /* 0x26C */
     u16 m_PlFlagOld;              /* 0x280 */
     u16 m_PowerNo;                /* 0x282 */
@@ -52,6 +135,11 @@ public:
 
 /* what the shop sells. GUESS: the names of the types, of the tables and of their members */
 struct SHOP_ITEM {
+    enum {
+        NO_NONE = 34,
+        NEED_NONE = 33
+    };
+
     int m_No;         /* 0x00 */
     int m_NeedNo;     /* 0x04 the player must have this one before; 33: none */
     u32 m_NameNo;     /* 0x08 */

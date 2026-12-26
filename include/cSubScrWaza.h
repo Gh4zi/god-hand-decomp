@@ -8,6 +8,16 @@
 
 class cSubScrWaza : public cSubScrBase {
 public:
+    enum {
+        WORK_KIND_BACK = 41, /* places in m_pWork */
+        WORK_KIND = 43,
+        WORK_NUM = 59,
+        LIST_NUM = 39,
+        KIND_NUM = 2,
+        POWER_NUM = 5,
+        ID_DATA_WAZA = 5
+    };
+
     virtual void init();
     virtual void open();
     virtual void close();
@@ -31,7 +41,7 @@ public:
     cCamera *m_pCam;              /* 0x280 */
     s8 m_Page;                    /* 0x284 */
     cIDBase m_PowerId;            /* 0x290 */
-    u16 m_PowerTime[5];           /* 0x2E0 the numbers of the damage that rise */
+    s16 m_PowerTime[5];           /* 0x2E0 the numbers of the damage that rise */
     int m_Power[5];               /* 0x2EC */
     s16 m_SkillNo;                /* 0x300 the blow that he shows */
     u16 m_PlFlagOld;              /* 0x302 */

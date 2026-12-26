@@ -79,7 +79,7 @@ void cCamManager::setSubScrCamera(u8 copy) {
     m_CamClass = CAM_CLASS_SUB_SCR;
 }
 
-void cCamManager::setOldCamera() {
+void cCamManager::setOldCamera(u8 copy) {
     if (m_CamClass == CAM_CLASS_LOCK) {
         return;
     }

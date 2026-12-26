@@ -24,7 +24,7 @@ struct SKILL_DATA {
 
     bool isNotFirst() { return !m_Bit.m_First; }
 
-    int m_Price;      /* 0x00 */
+    u32 m_Price;      /* 0x00 */
     u8 field_0x4[8];  /* 0x04 */
     union {
         u32 m_Flag;   /* 0x0C */
@@ -98,7 +98,7 @@ public:
 
     SKILL_DATA *m_pTable;   /* 0x00 */
     SKILL_DATA_HEAD m_Head; /* 0x04 */
-    int m_Num;              /* 0x10 blows in the list */
+    u32 m_Num;              /* 0x10 blows in the list */
     s8 m_List[0x80];        /* 0x14 PL_SKILL */
     COMBO_SAVE m_Combo[6];  /* 0x94 */
     /* size 0x16C */

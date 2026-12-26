@@ -6,24 +6,182 @@
 #include "cCockpit.h"
 #include "cCoreSave.h"
 #include "cIDManager.h"
-#include "cMessage.h"
 #include "cSkillListManager.h"
 #include "cSnd.h"
 #include "cSubScr.h"
 #include "pad.h"
 #include "range.h"
+#include "string.h"
 #include "Sys.h"
 #include "worldLight.h"
 
-INCLUDE_ASM(init__15cSubScrShopMain);
+enum {
+    MESS_NONE = 0x2000,
+    MESS_ANSWER = 0x2001,
+    MESS_KIND = 0x30C6,
+    MESS_NO_NAME = 0x30C1,
+    MESS_SKILL_NAME = 0x304E,
+    MESS_SKILL_HELP = 0x200C,
+    MESS_COMMAND_HELP = 0x2085,
+    MESS_COMMAND_KIND = 0x20A3
+};
 
-INCLUDE_ASM(open__15cSubScrShopMain);
+/* the pictures of a line */
+enum {
+    TEX_LINE = 6, /* it can be bought */
+    TEX_LINE_DARK = 7
+};
 
-INCLUDE_ASM(close__15cSubScrShopMain);
+/* the places of the cursors in the picture */
+static const f32 MenuX[cSubScrShopMain::MENU_NUM] = {19.0f, 148.0f, 278.0f, 407.0f};
+static const f32 LineY[cSubScrShopMain::LINE_NUM] = {85.0f, 117.0f, 150.0f, 183.0f, 216.0f, 249.0f};
+static const f32 AnswerX[2] = {62.0f, 186.0f};
+
+static int ItemNo = 0; /* only written */
+
+/* GUESS: the names of these three */
+static inline bool isCommand(int no) { return no != COMMAND_NO_NUM; }
+static inline bool isNeed(int no) { return no != SHOP_ITEM::NEED_NONE; }
+/* the player has this step of the item, and the next one has the same name */
+static inline bool isNextSame(int no) {
+    bool isSame = false;
+    if (CoreSave.getShopItem(ShopItemTbl[no].m_No) == 1 && isNeed(ShopItemTbl[no + 1].m_NeedNo)) {
+        if (ShopItemTbl[no + 1].m_NeedNo == ShopItemTbl[no].m_NeedNo) {
+            isSame = ShopItemTbl[no + 1].m_NameNo == ShopItemTbl[no].m_NameNo;
+        }
+    }
+    return isSame;
+}
+
+void cSubScrShopMain::init() {
+    cSubScrBase::init();
+    m_Cursor = 0;
+    m_Cursor2 = 0;
+    m_Cursor3 = 0;
+    m_Unknown5D = 0;
+}
+
+void cSubScrShopMain::open() {
+    cSubScrBase::open();
+    if (load("idskillshop")) {
+        IDSys->pManager->setIDData((eIdData)ID_DATA_SHOP, (u32 *)m_pData);
+        m_IdBase.initialize((eIdData)ID_DATA_SHOP, (eIdNo)1);
+        m_IdBase.setPackedMessData((eIdData)ID_DATA_SHOP, (eIdNo)3);
+        m_ListId.initialize((eIdData)ID_DATA_SHOP, (eIdNo)2);
+        m_PowerId.initialize((eIdData)ID_DATA_SHOP, (eIdNo)4);
+        m_PowerId.resetAnim();
+        m_IdBase.restartAnim();
+        m_ListId.restartAnim();
+        m_NextId = SUB_SCR_SHOP_MAIN;
+    }
+    m_IdBase.m_OtType = 0;
+    m_PowerId.m_OtType = 6;
+    int i;
+    for (i = 0; i < WORK_NUM; i++) {
+        m_pWork[i] = m_IdBase.getIDWork(i);
+    }
+    for (i = 0; i < LIST_NUM; i++) {
+        m_pListWork[i] = m_ListId.getIDWork(i);
+    }
+    switch (getSubScr()->m_ShopNo) {
+    case SHOP_BUY:
+        m_pWork[WORK_TITLE_SELL]->hide();
+        break;
+    case SHOP_SELL:
+        m_pWork[WORK_TITLE_BUY]->hide();
+        break;
+    }
+    m_pListWork[LIST_ALL]->m_X = m_pListWork[LIST_ALL]->m_pParam->m_X - LIST_MOVE;
+    m_pWork[WORK_HELP]->m_MessageNo = MESS_NONE;
+    m_pWork[WORK_HELP + 1]->m_MessageNo = MESS_NONE;
+    m_Menu = 0;
+    m_Line = 0;
+    m_Top = 0;
+    m_Cursor = 0;
+    m_Cursor2 = 0;
+    m_Cursor3 = 0;
+    m_Unknown5D = 0;
+    m_pWork[WORK_ANSWER]->m_MessageNo = 0x2003;
+    m_pWork[WORK_ANSWER + 2]->m_MessageNo = 0x2004;
+    m_pWork[WORK_ANSWER + 1]->m_MessageNo = 0x2003;
+    m_pWork[WORK_ANSWER + 3]->m_MessageNo = 0x2004;
+    m_Answer = 0;
+    for (i = 0; i < POWER_NUM; i++) {
+        m_PowerTime[i] = 0;
+        m_Power[i] = 0;
+    }
+    m_PowerNo = 0;
+    m_pPl = (pl00 *)Getplayer();
+    m_pJacket = GetJacket();
+    CamManager.setSubScrCamera(0);
+    m_pCam = &CamManager.m_SubScrCamera;
+    m_PlPos = m_pPl->m_Rot;
+    m_pPl->m_Rot = cVec(0.0f, 0.0f, 0.0f);
+    cVec pos(*m_pPl->m_pPos);
+    m_pCam->m_Target = pos + cVec(-1.42412f, 1.15232f, 1.27033f);
+    m_pCam->m_Pos = m_pCam->m_Target + cVec(2.49258f, 0.35f, 6.215f);
+    bitOffTop(Sys.m_StopFlag, 0);
+    bitOnTop(&Sys.m_StopFlag2, 4);
+    bitOnTop(&Sys.m_StopFlag2, 5);
+    bitOnTop(&Sys.m_StopFlag2, 1);
+    bitOnTop(&Sys.m_StopFlag2, 3);
+    bitOnTop(&Sys.m_StopFlag2, 6);
+    bitOnTop(&Sys.m_StopFlag2, 1);
+    bitOnTop(&Sys.m_StopFlag2, 2);
+    bitOnTop(&Sys.m_StopFlag2, 3);
+    bitOnTop(&Sys.m_StopFlag2, 8);
+    World_light_work.setSubScrLight();
+    m_Bought = 0;
+    m_Cursor = 0;
+    m_Cursor2 = 0;
+    m_Cursor3 = 0;
+    m_Unknown5D = 0;
+}
+
+void cSubScrShopMain::close() {
+    cSubScrBase::close();
+    getCockpit()->m_PrintData.resetGold();
+    getCockpit()->m_PlBar.initData();
+    CamManager.setOldCamera(0);
+    m_pPl->m_Rot = m_PlPos;
+    m_pPl->SubscreenMode(0);
+    World_light_work.resetSubScrLight();
+    m_PowerId.release();
+    m_ListId.release();
+    m_IdBase.release();
+    IDSys->pManager->releaseIDData((eIdData)ID_DATA_SHOP);
+    release();
+}
 
 INCLUDE_ASM(move__15cSubScrShopMain);
 
-INCLUDE_ASM(moveCursor__15cSubScrShopMain);
+void cSubScrShopMain::moveCursor() {
+    switch (m_Cursor2) {
+    case LIST_STEP_START:
+        m_Line = 0;
+        m_Top = 0;
+        m_pListWork[LIST_CURSOR]->m_Y = LineY[0];
+        m_Cursor2 = LIST_STEP_LIST;
+        break;
+    case LIST_STEP_LIST:
+        m_pListWork[LIST_CURSOR]->m_Y = LineY[m_Line];
+        break;
+    case LIST_STEP_ANSWER:
+        m_pWork[WORK_HELP]->m_MessageNo = MESS_ANSWER;
+        m_pWork[WORK_HELP + 1]->m_MessageNo = MESS_ANSWER;
+        m_pWork[WORK_ANSWER_CURSOR]->show();
+        m_pWork[WORK_ANSWER]->show();
+        m_pWork[WORK_ANSWER_CURSOR]->m_X = AnswerX[m_Answer];
+        break;
+    case LIST_STEP_END:
+        if (m_Bought) {
+            m_Cursor2 = LIST_STEP_EQUIP;
+        } else {
+            m_Cursor = STEP_LIST_OUT;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM(moveSkill__15cSubScrShopMain);
 
@@ -31,19 +189,399 @@ INCLUDE_ASM(moveCommand__15cSubScrShopMain);
 
 INCLUDE_ASM(moveItem__15cSubScrShopMain);
 
-INCLUDE_ASM(trans__15cSubScrShopMain);
+void cSubScrShopMain::trans() {
+    if (m_Cursor == STEP_SKILL) {
+        for (u16 i = 0; i < POWER_NUM; i++) {
+            if (m_PowerTime[i]) {
+                m_PowerId.getIDWork(0)->m_Y = m_PowerId.getIDWork(0)->m_pParam->m_Y - i * 26;
+                m_PowerId.getIDWork(0)->m_Color.c.a = m_PowerTime[i] / 20.0f * 256.0f;
+                m_PowerId.getIDWork(0)->m_Number = m_Power[i];
+                m_PowerId.move();
+                m_PowerId.trans();
+            }
+        }
+    }
+    m_ListId.trans();
+    m_IdBase.trans();
+}
 
-INCLUDE_ASM(control__15cSubScrShopMain);
+void cSubScrShopMain::control() {
+    switch (m_Cursor) {
+    case STEP_START:
+        break;
+    case STEP_MENU:
+        if ((Sys.m_Key.m_Push & KEY_MENU_RIGHT) && !(Sys.m_Key.m_Push & KEY_MENU_DECIDE)) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Menu++;
+        }
+        if ((Sys.m_Key.m_Push & KEY_MENU_LEFT) && !(Sys.m_Key.m_Push & KEY_MENU_DECIDE)) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Menu--;
+        }
+        switch (getSubScr()->m_ShopNo) {
+        case SHOP_BUY:
+            m_Menu = LOOP_NO(m_Menu, 0, MENU_NUM - 1);
+            break;
+        case SHOP_SELL:
+            m_Menu = LOOP_NO(m_Menu, 0, 1);
+            break;
+        }
+        if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+            Snd.SeCall(SE_BLK_0, SE_NO_DECIDE, -1, -1, 0, 0);
+            if ((getSubScr()->m_ShopNo == SHOP_BUY && m_Menu != MENU_EXIT) || (getSubScr()->m_ShopNo == SHOP_SELL && m_Menu == 0)) {
+                m_Line = 0;
+                m_Top = 0;
+                m_Cursor = STEP_LIST_IN;
+            } else {
+                m_Cursor = STEP_END;
+            }
+        }
+        if (Sys.m_Key.m_Push & KEY_MENU_CANCEL) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CANCEL, -1, -1, 0, 0);
+            m_Cursor = STEP_END;
+        }
+        break;
+    case STEP_SKILL:
+        controlSkill();
+        break;
+    case STEP_COMMAND:
+        controlCommand();
+        break;
+    case STEP_ITEM:
+        controlItem();
+        break;
+    case STEP_END:
+        if (Sys.m_Key.m_Onon & KEY_MENU_RIGHT) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Answer ^= 1;
+        }
+        if (Sys.m_Key.m_Onon & KEY_MENU_LEFT) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Answer ^= 1;
+        }
+        if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+            Snd.SeCall(SE_BLK_0, SE_NO_DECIDE, -1, -1, 0, 0);
+            m_Cursor = STEP_START;
+            m_NextId = SUB_SCR_BACK;
+        }
+        break;
+    }
+    if (Sys.m_Key.m_Push & KEY_MENU_START) {
+        Snd.SeCall(SE_BLK_0, SE_NO_CANCEL, -1, -1, 0, 0);
+        m_Cursor = STEP_END;
+    }
+}
 
-INCLUDE_ASM(controlList__15cSubScrShopMaini);
+void cSubScrShopMain::controlList(u32 num) {
+    switch (m_Cursor2) {
+    case LIST_STEP_LIST:
+        if (Sys.m_Key.m_Onon & KEY_MENU_DOWN) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Line++;
+            if (m_Line >= LINE_NUM) {
+                m_Line = LINE_NUM - 1;
+                m_Top++;
+                if ((u32)(m_Top + LINE_NUM) > num) {
+                    m_Line = 0;
+                    m_Top = 0;
+                }
+            }
+            if ((u32)m_Line >= num) {
+                m_Line = 0;
+                m_Top = 0;
+            }
+        } else if (Sys.m_Key.m_Onon & KEY_MENU_UP) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Line--;
+            if (m_Line < 0) {
+                m_Line = 0;
+                m_Top--;
+                if (m_Top < 0) {
+                    m_Line = LINE_NUM - 1;
+                    m_Top = num - LINE_NUM;
+                }
+            }
+            if ((u32)m_Line >= num) {
+                if (num == 0) {
+                    m_Line = 0;
+                } else {
+                    m_Line = num - 1;
+                }
+                m_Top = 0;
+            }
+        } else if (Sys.m_Key.m_Onon & KEY_MENU_RIGHT) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Top += LINE_NUM;
+            if ((u32)(m_Top + LINE_NUM) > num) {
+                if (m_Line != LINE_NUM - 1 && m_Top != num - LINE_NUM) {
+                    m_Line = LINE_NUM - 1;
+                    m_Top = num - LINE_NUM;
+                } else if ((u32)(m_Top + LINE_NUM) > num) {
+                    m_Line = 0;
+                    m_Top = 0;
+                }
+            }
+            if ((u32)m_Line >= num) {
+                m_Line = 0;
+                m_Top = 0;
+            }
+        } else if (Sys.m_Key.m_Onon & KEY_MENU_LEFT) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Top -= LINE_NUM;
+            if (m_Top < 0) {
+                if (m_Line) {
+                    m_Line = 0;
+                    m_Top = 0;
+                } else {
+                    m_Line = LINE_NUM - 1;
+                    m_Top = num - LINE_NUM;
+                }
+            }
+            if ((u32)m_Line >= num) {
+                if (num == 0) {
+                    m_Line = 0;
+                } else {
+                    m_Line = num - 1;
+                }
+                m_Top = 0;
+            }
+        } else if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+            if (m_pListWork[LIST_NAME + m_Line]->m_TexNo == TEX_LINE) {
+                m_Cursor2 = LIST_STEP_ANSWER;
+                Snd.SeCall(SE_BLK_0, SE_NO_DECIDE, -1, -1, 0, 0);
+                m_Answer = 0;
+            }
+        } else if (Sys.m_Key.m_Push & KEY_MENU_CANCEL) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CANCEL, -1, -1, 0, 0);
+            m_Cursor2 = LIST_STEP_END;
+        }
+        break;
+    case LIST_STEP_ANSWER:
+        if (Sys.m_Key.m_Onon & KEY_MENU_RIGHT) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Answer ^= 1;
+        }
+        if (Sys.m_Key.m_Onon & KEY_MENU_LEFT) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Answer ^= 1;
+        }
+        if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+            Snd.SeCall(SE_BLK_0, SE_NO_DECIDE, -1, -1, 0, 0);
+            m_Cursor2 = LIST_STEP_LIST;
+            switch (getSubScr()->m_ShopNo) {
+            case SHOP_BUY:
+                if (m_Answer == 0) {
+                    CoreSave.subGold(m_pListWork[LIST_PRICE + m_Line]->m_Number);
+                    switch (m_Menu) {
+                    case MENU_SKILL:
+                        SkillListManager.AddListSkill(m_pListWork[LIST_NO + m_Line]->m_Number - 1, cSkillListManager::SKILL_NEW);
+                        SkillListManager.RenewList(cSkillListManager::LIST_BUY);
+                        SkillListManager.DataSort_SortNo();
+                        m_Bought |= BOUGHT_SKILL;
+                        break;
+                    case MENU_COMMAND:
+                        if (isCommand(CoreSave.getReelCommand(9))) {
+                            m_Bought |= BOUGHT_COMMAND;
+                        }
+                        CoreSave.setGodReel((eCommandNo)ShopCommandTbl[m_LineNo[m_Line]].m_No);
+                        break;
+                    case MENU_ITEM:
+                        CoreSave.addShopItem(ShopItemTbl[m_LineNo[m_Line]].m_No, 1);
+                        switch (ShopItemTbl[m_LineNo[m_Line]].m_No) {
+                        case 0:
+                        case 1:
+                        case 2:
+                        case 3:
+                        case 4:
+                        case 5:
+                        case 6:
+                            CoreSave.addVitalItem(ShopItemTbl[m_LineNo[m_Line]].m_Num);
+                            CoreSave.calcVitalMax();
+                            Getplayer()->m_Hp = CoreSave.getVitalMax();
+                            break;
+                        case 7:
+                            CoreSave.addVitalItem(ShopItemTbl[m_LineNo[m_Line]].m_Num);
+                            CoreSave.addTensionItem(1);
+                            CoreSave.calcVitalMax();
+                            Getplayer()->m_Hp = CoreSave.getVitalMax();
+                            break;
+                        case 8:
+                        case 9:
+                        case 10:
+                        case 11:
+                            CoreSave.addTensionItem(ShopItemTbl[m_LineNo[m_Line]].m_Num);
+                            break;
+                        case 12:
+                        case 13:
+                        case 14:
+                        case 15:
+                            CoreSave.addReelItem(ShopItemTbl[m_LineNo[m_Line]].m_Num);
+                            break;
+                        case 16:
+                            CoreSave.addComboST(ShopItemTbl[m_LineNo[m_Line]].m_Num);
+                            SkillListManager.AddSkill((PL_SKILL)0x1A, cSkillListManager::SKILL_NEW);
+                            CoreSave.setCombo(0, 4, (PL_SKILL)0x1A, 0);
+                            break;
+                        case 17:
+                            CoreSave.addComboST(ShopItemTbl[m_LineNo[m_Line]].m_Num);
+                            SkillListManager.AddSkill((PL_SKILL)0x20, cSkillListManager::SKILL_NEW);
+                            CoreSave.setCombo(0, 5, (PL_SKILL)0x20, 0);
+                            break;
+                        }
+                        break;
+                    }
+                }
+                break;
+            case SHOP_SELL:
+                if (m_Answer == 0) {
+                    CoreSave.addGold(m_pListWork[LIST_PRICE + m_Line]->m_Number, true);
+                    if (m_Menu == 0) {
+                        SkillListManager.SubListSkill(m_Top + m_Line);
+                        SkillListManager.RenewList(cSkillListManager::LIST_SELL);
+                        SkillListManager.DataSort_SortNo();
+                        if ((u32)(m_Top + LINE_NUM) > SkillListManager.m_Num && m_Top) {
+                            m_Top--;
+                        }
+                        u32 skillNum = SkillListManager.m_Num;
+                        if ((u32)m_Line >= skillNum) {
+                            m_Line = skillNum - 1;
+                            if (m_Line < 0) {
+                                m_Line = 0;
+                            }
+                            m_Top = 0;
+                        }
+                    }
+                }
+                break;
+            }
+        }
+        if (Sys.m_Key.m_Push & KEY_MENU_CANCEL) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CANCEL, -1, -1, 0, 0);
+            m_Cursor2 = LIST_STEP_LIST;
+        }
+        break;
+    case LIST_STEP_EQUIP:
+        if (Sys.m_Key.m_Push & KEY_MENU_RIGHT) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Answer ^= 1;
+        }
+        if (Sys.m_Key.m_Push & KEY_MENU_LEFT) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Answer ^= 1;
+        }
+        if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+            Snd.SeCall(SE_BLK_0, SE_NO_DECIDE, -1, -1, 0, 0);
+            m_Bought = 0;
+            if (m_Answer == 0) {
+                switch (m_Menu) {
+                case MENU_SKILL:
+                    m_NextId = SUB_SCR_WAZA;
+                    m_Cursor = STEP_START;
+                    break;
+                case MENU_COMMAND:
+                    m_NextId = SUB_SCR_GOD_REEL;
+                    m_Cursor = STEP_START;
+                    break;
+                }
+            } else {
+                m_Cursor2 = LIST_STEP_END;
+            }
+        } else if (Sys.m_Key.m_Push & KEY_MENU_CANCEL) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CANCEL, -1, -1, 0, 0);
+            m_Bought = 0;
+            if (m_Answer == 0) {
+                m_Answer ^= 1;
+            } else {
+                m_Cursor2 = LIST_STEP_END;
+            }
+        }
+        break;
+    }
+}
 
-INCLUDE_ASM(controlSkill__15cSubScrShopMain);
+void cSubScrShopMain::controlSkill() {
+    controlList(SkillListManager.m_Num);
+}
 
-INCLUDE_ASM(controlCommand__15cSubScrShopMain);
+void cSubScrShopMain::controlCommand() {
+    controlList(m_CommandNum);
+}
 
-INCLUDE_ASM(controlItem__15cSubScrShopMain);
+void cSubScrShopMain::controlItem() {
+    controlList(m_ItemNum);
+}
 
-INCLUDE_ASM(setSkillKind__15cSubScrShopMainUs);
-
-
-INCLUDE_ASM(__tf15cSubScrShopMain);
+void cSubScrShopMain::setSkillKind(u16 no) {
+    u8 num = 0;
+    SKILL_DATA *pData = SkillListManager.GetSaveData(no);
+    if (!pData) {
+        return;
+    }
+    if (pData->m_Flag & SKILL_DATA::FLAG_KIND_2) {
+        m_pWork[WORK_KIND + num]->m_MessageNo = MESS_KIND + 1;
+        m_pWork[WORK_KIND_SHADOW + num]->m_MessageNo = MESS_KIND + 1;
+        m_pWork[WORK_KIND + num]->m_ScaleX = SubScrItemScale[Sys.m_Language][1];
+        num++;
+    }
+    if ((pData->m_Flag & SKILL_DATA::FLAG_KIND_3) && num < KIND_NUM) {
+        m_pWork[WORK_KIND + num]->m_MessageNo = MESS_KIND + 2;
+        m_pWork[WORK_KIND_SHADOW + num]->m_MessageNo = MESS_KIND + 2;
+        m_pWork[WORK_KIND + num]->m_ScaleX = SubScrItemScale[Sys.m_Language][2];
+        m_pWork[WORK_KIND_BACK + num]->show();
+        num++;
+    }
+    if ((pData->m_Flag & SKILL_DATA::FLAG_KIND_4) && num < KIND_NUM) {
+        m_pWork[WORK_KIND + num]->m_MessageNo = MESS_KIND + 3;
+        m_pWork[WORK_KIND_SHADOW + num]->m_MessageNo = MESS_KIND + 3;
+        m_pWork[WORK_KIND + num]->m_ScaleX = SubScrItemScale[Sys.m_Language][3];
+        num++;
+    }
+    if ((pData->m_Flag & SKILL_DATA::FLAG_KIND_5) && num < KIND_NUM) {
+        m_pWork[WORK_KIND + num]->m_MessageNo = MESS_KIND + 4;
+        m_pWork[WORK_KIND_SHADOW + num]->m_MessageNo = MESS_KIND + 4;
+        m_pWork[WORK_KIND + num]->m_ScaleX = SubScrItemScale[Sys.m_Language][4];
+        num++;
+    }
+    if ((pData->m_Flag & SKILL_DATA::FLAG_KIND_6) && num < KIND_NUM) {
+        m_pWork[WORK_KIND + num]->m_MessageNo = MESS_KIND + 5;
+        m_pWork[WORK_KIND_SHADOW + num]->m_MessageNo = MESS_KIND + 5;
+        m_pWork[WORK_KIND + num]->m_ScaleX = SubScrItemScale[5][Sys.m_Language];
+        num++;
+    }
+    if ((pData->m_Flag & SKILL_DATA::FLAG_KIND_7) && num < KIND_NUM) {
+        m_pWork[WORK_KIND + num]->m_MessageNo = MESS_KIND + 6;
+        m_pWork[WORK_KIND_SHADOW + num]->m_MessageNo = MESS_KIND + 6;
+        m_pWork[WORK_KIND + num]->m_ScaleX = SubScrItemScale[Sys.m_Language][6];
+        num++;
+    }
+    if ((pData->m_Flag & SKILL_DATA::FLAG_KIND_8) && num < KIND_NUM) {
+        m_pWork[WORK_KIND + num]->m_MessageNo = MESS_KIND + 7;
+        m_pWork[WORK_KIND_SHADOW + num]->m_MessageNo = MESS_KIND + 7;
+        m_pWork[WORK_KIND + num]->m_ScaleX = SubScrItemScale[Sys.m_Language][7];
+        num++;
+    }
+    if ((pData->m_Flag & SKILL_DATA::FLAG_KIND_9) && num < KIND_NUM) {
+        m_pWork[WORK_KIND + num]->m_MessageNo = MESS_KIND + 8;
+        m_pWork[WORK_KIND_SHADOW + num]->m_MessageNo = MESS_KIND + 8;
+        m_pWork[WORK_KIND + num]->m_ScaleX = SubScrItemScale[Sys.m_Language][8];
+        num++;
+    }
+    if ((pData->m_Flag & SKILL_DATA::FLAG_KIND_10) && num < KIND_NUM) {
+        m_pWork[WORK_KIND + num]->m_MessageNo = MESS_KIND + 9;
+        m_pWork[WORK_KIND_SHADOW + num]->m_MessageNo = MESS_KIND + 9;
+        m_pWork[WORK_KIND + num]->m_ScaleX = SubScrItemScale[Sys.m_Language][9];
+        num++;
+    }
+    if ((pData->m_Flag & SKILL_DATA::FLAG_KIND_1) && num < KIND_NUM) {
+        m_pWork[WORK_KIND + num]->m_MessageNo = MESS_KIND + 0;
+        m_pWork[WORK_KIND_SHADOW + num]->m_MessageNo = MESS_KIND + 0;
+        m_pWork[WORK_KIND + num]->m_ScaleX = SubScrItemScale[Sys.m_Language][0];
+        num++;
+    }
+    if (num) {
+        m_pWork[WORK_KIND]->show();
+    }
+    if (num >= KIND_NUM) {
+        m_pWork[WORK_KIND + 1]->show();
+    }
+}
