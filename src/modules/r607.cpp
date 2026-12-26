@@ -1,0 +1,414 @@
+#include <new>
+#include <stdio.h>
+#include <stl_algobase.h>
+
+#include "bit.h"
+#include "cCollisionScroll.h"
+#include "cCoreSave.h"
+#include "cEm00.h"
+#include "cEmManage.h"
+#include "cEmSetParam.h"
+#include "cEmWrap.h"
+#include "cObjBaseArray.h"
+#include "cOmDoor.h"
+#include "cOmWeapon.h"
+#include "cRoomSave.h"
+#include "cScenario.h"
+#include "cSceAtManager.h"
+#include "cScrArray.h"
+#include "cSnd.h"
+#include "espSys.h"
+#include "include_asm.h"
+#include "libvu0.h"
+#include "motion_math.h"
+#include "pl00.h"
+#include "rnd.h"
+#include "setScrollFlagScrollLayer.h"
+#include "types.h"
+#include "vec.h"
+
+/* The room with three braziers: the player lights them with a torch, and each goes out again after a while. When all three
+   burn, a double door opens and the last enemies come. */
+class cR607 {
+public:
+    enum { FIRE_NUM = 3 };
+
+    cEmBase *m_pTorchEm;     /* 0x00 the last enemy that brought a torch */
+    int field_0x04;          /* 0x04 */
+    int m_NoTorchNum;        /* 0x08 how often the player tried it without a torch */
+    int field_0x0c;          /* 0x0C */
+    f32 m_AddTimer;          /* 0x10 until the next enemy with a torch comes */
+    f32 field_0x14;          /* 0x14 */
+    int m_FireNum;           /* 0x18 how many braziers burn */
+    f32 m_FireTime[FIRE_NUM]; /* 0x1C how long each of them still burns */
+    u8 field_0x28[FIRE_NUM]; /* 0x28 0: its scene was shown */
+    eSndId m_FireSe[FIRE_NUM]; /* 0x2C */
+};
+
+/* the flags of the room; the three highest ones: the braziers that burn */
+enum {
+    ROOM_BIT_OPEN = 28,
+    ROOM_FLAG_OPEN = 1 << ROOM_BIT_OPEN, /* the door is open */
+    ROOM_FLAG_HARD = 0x08000000          /* the enemy 9 came in place of 8 */
+};
+
+enum {
+    AT_FIRE = 2, /* the three braziers */
+    AT_DOOR = 5,
+    AT_ADD_EM = 7,       /* two places where the enemies with a torch come */
+    AT_EM = 9,           /* three places that wake enemies */
+    AT_ADD_EM_GOAL = 13
+};
+
+/* the layers of the scenery */
+enum {
+    LAYER_10 = 10,
+    LAYER_11 = 11,
+    LAYER_FLAME_0 = 21,
+    LAYER_FLAME_2 = 22,
+    LAYER_FLAME_1 = 23
+};
+
+/* setDoor */
+enum {
+    DOOR_MODE_OPEN,
+    DOOR_MODE_CLOSE_FIX, /* at once */
+    DOOR_MODE_OPEN_FIX
+};
+
+enum {
+    LAST_EM_NUM = 6
+};
+
+static cVec FirePos[cR607::FIRE_NUM] = {
+    cVec(34.31f, -37.96f, -4.69f),
+    cVec(48.92f, -37.96f, 25.35f),
+    cVec(54.1f, -34.1f, 1.5f)
+};
+
+static cR607 *pRoom;
+inline cR607 *&Room() { return pRoom; }
+
+/* GUESS: the names; the flags of the room counted from the highest one */
+inline bool ckRoomFlag(int no) {
+    if (no < 32) {
+        return bitCkTop(&g_RoomSave.m_pSave->m_Flag, no);
+    }
+    return false;
+}
+inline void onRoomFlag(int no) {
+    if (no < 32) {
+        bitOnTop(&g_RoomSave.m_pSave->m_Flag, no);
+    }
+}
+inline void offRoomFlag(int no) {
+    if (no < 32) {
+        bitOffTop(&g_RoomSave.m_pSave->m_Flag, no);
+    }
+}
+
+static void checkEmStart();
+static void checkAddEm();
+static void addEm();
+extern "C" void func_00000610(void);
+static void initFire();
+static void taskIgnite(void *arg);
+static void setDoor(int mode);
+static void taskDoor();
+static int hasTorch();
+static int isTorchLeft();
+static void setBrazier(int no, int isOn);
+static void setFlame(int no, int isOn, int isSlow);
+extern "C" int func_000019A8(void);
+
+void R607End();
+
+void R607Init() {
+    Room() = new cR607;
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_OPEN)) {
+        initFire();
+        Sce()->taskExec(func_00000610, -1);
+    } else {
+        cEmWrap ems[] = {0, 2, 4, 6, 7, 8, 10, 11, 12};
+        if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_HARD) {
+            ems[5].m_No = 9;
+        }
+        for (u32 i = 0; i < 9; i++) {
+            g_EmSet.setEm(ems[i].m_No);
+            ems[i].StartAction();
+        }
+        setDoor(DOOR_MODE_OPEN_FIX);
+        g_SceAt.SetDisable(AT_FIRE);
+        g_SceAt.SetDisable(AT_FIRE + 1);
+        g_SceAt.SetDisable(AT_FIRE + 2);
+        g_SceAt.SetDisable(AT_DOOR);
+    }
+    Sce()->SetRoomExitFunc((void *)R607End, 0);
+}
+
+void R607Move() {
+}
+
+void R607End() {
+}
+
+static void checkEmStart() {
+    for (int i = 0; i < 3; i++) {
+        if (g_SceAt.isHit(i + AT_EM, SCE_HIT_0)) {
+            for (int j = 0; j < 1; j++) {
+                cEmWrap em(i * 2 + j);
+                if (!em.CkActive()) {
+                    em.StartAction();
+                    em.setGoto(*Getplayer()->m_pPos, EM00_GOTO_3, 0, 999999.9f);
+                }
+            }
+            g_SceAt.SetDisable(i + AT_EM);
+        }
+    }
+}
+
+/* a new enemy brings a torch when none is left in the room */
+static void checkAddEm() {
+    f32 rate = g_EmManage.GetSpeedRate();
+    if (!isTorchLeft() && func_000019A8() < 2 && getItemNumInRoom() < 20) {
+        Room()->m_AddTimer -= rate;
+        if (Room()->m_AddTimer <= 0.0f) {
+            addEm();
+        }
+    }
+}
+
+static void addEm() {
+    cVec pos;
+    int no = Rnd() & 1;
+    g_SceAt.getCenterPos(no + AT_ADD_EM, pos);
+    SET_EM_DATA data;
+    data.m_Id = OBJ_ID_EM42;
+    data.m_Pos = pos;
+    data.m_AngY = -1.2217305f;
+    data.m_AngY = Adjust_theta(data.m_AngY);
+    data.m_Flag = 0x44000020;
+    data.field_0x28 = OBJ_ID_EM01;
+    data.field_0x2c = 0;
+    data.field_0x30 = 0;
+    data.m_No = 0xFF;
+    Room()->m_pTorchEm = g_EmManage.EntryEm(&data, 0, 0);
+    cEm00 *em = (cEm00 *)Room()->m_pTorchEm;
+    if (em) {
+        g_SceAt.getCenterPos(no + AT_ADD_EM_GOAL, pos);
+        em->StartAction();
+        em->setGoto(pos, EM00_GOTO_2, 0, 999999.9f);
+    }
+    Room()->m_AddTimer = 450.0f;
+    Room()->field_0x14 = 900.0f;
+}
+
+INCLUDE_ASM(func_00000610);
+
+static void initFire() {
+    Room()->m_NoTorchNum = 0;
+    Room()->m_FireNum = 0;
+    Room()->m_AddTimer = 450.0f;
+    Room()->m_pTorchEm = 0;
+    Room()->field_0x0c = 13;
+    addEm();
+    g_SceAt.AtDataSet_exec(AT_FIRE, -1, (void *)taskIgnite, (void *)0, AREA_TRG_NONE);
+    g_SceAt.AtDataSet_exec(AT_FIRE + 1, -1, (void *)taskIgnite, (void *)2, AREA_TRG_NONE);
+    g_SceAt.AtDataSet_exec(AT_FIRE + 2, -1, (void *)taskIgnite, (void *)1, AREA_TRG_NONE);
+    g_SceAt.AtDataSet_exec(AT_DOOR, -1, (void *)taskDoor, 0, AREA_TRG_NONE);
+    for (int i = 0; i < cR607::FIRE_NUM; i++) {
+        Room()->m_FireTime[i] = 0.0f;
+        Room()->field_0x28[i] = 1;
+        offRoomFlag(i);
+        setBrazier(i, false);
+    }
+    displayScrollLayer(LAYER_10, true);
+    displayScrollLayer(LAYER_11, true);
+    displayScrollLayer(LAYER_FLAME_0, false);
+    displayScrollLayer(LAYER_FLAME_2, false);
+    displayScrollLayer(LAYER_FLAME_1, false);
+    setDoor(DOOR_MODE_CLOSE_FIX);
+}
+
+/* arg: the number of the brazier */
+static void taskIgnite(void *arg) {
+    int no = (int)arg;
+    eEffId eff[] = {eEffId_1, eEffId_2, eEffId_3};
+    static cVec pos[] = {
+        cVec(36.26f, -39.84f, -3.6f),
+        cVec(48.9f, -39.84f, 23.14f),
+        cVec(54.91f, -36.02f, 3.43f)
+    };
+    static f32 angY[] = {-2.01f, 0.08f, -2.74f};
+    if (!ckRoomFlag(no)) {
+        if (hasTorch()) {
+            ((pl00 *)Getplayer())->setIgnition(pos[no], angY[no]);
+            Sce()->sleep(25);
+            Snd.SeCall(SE_BLK_2, 33, &FirePos[no].x, 0, 0);
+            Room()->m_FireSe[no] = (eSndId)Snd.SeCall(SE_BLK_2, 34, &FirePos[no].x, 0, 0);
+            setBrazier(no, true);
+            SetEffect(eEffDataType_1, eff[no], 0, 0, -1, (cObj *)-1);
+            Sce()->sleep(35);
+            Room()->m_FireNum++;
+            Room()->m_FireTime[no] = 2700.0f;
+            onRoomFlag(no);
+        } else {
+            if (Room()->m_NoTorchNum < 5) {
+                Sce()->execUpCut(0x1002, (const char *)0, false, 0, 1);
+                Room()->m_NoTorchNum++;
+            } else {
+                Sce()->execUpCut(0x1001, (const char *)0, false, 0, 1);
+            }
+        }
+    } else {
+        Sce()->execUpCut(0x1004, (const char *)0, false, 0, 1);
+    }
+    Sce()->exit();
+}
+
+static void setDoor(int mode) {
+    cOmDoor *doorL = (cOmDoor *)objbaseArray.SearchOM("DoorL");
+    cOmDoor *doorR = (cOmDoor *)objbaseArray.SearchOM("DoorR");
+    if (doorL && doorR) {
+        switch (mode) {
+        case DOOR_MODE_OPEN:
+            Snd.SeCall(SE_BLK_2, 13, -1, -1, 0, 0);
+            doorL->setLock(false);
+            doorR->setLock(false);
+            doorL->setOpen(DOOR_OPEN_PLUS, false);
+            doorR->setOpen(DOOR_OPEN_MINUS, false);
+            doorL->setLock(true);
+            doorR->setLock(true);
+            g_CollScr.SetCollEnable("EX_DOOR", false);
+            break;
+        case DOOR_MODE_CLOSE_FIX:
+            doorL->setClose(true);
+            doorR->setClose(true);
+            doorL->setLock(true);
+            doorR->setLock(true);
+            g_CollScr.SetCollEnable("EX_DOOR", true);
+            break;
+        case DOOR_MODE_OPEN_FIX:
+            doorL->setOpen(DOOR_OPEN_PLUS, true);
+            doorR->setOpen(DOOR_OPEN_MINUS, true);
+            doorL->setLock(true);
+            doorR->setLock(true);
+            g_CollScr.SetCollEnable("EX_DOOR", false);
+            break;
+        }
+    }
+}
+
+/* a message: the door is shut */
+static void taskDoor() {
+    if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_OPEN) {
+        Sce()->exit();
+        return;
+    }
+    Sce()->execUpCut(0x1000, (const char *)0, false, 0, 1);
+    Sce()->exit();
+}
+
+/* the player has a torch in his hand */
+static int hasTorch() {
+    cOmWeapon *weapon = ((pl00 *)Getplayer())->m_pWeapon;
+    if (!weapon) {
+        return 0;
+    }
+    return weapon->m_Id == OBJ_ID_OMB7;
+}
+
+/* two or more torches are in the room */
+static int isTorchLeft() {
+    int num = 0;
+    for (cObjBase **p = objbaseArray.begin(); p != objbaseArray.end(); p++) {
+        if ((*p)->m_Id == OBJ_ID_OMB7) {
+            num++;
+        }
+    }
+    if (num > 1) {
+        return 1;
+    }
+    return 0;
+}
+
+/* shows the picture of the brazier that burns, or of the one that does not */
+static void setBrazier(int no, int isOn) {
+    char name[32];
+    cObj *obj;
+    if (isOn) {
+        sprintf(name, "Off_0%d", no + 1);
+        obj = scrArray.SearchScroll(name);
+        if (obj) {
+            obj->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+            obj->getMeshPtr(0)->m_Flag |= MESH::NO_DISP;
+        }
+        sprintf(name, "On_0%d", no + 1);
+        obj = scrArray.SearchScroll(name);
+        if (obj) {
+            obj->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+            obj->getMeshPtr(0)->m_Flag &= ~MESH::NO_DISP;
+        }
+        sprintf(name, "Blk_0%d", no + 1);
+        obj = scrArray.SearchScroll(name);
+        if (obj) {
+            obj->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+            obj->getMeshPtr(0)->m_Flag &= ~MESH::NO_DISP;
+        }
+    } else {
+        sprintf(name, "Off_0%d", no + 1);
+        obj = scrArray.SearchScroll(name);
+        if (obj) {
+            obj->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+            obj->getMeshPtr(0)->m_Flag &= ~MESH::NO_DISP;
+        }
+        sprintf(name, "On_0%d", no + 1);
+        obj = scrArray.SearchScroll(name);
+        if (obj) {
+            obj->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+            obj->getMeshPtr(0)->m_Flag |= MESH::NO_DISP;
+        }
+        sprintf(name, "Blk_0%d", no + 1);
+        obj = scrArray.SearchScroll(name);
+        if (obj) {
+            obj->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+            obj->getMeshPtr(0)->m_Flag |= MESH::NO_DISP;
+        }
+    }
+}
+
+/* the light and the flame over the door for a brazier */
+static void setFlame(int no, int isOn, int isSlow) {
+    u32 layer[] = {LAYER_FLAME_0, LAYER_FLAME_1, LAYER_FLAME_2};
+    eEffId effOn[] = {eEffId_7, eEffId_0B, eEffId_9};
+    eEffId effOff[] = {eEffId_8, eEffId_0C, eEffId_10};
+    if (isOn) {
+        displayScrollLayer(layer[no], true);
+        if (isSlow) {
+            f32 alpha = 0.0f;
+            setAlphaScrollLayer(layer[no], alpha);
+            while (alpha < 1.0f) {
+                alpha += 0.05f;
+                setAlphaScrollLayer(layer[no], alpha);
+                Sce()->sleep(1);
+            }
+        }
+        setAlphaScrollLayer(layer[no], 1.0f);
+        SetEffect(eEffDataType_1, effOn[no], 0, 0, -1, (cObj *)-1);
+    } else {
+        KillEffect(eEffDataType_1, effOn[no], eEspEraseMode_2);
+        SetEffect(eEffDataType_1, effOff[no], 0, 0, -1, (cObj *)-1);
+        if (isSlow) {
+            f32 alpha = 1.0f;
+            setAlphaScrollLayer(layer[no], alpha);
+            while (alpha > 0.0f) {
+                alpha -= 0.05f;
+                setAlphaScrollLayer(layer[no], alpha);
+                Sce()->sleep(1);
+            }
+        }
+        setAlphaScrollLayer(layer[no], 0.0f);
+    }
+}
+
+INCLUDE_ASM(func_000019A8);

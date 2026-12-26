@@ -113,6 +113,7 @@ enum eScePriority {
     SCE_PRIORITY_1,
     SCE_PRIORITY_3 = 3,
     SCE_PRIORITY_4 = 4,
+    SCE_PRIORITY_5 = 5,
     SCE_PRIORITY_7 = 7,
     SCE_PRIORITY_8 = 8,
     SCE_PRIORITY_11 = 11,

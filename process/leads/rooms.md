@@ -189,3 +189,15 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - `em0.m_No = 24;`: a `cEmWrap` that is used again keeps its place on the stack, a new one gets another (r101 `taskBattle`). `switch ((u32)getFree(n))` gives `beqz` for the case 0 in place of `slti`.
 - Next: r404, r300, r604: files with `INCLUDE_ASM` lines are there (r404, r300 new), nothing written. r404: 0xE08 is `setDoorB` of r304 with `kind`, 0x11E0, 0x1358, 0x14D0 are one text (lamps 0 to 2), 0xAF8 is a check point at another place (r206 `setCheckPointAt`);
   its class: a counter, then five `cOm1f *`. r300 0x1988 = `taskCountDead` of r101, 0x18C8 = the count of the living enemies, 0xC90 = `taskLockedDoor` of r304.
+
+## r404, r300, r001, r607
+
+- r404 and r001 are whole; r300 lacks `taskMachines` (0xB68), r607 `taskFire` (0x610) and `getEmNum` (0x19A8): `process/parked/`.
+- `process/tools/draft_tidy.py scratch/draft/r601.cpp` prints a draft at half its length: read that, write the room in one go. 40 of 57 functions matched at the first compile.
+  Next: r204, r022, r601 (`tools/newunit.py modules/r601`, `draft.py`, then tidy), not begun; r604 is untouched.
+- Members of `Sys` in the drafts stand 0x10 too early (`m_Unknown578` & 0x04000000 is `bitCk(&Sys.m_Flag584, 0x3A)`).
+- A chain of `||` whose arms do the same: when the game keeps the stored constant in a register and stores it by itself, they are separate `else if` with the same body (r001 `taskHelp`).
+- `switch` over three values, the last one empty, on a `u32`: `beq 1; bnez` (r404 `setNextEm`). `return num > 1` with `slt` and a register for 1: `if (num > 1) return 1; return 0;` (r607).
+- A fade whose loop has a copy of the layer's address: `while (alpha < 1.0f) { alpha += ...; }`, not `do` (r607 `setFlame`). A `bool isFix` parameter that goes on to `setOpen` has no `sltu`, an `int` has.
+- Room 7: the place of the player tells `R007Init` the game and the table (x 5 to 35: poker, x -10 and z 5 to 35: black jack); r001 sends him there.
+- The same fires as in r607 may stand in other rooms of stage 6: flags of the room counted from the top with a test `no < 32` (`ckRoomFlag`, inline in `r607.cpp`).
