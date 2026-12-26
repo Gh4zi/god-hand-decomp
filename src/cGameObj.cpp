@@ -66,7 +66,7 @@ void cGameObj::SetTgtTurn(const cVec &tgt, f32 speed) {
     m_Rot.y = Adjust_theta(m_Rot.y + Turn_dest(*m_pPos, m_Rot.y, tgt, speed * Sys.m_FrameStep));
 }
 
-INCLUDE_ASM(searchRoute__8cGameObjRC4cVec);
+INCLUDE_ASM(searchRoute__8cGameObjRC4cVeci);
 
 u8 cGameObj::getRoutePos(cVec &pos) {
     pos = m_RoutePos;

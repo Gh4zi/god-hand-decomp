@@ -181,12 +181,12 @@ First 0x208be0, 0x20f3c0 and the small functions called by many (names and membe
 - `setAttack` (a call) between `getMotionFlag()` and `SetMotion`: the numbers of the motion stand in the call of `SetMotion`; only plain stores between want `motion = ..; seq = ..;` in front.
 - `tagEFF_PARAM param; param.field_0x40 = m_Scale.y;` is the group of stores at the top of 0x224a28 (the effects of a big enemy).
 - `canAttackAtLevel()` (inline) is the `switch` over the level with `sltiu field_0x16d8, 2 / 3 / 3 / 100`; before `setNextAttack()` in the waiting and turning states.
-- First third, open: 0x212c08 (draft of `em_draft.py` near; `CamManager.m_PartsCamera.SetParts`), 0x20f3c0, 0x2112f0, 0x211c08, 0x20fbb8, 0x214de0, 0x217980, 0x218c48 and the largest; parked at 83 to 96%: 0x20cd00, 0x20d140, 0x20d398, 0x20da18
-  (may it jump back, guard, dodge, .. the blow `m_pDamageTake->getNo46()`), 0x20dcf0, 0x20e480, 0x20ef08 (which state follows a blow; called by `ckDamage`).
+- First third, open: `setup` 0x2022d0, `Move` 0x208be0, `ckDamage` 0x20a178, 0x20f3c0, 0x20fbb8, 0x214de0, 0x217980, 0x218c48, 0x21a538, 0x21fd50 (all to be drafted with `em_post.py`; none tried by hand). Done: everything below 0x2299c0 that is not in this list.
+  States of waiting 0x2112f0 and 0x211c08: the draft of `em_post.py` is right but for these: `fabsf` is always `ang = Turn_dest(..); ang = absF(ang);` with one `ang` for the function; the `switch` of the second arm
+  (`case X: case Y: case X: case Y:`) holds bodies that belong to both arms; angles are `20.0f * (PI / 180.0f)`; `searchRoute(goal, 1)`; a `goto` web behind the switch is one plain sequence of `if .. return;`.
 - 0x20cd00 and 0x20da18 are done (each may answer a blow with another state: 10 or 18; 9, for `OBJ_ID_EM60` 10). What held them, to try first in the others with a 1 that is copied:
   `if (irand() % 6 == 0) { isOk = 1; } else { isOk = 0; }`, both arms written out, never `? 1 : 0` nor a plain `==`: the 1 of `case 1:` stays in a saved register and is copied (`daddu a1,s1; movn a1,zero,..`).
   The level is asked the other way round, `getGameLevel() >= 2` first; `xori` in front of the `movn` is a comparison with 3, none is `== 0`; a last block `isOk = 0` that only the table reaches: `default:` last.
-  Still parked: 0x20d140 (87%), 0x20d398 (98%), 0x20dcf0, 0x20e480, 0x20ef08 (all three: the pointer of the first `getNo46()` lives on in `$a1`, 44 is tested before 36). 0x212c08 and 0x20f3c0 are not begun by hand.
 - Tools, still open: `tools/rename_func.py --list` drops the ending `__5cEm00` of a name; the merged `em_draft.py` was run on one function only.
 - **`em_draft.py` now shows the `switch`es** (`tools/switches.py` turns every tree of comparisons into a table for m2c), writes out joined ends of blocks, `setRno`, `setHp`. A draft of 1 to 2 KB is C++ but for the declarations; four of twelve
   matched at the first compile. What it cannot know: a chain `bne x,30; bne x,31; bne x,33` without `slti` is a row of `if`, not a `switch` (0x20dcf0).

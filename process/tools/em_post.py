@@ -14,6 +14,21 @@ import sys,os,glob,time,warnings
 warnings.simplefilter("ignore")
 sys.path.insert(0,'process/tools')
 import re,sys,os,glob
+def finish(t):
+    """angles, the pointer to the manager, the switches of the two arms of a turn (what stands twice in a row of kinds belongs to both arms)"""
+    t=t.replace('0.34906584f','20.0f * (PI / 180.0f)').replace('0.08726646f','5.0f * (PI / 180.0f)').replace('1.0471976f','PI / 3.0f').replace('&g_EmManage','g_EmManage')
+    t=t.replace('searchRoute(*Getplayer()->m_pPos)','searchRoute(*Getplayer()->m_pPos, 1)').replace('fabsf(','absF(')
+    t=re.sub(r'( *)temp_f0\w* = absF\((Turn_dest\(.*?, PI\))\);\n( *)if \(temp_f0\w*',r'\1ang = \2;\n\1ang = absF(ang);\n\3if (ang',t)
+    m=re.search(r'            switch \(temp_\w+\) \{.*?(        \} else \{\n            switch \(temp_\w+\).*?)(?=        if \(field_0x6ec\) \{)',t,re.S)
+    if not m: return t
+    A,B=t[m.start():m.start(1)],m.group(1)
+    for x in re.findall(r'(?:            case OBJ_ID_EM\w\w:\n){2,}',B):
+        L=x.splitlines(True); h=''.join(L[:len(L)//2]); e='                break;\n'
+        if len(L)%2 or h*2!=x: continue
+        i=B.index(x); j=B.index(e,i)+len(e); body=h+B[i+len(x):j]; B=B[:i]+h+B[i+len(x):]
+        k=re.findall(r'case (OBJ_ID_EM\w\w):',B[:i]); q=re.search(r'            case %s:\n.*?%s'%(k[-1],e),A,re.S) if k else None
+        if q: A=A[:q.end()]+body+A[q.end():]
+    return t[:m.start()]+A+B+t[m.end():]
 def ind(l): return len(l)-len(l.lstrip(' '))
 PAIR={}
 OFF={}
@@ -481,5 +496,5 @@ if __name__=='__main__':
     def one(a):
         t=raw(a)
         m=re.search(r'^[\w ?]+\**func_\w+\([^;]*\{',t,re.M); i=m.start() if m else 0
-        n=a[2:].upper(); open('scratch/f/%s.cpp'%n,'w').write(last(types(fin(post(conv(t[i:]),n)))))
+        n=a[2:].upper(); open('scratch/f/%s.cpp'%n,'w').write(finish(last(types(fin(post(conv(t[i:]),n))))))
     with ThreadPoolExecutor(4) as e: list(e.map(one,sys.argv[1:]))

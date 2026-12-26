@@ -406,7 +406,7 @@ def bases(t,s):
             l=L[j]
             m=re.match(r'(\w+(?:\.\w+)?)\s+(\$\w+)(?:, (.*))?$',l)
             if r=='$v0' and l.startswith('jal') and j<i-1:
-                m=re.match(r'jal\s+(\w+)',l); return 'CALL '+m.group(1).split('__')[0]
+                m=re.match(r'jal\s+(\w+)',l); return 'CALL '+m.group(1).split('__')[0] if m else None
             if not m or m.group(2)!=r or m.group(1).startswith(('sw','sb','sh','sd','sq','beq','bne','bgt','blt','bge','ble','c.')): continue
             if m.group(1)!='lw' and re.match(r'(?:beq|bne|b)\w*\s',L[j-1]) and 'l ' in L[j-1].split('$')[0]: pass
             o,x=m.group(1),m.group(3) or ''

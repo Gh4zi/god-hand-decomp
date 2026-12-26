@@ -209,12 +209,12 @@ public:
     int func_0020CAC8(int a);
     int func_0020CD00();
     int func_0020D138();
-    int func_0020D140();
+    int ckGuardByHits(); /* GUESS: the names of the next ones; 1: it has begun to block, after a number of blows that the level sets */
     int func_0020D398();
     int func_0020DA18();
-    int func_0020DCF0();
-    int func_0020E480();
-    int func_0020EF08();
+    int ckDamageEm75(); /* these three: the state that a blow leads to, for the kinds that have their own */
+    int ckDamageEm23();
+    int ckDamageEm6a();
     void clearBlows();
     void func_0020F3C0();
     void func_0020FBB8();
@@ -645,7 +645,7 @@ public:
     f32 m_FallTime;           /* 0x1734: until checkFall looks again */
     f32 field_0x1738;             /* 0x1738 */
     f32 m_GuardTime;              /* 0x173C: it blocks as long as this is above 0 */
-    f32 field_0x1740;             /* 0x1740 */
+    f32 m_NoGuardTime;            /* 0x1740: after a blow through its guard it does not block or dodge */
     f32 field_0x1744;             /* 0x1744 */
     f32 field_0x1748;             /* 0x1748 */
     f32 field_0x174c;             /* 0x174C */
@@ -678,7 +678,7 @@ public:
     u8 field_0x17bc;              /* 0x17BC */
     u8 field_0x17bd;              /* 0x17BD */
     u8 field_0x17be;              /* 0x17BE */
-    u8 field_0x17bf;              /* 0x17BF */
+    u8 m_HitCount;                /* 0x17BF: blows since it blocked the last time: ckGuardByHits */
     u8 field_0x17c0;              /* 0x17C0 */
     u8 field_0x17c1;              /* 0x17C1 */
     u8 field_0x17c2;              /* 0x17C2 */

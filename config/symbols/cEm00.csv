@@ -6,12 +6,12 @@ main,0x20a178,ckDamage__5cEm00,ours
 main,0x0020cac8,func_0020CAC8__5cEm00i,ours
 main,0x0020cd00,func_0020CD00__5cEm00,ours
 main,0x0020d138,func_0020D138__5cEm00,ours
-main,0x0020d140,func_0020D140__5cEm00,ours
+main,0x20d140,ckGuardByHits__5cEm00,ours
 main,0x0020d398,func_0020D398__5cEm00,ours
 main,0x0020da18,func_0020DA18__5cEm00,ours
-main,0x0020dcf0,func_0020DCF0__5cEm00,ours
-main,0x0020e480,func_0020E480__5cEm00,ours
-main,0x0020ef08,func_0020EF08__5cEm00,ours
+main,0x20dcf0,ckDamageEm75__5cEm00,ours
+main,0x20e480,ckDamageEm23__5cEm00,ours
+main,0x20ef08,ckDamageEm6a__5cEm00,ours
 main,0x20f310,clearBlows__5cEm00,ours
 main,0x0020f3c0,func_0020F3C0__5cEm00,ours
 main,0x0020fbb8,func_0020FBB8__5cEm00,ours

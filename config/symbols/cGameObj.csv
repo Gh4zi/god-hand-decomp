@@ -1,5 +1,5 @@
 image,addr,name,from
-main,0x2a74e0,searchRoute__8cGameObjRC4cVec,ours
+main,0x2a74e0,searchRoute__8cGameObjRC4cVeci,ours
 main,0x2a7ca0,getRoutePos__8cGameObjR4cVec,ours
 main,0x2a7cd0,searchNearPoint__FRC4cVeci,ours
 main,0x2a8038,searchNearLine__FRC4cVeci,ours

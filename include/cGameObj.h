@@ -22,7 +22,7 @@ public:
     virtual bool isClip() const;
     void SetTgtTurn(const cVec &tgt, f32 speed);
     /* GUESS: the names of these two */
-    void searchRoute(const cVec &goal); /* sets m_RoutePos and the other members of the way */
+    void searchRoute(const cVec &goal, int a); /* sets m_RoutePos and the other members of the way */
     u8 getRoutePos(cVec &pos);          /* gives m_RouteDirect */
     virtual void setSuspend(bool suspend) {
         cObj::setSuspend(suspend);
