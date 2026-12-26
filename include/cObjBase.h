@@ -38,6 +38,7 @@ struct GP_KAGE_WORK {
 /* the shadow of a man: which parts throw it */
 extern _COBJBASE_SHADOWDATA HUMAN_SHADOWLIST[];
 extern _COBJBASE_SHADOWDATA PlShadowList[]; /* that of pl03. GUESS: the name */
+extern _COBJBASE_SHADOWDATA Ol40ShadowList[]; /* that of cOl40. GUESS: the name */
 
 class cObjBase : public cObj {
 public:

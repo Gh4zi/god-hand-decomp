@@ -5,3 +5,14 @@ main,0x1c2318,setDrop__7cOmItem,ours
 main,0x1c2328,isLying__7cOmItem,ours
 main,0x1c2370,clearParent__7cOmItem,ours
 main,0x1c2490,isTaken__7cOmItem,ours
+main,0x1c0450,updateSave__7cOmItem,ours
+main,0x1c0678,R0_wait__7cOmItem,ours
+main,0x1c20c8,pickUp__7cOmItemP7cOmItem,ours
+main,0x1c20d8,isInReach__7cOmItem,ours
+main,0x1c2260,R0_die__7cOmItem,ours
+main,0x1c2378,moveParent__7cOmItem,ours
+main,0x1c2408,addGold__7cOmItemi,ours
+main,0x1c24a0,isKeyItem__7cOmItem,ours
+main,0x1c24e8,setPickedUp__7cOmItem,ours
+main,0x1c26b8,isNear__7cOmItem,ours
+main,0x3bde40,R0_func,static

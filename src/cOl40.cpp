@@ -1,63 +1,674 @@
+#include <new>
 #include "include_asm.h"
+#include "cOl40.h"
+#include "cCollisionScroll.h"
+#include "cDamageUnit.h"
+#include "cHeatSys.h"
+#include "cPlBase.h"
+#include "cSnd.h"
+#include "capVu0.h"
+#include "espSys.h"
+#include "mtx.h"
+#include "rnd.h"
+#include "turn.h"
 
-INCLUDE_ASM(__5cOl40);
+static void (cOl40::*R0_func[])() = { &cOl40::R0_wait, &cOl40::R0_die };
 
-INCLUDE_ASM(_$_5cOl40);
+cOl40::cOl40() {}
+
+cOl40::~cOl40() {
+    for (u32 i = 0; i < PART_NUM; i++) {
+        if (m_pDamageTake[i]) {
+            g_DmgManage.ReleaseDamageTake(m_pDamageTake[i]);
+            m_pDamageTake[i] = 0;
+        }
+    }
+    EspSys.effDataRelease(eEffDataType_Ol40);
+}
 
 INCLUDE_ASM(Initialize__5cOl40);
 
-INCLUDE_ASM(Move__5cOl40);
+void cOl40::Move() {
+    if (moveBegin()) {
+        (this->*R0_func[m_Rno0])();
+        fadeNearCamera(0);
+        moveEnd();
+    }
+}
 
-INCLUDE_ASM(func_001842B0);
+void cOl40::R0_wait() {
+    if (!isDead()) {
+        checkPartDamage();
+        moveShake();
+        f32 front = Adjust_theta(getRot()->y + 0.0f);
+        f32 right = Adjust_theta(getRot()->y + PI / 2.0f);
+        f32 left = Adjust_theta(getRot()->y + -PI / 2.0f);
+        if (Dest_ck(*getPos(), front, *Getplayer()->getPos(), PI / 4.0f)) {
+            if (!m_IsBroken[PART_FRONT]) {
+                setPickUpButton(3.5f);
+            }
+        } else if (Dest_ck(*getPos(), right, *Getplayer()->getPos(), PI / 4.0f)) {
+            if (!m_IsBroken[PART_RIGHT]) {
+                setPickUpButton(3.5f);
+            }
+        } else if (Dest_ck(*getPos(), left, *Getplayer()->getPos(), PI / 4.0f)) {
+            if (!m_IsBroken[PART_LEFT]) {
+                setPickUpButton(3.5f);
+            }
+        } else {
+            if (!m_IsBroken[PART_BACK]) {
+                setPickUpButton(3.5f);
+            }
+        }
+    }
+    if (!m_IsBroken[PART_FRONT] || !m_IsBroken[PART_BACK] || !m_IsBroken[PART_LEFT] || !m_IsBroken[PART_RIGHT] ||
+        !m_IsBroken[PART_TOP_FRONT] || !m_IsBroken[PART_TOP_BACK]) {
+        moveFront();
+        moveBack();
+        moveLeft();
+        moveRight();
+        moveTopFront();
+        moveTopBack();
+    } else {
+        breakAll();
+    }
+    for (u32 i = 0; i < PIECE_NUM; i++) {
+        m_Piece[i].move();
+    }
+}
 
-INCLUDE_ASM(func_001846D8);
+INCLUDE_ASM(checkPartDamage__5cOl40);
 
-INCLUDE_ASM(func_00184A20);
+void cOl40::R0_die() {
+    dieCommon();
+}
 
-INCLUDE_ASM(func_00184A40);
+void cOl40::moveFront() {
+    f32 rate = (f32)m_PartHp[PART_FRONT] / (f32)m_PartHpMax[PART_FRONT];
+    switch (m_PartStep[PART_FRONT]) {
+    case 0:
+        if (rate <= 0.75f) {
+            setFrontLook(LOOK_DAMAGE_1);
+            m_PartStep[PART_FRONT]++;
+        }
+        break;
+    case 1:
+        if (rate <= 0.5f) {
+            setFrontLook(LOOK_DAMAGE_2);
+            m_PartStep[PART_FRONT]++;
+        }
+        break;
+    case 2:
+        if (rate <= 0.25f) {
+            setFrontLook(LOOK_DAMAGE_3);
+            m_PartStep[PART_FRONT]++;
+        }
+        break;
+    case 3:
+        if (rate <= 0.0f) {
+            setFrontLook(LOOK_BROKEN);
+            m_PartStep[PART_FRONT]++;
+        }
+        break;
+    case 4:
+        m_IsBroken[PART_FRONT] = 1;
+        break;
+    }
+}
 
-INCLUDE_ASM(func_00184B60);
+void cOl40::moveBack() {
+    f32 rate = (f32)m_PartHp[PART_BACK] / (f32)m_PartHpMax[PART_BACK];
+    switch (m_PartStep[PART_BACK]) {
+    case 0:
+        if (rate <= 0.95f) {
+            setBackGlassLook(LOOK_DAMAGE_1);
+            m_PartStep[PART_BACK]++;
+        }
+        break;
+    case 1:
+        if (rate <= 0.9f) {
+            setBackGlassLook(LOOK_BROKEN);
+            m_PartStep[PART_BACK]++;
+        }
+        break;
+    case 2:
+        if (rate <= 0.75f) {
+            setBackLook(LOOK_DAMAGE_1);
+            m_PartStep[PART_BACK]++;
+        }
+        break;
+    case 3:
+        if (rate <= 0.5f) {
+            setBackLook(LOOK_DAMAGE_2);
+            m_PartStep[PART_BACK]++;
+        }
+        break;
+    case 4:
+        if (rate <= 0.25f) {
+            setBackLook(LOOK_DAMAGE_3);
+            m_PartStep[PART_BACK]++;
+        }
+        break;
+    case 5:
+        if (rate <= 0.0f) {
+            setBackLook(LOOK_BROKEN);
+            m_PartStep[PART_BACK]++;
+        }
+        break;
+    case 6:
+        m_IsBroken[PART_BACK] = 1;
+        break;
+    }
+}
 
-INCLUDE_ASM(func_00184CE0);
+void cOl40::moveLeft() {
+    f32 rate = (f32)m_PartHp[PART_LEFT] / (f32)m_PartHpMax[PART_LEFT];
+    switch (m_PartStep[PART_LEFT]) {
+    case 0:
+        if (rate <= 0.95f) {
+            setLeftGlassLook(LOOK_DAMAGE_1);
+            m_PartStep[PART_LEFT]++;
+        }
+        break;
+    case 1:
+        if (rate <= 0.9f) {
+            setLeftGlassLook(LOOK_BROKEN);
+            m_PartStep[PART_LEFT]++;
+        }
+        break;
+    case 2:
+        if (rate <= 0.75f) {
+            setLeftLook(LOOK_DAMAGE_1);
+            m_PartStep[PART_LEFT]++;
+        }
+        break;
+    case 3:
+        if (rate <= 0.5f) {
+            setLeftLook(LOOK_DAMAGE_2);
+            m_PartStep[PART_LEFT]++;
+        }
+        break;
+    case 4:
+        if (rate <= 0.25f) {
+            setLeftLook(LOOK_DAMAGE_3);
+            m_PartStep[PART_LEFT]++;
+        }
+        break;
+    case 5:
+        if (rate <= 0.0f) {
+            setLeftLook(LOOK_BROKEN);
+            m_PartStep[PART_LEFT]++;
+        }
+        break;
+    case 6:
+        m_IsBroken[PART_LEFT] = 1;
+        break;
+    }
+}
 
-INCLUDE_ASM(func_00184E60);
+void cOl40::moveRight() {
+    f32 rate = (f32)m_PartHp[PART_RIGHT] / (f32)m_PartHpMax[PART_RIGHT];
+    switch (m_PartStep[PART_RIGHT]) {
+    case 0:
+        if (rate <= 0.95f) {
+            setRightGlassLook(LOOK_DAMAGE_1);
+            m_PartStep[PART_RIGHT]++;
+        }
+        break;
+    case 1:
+        if (rate <= 0.9f) {
+            setRightGlassLook(LOOK_BROKEN);
+            m_PartStep[PART_RIGHT]++;
+        }
+        break;
+    case 2:
+        if (rate <= 0.75f) {
+            setRightLook(LOOK_DAMAGE_1);
+            m_PartStep[PART_RIGHT]++;
+        }
+        break;
+    case 3:
+        if (rate <= 0.5f) {
+            setRightLook(LOOK_DAMAGE_2);
+            m_PartStep[PART_RIGHT]++;
+        }
+        break;
+    case 4:
+        if (rate <= 0.25f) {
+            setRightLook(LOOK_DAMAGE_3);
+            m_PartStep[PART_RIGHT]++;
+        }
+        break;
+    case 5:
+        if (rate <= 0.0f) {
+            setRightLook(LOOK_BROKEN);
+            m_PartStep[PART_RIGHT]++;
+        }
+        break;
+    case 6:
+        m_IsBroken[PART_RIGHT] = 1;
+        break;
+    }
+}
 
-INCLUDE_ASM(func_00184FE0);
+void cOl40::moveTopFront() {
+    f32 rate = (f32)m_PartHp[PART_TOP_FRONT] / (f32)m_PartHpMax[PART_TOP_FRONT];
+    switch (m_PartStep[PART_TOP_FRONT]) {
+    case 0:
+        if (rate <= 0.5f) {
+            setTopFrontLook(LOOK_DAMAGE_1);
+            m_PartStep[PART_TOP_FRONT]++;
+        }
+        break;
+    case 1:
+        if (rate <= 0.0f) {
+            setTopFrontLook(LOOK_BROKEN);
+            m_PartStep[PART_TOP_FRONT]++;
+        }
+        break;
+    case 2:
+        m_IsBroken[PART_TOP_FRONT] = 1;
+        break;
+    }
+}
 
-INCLUDE_ASM(func_001850B0);
+void cOl40::moveTopBack() {
+    f32 rate = (f32)m_PartHp[PART_TOP_BACK] / (f32)m_PartHpMax[PART_TOP_BACK];
+    switch (m_PartStep[PART_TOP_BACK]) {
+    case 0:
+        if (rate <= 0.5f) {
+            setTopBackLook(LOOK_DAMAGE_1);
+            m_PartStep[PART_TOP_BACK]++;
+        }
+        break;
+    case 1:
+        if (rate <= 0.0f) {
+            setTopBackLook(LOOK_BROKEN);
+            m_PartStep[PART_TOP_BACK]++;
+        }
+        break;
+    case 2:
+        m_IsBroken[PART_TOP_BACK] = 1;
+        break;
+    }
+}
 
-INCLUDE_ASM(func_00185180);
+void cOl40::breakAll() {
+    if (!m_IsBroken[PART_ALL]) {
+        setBodyLook(LOOK_BROKEN);
+        m_IsBroken[PART_ALL] = 1;
+    }
+}
 
-INCLUDE_ASM(func_001851C0);
+void cOl40::setBodyLook(int look) {
+    setMeshDispFromLayer(0, false);
+    setMeshDispFromLayer(128, false);
+    switch (look) {
+    case LOOK_WHOLE:
+        setMeshDispFromLayer(0, true);
+        break;
+    case LOOK_BROKEN:
+        startPiece(16);
+        startPiece(17);
+        startPiece(18);
+        startPiece(19);
+        setMeshDispFromLayer(128, true);
+        SetEffect(eEffDataType_Ol40, eEffId_1, this, 0, -1, (cObj *)-1);
+        Snd.SeCall(SE_BLK_2, 0x116, *this, 0, 0, 0, 0);
+        Snd.SeCall(SE_BLK_0, 2, *this, 0, 0, 0, 0);
+        break;
+    }
+}
 
-INCLUDE_ASM(func_001852E8);
+void cOl40::setFrontLook(int look) {
+    setMeshDispFromLayer(1, false);
+    setMeshDispFromLayer(2, false);
+    setMeshDispFromLayer(3, false);
+    setMeshDispFromLayer(4, false);
+    setMeshDispFromLayer(6, false);
+    setMeshDispFromLayer(7, false);
+    setMeshDispFromLayer(8, false);
+    switch (look) {
+    case LOOK_WHOLE:
+        setMeshDispFromLayer(1, true);
+        setMeshDispFromLayer(6, true);
+        break;
+    case LOOK_DAMAGE_1:
+        Snd.SeCall(SE_BLK_2, 0x111, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(2, true);
+        setMeshDispFromLayer(7, true);
+        break;
+    case LOOK_DAMAGE_2:
+        Snd.SeCall(SE_BLK_2, 0x111, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(3, true);
+        setMeshDispFromLayer(8, true);
+        break;
+    case LOOK_DAMAGE_3:
+        SetEffect(eEffDataType_Ol40, eEffId_7, this, 0, -1, (cObj *)-1);
+        Snd.SeCall(SE_BLK_2, 0x112, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(4, true);
+        setMeshDispFromLayer(8, true);
+        startPiece(0);
+        startPiece(1);
+        startPiece(2);
+        break;
+    case LOOK_BROKEN:
+        SetEffect(eEffDataType_Ol40, eEffId_8, this, 0, -1, (cObj *)-1);
+        Snd.SeCall(SE_BLK_2, 0x112, *this, 0, 0, 0, 0);
+        Snd.SeCall(SE_BLK_2, 0x114, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(4, true);
+        setMeshDispFromLayer(8, true);
+        startPiece(3);
+        startPiece(4);
+        startPiece(5);
+        startPiece(6);
+        break;
+    }
+}
 
-INCLUDE_ASM(func_001855A8);
+void cOl40::setBackGlassLook(int look) {
+    setMeshDispFromLayer(30, false);
+    setMeshDispFromLayer(31, false);
+    switch (look) {
+    case LOOK_WHOLE:
+        setMeshDispFromLayer(30, true);
+        break;
+    case LOOK_DAMAGE_1:
+        setMeshDispFromLayer(31, true);
+        break;
+    case LOOK_BROKEN:
+        SetEffect(eEffDataType_Ol40, eEffId_3, this, 0, -1, (cObj *)-1);
+        Snd.SeCall(SE_BLK_2, 0x113, *this, 0, 0, 0, 0);
+        break;
+    }
+}
 
-INCLUDE_ASM(func_00185690);
+void cOl40::setBackLook(int look) {
+    setMeshDispFromLayer(21, false);
+    setMeshDispFromLayer(22, false);
+    setMeshDispFromLayer(23, false);
+    setMeshDispFromLayer(24, false);
+    setMeshDispFromLayer(26, false);
+    setMeshDispFromLayer(27, false);
+    setMeshDispFromLayer(28, false);
+    switch (look) {
+    case LOOK_WHOLE:
+        setMeshDispFromLayer(21, true);
+        setMeshDispFromLayer(26, true);
+        break;
+    case LOOK_DAMAGE_1:
+        Snd.SeCall(SE_BLK_2, 0x111, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(22, true);
+        setMeshDispFromLayer(27, true);
+        break;
+    case LOOK_DAMAGE_2:
+        Snd.SeCall(SE_BLK_2, 0x111, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(23, true);
+        setMeshDispFromLayer(28, true);
+        break;
+    case LOOK_DAMAGE_3:
+        SetEffect(eEffDataType_Ol40, eEffId_9, this, 0, -1, (cObj *)-1);
+        Snd.SeCall(SE_BLK_2, 0x112, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(24, true);
+        setMeshDispFromLayer(28, true);
+        startPiece(7);
+        break;
+    case LOOK_BROKEN:
+        SetEffect(eEffDataType_Ol40, eEffId_10, this, 0, -1, (cObj *)-1);
+        Snd.SeCall(SE_BLK_2, 0x112, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(24, true);
+        setMeshDispFromLayer(28, true);
+        startPiece(8);
+        startPiece(9);
+        startPiece(10);
+        startPiece(11);
+        break;
+    }
+}
 
-INCLUDE_ASM(func_00185910);
+void cOl40::setLeftGlassLook(int look) {
+    setMeshDispFromLayer(36, false);
+    setMeshDispFromLayer(37, false);
+    switch (look) {
+    case LOOK_WHOLE:
+        setMeshDispFromLayer(36, true);
+        break;
+    case LOOK_DAMAGE_1:
+        setMeshDispFromLayer(37, true);
+        break;
+    case LOOK_BROKEN:
+        Snd.SeCall(SE_BLK_2, 0x115, *this, 0, 0, 0, 0);
+        Snd.SeCall(SE_BLK_2, 0x113, *this, 0, 0, 0, 0);
+        SetEffect(eEffDataType_Ol40, eEffId_5, this, 0, -1, (cObj *)-1);
+        break;
+    }
+}
 
-INCLUDE_ASM(func_00185A20);
+void cOl40::setLeftLook(int look) {
+    setMeshDispFromLayer(11, false);
+    setMeshDispFromLayer(12, false);
+    setMeshDispFromLayer(13, false);
+    setMeshDispFromLayer(14, false);
+    switch (look) {
+    case LOOK_WHOLE:
+        setMeshDispFromLayer(11, true);
+        break;
+    case LOOK_DAMAGE_1:
+        Snd.SeCall(SE_BLK_2, 0x111, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(12, true);
+        break;
+    case LOOK_DAMAGE_2:
+        Snd.SeCall(SE_BLK_2, 0x111, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(13, true);
+        break;
+    case LOOK_DAMAGE_3:
+        Snd.SeCall(SE_BLK_2, 0x111, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(14, true);
+        break;
+    case LOOK_BROKEN:
+        SetEffect(eEffDataType_Ol40, eEffId_0C, this, 0, -1, (cObj *)-1);
+        Snd.SeCall(SE_BLK_2, 0x112, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(14, true);
+        startPiece(12);
+        startPiece(13);
+        break;
+    }
+}
 
-INCLUDE_ASM(func_00185BD0);
+void cOl40::setRightGlassLook(int look) {
+    setMeshDispFromLayer(40, false);
+    setMeshDispFromLayer(41, false);
+    switch (look) {
+    case LOOK_WHOLE:
+        setMeshDispFromLayer(40, true);
+        break;
+    case LOOK_DAMAGE_1:
+        setMeshDispFromLayer(41, true);
+        break;
+    case LOOK_BROKEN:
+        Snd.SeCall(SE_BLK_2, 0x113, *this, 0, 0, 0, 0);
+        SetEffect(eEffDataType_Ol40, eEffId_4, this, 0, -1, (cObj *)-1);
+        break;
+    }
+}
 
-INCLUDE_ASM(func_00185CB8);
+void cOl40::setRightLook(int look) {
+    setMeshDispFromLayer(16, false);
+    setMeshDispFromLayer(17, false);
+    setMeshDispFromLayer(18, false);
+    setMeshDispFromLayer(19, false);
+    switch (look) {
+    case LOOK_WHOLE:
+        setMeshDispFromLayer(16, true);
+        break;
+    case LOOK_DAMAGE_1:
+        Snd.SeCall(SE_BLK_2, 0x111, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(17, true);
+        break;
+    case LOOK_DAMAGE_2:
+        Snd.SeCall(SE_BLK_2, 0x111, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(18, true);
+        break;
+    case LOOK_DAMAGE_3:
+        Snd.SeCall(SE_BLK_2, 0x111, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(19, true);
+        break;
+    case LOOK_BROKEN:
+        SetEffect(eEffDataType_Ol40, eEffId_0B, this, 0, -1, (cObj *)-1);
+        Snd.SeCall(SE_BLK_2, 0x112, *this, 0, 0, 0, 0);
+        setMeshDispFromLayer(19, true);
+        startPiece(14);
+        startPiece(15);
+        break;
+    }
+}
 
-INCLUDE_ASM(func_00185E68);
+void cOl40::setTopFrontLook(int look) {
+    setMeshDispFromLayer(50, false);
+    setMeshDispFromLayer(51, false);
+    switch (look) {
+    case LOOK_WHOLE:
+        setMeshDispFromLayer(50, true);
+        break;
+    case LOOK_DAMAGE_1:
+        setMeshDispFromLayer(51, true);
+        break;
+    case LOOK_BROKEN:
+        SetEffect(eEffDataType_Ol40, eEffId_2, this, 0, -1, (cObj *)-1);
+        Snd.SeCall(SE_BLK_2, 0x113, *this, 0, 0, 0, 0);
+        break;
+    }
+}
 
-INCLUDE_ASM(func_00185F50);
+void cOl40::setTopBackLook(int look) {
+    setMeshDispFromLayer(46, false);
+    setMeshDispFromLayer(47, false);
+    switch (look) {
+    case LOOK_WHOLE:
+        setMeshDispFromLayer(46, true);
+        break;
+    case LOOK_DAMAGE_1:
+        setMeshDispFromLayer(47, true);
+        break;
+    case LOOK_BROKEN:
+        SetEffect(eEffDataType_Ol40, eEffId_6, this, 0, -1, (cObj *)-1);
+        Snd.SeCall(SE_BLK_2, 0x113, *this, 0, 0, 0, 0);
+        break;
+    }
+}
 
-INCLUDE_ASM(func_00186038);
+void cOl40::startPiece(int no) {
+    int parts = -1;
+    switch (no) {
+    case 0:
+        parts = 30;
+        break;
+    case 1:
+        parts = 8;
+        break;
+    case 2:
+        parts = 7;
+        break;
+    case 3:
+        parts = 9;
+        break;
+    case 4:
+        parts = 10;
+        break;
+    case 5:
+        parts = 11;
+        break;
+    case 6:
+        parts = 12;
+        break;
+    case 7:
+        parts = 35;
+        break;
+    case 8:
+        parts = 23;
+        break;
+    case 9:
+        parts = 24;
+        break;
+    case 10:
+        parts = 25;
+        break;
+    case 11:
+        parts = 26;
+        break;
+    case 12:
+        parts = 31;
+        break;
+    case 13:
+        parts = 33;
+        break;
+    case 14:
+        parts = 32;
+        break;
+    case 15:
+        parts = 34;
+        break;
+    case 16:
+        parts = 1;
+        break;
+    case 17:
+        parts = 3;
+        break;
+    case 18:
+        parts = 2;
+        break;
+    case 19:
+        parts = 4;
+        break;
+    case 20:
+        break;
+    }
+    if (parts != -1 && getParts(parts)) {
+        bitOn(getParts(parts)->m_PartsFlag, cParts::PARTS_NO_CALC_LOCAL);
+        bitOn(getParts(parts)->m_PartsFlag, cParts::PARTS_NO_CALC_WORLD);
+        cVec speed = ZeroVec;
+        cVec rotSpeed = ZeroVec;
+        speed.x += fRand1_1() * 0.05f;
+        speed.y += fRand0_1() * 0.15f + 0.1f;
+        speed.z += fRand1_1() * 0.05f;
+        rotSpeed.x += fRand1_1() * 0.1f;
+        rotSpeed.y += fRand1_1() * 0.1f;
+        rotSpeed.z += fRand1_1() * 0.1f;
+        m_Piece[no].start(&getParts(parts)->m_Mtx, speed, rotSpeed, -0.016f);
+    }
+}
 
-INCLUDE_ASM(func_00186398);
+INCLUDE_ASM(moveShake__5cOl40);
 
-INCLUDE_ASM(func_00186598);
+void cOl40::startShake(f32 damage) {
+    if (damage > 20.0f) {
+        damage = 20.0f;
+    }
+    if (damage < 5.0f) {
+        damage = 5.0f;
+    }
+    f32 rate = damage / 20.0f;
+    m_ShakeHeight = rate * 0.09f;
+    m_ShakeRotX = rate * (PI / 90.0f) * fRndNot0();
+    m_ShakeRotZ = rate * (PI / 90.0f) * fRndNot0();
+    if (irand() & 1) {
+        m_ShakeAng = 0.0f;
+    } else {
+        m_ShakeAng = PI;
+    }
+}
 
-INCLUDE_ASM(isDead__5cOl40);
+int cOl40::isDead() {
+    return m_IsBroken[PART_ALL];
+}
 
-INCLUDE_ASM(setVitalMax__5cOl40i);
+void cOl40::setVitalMax(int vital) {
+    setPartHp(PART_FRONT, vital);
+    setPartHp(PART_BACK, vital);
+    setPartHp(PART_LEFT, vital);
+    setPartHp(PART_RIGHT, vital);
+}
 
-INCLUDE_ASM(Trans_Extra__5cOl40);
-
-INCLUDE_ASM(__tf5cOl40);
+void cOl40::Trans_Extra() {
+    KageDraw();
+}

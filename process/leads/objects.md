@@ -48,7 +48,6 @@
   Only `R0_wait` is open, in all four: `process/parked/cOl0c/R0_wait__5cOl0c.cpp`; it waits for the inline functions of `Quaternion` (inverse, product).
   In a loop that is empty after folding, helpers with `const int &` parameters decide whether it counts up or down (`getPrev`, `getNext`).
 - Part O5, not begun: `cOl21`. `cOm50` is complete (pieces as in `cOm04`, from 1 on; a `cParts *` in a local before `SeCall` gave the order in `R0_break`).
-- `cOmItem`: `src/cOmItem.cpp` has only its `INCLUDE_ASM` lines, 26 functions; the header knows only what other files use. Not begun.
 - `cOm49`: the numbers of the effects stand before their types (`m_DamageEffId`, `m_BreakEffId`, `m_DamageEffType`, `m_BreakEffType`, then the sounds).
 - `cObjBase::addNullSpeedDir(angY, rate)`: moves the object by `field_0x330`, turned to a direction.
 - Part O5, files made, no function written yet: `cOl29`, 22, 0c, 30, 1c, 21, `cOm57`, 50. The constructors show a `cOmSub`: `cOl22` at 0x610 (then a `cVec` at 0x770), `cOl29` at 0x600 (then a `u8` at 0x764, read by five functions).
@@ -74,3 +73,9 @@
 - `clamp()` of `range.h` (references, `? :`): `x < min ? min : (max < x ? max : x)`; with values the branches are others.
 - `cOmbe` (the shot of the enemies, 48 kinds) is complete. `SetEffectPos` returns `int`: with `void` the blocks `SetEffectPos(..); m_Rno0 = ..; return;` are not merged. In a block with a matrix and a vector the matrix is declared first.
   `if (level == 5) { speed *= a; } else { speed *= b; }`, not `speed *= level == 5 ? a : b`. Two `case`s with the same body written twice (`OMBE_TYPE_46`, `47`) decide where the others are merged to.
+- `cOl40` (a carriage beaten to pieces, seven parts with a look each) and `cOm5a` (door with a face that bites, sister of `cOl2c` and `cOmDoor2`) are complete but for the parked functions. What decided:
+  a vector whose `w` is stored again: a block of its own for each damage unit; `box += 0.1f;` before the box of the scenery; an object's part of a tail behind `if (all) {..} else {..}`: the first branch is the negated one; `m_HpMax = hp; setHp(hp);`;
+  `int hp = m_Hp; hp -= damage;`; a conversion that calls `fptoui` is `(u32)`; `Sys.m_Stage` (0x5B1) chooses the hit points; a list of `case 26: .. case 39:` for `slti; slti` with the upper limit first.
+- `cOmItem`: header complete, 23 of 26 functions. Open: `R0_wait` (0x1c0678, 6,736 bytes, untouched: `draft.py --unit cOmItem -f R0_wait__7cOmItem` gives a readable draft, `m_Rno2` 0 to 23: 0, 1 falls, 2, 3 lies there, 4, 5 picked up, 10 to 12 a chest opens, 20 to 23 the scroll or the reel in it rises),
+  `isInReach`, `setBlockObj` (parked). `ang = absF(ang);` before the test gives `mov.s; c.lt.s; bc1f; neg.s`. The drafts name members of `Sys` 0x10 too low; the comments of `funcasm.py` are right.
+- Next, not begun: `cOmThrow` (the rest of `cOmSub`), `cOl21`, `cOmScrfix`, `cObjBase`, `cOl2b`, `cOl1b`, `objCock`, `objScroll`.

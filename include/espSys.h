@@ -22,7 +22,8 @@ enum eEffDataType
     eEffDataType_Ol00 = 0x258,
     eEffDataType_Ol01 = 0x259,
     eEffDataType_Ol02 = 0x25A,
-    eEffDataType_Ol25 = 0x27D
+    eEffDataType_Ol25 = 0x27D,
+    eEffDataType_Ol40 = 0x298
 };
 
 enum eEffId
@@ -33,12 +34,17 @@ enum eEffId
     eEffId_3 = 3,
     eEffId_4 = 4,
     eEffId_5 = 5,
+    eEffId_6 = 6,
     eEffId_7 = 7,
+    eEffId_8 = 8,
+    eEffId_9 = 9,
+    eEffId_10 = 10,
     eEffId_0B = 0x0B,
     eEffId_0C = 0x0C,
     eEffId_0D = 0x0D,
     eEffId_0E = 0x0E,
     eEffId_0F = 0x0F,
+    eEffId_16 = 16,
     eEffId_17 = 17,
     eEffId_19 = 19,
     eEffId_20 = 20,

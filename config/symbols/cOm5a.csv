@@ -1,0 +1,13 @@
+image,addr,name,from
+main,0x1ac370,updateMesh__5cOm5a,ours
+main,0x1ac908,moveShake__5cOm5a,ours
+main,0x1ac980,R0_wait__5cOm5a,ours
+main,0x1acb50,R1_wait__5cOm5a,ours
+main,0x1acb78,R1_bite__5cOm5a,ours
+main,0x1ad0d0,R0_open__5cOm5a,ours
+main,0x1ad5c8,R0_close__5cOm5a,ours
+main,0x1ad818,R0_end__5cOm5a,ours
+main,0x1ad8c8,R0_die__5cOm5a,ours
+main,0x1ada70,setOpenHeight__5cOm5af,ours
+main,0x3bdc18,R0_func,static
+main,0x3bdc40,R1_func,static
