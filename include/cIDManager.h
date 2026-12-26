@@ -9,11 +9,13 @@
 enum eIdData {
     ID_DATA_COMMON = 1,  /* GUESS: it stays when a room ends */
     ID_DATA_BOSS_BAR = 3,
+    ID_DATA_MENU = 4,
     ID_DATA_TICKET = 25,
     ID_DATA_LAST_BOSS_BAR = 28,
     ID_DATA_TUTORIAL = 29,
     ID_DATA_JUKE_BOX = 30,
     ID_DATA_GOD_REEL = 6,
+    ID_DATA_MAP = 7,
     ID_DATA_OPTION = 8,
     ID_DATA_BONUS = 9,
     ID_DATA_COLISEUM = 21,

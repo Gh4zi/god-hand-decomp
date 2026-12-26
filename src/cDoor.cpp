@@ -240,8 +240,8 @@ int cDoor::isJumpOk() {
         break;
     }
     cSubScrMap *pMap = &SubScr->m_Map;
-    u16 no = pMap->field_0x136;
-    if (pMap->field_0x134 == 0) {
+    u16 no = pMap->m_CasinoPos;
+    if (pMap->m_RoomNo == 0) {
         m_Jump.m_Pos[0] = CasinoPos[no].x;
         m_Jump.m_Pos[1] = CasinoPos[no].y;
         m_Jump.m_Pos[2] = CasinoPos[no].z;
