@@ -23,7 +23,7 @@ Mixed, compiler and vector code in one function, not tried: `MtxInverse` (its te
 - A quotient inside of an inline function has `nop; nop` in front of the first `div.s` only if it is put into a local there.
 - `motion_math` is written but for: `LengthPositionToGivenLine`, `MtxInterpolate` (parked, near), `RoundFloat` (`asm_trunc.md`). `UnitMatrix` is a global matrix, copied from a table by the static constructor.
 - `motion_math` is written but for: `LengthPositionToGivenLine`, `MtxInterpolate` (parked, near), `RoundFloat` (`asm_trunc.md`).
-  By hand as a whole, they stay INCLUDE_ASM: func_00156508 (`add` instead of `addu`), func_00156550 (four numbers at once, `psllw`, `pand`, `por`); both unpack numbers of 16 bits like `F16toF32`.
+  By hand as a whole, they stay INCLUDE_ASM: unpackF16 (`add` instead of `addu`), unpackF16x4 (four numbers at once, `psllw`, `pand`, `por`); both unpack numbers of 16 bits like `F16toF32`.
 - `isInsideQuad` returns `int`: with `bool`, `cArea::hitCheckQuad` falls from a match to 96%.
 - `a.magnitude()` on a local is expanded in place and is not the same as `capVu0Length(a)`: `GetDistCalcPointSegment` matches only with the first.
 - `motion_math`: the leftover 27bd0020 at 0x157560 stands behind `_GLOBAL_$I$`, where no function of this file can be: probably the first, removed function of `Quaternion`; then that file starts at 0x157560. Not tested.

@@ -4,6 +4,7 @@
 #include "packet.h"
 #include "types.h"
 #include "IK.h"
+#include "Quaternion.h"
 #include "cObj.h"
 #include "vec.h"
 
@@ -55,9 +56,9 @@ public:
     cVec field_0x310;                    /* 0x310 */
     cVec field_0x320;                    /* 0x320 */
     cVec field_0x330;                    /* 0x330 */
-    u8 field_0x340[0x10];                /* 0x340: a Quaternion */
-    f32 field_0x350[4];                  /* 0x350 */
-    cVec field_0x360;                    /* 0x360 */
+    Quaternion field_0x340;              /* 0x340 three angles; w does not count */
+    Quaternion field_0x350;              /* 0x350 */
+    cVec field_0x360;                  /* 0x360 */
     cVec field_0x370;                    /* 0x370 */
     cVec field_0x380;                    /* 0x380 */
     cVec field_0x390;                    /* 0x390 */

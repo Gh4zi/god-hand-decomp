@@ -1,4 +1,6 @@
 image,addr,name,from
+main,0x156508,unpackF16__FUs,ours
+main,0x156550,unpackF16x4__FR5F32X4RC5F32X4,ours
 main,0x1565a0,GetDirPointToLine__FRC4cVecN20,ours
 main,0x1569a0,getLineNormal__FRC4cVecN20,ours
 main,0x156ac0,GetDistPointToLine__FRC4cVecN20,ours

@@ -7,7 +7,7 @@ Decision open. The pair stands in the game with nothing between the two instruct
 | --- | --- |
 | 0x1574AC and 0x1574B8, `RoundFloat` (motion_math) | the same number is cut twice, no common result |
 | 0x14927C and 0x149294, `MESH::scrollTexture` (mesh) | the member that was just stored is loaded again behind each pair |
-| 0x159B10, func_00159AD0 (Quaternion) | `mfc1 $s1, $f0; c.eq.s; bc1tl; nop; addiu`: rounds up |
+| 0x159B10, getMotionCurve (Quaternion) | `mfc1 $s1, $f0; c.eq.s; bc1tl; nop; addiu`: rounds up |
 | 0x3035F4, func_003035D0 (espEmitter) | compared with a number of 16 bits |
 
 Tried in C++ with the compiler of the game: `(f32)(int)x` in ten forms (local int, inline function, twice, on members, compared with x): always `cvt.w.s; mfc1; mtc1; nop; nop; cvt.s.w`.

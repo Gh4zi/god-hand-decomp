@@ -57,7 +57,8 @@ private:
 
 /* what the file of the model says about a mesh */
 struct MESH_INFO {
-    u8 field_0x00[0x8];
+    u32 m_Offset;          /* 0x00 of MESH_DATA */
+    u8 field_0x04[0x4];
     u64 m_Name;            /* 0x08 eight characters */
     u8 field_0x10[0x24];
     u32 m_Flag;            /* 0x34 */

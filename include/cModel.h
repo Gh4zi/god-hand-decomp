@@ -25,6 +25,17 @@ struct MODEL_DATA {
     u16 m_JointNum;     /* 0x8 */
 };
 
+/* the joints behind the head of a mesh. GUESS: the name; the game only shows the code */
+class cModelData {
+public:
+    cModelData(const MESH_INFO *info) { m_pData = (const MODEL_DATA *)(info->m_Offset + (u32)info); }
+    ~cModelData() {}
+    const JOINT *getJoint(int no) const { return m_pData->getJoint(no); }
+
+private:
+    const MODEL_DATA *m_pData;
+};
+
 struct SCR_HEADER {
     const MESH_INFO *getMesh(int no) const { return (const MESH_INFO *)((const char *)this + m_MeshOffset[no]); }
 

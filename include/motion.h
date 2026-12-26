@@ -11,8 +11,12 @@ struct MOTION_TRACK {
     int m_PartsNo : 8;  /* 0x0 -1: a number of the motion itself */
     u32 m_No : 4;       /* which number of the part */
     u32 m_Type : 4;     /* how the number is kept, see MotionTrackFunc */
-    u32 : 16;
-    u8 field_0x4[0x8];  /* 0x4 */
+    u16 m_KeyNum;       /* 0x2 */
+    u32 field_0x4;      /* 0x4 */
+    union {
+        f32 m_Value;    /* 0x8 for a number that never changes */
+        u32 m_Offset;   /* 0x8 the keys, from the head of the motion */
+    };
     /* size 0xC */
 };
 
@@ -23,7 +27,7 @@ struct MOTION_DATA {
     u8 field_0x00[0x4];      /* 0x00 */
     u16 m_FrameNum;          /* 0x04 */
     u8 m_TrackNum;           /* 0x06 */
-    u8 field_0x07;           /* 0x07 */
+    u8 m_Flag;               /* 0x07 1: begins again at its end */
     MOTION_TRACK m_Track[1]; /* 0x08 m_TrackNum of them */
 };
 
@@ -31,7 +35,9 @@ struct MOTION_DATA {
 extern f32 (*MotionTrackFunc[])(void *pMotion, MOTION_TRACK *track, f32 frame);
 
 int setMotionInfo(cObjBase *obj, u32 no, u32 blend, u32 flag, f32 speed, f32 frame, u16 mode);
-int moveMotion(cObjBase *obj); /* return type ? */
+int moveMotion(cObjBase *obj); /* 1: it has come to its end */
+/* moves the motion on; begins it first if another one is played. GUESS: the name */
+int changeMotion(cObjBase *obj, u32 no, u32 blend, u32 flag, f32 speed, f32 frame, u16 mode);
 void Add_nullspeed(cObjBase *pObj);
 void SetMotionStep(cObjBase *obj, f32 step); /* how far moveMotion goes; 1 = as usual */
 /* the number of the first sound in SE_BLK_EM that belongs to the motions of this one */

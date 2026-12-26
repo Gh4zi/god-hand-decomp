@@ -4,15 +4,36 @@
 #include "types.h"
 #include "vec.h"
 
+/* An angle that changes with the time: the two keys around the present frame. GUESS: the names of this type and of its members */
+struct MOTION_CURVE {
+    u8 m_Type;          /* 0x00 MOTION_TRACK::m_Type; 0: always m_From */
+    const void *m_pHead; /* 0x04 the scales of the numbers */
+    const void *m_pKey; /* 0x08 the key behind the present frame */
+    u16 m_FrameFrom;    /* 0x0C */
+    u16 m_FrameTo;      /* 0x0E */
+    f32 m_From;         /* 0x10 */
+    f32 m_To;           /* 0x14 */
+    f32 m_SpeedFrom;    /* 0x18 how fast it changes at the key */
+    f32 m_SpeedTo;      /* 0x1C */
+    /* size 0x20 */
+};
+
 /* one joint of a model: its place against its parent, and its matrix */
 class cParts {
 public:
     /* the numbers of the bits in m_PartsFlag */
     enum {
+        PARTS_NO_MOTION = 0,     /* the motion leaves it out */
         PARTS_NO_CALC_LOCAL = 3, /* cModel::calcParts leaves m_LocalMtx as it is */
         PARTS_NO_CALC_WORLD = 4, /* the same for m_Mtx */
+        PARTS_MOVED = 7,         /* the motion has a number for it */
+        PARTS_NO_MOTION_ROT = 8, /* the motion leaves m_Rot as it is */
+        PARTS_NO_MOTION_POS = 9,
+        PARTS_NO_MOTION_SCALE = 10,
         PARTS_TURN_Y = 11,       /* m_Mtx is turned by m_TurnY around the vertical axis */
-        PARTS_NO_BLEND = 20      /* m_BlendMtx does not count */
+        PARTS_KEEP_ROT = 15,     /* without a number in the motion m_Rot stays, else it is 0 */
+        PARTS_NO_BLEND = 20,     /* m_BlendMtx does not count */
+        PARTS_NO_MIRROR = 23     /* m_pLinked is not used for a mirrored motion */
     };
 
     cParts();
@@ -46,7 +67,8 @@ public:
     int field_0x158;       /* 0x158 */
     u8 field_0x15c[0x44];  /* 0x15C */
     cVec field_0x1a0;      /* 0x1A0 */
-    u8 field_0x1b0[0x64];  /* 0x1B0 */
+    int field_0x1b0;       /* 0x1B0 */
+    MOTION_CURVE m_RotCurve[3]; /* 0x1B4: for m_Rot */
     /* 0x214: virtual table */
     /* size 0x220 */
 };

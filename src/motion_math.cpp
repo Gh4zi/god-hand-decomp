@@ -49,9 +49,9 @@ f32 F16toF32(u16 half) {
     return *(f32 *)&bits;
 }
 
-INCLUDE_ASM(func_00156508);
+INCLUDE_ASM(unpackF16__FUs);
 
-INCLUDE_ASM(func_00156550);
+INCLUDE_ASM(unpackF16x4__FR5F32X4RC5F32X4);
 
 cVec GetDirPointToLine(const cVec &a, const cVec &b, const cVec &c) {
     cVec ab;
