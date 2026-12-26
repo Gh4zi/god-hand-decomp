@@ -131,7 +131,7 @@ void esp22::drawOne() {
     pReg[1] = SCE_GS_TEST_1;
     pReg += 2;
     int type = 1;
-    bool isMasked = isFlagClear(m_Flag, 0x80000);
+    bool isMasked = isFlagClear(m_Flag, FLAG_NO_DEPTH_WRITE);
     pReg[0] = SCE_GS_SET_ZBUF(0xF8, SCE_GS_PSMZ16S, isMasked);
     pReg[1] = SCE_GS_ZBUF_1;
     pReg += 2;

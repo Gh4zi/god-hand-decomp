@@ -61,4 +61,9 @@
   `espEmitter.cpp` has the same pool loops as `espWork.cpp` (0x3005d8 to 0x300e30); copy them: `getEsp(i)` inline, `if (used && !kill && !old) { pointer; if (..) ..; }`, removed ones with the bits in the same order.
 - `cEspVecPool` (`espSys.h`, 0x306d18 to 0x307060): read and declared, not written yet. `espSys::m_IsInArea` is set by `checkArea` (0x305c20).
 - 0x2fa350 (`addFrameRate`) and 0x2fa3e0 belong to `effEvent`, see `process/leads/asm_conv/effEvent.cpp`.
-- Not begun: the rest of `espWork` from `calcDepth` on, `espEmitter`, `espSys`, `esp06`, `esp19`, `esp37` (headers are there).
+- `espEmitter.cpp`: all but 7 functions; their complete C++ is in `process/parked/espEmitter/` (each head says what is stuck). `EST_DATA` is read as a whole there: `EST_EMITTER` (0x198) is the movement of the emitter.
+  `init__7espBase...` (6,296 bytes, 71%) was only compiled, not worked on. `Move`, `getMakeNum` and `init` of `espEmitter` share `place()` (in the header): solve it once. `if`s in a row, not `switch`, on `m_Axis`.
+- The leftovers of the game behind `__tf7espBase` show inline setters of `espBase` that are not in its header yet: `m_PatCols` (`sb 0x245`), `m_PivotX`, `m_ScaleAdd`, `m_SpeedZ`, `m_RotSpeed`, `m_OwnerId`, eight or more that end with a store to `m_Flag`
+  (`tools/deadstrip.py --notes`, `espWork: WRONG`). `init__7espBase...` probably calls them: write them first, then compare it again.
+- `espFF` is a file of its own: the type names of `espEmitter` end its literals at 0x44fdf8.
+- Not begun: `espSys` (no file yet), `esp06`, `esp19`, `esp37` (headers are there).

@@ -14,12 +14,93 @@
 /* bit: its value, not its number. GUESS: the name */
 inline bool isFlagOn(u32 flag, u32 bit) { return (flag & bit) != 0; }
 
+/* A value at a time; time: 0 to 1, the part of m_PatNum. GUESS: the names of both */
+struct ESP_KEY
+{
+    f32 time;
+    f32 value;
+};
+
+struct ESP_COLOR_KEY
+{
+    f32 time;
+    f32 r;
+    f32 g;
+    f32 b;
+};
+
+/* How the emitter of an effect moves. The times are parts of m_Frame, 0 to 1. GUESS: all names */
+struct EST_EMITTER
+{
+    u8 field_0x00[0x4];      /* 0x00 */
+    int m_DetachFrame;       /* 0x04 then it leaves its parent, below 0: never */
+    int m_Frame;             /* 0x08 how long the movement lasts, 0: the times do not count */
+    f32 m_Rot[3];            /* 0x0C */
+    f32 m_RotStart;          /* 0x18 from here on it turns by m_RotSpeed */
+    f32 m_RotSpeed[3];       /* 0x1C */
+    f32 m_RotKeepStart;      /* 0x28 from here on m_RotSpeed is multiplied by m_RotKeep */
+    f32 m_RotKeep[3];        /* 0x2C */
+    f32 m_TransStart;        /* 0x38 */
+    f32 m_TransSpeed[3];     /* 0x3C along its own axes */
+    f32 m_TransEnd;          /* 0x48 */
+    f32 m_TransAccel[3];     /* 0x4C from m_TransStart to m_TransEnd */
+    f32 m_TransKeepStart;    /* 0x58 */
+    f32 m_TransKeep[3];      /* 0x5C */
+    f32 m_OffsetStart;       /* 0x68 */
+    f32 m_Offset[3];         /* 0x6C */
+    f32 m_OffsetEnd;         /* 0x78 */
+    f32 m_OffsetSpeed[3];    /* 0x7C from m_OffsetStart to m_OffsetEnd */
+    f32 m_OffsetKeepStart;   /* 0x88 */
+    f32 m_OffsetKeep[3];     /* 0x8C */
+    f32 m_Dir[3];            /* 0x98 */
+    f32 m_Speed;             /* 0xA4 along m_Dir */
+    f32 m_SpeedKeep;         /* 0xA8 m_Speed is multiplied by it in each frame, 0: not */
+    f32 m_Gravity;           /* 0xAC */
+    /* espEmitter02: the effects stand on a circle */
+    f32 m_Radius;            /* 0xB0 */
+    f32 m_RadiusSpeed;       /* 0xB4 */
+    f32 m_RadiusAccel;       /* 0xB8 */
+    f32 m_RadiusLoss;        /* 0xBC the part of m_RadiusSpeed that is lost in each frame */
+    f32 m_EndScale;          /* 0xC0 the size of the effects at the end, 0: it stays */
+    u8 field_0xc4[0x20];     /* 0xC4 */
+    u8 m_CircleAxis;         /* 0xE4 espEmitter02::eAxis */
+    u8 field_0xe5[0xB];      /* 0xE5 */
+    /* size 0xF0 */
+};
+
 /* One effect of the effect data. The rest of it is read by the class of the effect. */
 struct EST_DATA
 {
     enum eFlag
     {
-        FLAG_SQUARE = 0x8000 /* as high as wide */
+        FLAG_BIT_1000 = 1,            /* the bit 0x1000 of espBase::m_Flag */
+        FLAG_NO_DEPTH_WRITE = 8,      /* GUESS: the name */
+        FLAG_ROT_RAND_Z = 0x10,
+        FLAG_ROT_RAND_Y = 0x20,
+        FLAG_ROT_RAND_X = 0x40,
+        FLAG_MOVE = 0x80,             /* the emitter moves by itself, see EST_EMITTER */
+        FLAG_DETACHED_POS = 0x100,
+        FLAG_2D = 0x200,              /* the picture lies on the screen */
+        FLAG_SCALE_KEY = 0x800,
+        FLAG_PIC_RAND = 0x1000,       /* any of the pictures is the first one */
+        FLAG_FLIP_T = 0x2000,
+        FLAG_FLIP_S = 0x4000,
+        FLAG_SQUARE = 0x8000,         /* as high as wide */
+        FLAG_MAKE_RAND = 0x10000,     /* each second time, by chance, the emitter makes nothing */
+        FLAG_FACE_CAMERA = 0x20000,
+        FLAG_KEEP_ROT = 0x40000,
+        FLAG_NO_CAMERA_ROT = 0x80000,
+        FLAG_PIC_LOOP = 0x100000,
+        FLAG_PIC = 0x200000,
+        FLAG_FLIP_T_RAND = 0x400000,
+        FLAG_FLIP_S_RAND = 0x800000,
+        FLAG_ROT_SPEED_RAND = 0x1000000, /* turns to the left or to the right */
+        FLAG_DIR_RAND_Z = 0x4000000,
+        FLAG_DIR_RAND_Y = 0x8000000,
+        FLAG_DIR_RAND_X = 0x10000000,
+        FLAG_TRANS_RAND_Z = 0x20000000,
+        FLAG_TRANS_RAND_Y = 0x40000000,
+        FLAG_TRANS_RAND_X = (int)0x80000000
     };
 
     enum eFlag2
@@ -28,8 +109,17 @@ struct EST_DATA
         FLAG2_ONLY_IN_AREA = 0x800,   /* only drawn while the player is in it */
         FLAG2_1000 = 0x1000,          /* GUESS: also the alpha of the picture is drawn */
         FLAG2_OWN_SPEED = 0x2000,     /* espSys::m_SpeedRate does not count */
+        FLAG2_COLOR_START_RAND = 0x4000,
+        FLAG2_END_WITH_STATE = 0x8000, /* like the next one. GUESS: how they differ is open */
+        FLAG2_END_WITH_STATE2 = 0x40000, /* it ends when its object is defeated */
+        FLAG2_OWN_ALPHA = 0x80000,
         FLAG2_ORBIT_DRIFT = 0x100000, /* the circle stays where it was left */
         FLAG2_ORBIT = 0x200000,       /* it moves on a circle around its path */
+        FLAG2_PARTS_POS = 0x400000,   /* only the place comes from the part, the rotation from the object */
+        FLAG2_SCREEN_POS = 0x800000,  /* m_PartsNo -4: the place is one on the screen already */
+        FLAG2_BIT_200 = 0x1000000,    /* the bit 0x200 of espBase::m_Flag */
+        FLAG2_LOOP_PAT = 0x2000000,
+        FLAG2_STAY_PAT = 0x4000000,
         FLAG2_SUB_TIM2 = 0x8000000,   /* the second picture has its own texture, m_Tim2SubNo */
         FLAG2_SUB_ALPHA = 0x10000000, /* its alpha does not depend on the first one */
         FLAG2_SUB_COLOR = 0x20000000, /* its colour does not depend on the first one */
@@ -37,37 +127,104 @@ struct EST_DATA
         FLAG2_SUB = 0x80000000        /* there is a second picture around the first one, for example a glow */
     };
 
+    int checkFlag2(int flag) const { return m_Flag2 & flag; } /* flag: a value of eFlag2. GUESS: the name */
     u32 m_Flag;              /* 0x000 */
     int m_Flag2;             /* 0x004 */
-    f32 field_0x08;          /* 0x008 */
-    u8 field_0x0c[0x4];      /* 0x00C */
-    f32 field_0x10;          /* 0x010 */
-    f32 field_0x14;          /* 0x014 */
-    u8 field_0x18[0x64];     /* 0x018 */
+    f32 m_WidthRate;         /* 0x008 */
+    s16 m_PatNum;            /* 0x00C 0: no end */
+    u8 field_0x0e[0x2];      /* 0x00E */
+    f32 m_PivotX;            /* 0x010 */
+    f32 m_PivotY;            /* 0x014 */
+    /* the size, by m_ScaleType. GUESS: the names of this and of all below up to m_ColorRand */
+    f32 m_Scale[2];          /* 0x018 */
+    f32 m_ScaleAdd[2];       /* 0x020 SCALE_TYPE_ADD: in each frame, a part of m_Scale; the others: how much m_Scale changes from one effect to the next */
+    union {
+        struct {
+            f32 limit[2];    /* 0x028 a part of m_Scale */
+            f32 randX[2];    /* 0x030 the smallest and the largest */
+            f32 randY[2];    /* 0x038 */
+        } m_ScaleLimit;      /* SCALE_TYPE_ADD */
+        ESP_KEY m_ScaleKey[4]; /* 0x028 SCALE_TYPE_KEY */
+        struct {
+            f32 add[2];      /* 0x028 */
+            f32 addKeep[2];  /* 0x030 */
+            s16 swing[2];    /* 0x038 */
+            s16 swingSpeed[2]; /* 0x03C */
+        } m_ScaleSwing;      /* SCALE_TYPE_SWING */
+    };
+    f32 m_Rot[3];            /* 0x048 */
+    f32 m_RotSpeed[3];       /* 0x054 */
+    u8 field_0x60[0x4];      /* 0x060 */
+    f32 m_RotRand[3];        /* 0x064 m_RotType 0: the smallest and the largest, for the axes of FLAG_ROT_RAND_X.. */
+    f32 m_RotSpeedRand[3];   /* 0x070 */
     f32 m_Trans[3];          /* 0x07C */
-    u8 field_0x88[0x36];     /* 0x088 */
+    f32 m_TransRand[3];      /* 0x088 m_TransType 0: the smallest and the largest, for the axes of FLAG_TRANS_RAND_X.. */
+    /* the speed, by m_SpeedType */
+    union {
+        struct {
+            f32 dir[3];      /* 0x094 */
+            f32 speed;       /* 0x0A0 */
+            f32 keep;        /* 0x0A4 */
+            f32 gravity;     /* 0x0A8 */
+            f32 dirRand;     /* 0x0AC */
+            f32 speedRand;   /* 0x0B0 */
+        } m_SpeedDir;        /* 0 */
+        struct {
+            f32 speed[3];    /* 0x094 */
+            f32 randX;       /* 0x0A0 */
+            f32 keep;        /* 0x0A4 */
+            f32 randY;       /* 0x0A8 */
+            f32 randZ;       /* 0x0AC */
+            f32 accel[3];    /* 0x0B0 */
+        } m_SpeedAxis;       /* 1 */
+    };
+    s8 m_MakeNum;            /* 0x0BC so many effects the emitter makes at a time */
+    u8 m_Interval;           /* 0x0BD frames between two times, 0: in each frame */
     s8 m_PartsNo;            /* 0x0BE -1: the object itself, -4: no parent */
-    u8 field_0xbf[0x69];     /* 0x0BF */
+    s8 m_DetachFrame;        /* 0x0BF */
+    u16 m_StartFrame;        /* 0x0C0 the emitter begins */
+    u16 m_LastFrame;         /* 0x0C2 and stops; 0: not */
+    /* by m_ColorType */
+    union {
+        struct {
+            ESP_KEY alpha[4];       /* 0x0C4 */
+            ESP_COLOR_KEY color[4]; /* 0x0E4 */
+        } m_ColorKey;               /* COLOR_TYPE_KEY */
+        struct {
+            f32 color[4];           /* 0x0C4 */
+            f32 keep[4];            /* 0x0D4 */
+            f32 field_0xe4[4];      /* 0x0E4 */
+        } m_ColorFade;              /* COLOR_TYPE_FADE */
+    };
+    f32 m_ColorRand;         /* 0x124 this part of the colour is left to chance */
     u8 m_EmitterId;          /* 0x128 */
-    u8 field_0x129;          /* 0x129 */
+    u8 m_BlendId;            /* 0x129 */
     u8 field_0x12a;          /* 0x12A */
     u8 field_0x12b;          /* 0x12B */
-    u8 field_0x12c;          /* 0x12C */
-    u8 field_0x12d;          /* 0x12D */
+    u8 m_PatCols;            /* 0x12C */
+    u8 m_PatRows;            /* 0x12D */
     u8 m_Tim2No;             /* 0x12E */
-    u8 field_0x12f[0x4];     /* 0x12F */
+    s8 m_PatPicNo;           /* 0x12F the first picture, below 0: 0 */
+    u8 m_PicFrame;           /* 0x130 */
+    u8 field_0x131[0x2];     /* 0x131 */
     u8 m_EspId;              /* 0x133 eEspId */
-    u8 field_0x134[0x2];     /* 0x134 */
+    u8 m_NearFade;           /* 0x134 */
+    u8 m_FadeWidth;          /* 0x135 */
     u8 m_Group;              /* 0x136 */
-    u8 field_0x137[0x5];     /* 0x137 */
+    s8 m_IntervalAdd;        /* 0x137 m_Interval is so much longer at m_LastFrame */
+    f32 m_DepthOffset;       /* 0x138 */
     f32 m_ParamF[12];        /* 0x13C the parameters: what they mean is up to the class of the effect */
     int m_ParamI[8];         /* 0x16C */
-    s8 m_ParamB[16];         /* 0x18C some classes read them as u8 */
-    u8 field_0x19c[0xF0];    /* 0x19C */
+    s8 m_ParamB[12];         /* 0x18C some classes read them as u8 */
+    EST_EMITTER m_Emitter;   /* 0x198 */
+    u8 field_0x288[0x4];     /* 0x288 */
     s16 m_Tim2Type;          /* 0x28C eEffDataType */
-    u8 m_IsSameRand;         /* 0x28E */
-    u8 field_0x28f[0x4];     /* 0x28F */
-    u8 field_0x293;          /* 0x293 */
+    u8 m_RandSeed;           /* 0x28E 0: the effect looks different each time */
+    u8 m_SpeedType;          /* 0x28F */
+    u8 m_ScaleType;          /* 0x290 */
+    u8 m_TransType;          /* 0x291 */
+    u8 m_RotType;            /* 0x292 */
+    u8 m_ColorType;          /* 0x293 */
     u8 m_SubFlick;           /* 0x294 how much the size of the second picture changes */
     u8 m_SubFlickSpeed;      /* 0x295 0: not at all */
     u8 m_SubBlendId;         /* 0x296 m_BlendId of the second picture */
@@ -78,14 +235,21 @@ struct EST_DATA
     /* FLAG2_ORBIT. GUESS: all names */
     f32 m_OrbitSize[3];      /* 0x2A4 */
     s8 m_OrbitSpeed[3];      /* 0x2B0 */
-    u8 field_0x2b3;          /* 0x2B3 */
+    s8 m_OrbitAng;           /* 0x2B3 in hundredths of half a turn */
     s8 m_OrbitSpeedGrow;     /* 0x2B4 in thousandths, like the two below */
     s8 m_OrbitGrow;          /* 0x2B5 */
     s16 m_OrbitAdd;          /* 0x2B6 */
-    u8 field_0x2b8[0x8];     /* 0x2B8 */
+    s8 m_OrbitAngRand;       /* 0x2B8 */
+    s8 m_OrbitScaleRand;     /* 0x2B9 */
+    s8 m_OrbitSpeedRand;     /* 0x2BA */
+    u8 field_0x2bb;          /* 0x2BB */
+    f32 m_OrbitSpeedRate;    /* 0x2BC */
     u32 m_FadeStart;         /* 0x2C0 COLOR_TYPE_FADE: until this picture it comes, */
     u32 m_FadeStay;          /* 0x2C4 so long it stays, then it goes */
-    u8 field_0x2c8[0x28];    /* 0x2C8 */
+    u8 field_0x2c8;          /* 0x2C8 */
+    s8 m_PicNum;             /* 0x2C9 0 or less: all */
+    u16 m_FarFade;           /* 0x2CA */
+    u8 field_0x2cc[0x24];    /* 0x2CC */
     /* size 0x2F0 */
 };
 
@@ -111,21 +275,6 @@ struct ESP_CONTROL
     int m_Flag;          /* 0x10 */
 };
 
-/* A value at a time; time: 0 to 1, the part of m_PatNum. GUESS: the names of both */
-struct ESP_KEY
-{
-    f32 time;
-    f32 value;
-};
-
-struct ESP_COLOR_KEY
-{
-    f32 time;
-    f32 r;
-    f32 g;
-    f32 b;
-};
-
 class espWork : public cNode
 {
 public:
@@ -143,6 +292,7 @@ public:
 
 /* one frame on, by espSys::m_SpeedRate and cSys::m_SpeedRate, in steps of a hundredth. GUESS: the name */
 void addFrameRate(f32 *pCount);
+void subFrameRate(f32 *pCount); /* the same back. GUESS: the name */
 
 /* in a function of espBase: it moves slower or faster with the speed of the game. GUESS: the name */
 #define ESP_IS_SCALED ((!(m_pEst->m_Flag2 & EST_DATA::FLAG2_OWN_SPEED) && isFlagOn(m_Flag, FLAG_SPEED_RATE)) || bitCkTop(Sys.m_Flag5e4, cSys::FLAG5E4_SLOW))
@@ -153,10 +303,13 @@ public:
     enum eFlag
     {
         FLAG_SPEED_RATE = 0x100,   /* the bit FLAG_NO_SPEED_RATE */
+        FLAG_BIT_200 = 0x200,
         FLAG_LOOP_PAT = 0x400,     /* m_PatNo begins again at 0 */
         FLAG_STAY_PAT = 0x800,     /* m_PatNo stays at the last one */
+        FLAG_BIT_1000 = 0x1000,
         FLAG_DETACHED = 0x8000,    /* has left its parent */
         FLAG_DETACHED_POS = 0x100000, /* GUESS: the name; m_Speed is not turned when it leaves its parent */
+        FLAG_NO_DEPTH_WRITE = 0x80000, /* GUESS: the name */
         FLAG_SCALE_KEY = 0x400000,    /* like SCALE_TYPE_KEY */
         FLAG_STOP = 0x10000,       /* does not move */
         FLAG_HIDE = 0x800000,      /* is not drawn */
@@ -218,6 +371,9 @@ public:
     int stepVanish(); /* 1: it is gone now */
     void detach();    /* leaves its parent at once. GUESS: the name */
     void killOf(cObj *pOwner, int ownerId);
+    /* fills it in for the emitter pParent. GUESS: the name */
+    void init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int effId, cObj *pObj, cObj *pOwner, int ownerId, int paramFlag, int dataType,
+              int emitterFlag, u32 seed, int endFrame);
     /* GUESS: the names of both */
     bool isControlled() {
         if (m_pControl) {
@@ -230,6 +386,12 @@ public:
             }
         }
         return false;
+    }
+    /* GUESS: the name */
+    void setSpeed(const cVec &speed) {
+        m_Speed[0] = speed.x;
+        m_Speed[1] = speed.y;
+        m_Speed[2] = speed.z;
     }
     bool isFlag(int no) { return bitTest(m_Flag, no); } /* GUESS: the name */
     int checkFlag(int flag) { return m_Flag & flag; } /* flag: a value of eFlag. GUESS: the name */
@@ -312,10 +474,9 @@ public:
             ESP_COLOR_KEY color[4]; /* 0x1B8 */
         } m_ColorKey;           /* COLOR_TYPE_KEY */
         struct {
-            u8 field_0x198[0xC]; /* 0x198 */
-            f32 alpha;           /* 0x1A4 at the end of the time in which it comes */
+            f32 color[4];        /* 0x198 at the end of the time in which it comes */
             f32 keep[4];         /* 0x1A8 what is left after each frame */
-            u8 field_0x1b8[0x10]; /* 0x1B8 */
+            f32 field_0x1b8[4];  /* 0x1B8 */
             f32 sub[4];          /* 0x1C8 taken away in each frame */
         } m_ColorFade;          /* COLOR_TYPE_FADE */
     };
@@ -360,7 +521,8 @@ public:
     f32 m_OrbitAng[3];    /* 0x260 */
     f32 m_OrbitScale;     /* 0x26C */
     f32 m_OrbitSpeedRate; /* 0x270 */
-    u8 field_0x274[0x2];  /* 0x274 */
+    u8 m_StartRno0;       /* 0x274 cObj::m_Rno0 and m_Rno1 at the start, FLAG2_END_WITH_STATE */
+    u8 m_StartRno1;       /* 0x275 */
     u16 m_FarFade;        /* 0x276 farther than this it is not drawn, 0: always */
     u8 field_0x278[0x8];  /* 0x278 */
     cVec m_OrbitStep;     /* 0x280 how far it moves on the circle in one picture */

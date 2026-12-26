@@ -1493,9 +1493,6 @@ main,0x302930,setEndFrame__10espEmitterii,ours
 main,0x303a20,setup__10espEmitter,ours
 main,0x304bb8,setup__12espEmitter02,ours
 main,0x304bf8,setup__12espEmitter03,ours
-main,0x304d70,__12espEmitter01,types
-main,0x304db0,__12espEmitter02,types
-main,0x304df0,__12espEmitter03,types
 main,0x304e38,__tf10espEmitter,types
 main,0x304ed0,__tf12espEmitter01,types
 main,0x304f58,_$_12espEmitter01,types
@@ -1510,6 +1507,7 @@ main,0x305a18,__6espSys,types
 main,0x305a38,_$_6espSys,types
 main,0x3071a0,__tf6espSys,types
 main,0x30a3f8,sceVu0InversMatrix,ours
+main,0x30a4d0,sceVu0MulVector,ours
 main,0x30a548,sceVu0CopyMatrix,ours
 main,0x30a570,sceVu0FTOI4Vector,ours
 main,0x30a650,sceVu0RotMatrixZ,ours

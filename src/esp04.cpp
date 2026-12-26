@@ -95,7 +95,7 @@ int esp04::setup(tagEFF_PARAM *pParam) {
         printEffErr(this, "esp04:[C6] is invalid( C6:%d )", m_WallGroup);
         return 0;
     }
-    if (m_PatNum <= 0 && !m_pEst->field_0x293) {
+    if (m_PatNum <= 0 && !m_pEst->m_ColorType) {
         m_PatNum = 0xFF;
         m_State |= STATE_VANISH;
     }
@@ -119,7 +119,7 @@ int esp04::setup(tagEFF_PARAM *pParam) {
     m_pModel->m_Color.y = m_Color.g;
     m_pModel->m_Color.z = m_Color.b;
     m_pModel->m_Color.w = m_Color.a;
-    if (m_Flag & 0x80000) {
+    if (m_Flag & FLAG_NO_DEPTH_WRITE) {
         m_pModel->setTestReg(0x51011);
     }
     m_pModel->m_TransFlag |= cModel::TRANS_LIGHT;

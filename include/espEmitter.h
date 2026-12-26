@@ -3,120 +3,223 @@
 
 #include "types.h"
 #include "cNode.h"
+#include "cParts.h"
+#include "cObj.h"
+#include "mtx.h"
+#include "rnd.h"
+#include "libvu0.h"
 #include "espSys.h"
 #include "espWork.h"
 #include "vec.h"
 
+/* GUESS: the names of both */
+inline void setRot(cMatrix &mtx, const cVec &rot) { MtxInitRotVec(mtx, rot, 0); }
+inline void setTrans(cMatrix &mtx, const cVec &trans) { MtxInitTransVec(mtx, trans); }
+
+/* Makes the effects of one EST_DATA, a few in each frame. */
 class espEmitter : public cNode
 {
 public:
+    /* GUESS: all names */
+    enum eFlag
+    {
+        FLAG_PLACED = 0x800000,      /* place() was called */
+        FLAG_SPEED_RATE = 0x1000000, /* moves with espSys::m_SpeedRate */
+        FLAG_STOP = 0x4000000,
+        FLAG_END = 0x40000000        /* makes nothing any more, and goes when its last effect is gone */
+    };
+
     espEmitter();
     virtual ~espEmitter();
     virtual int setup();
-    virtual void vfunc_04();
+    virtual void Move();
     virtual void setEndFrame(int frame, int mode);
-    virtual void vfunc_06(espBase *pEsp);
-    virtual void vfunc_07();
-    virtual void vfunc_08();
-    virtual void vfunc_09();
-    virtual void vfunc_10(); /* return type ? */
+    virtual void initEsp(espBase *pEsp); /* fills in one effect */
+    virtual void stepRot();
+    virtual void stepPos();
+    virtual void stepSpeed();
+    virtual void leaveParent();
+
+    /* GUESS: the names of all */
+    int init(EST_DATA *pEst, cObj *pObj, cObj *pOwner, tagEFF_PARAM *pParam, int dataType, int ownerId, int effId); /* 0: it is not made */
+    void setEst(EST_DATA *pEst);
+    int getMakeNum(); /* how many effects it makes in this frame */
+    void kill();
+    void killOf(cObj *pOwner, int ownerId);
+    /* its place from the part it belongs to and m_Param */
+    void place() {
+        cMatrix mtx;
+        if (m_pParts) {
+            if (m_pEst->m_Flag2 & EST_DATA::FLAG2_PARTS_POS) {
+                MtxCopy(mtx, m_pObj->m_Mtx);
+                cVec pos = m_pParts->getWorldTranslation();
+                mtx.m[3][0] = pos.x;
+                mtx.m[3][1] = pos.y;
+                mtx.m[3][2] = pos.z;
+            } else {
+                MtxCopy(mtx, m_pParts->m_Mtx);
+            }
+            cMatrix offset;
+            setRot(offset, m_Param.m_Rot);
+            cMatrix trans;
+            setTrans(trans, m_Param.m_Trans);
+            MtxMultiply(offset, trans, offset);
+            MtxMultiply(mtx, mtx, offset);
+        } else {
+            MtxCopy(mtx, getWorldMatrix());
+        }
+        cVec rot;
+        MtxGetRotVec(rot, mtx, 0);
+        setLocalRotation(rot);
+        cVec pos;
+        MtxGetTrans(pos, mtx);
+        setLocalTranslation(pos);
+    }
+    /* the movement of one frame, or place() */
+    void step() {
+        if (flagTest(m_pEst->m_Flag, 7)) {
+            stepSpeed();
+            leaveParent();
+            stepRot();
+            stepPos();
+        } else {
+            place();
+        }
+        m_Flag |= FLAG_PLACED;
+    }
+    /* how much of its movement is over, 0 to 1 */
+    f32 getMoveRate() {
+        if (m_pEst->m_Emitter.m_Frame) {
+            return (m_Timer - m_StartFrame) / m_pEst->m_Emitter.m_Frame;
+        }
+        return 0.0f;
+    }
 
     EST_DATA *m_pEst;     /* 0x100 */
-    cNode *m_pNode;       /* 0x104 the parts of m_pObj it follows */
+    cParts *m_pParts;     /* 0x104 the part of m_pObj it follows */
     cObj *m_pObj;         /* 0x108 */
     cObj *m_pOwner;       /* 0x10C with m_OwnerId for KillEffect */
     int m_OwnerId;        /* 0x110 */
     int m_Flag;           /* 0x114 */
     int m_ParamFlag;      /* 0x118 tagEFF_PARAM::m_Flag */
-    f32 m_Speed[3];       /* 0x11C */
-    f32 m_RotSpeed[3];    /* 0x128 */
-    f32 m_Accel[3];       /* 0x134 GUESS */
-    f32 field_0x140;      /* 0x140 */
-    f32 field_0x144;      /* 0x144 */
-    f32 field_0x148;      /* 0x148 */
-    f32 m_TransSpeed[3];  /* 0x14C */
-    int field_0x158;      /* 0x158 ? */
-    int field_0x15c;      /* 0x15C ? */
-    int field_0x160;      /* 0x160 ? */
-    f32 field_0x164;      /* 0x164 */
-    f32 field_0x168;      /* 0x168 */
-    f32 field_0x16c;      /* 0x16C */
-    f32 field_0x170;      /* 0x170 */
-    f32 field_0x174;      /* 0x174 */
+    f32 m_SpeedX; /* 0x11C */
+    f32 m_SpeedY; /* 0x120 */
+    f32 m_SpeedZ; /* 0x124 */
+    f32 m_RotSpeedX; /* 0x128 */
+    f32 m_RotSpeedY; /* 0x12C */
+    f32 m_RotSpeedZ; /* 0x130 */
+    f32 m_SpeedPosX; /* 0x134 the way it went by m_Speed */
+    f32 m_SpeedPosY; /* 0x138 */
+    f32 m_SpeedPosZ; /* 0x13C */
+    f32 m_PartsPosX; /* 0x140 the place of m_pParts */
+    f32 m_PartsPosY; /* 0x144 */
+    f32 m_PartsPosZ; /* 0x148 */
+    f32 m_TransSpeedX; /* 0x14C along its own axes */
+    f32 m_TransSpeedY; /* 0x150 */
+    f32 m_TransSpeedZ; /* 0x154 */
+    f32 m_TransAccelX; /* 0x158 */
+    f32 m_TransAccelY; /* 0x15C */
+    f32 m_TransAccelZ; /* 0x160 */
+    f32 m_OffsetX; /* 0x164 EST_EMITTER::m_OffsetSpeed, summed up */
+    f32 m_OffsetY; /* 0x168 */
+    f32 m_OffsetZ; /* 0x16C */
+    f32 m_Accel;          /* 0x170 along m_Speed */
+    f32 m_SpeedKeep;      /* 0x174 */
     f32 m_Gravity;        /* 0x178 */
-    f32 field_0x17c;      /* 0x17C */
+    f32 m_Interval;       /* 0x17C frames until the next effect */
     f32 m_Timer;          /* 0x180 */
     u16 field_0x184;      /* 0x184 ? */
     s16 m_StartFrame;     /* 0x186 first m_Timer with a new effect */
-    s16 field_0x188;      /* 0x188 */
+    s16 m_LastFrame;      /* 0x188 last one, 0: no end */
     s16 m_DetachCnt;      /* 0x18A */
     s16 m_DataType;       /* 0x18C eEffDataType */
     u16 m_EffId;          /* 0x18E eEffId */
-    u8 field_0x190;       /* 0x190 ? */
+    u8 m_Id;              /* 0x190 EST_DATA::m_EmitterId */
     u8 field_0x191[0xF];  /* 0x191 */
     tagEFF_PARAM m_Param; /* 0x1A0 handed to each effect it makes */
     u32 m_RandSeed;       /* 0x220 */
     u16 m_EndFrame;       /* 0x224 0: no end */
-    u8 field_0x226[0x2];  /* 0x226 */
+    u8 m_StartRno0;       /* 0x226 cObj::m_Rno0 and m_Rno1 at the start, EST_DATA::FLAG2_END_WITH_STATE */
+    u8 m_StartRno1;       /* 0x227 */
     f32 m_FrameCnt;       /* 0x228 */
-    f32 field_0x22c;      /* 0x22C */
+    f32 m_MakeCnt;        /* 0x22C with 1 the next effects are made */
     u8 field_0x230;       /* 0x230 ? */
-    /* size 0x240 or more */
+    /* size 0x240 */
 };
 
-class espEmitter02 : public espEmitter
-{
-public:
-    espEmitter02();
-    virtual ~espEmitter02();
-    virtual void vfunc_04();
-    virtual void vfunc_07();
-    virtual void vfunc_08();
-    virtual void vfunc_09();
-    virtual void vfunc_10(); /* return type ? */
-    virtual int setup();
-
-    f32 field_0x240;     /* 0x240 */
-    f32 field_0x244;     /* 0x244 */
-    f32 field_0x248;     /* 0x248 */
-    f32 field_0x24c;     /* 0x24C */
-    f32 field_0x250;     /* 0x250 ? */
-    u8 field_0x254;      /* 0x254 */
-    u8 field_0x255[0xB]; /* 0x255 */
-    /* size 0x260 or more */
-};
-
-class espEmitter03 : public espEmitter
-{
-public:
-    espEmitter03();
-    virtual ~espEmitter03();
-    virtual int setup();
-    virtual void vfunc_04();
-
-    int field_0x240; /* 0x240 */
-    int field_0x244; /* 0x244 */
-    int field_0x248; /* 0x248 */
-    int field_0x24c; /* 0x24C */
-    /* size 0x250 or more */
-};
-
+/* the effects start on a circle around it and fly away from its middle */
 class espEmitter01 : public espEmitter
 {
 public:
-    espEmitter01();
-    virtual ~espEmitter01();
-    virtual void vfunc_06(espBase *pEsp);
-    /* size 0x240 or more */
+    espEmitter01() {}
+    virtual ~espEmitter01() {}
+    virtual void initEsp(espBase *pEsp) {
+        espEmitter::initEsp(pEsp);
+        f32 radius = m_pEst->m_Emitter.m_Radius;
+        cMatrix mtx;
+        MtxInitRotY(mtx, fRand1_1() * PI);
+        cVec dir(0.0f, 0.0f, radius);
+        sceVu0ApplyMatrix(dir, mtx, dir);
+        pEsp->setLocalTranslation(dir + pEsp->getLocalTranslation());
+        dir.y = m_pEst->m_SpeedDir.dir[1];
+        pEsp->setSpeed(dir.normalize() * m_pEst->m_SpeedDir.speed * m_pEst->m_Emitter.m_RadiusSpeed);
+    }
+    /* size 0x240 */
 };
 
-class espFF : public espBase
+/* the effects of one frame stand on a circle that grows */
+class espEmitter02 : public espEmitter
 {
 public:
-    virtual ~espFF();
+    enum eAxis /* the one that m_Radius lies on at first. GUESS: all names */
+    {
+        AXIS_Z,
+        AXIS_X,
+        AXIS_Y
+    };
+
+    espEmitter02() {}
+    virtual ~espEmitter02() {}
     virtual void Move();
-    /* size 0x2B0 or more */
+    virtual void stepRot();
+    virtual void stepPos();
+    virtual void stepSpeed();
+    virtual void leaveParent();
+    virtual int setup();
+
+    f32 m_Radius;        /* 0x240 */
+    f32 m_RadiusSpeed;   /* 0x244 */
+    f32 m_RadiusAccel;   /* 0x248 */
+    f32 m_RadiusKeep;    /* 0x24C */
+    f32 m_Scale;         /* 0x250 of the effects it makes now */
+    u8 m_Axis;           /* 0x254 eAxis */
+    u8 field_0x255[0xB]; /* 0x255 */
+    /* size 0x260 */
 };
+
+/* ends when its object goes into another state */
+class espEmitter03 : public espEmitter
+{
+public:
+    espEmitter03() {}
+    virtual ~espEmitter03() {}
+    virtual int setup();
+    virtual void Move();
+
+    int m_Rno0; /* 0x240 the state at the start */
+    int m_Rno1; /* 0x244 */
+    int m_Rno2; /* 0x248 */
+    int m_Rno3; /* 0x24C */
+    /* size 0x250 */
+};
+
+/* is the object in this state? GUESS: the name */
+inline bool isRno0(const cObj *pObj, int no) {
+    if (pObj->m_Rno0 != no) {
+        return false;
+    }
+    return true;
+}
 
 extern int g_iEmitterNum[76]; /* 0x3C3BC0 ? */
 
@@ -124,5 +227,13 @@ void InitEmitterWork();
 void MoveEmitter();
 void EmitterAllKill();
 void KillEventEmitter();
+/* GUESS: the names of all below */
+espEmitter *PullEmitter(u8 id); /* EST_DATA::m_EmitterId; 0: none is free */
+void PushEmitter(espEmitter *pEmitter);
+void KillEmitterOf(cObj *pOwner, int ownerId);
+/* mode: eEspEraseMode */
+void KillEmitterOfType(eEffDataType type, int mode);
+void KillEmitterOfFlag(int flag, int mode); /* of tagEFF_PARAM::m_Flag; mode 1: those with it, 0: those without it */
+void KillEmitter(eEffDataType type, eEffId id);
 
 #endif

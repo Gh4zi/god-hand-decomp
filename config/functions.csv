@@ -6113,9 +6113,9 @@ main,0x305148,136,func_00305148,espEmitter,game,main:0x1f7bd8
 main,0x3051d8,40,func_003051D8,espEmitter,game,main:0x2e16b0
 main,0x305200,136,func_00305200,espEmitter,game,main:0x1f7bd8
 main,0x305290,40,func_00305290,espEmitter,game,main:0x2e16b0
-main,0x3052c0,40,func_003052C0,espEmitter,game,main:0x2e16b0
-main,0x3052e8,28,func_003052E8,espEmitter,game,main:0x101e28
-main,0x305308,80,func_00305308,espEmitter,game,main:0x100328
+main,0x3052c0,40,func_003052C0,espFF,game,main:0x2e16b0
+main,0x3052e8,28,func_003052E8,espFF,game,main:0x101e28
+main,0x305308,80,func_00305308,espFF,game,main:0x100328
 main,0x305358,100,func_00305358,espSys,game,
 main,0x3053c0,920,getEffTypeString__FPc12eEffDataType,espSys,game,
 main,0x305758,28,effDataRegist__6espSys12eEffDataTypePv,espSys,game,main:0x101e28

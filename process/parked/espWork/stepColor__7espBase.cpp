@@ -100,7 +100,7 @@ int espBase::stepColor() {
             if (rate > 1.0f) {
                 rate = 1.0f;
             }
-            m_Color.a = m_ColorFade.alpha * rate;
+            m_Color.a = m_ColorFade.color[3] * rate;
         } else {
             return 0;
         }

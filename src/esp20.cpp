@@ -131,7 +131,7 @@ int esp20::setup(tagEFF_PARAM *pParam) {
     }
     m_pModel->setAlphaReg(alpha, 0);
     m_pModel->setAlphaReg(alpha, 1);
-    if (m_Flag & 0x80000) {
+    if (m_Flag & FLAG_NO_DEPTH_WRITE) {
         m_pModel->setTestReg(SCE_GS_SET_TEST(1, 0, 1, 1, 0, 0, 1, 2));
     }
     if (m_Flag & 0x2000) {

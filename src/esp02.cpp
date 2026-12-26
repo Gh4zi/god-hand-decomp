@@ -60,7 +60,7 @@ int esp02::setup(tagEFF_PARAM *pParam) {
         printEffErr(this, "esp02:[C6] is invalid( C6:%d )", m_WallGroup);
         return 0;
     }
-    if (m_PatNum <= 0 && !m_pEst->field_0x293) {
+    if (m_PatNum <= 0 && !m_pEst->m_ColorType) {
         m_PatNum = 0xFF;
         m_State |= STATE_VANISH;
     }

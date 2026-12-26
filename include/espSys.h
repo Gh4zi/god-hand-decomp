@@ -152,6 +152,8 @@ struct tagEFF_PARAM
     u16 m_EndFrame;     /* 0x70 of the emitter, 0: no end */
     u16 field_0x72;     /* 0x72 */
     u8 m_Group;         /* 0x74 only data of this EST_DATA::m_Group */
+    u8 field_0x75;      /* 0x75 */
+    u16 field_0x76;     /* 0x76 */
     ESP_CONTROL *m_pControl; /* 0x78 may be 0 */
     /* size 0x80 */
 
@@ -159,6 +161,7 @@ struct tagEFF_PARAM
     {
         FLAG_EVENT = 2,    /* made in an event, KillEventEsp removes it */
         FLAG_EVENT_OBJ = 8, /* the object is looked for by EST_DATA::m_EventObjId */
+        FLAG_NO_SPEED_RATE = 0x40, /* moves as fast as usual, whatever espSys::m_SpeedRate says */
         FLAG_LINKED_PARTS = 0x80 /* a strip ends at cParts::m_pLinked */
     };
 };
