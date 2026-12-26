@@ -328,8 +328,8 @@ public:
     void func_0023ADB8();
     void R1_guard();
     void R1_startAnger();
-    void func_0023B968();
-    void func_0023C620();
+    void R1_taunt();
+    void R1_tauntFar();
     void func_0023D410();
     void func_0023D568();
     void func_0023D7D0();
@@ -337,8 +337,8 @@ public:
     void func_0023F028();
     void R1_standUp();
     void func_0023F970();
-    void func_0023FA88();
-    void func_00240548();
+    void R1_jumpToPlace();
+    void R1_landToPlace();
     void R1_landToKeepPos();
     void func_002412A8();
     void R1_waitPartner();
@@ -348,7 +348,7 @@ public:
     void R1_throwOm65();
     void func_002426A0();
     void R1_startFloat();
-    void func_00242B68();
+    void R1_floatToPlace();
     void R1_floatShoot();
     void R1_floatRapidShoot();
     void R1_floatCatch();

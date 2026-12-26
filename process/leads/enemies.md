@@ -701,7 +701,7 @@ address, size in bytes, what is visible
 - Names of the states: `R1_catchNN` of `cEm00` holds the player while the player is in `R1_catchedNN` of `pl00` (0x234d30, state 75, chooses the pair by kind); `m_Rno1` is the place in the table 0x3bf1c8.
 - `process/tools/em_vec.py 0xADDR` prints the vector operations in words; `em_post.py` now writes counters of time, `normalize()`, matrices and pairs of motion and sequence.
 - `field_0x568` of `cEmManage` is the partner that `OBJ_ID_EM1C` waits for, `field_0x56c` that of `OBJ_ID_EM08` (0x241500: both wait until the other is dead, then state 117); 0x241908 is the third, it waits for both or for a time by level.
-- Still open in this third: 0x22e9e8, 0x22fae0, 0x231ac0, 0x232500, 0x234d30, 0x23b968, 0x23c620, 0x23d7d0 to 0x23f028, 0x23fa88, 0x240548, 0x242b68, 0x249960, `ckJumpUp`. The last third from 0x271eb0 on is not begun from this side.
+- Still open in this third: 0x22e9e8, 0x22fae0, 0x231ac0, 0x232500, 0x234d30, 0x23d7d0, 0x23e6b0, 0x23f028, 0x249960, `ckJumpUp`. The last third from 0x271eb0 on is not begun from this side.
 - What was left by hand in 11 of them (0x22d938 to 0x24b660), beside the list above: `c1 0x504` behind a distance is `dist = fpuSqrt(..); dist -= 3.0f;` (two statements); a matrix and a vector next to each other in one arm: `sceVu0ApplyMatrix(pos, mtx, pos)`;
   a row of `getKindEmNum`: `num = ..; num += ..;`; `motion = ..; seq = ..;` stand in front of a change of `m_Rot.y`; `lui 0xBF06` with `add.s` is `m_Rot.y += -PI / 6.0f`; a store that both arms end with stands in both when the game loads its number twice;
   vectors that only one arm uses are declared in it (else their `sqc2 $vf0` moves the first statements); `func_00248738` and `func_00248058` (now `R1_step`, `R1_waitAndStep`) repeat each other.
@@ -723,3 +723,9 @@ address, size in bytes, what is visible
   `dir = Adjust_theta(..); MtxInitRotY(mtx, dir);` (0x22cbc8, 0x22e6a0, 0x22f698).
 - A tree with `slti 0x363; bnez default` in front of `beq 0x363` and a shared `beq; b default`: the default's body stands twice in the source, `default: case 0x361: body` first and `case 0x368: body` last (`R1_swingWeapon`).
 - `m_Rot.y += ang; m_WorkTime[0] -= ang;` in this order, `ang` declared in the block of each `case`.
+- `switch (irand() % n)`: `case 0: default:` with one body, first, then 1, 2, 3 (a draft shows the default behind them, or without `case 0`); `process/tools/em_norm.py` puts it right. Both states with 40 motions
+  (`R1_taunt`, `R1_tauntFar`) matched by that alone. A table over the kinds that begins at 0x202: `case OBJ_ID_EM02: case OBJ_ID_EM03:` in front of the outer `default:`.
+- `field_0x580 = a - b` and a step: `pos = field_0x580 * 0.1f * m_MotionSpeed; *m_pPos += pos; field_0x580 -= pos;` with one `pos` for the function; `start`, `end`, `hit` of a `ChkLine` in the block of the `if`.
+  Two vectors turned by one matrix: `start *= mtx; end *= mtx;` when the game makes their addresses anew, `sceVu0ApplyMatrix(pos, mtx, pos)` when it keeps them.
+- 0x5368d4a1 is `999999.9f * 999999.9f`; the factor 0.007352941 of a jump is `1.0f / 136.0f`.
+- 0x23f028 hits cEma2 (`SetEma2Damage`): name `R1_attackEma2`; 0x23d7d0 and 0x23e6b0 repeat each other.

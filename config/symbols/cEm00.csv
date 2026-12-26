@@ -123,8 +123,8 @@ main,0x23aad0,R1_rest__5cEm00,ours
 main,0x0023adb8,func_0023ADB8__5cEm00,ours
 main,0x23afd8,R1_guard__5cEm00,ours
 main,0x23b678,R1_startAnger__5cEm00,ours
-main,0x0023b968,func_0023B968__5cEm00,ours
-main,0x0023c620,func_0023C620__5cEm00,ours
+main,0x23b968,R1_taunt__5cEm00,ours
+main,0x23c620,R1_tauntFar__5cEm00,ours
 main,0x0023d410,func_0023D410__5cEm00,ours
 main,0x0023d568,func_0023D568__5cEm00,ours
 main,0x0023d7d0,func_0023D7D0__5cEm00,ours
@@ -132,8 +132,8 @@ main,0x0023e6b0,func_0023E6B0__5cEm00,ours
 main,0x0023f028,func_0023F028__5cEm00,ours
 main,0x23f5c8,R1_standUp__5cEm00,ours
 main,0x0023f970,func_0023F970__5cEm00,ours
-main,0x0023fa88,func_0023FA88__5cEm00,ours
-main,0x00240548,func_00240548__5cEm00,ours
+main,0x23fa88,R1_jumpToPlace__5cEm00,ours
+main,0x240548,R1_landToPlace__5cEm00,ours
 main,0x240fa0,R1_landToKeepPos__5cEm00,ours
 main,0x002412a8,func_002412A8__5cEm00,ours
 main,0x241500,R1_waitPartner__5cEm00,ours
@@ -143,7 +143,7 @@ main,0x241eb0,R1_landItem__5cEm00,ours
 main,0x242388,R1_throwOm65__5cEm00,ours
 main,0x002426a0,func_002426A0__5cEm00,ours
 main,0x242880,R1_startFloat__5cEm00,ours
-main,0x00242b68,func_00242B68__5cEm00,ours
+main,0x242b68,R1_floatToPlace__5cEm00,ours
 main,0x243408,R1_floatShoot__5cEm00,ours
 main,0x2439a0,R1_floatRapidShoot__5cEm00,ours
 main,0x243fa0,R1_floatCatch__5cEm00,ours
