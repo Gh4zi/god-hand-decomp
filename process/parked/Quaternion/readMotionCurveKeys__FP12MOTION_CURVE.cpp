@@ -1,4 +1,6 @@
-/* 94%, 137 of 137. $v0 and $v1 are exchanged in the four copies into speed.half. Excluded: a constructor, reference, pointer or by value parameter, the head loaded anew. */
+/* 94%, 137 of 137. $v0 and $v1 are exchanged in the four copies into speed.half. Excluded: a constructor, reference, pointer or by value parameter, the head loaded anew.
+   98.5% in a test only: unpackF16x4(speed, speed) behind `half = speed` (wrong argument, but the right registers), and curve->m_To of the 16 bit keys as
+   head->m_Base + key->m_Value * head->m_Scale. So the copy has no variable of its own: next, a parameter by value that the caller copies. */
 /* the values of the two keys around the present frame */
 void readMotionCurveKeys(MOTION_CURVE *curve) {
     switch (curve->m_Type) {

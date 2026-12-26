@@ -3,6 +3,7 @@
    holds its address) and x not; it stores the product by single numbers to rot (0x30) first and then to a temporary (0x40).
    Tried: inverse by *=, by set(), by single statements; product by a named result or a constructor; copy constructor and operator=
    by members (they give the eight single stores, but 0x40 before 0x30 and no second load); with and without the test for the same object.
+   A product and an inverse whose four results are the arguments of a constructor: 69.3%.
    Next idea: helpers with parameters by reference, a product that writes into *this and returns a copy, Inverse() that returns a value.
    Needs in the file, behind the table: static u8 s_IsReset = 0;   (0x3bda00: hang the cloth up anew)
    Needs in the class Quaternion: */

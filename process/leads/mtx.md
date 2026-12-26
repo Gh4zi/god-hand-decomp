@@ -26,6 +26,6 @@ Mixed, compiler and vector code in one function, not tried: `MtxInverse` (its te
   By hand as a whole, they stay INCLUDE_ASM: unpackF16 (`add` instead of `addu`), unpackF16x4 (four numbers at once, `psllw`, `pand`, `por`); both unpack numbers of 16 bits like `F16toF32`.
 - `isInsideQuad` returns `int`: with `bool`, `cArea::hitCheckQuad` falls from a match to 96%.
 - `a.magnitude()` on a local is expanded in place and is not the same as `capVu0Length(a)`: `GetDistCalcPointSegment` matches only with the first.
-- `motion_math`: the leftover 27bd0020 at 0x157560 stands behind `_GLOBAL_$I$`, where no function of this file can be: probably the first, removed function of `Quaternion`; then that file starts at 0x157560. Not tested.
+- `motion_math`: the leftover 27bd0020 at 0x157560 stands behind `_GLOBAL_$I$`, where no function of this file can be: probably the first, removed function of `Quaternion` (see `Quaternion.md`); then that file starts at 0x157560. Not tested.
 - Open: the scaled `cArea::hitCheckQuad` (parked at 93.01%), `cArea` from 0x1f8ad8 on (not started), `LengthPositionToGivenLine` and `MtxInterpolate`. In `LengthPositionToGivenLine` the sum under the root written in one or two statements,
   as reference or with the lengths swapped gives no better result.
