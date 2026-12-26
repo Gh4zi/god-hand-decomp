@@ -494,7 +494,7 @@ public:
     void breakBalls();
     void shootHoming(cOmWeapon *pWeapon);
     void shootHoming2(cOmWeapon *pWeapon);
-    void shoot(int type, int no); /* makes the object of a shot */
+    void shoot(int type, u32 no); /* makes the object of a shot */
     void createGroundBlow(int part, int isOther); /* GUESS: the name; OBJ_ID_EM6A: a cOmbe on the ground below one of his parts */
     int setGotoAwayDanger();
     int setGotoOmbb();
@@ -704,15 +704,15 @@ public:
     u8 field_0x186b;              /* 0x186B */
     s8 field_0x186c;              /* 0x186C */
     u8 field_0x186d[0x3];         /* 0x186D */
-    int field_0x1870;             /* 0x1870 */
-    int field_0x1874;             /* 0x1874 */
-    int field_0x1878;             /* 0x1878 */
+    int m_Blow1Part;             /* 0x1870 */
+    int m_Blow1Damage;             /* 0x1874 */
+    int m_Blow1Type;             /* 0x1878 */
     int field_0x187c;             /* 0x187C */
     s16 field_0x1880;             /* 0x1880 */
     u8 field_0x1882[0x2];         /* 0x1882 */
-    int field_0x1884;             /* 0x1884 */
-    int field_0x1888;             /* 0x1888 */
-    int field_0x188c;             /* 0x188C */
+    int m_Blow2Part;             /* 0x1884 */
+    int m_Blow2Damage;             /* 0x1888 */
+    int m_Blow2Type;             /* 0x188C */
     int field_0x1890;             /* 0x1890 */
     s16 field_0x1894;             /* 0x1894 */
     u8 field_0x1896[0xA];         /* 0x1896 */

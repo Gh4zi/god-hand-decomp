@@ -32530,30 +32530,30 @@ void cEm00::createEm1F(int no) {
 }
 
 void cEm00::setAttack(int a, int b, int c, int d, s16 e) {
-    field_0x1874 = a;
-    field_0x1870 = b;
-    field_0x1878 = c;
+    m_Blow1Damage = a;
+    m_Blow1Part = b;
+    m_Blow1Type = c;
     field_0x187c = d;
     field_0x1880 = e;
-    field_0x1888 = a;
-    field_0x1884 = b;
-    field_0x188c = c;
+    m_Blow2Damage = a;
+    m_Blow2Part = b;
+    m_Blow2Type = c;
     field_0x1890 = d;
     field_0x1894 = e;
 }
 
 void cEm00::setAttack1(int a, int b, int c, int d, s16 e) {
-    field_0x1874 = a;
-    field_0x1870 = b;
-    field_0x1878 = c;
+    m_Blow1Damage = a;
+    m_Blow1Part = b;
+    m_Blow1Type = c;
     field_0x187c = d;
     field_0x1880 = e;
 }
 
 void cEm00::setAttack2(int a, int b, int c, int d, s16 e) {
-    field_0x1888 = a;
-    field_0x1884 = b;
-    field_0x188c = c;
+    m_Blow2Damage = a;
+    m_Blow2Part = b;
+    m_Blow2Type = c;
     field_0x1890 = d;
     field_0x1894 = e;
 }
@@ -32573,7 +32573,890 @@ void cEm00::getPartsLocalPos(int parts, cVec *pOut) {
     }
 }
 
-INCLUDE_ASM(moveAttack__5cEm00);
+void cEm00::moveAttack() {
+    int part;
+    int damage;
+    int type;
+    int d;
+    s16 e;
+
+    if (field_0x3ac & (SEQ_BLOW1 | SEQ_BLOW2)) {
+        cVec pos;
+        cVec size;
+        cVec rot;
+        cParts *pParts;
+        if (field_0x3ac & SEQ_BLOW2) {
+            part = m_Blow2Part;
+            damage = m_Blow2Damage;
+            type = m_Blow2Type;
+            d = field_0x1890;
+            e = field_0x1894;
+        } else {
+            part = m_Blow1Part;
+            damage = m_Blow1Damage;
+            type = m_Blow1Type;
+            d = field_0x187c;
+            e = field_0x1880;
+        }
+        if (isKind(OBJ_ID_EM3B)) {
+            damage = 0;
+        }
+        switch (field_0x564) {
+        case OBJ_ID_EM50:
+        case OBJ_ID_EM51:
+            if (m_Flag2 & 0x10) {
+                damage += damage / 2;
+            }
+            break;
+        case OBJ_ID_EM56:
+        case OBJ_ID_EM7E:
+            if (m_Flag2 & 0x4000000) {
+                damage += damage / 2;
+            }
+            break;
+        }
+        if (m_AngerTime) {
+            damage += damage / 2;
+        }
+        damage = (int)(damage * field_0x76c);
+        if (Sys.m_Flag58c[2] & 0x800) {
+            damage = (int)(damage * 0.8f);
+        }
+        pos.x = 0.0f;
+        pos.y = 1.3f;
+        pos.z = 0.0f;
+        field_0x688->SetDamageCollOffset(pos);
+        pos.x = 0.0f;
+        pos.y = 1.3f;
+        pos.z = 0.75f;
+        field_0x670->SetDamageCollOffset(pos);
+        pos.x = 0.0f;
+        pos.y = 1.3f;
+        pos.z = 0.75f;
+        field_0x678->SetDamageCollOffset(pos);
+        m_Flag |= 0x100000;
+        field_0x670->setHandOn(d, e);
+        field_0x678->setHandOn(d, e);
+        field_0x680->setHandOn(d, e);
+        field_0x688->setHandOn(d, e);
+        switch (part) {
+        case 4:
+            if (field_0x17c3) {
+                part = 5;
+            }
+            break;
+        case 5:
+            if (field_0x17c3) {
+                part = 4;
+            }
+            break;
+        case 8:
+            if (field_0x17c3) {
+                part = 9;
+            }
+            break;
+        case 9:
+            if (field_0x17c3) {
+                part = 8;
+            }
+            break;
+        case 7:
+            if (field_0x17c3) {
+                part = 6;
+            }
+            break;
+        case 6:
+            if (field_0x17c3) {
+                part = 7;
+            }
+            break;
+        }
+        switch (part) {
+        case 0:
+        default:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y;
+            pos.z = 0.75f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.7f;
+            size.y = 1.0f;
+            size.z = 1.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 4:
+            getPartsLocalPos(14, &pos);
+            pos.y = 1.0f / m_Scale.y;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.5f;
+            size.y = 1.0f;
+            size.z = 1.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 5:
+            getPartsLocalPos(8, &pos);
+            pos.y = 1.0f / m_Scale.y;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.5f;
+            size.y = 1.0f;
+            size.z = 1.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 8:
+            getPartsLocalPos(24, &pos);
+            pos.y = 1.0f / m_Scale.y;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.5f;
+            size.y = 1.0f;
+            size.z = 1.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 9:
+            getPartsLocalPos(20, &pos);
+            pos.y = 1.0f / m_Scale.y;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.5f;
+            size.y = 1.0f;
+            size.z = 1.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 1:
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVec(ZeroVec);
+            size.x = 1.0f;
+            size.y = 0.5f;
+            size.z = 1.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 12:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y * 0.6f;
+            pos.z = 0.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVec(ZeroVec);
+            size.x = 1.0f;
+            size.y = 0.5f;
+            size.z = 1.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 2:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y * 0.7f;
+            pos.z = 0.75f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.7f;
+            size.y = 1.0f;
+            size.z = 1.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 3:
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 0.75f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.5f;
+            size.y = 1.0f;
+            size.z = 1.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 7:
+            getPartsLocalPos(20, &pos);
+            pos.y = 0.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.5f;
+            size.y = 1.0f;
+            size.z = 1.5f;
+            field_0x688->SetDamageCollSize(size);
+        case 6:
+            getPartsLocalPos(24, &pos);
+            pos.y = 0.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.5f;
+            size.y = 1.0f;
+            size.z = 1.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 10:
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 0.75f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            rot = m_Rot;
+            if (irand() & 1) {
+                rot.y += PI / 12.0f;
+            } else {
+                rot.y -= PI / 12.0f;
+            }
+            rot.y = Adjust_theta(rot.y);
+            field_0x688->SetDmgGiveHitVecDir(rot);
+            size.x = 0.7f;
+            size.y = 2.0f;
+            size.z = 1.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 11:
+            if (field_0x17c3) {
+                pos.x = -0.75f;
+            } else {
+                pos.x = 0.75f;
+            }
+            pos.y = 1.0f;
+            pos.z = 0.0f;
+            pParts = getParts(0);
+            if (pParts) {
+                pos.y = pParts->m_pPos->y - m_pPos->y - 1.0f;
+            }
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            rot = m_Rot;
+            if (irand() & 1) {
+                rot.y += PI / 12.0f;
+            } else {
+                rot.y -= PI / 12.0f;
+            }
+            rot.y = Adjust_theta(rot.y);
+            field_0x688->SetDmgGiveHitVecDir(rot);
+            size.x = 1.0f;
+            size.y = 1.0f;
+            size.z = 1.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 13:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y;
+            pos.z = 2.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.5f;
+            size.y = 1.0f;
+            size.z = 2.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 15:
+            pos.x = 0.0f;
+            pos.y = 0.3f;
+            pos.z = 0.75f;
+            field_0x678->SetDamageCollOffset(pos);
+            field_0x678->setNo46(type);
+            field_0x678->SetDamageCollRadius(field_0x67c, 0.7f);
+            field_0x678->m_Damage = 0;
+            field_0x678->SetDamageCollActive(true);
+            field_0x678->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 16:
+            pos.x = 0.0f;
+            pos.y = 0.3f;
+            pos.z = 0.75f;
+            field_0x678->SetDamageCollOffset(pos);
+            field_0x678->setNo46(type);
+            field_0x678->SetDamageCollRadius(field_0x67c, 1.0f);
+            field_0x678->m_Damage = 0;
+            field_0x678->SetDamageCollActive(true);
+            field_0x678->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 30:
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 1.5f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 2.0f;
+            size.y = 2.0f;
+            size.z = 3.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 31:
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 0.9f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 2.0f;
+            size.y = 2.0f;
+            size.z = 0.9f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 32:
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 1.3f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 2.0f;
+            size.y = 2.0f;
+            size.z = 1.3f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 33:
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 4.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 4.0f;
+            size.y = 2.0f;
+            size.z = 4.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 17:
+            pos.x = 0.0f;
+            pos.y = 0.3f;
+            pos.z = 0.75f;
+            field_0x670->SetDamageCollOffset(pos);
+            field_0x670->setNo46(type);
+            field_0x670->SetDamageCollRadius(field_0x674, 0.5f);
+            field_0x670->m_Damage = damage;
+            field_0x670->SetDamageCollActive(true);
+            field_0x670->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 18:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y * 0.5f;
+            pos.z = 0.75f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.3f;
+            size.y = 1.0f;
+            size.z = 2.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 19:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y;
+            pos.z = 0.75f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 2.0f;
+            size.y = 0.3f;
+            size.z = 2.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 20:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y * 0.0f;
+            pos.z = 1.5f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.5f;
+            size.y = 2.0f;
+            size.z = 2.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 21:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y * 0.5f;
+            pos.z = 2.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 2.5f;
+            size.y = 0.5f;
+            size.z = 2.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 22:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y;
+            pos.z = 1.5f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 2.0f;
+            size.y = 1.0f;
+            size.z = 2.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 23:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y * 0.5f;
+            pos.z = 1.5f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 2.0f;
+            size.y = 1.0f;
+            size.z = 2.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 24:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y;
+            pos.z = 2.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.5f;
+            size.y = 1.0f;
+            size.z = 4.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 25:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y;
+            pos.z = 0.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 3.5f;
+            size.y = 1.0f;
+            size.z = 3.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 26:
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 1.5f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.5f;
+            size.y = 2.0f;
+            size.z = 2.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 27:
+            field_0x680->setNo46(type);
+            field_0x680->SetDamageCollRadius(field_0x684, 2.0f);
+            field_0x680->m_Damage = damage;
+            field_0x680->SetDamageCollActive(true);
+            field_0x680->SetDmgGiveHitVec(ZeroVec);
+            break;
+        case 28:
+            field_0x680->setNo46(type);
+            field_0x680->SetDamageCollRadius(field_0x684, 1.5f);
+            field_0x680->m_Damage = damage;
+            field_0x680->SetDamageCollActive(true);
+            field_0x680->SetDmgGiveHitVec(ZeroVec);
+            break;
+        case 29:
+            field_0x680->setNo46(type);
+            field_0x680->SetDamageCollRadius(field_0x684, 3.0f);
+            field_0x680->m_Damage = damage;
+            field_0x680->SetDamageCollActive(true);
+            field_0x680->SetDmgGiveHitVec(ZeroVec);
+            break;
+        case 34:
+            field_0x680->setNo46(type);
+            field_0x680->SetDamageCollRadius(field_0x684, 1.5f);
+            field_0x680->m_Damage = damage;
+            field_0x680->SetDamageCollActive(true);
+            field_0x680->SetDmgGiveHitVec(ZeroVec);
+            break;
+        case 35:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y;
+            pos.z = 0.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVec(ZeroVec);
+            size.x = 2.0f;
+            size.y = 1.0f;
+            size.z = 2.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 36:
+            pos.x = 0.0f;
+            pos.y = 0.5f;
+            pos.z = -1.0f;
+            field_0x670->SetDamageCollOffset(pos);
+            field_0x670->setNo46(type);
+            field_0x670->SetDamageCollRadius(field_0x674, 0.7f);
+            field_0x670->m_Damage = damage;
+            field_0x670->SetDamageCollActive(true);
+            field_0x670->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 37:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y * 0.8f;
+            pos.z = 0.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVec(ZeroVec);
+            size.x = 1.5f;
+            size.y = 0.8f;
+            size.z = 1.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 38:
+            pos.x = 0.5f;
+            pos.y = 0.0f;
+            pos.z = 1.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVec(ZeroVec);
+            size.x = 0.5f;
+            size.y = 2.0f;
+            size.z = 1.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 39:
+            pos.x = -0.5f;
+            pos.y = 0.0f;
+            pos.z = 1.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVec(ZeroVec);
+            size.x = 0.5f;
+            size.y = 2.0f;
+            size.z = 1.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 40:
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 1.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVec(ZeroVec);
+            size.x = 1.0f;
+            size.y = 2.0f;
+            size.z = 1.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 41:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y;
+            pos.z = 0.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVec(ZeroVec);
+            size.x = 2.2f;
+            size.y = 1.0f;
+            size.z = 2.2f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 42:
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 0.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVec(ZeroVec);
+            size.x = 2.2f;
+            size.y = 2.0f;
+            size.z = 2.2f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 43:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y;
+            pos.z = 1.5f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.0f;
+            size.y = 1.0f;
+            size.z = 3.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 44:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y;
+            pos.z = 2.5f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.0f;
+            size.y = 1.0f;
+            size.z = 4.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 45:
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 2.5f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.0f;
+            size.y = 1.0f;
+            size.z = 4.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 46:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y;
+            pos.z = 0.75f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 3.0f;
+            size.y = 0.3f;
+            size.z = 3.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 47:
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 1.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.5f;
+            size.y = 1.0f;
+            size.z = 2.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 48:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y;
+            pos.z = 0.75f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.5f;
+            size.y = 1.0f;
+            size.z = 1.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 49:
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 0.75f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.5f;
+            size.y = 1.0f;
+            size.z = 1.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 50:
+            rot = m_Rot;
+            if (irand() & 1) {
+                rot.y += PI / 6.0f;
+            } else {
+                rot.y -= PI / 6.0f;
+            }
+            rot.y = Adjust_theta(rot.y);
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 0.75f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(rot);
+            size.x = 1.5f;
+            size.y = 1.0f;
+            size.z = 1.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 52:
+            getPartsLocalPos(5, &pos);
+            pos.y = 1.0f / m_Scale.y;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 2.0f;
+            size.y = 2.0f;
+            size.z = 2.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 53:
+            getPartsLocalPos(5, &pos);
+            pos.y = 0.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 2.0f;
+            size.y = 2.0f;
+            size.z = 2.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 54:
+            pos.x = 1.0f;
+            pos.y = 0.0f;
+            pos.z = 1.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.0f;
+            size.y = 2.0f;
+            size.z = 1.5f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 55:
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 0.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 3.0f;
+            size.y = 2.0f;
+            size.z = 3.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 51:
+        case 56:
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 2.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.0f;
+            size.y = 2.0f;
+            size.z = 1.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 57:
+            pos.x = 0.0f;
+            pos.y = 1.0f / m_Scale.y;
+            pos.z = 2.0f;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 4.0f;
+            size.y = 2.0f;
+            size.z = 2.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        case 58:
+            field_0x680->setNo46(type);
+            field_0x680->SetDamageCollRadius(field_0x684, 3.5f);
+            field_0x680->m_Damage = damage;
+            field_0x680->SetDamageCollActive(true);
+            field_0x680->SetDmgGiveHitVec(ZeroVec);
+            break;
+        case 59:
+            getPartsLocalPos(16, &pos);
+            pos *= 1.0f / m_Scale.y;
+            field_0x688->SetDamageCollOffset(pos);
+            field_0x688->setNo46(type);
+            field_0x688->m_Damage = damage;
+            field_0x688->SetDamageCollActive(true);
+            field_0x688->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 2.0f;
+            size.y = 2.0f;
+            size.z = 2.0f;
+            field_0x688->SetDamageCollSize(size);
+            break;
+        }
+    }
+}
 
 void cEm00::setAreaBlow(u32 type) {
     cVec pos;
@@ -33885,7 +34768,676 @@ void cEm00::shootHoming2(cOmWeapon *pWeapon) {
     pWeapon->setHoming2(speed, this);
 }
 
-INCLUDE_ASM(shoot__5cEm00ii);
+void cEm00::shoot(int type, u32 no) {
+    OMBE_TYPE shot;
+    int parts;
+    f32 ang;
+    cPlBase *pPl = Getplayer();
+    cOmbe *pObj = (cOmbe *)CreateObj(OBJ_ID_OMBE, OBJ_ID_NONE);
+
+    if (pObj) {
+        cMatrix mtx;
+        cVec pos;
+        cVec speed;
+        cVec vec;
+        cVec target;
+        cVec rot;
+
+        target = *Getplayer()->m_pPos;
+        target.y += 1.3f;
+        speed.x = 0.0f;
+        speed.y = 0.0f;
+        switch (type) {
+        case 0:
+        default:
+            speed.z = 0.8f;
+            if (CoreSave.getGameLevel() == 5) {
+                speed.z = 1.2f;
+            }
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 1.3f;
+            pos.z = 0.3f;
+            pos *= m_Mtx;
+            shot = OMBE_TYPE_0;
+            break;
+        case 1:
+            speed.z = 0.1f;
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 1.3f;
+            pos.z = 1.2f;
+            pos *= m_Mtx;
+            shot = OMBE_TYPE_1;
+            break;
+        case 2:
+        case 3:
+            {
+                speed.z = 0.5f;
+                if (CoreSave.getGameLevel() == 5) {
+                    speed.z = 0.8f;
+                }
+                parts = 10;
+                if (type == 2) {
+                    parts = 10;
+                }
+                if (type == 3) {
+                    parts = 16;
+                }
+                if (field_0x17c3) {
+                    if (type == 2) {
+                        parts = 16;
+                    }
+                    if (type == 3) {
+                        parts = 10;
+                    }
+                }
+                cParts *pParts = getParts(parts);
+                if (pParts) {
+                    pos = *pParts->m_pPos;
+                } else {
+                    pos.x = 0.0f;
+                    pos.y = 1.3f;
+                    pos.z = 1.2f;
+                    pos *= m_Mtx;
+                }
+                vec = *Getplayer()->m_pPos - pos;
+                ang = capVu0Atan2(vec.x, vec.z);
+                ang = Turn_dest_dir(m_Rot.y, ang, PI / 4.0f);
+                ang = Adjust_theta(ang + m_Rot.y);
+                MtxInitRotY(mtx, ang);
+                speed *= mtx;
+                shot = OMBE_TYPE_3;
+                break;
+            }
+        case 4:
+            speed.z = 0.5f;
+            if (CoreSave.getGameLevel() == 5) {
+                speed.z = 0.8f;
+            }
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 0.3f;
+            pos.z = 0.3f;
+            pos *= m_Mtx;
+            shot = OMBE_TYPE_4;
+            break;
+        case 5:
+            {
+                speed.z = 0.8f;
+                if (CoreSave.getGameLevel() == 5) {
+                    speed.z = 1.0f;
+                }
+                parts = field_0x17c3 ? 16 : 10;
+                cParts *pParts = getParts(parts);
+                if (pParts) {
+                    pos = *pParts->m_pPos;
+                } else {
+                    pos.x = 0.0f;
+                    pos.y = 1.3f;
+                    pos.z = 1.2f;
+                    pos *= m_Mtx;
+                }
+                vec = *Getplayer()->m_pPos - pos;
+                ang = capVu0Atan2(vec.x, vec.z);
+                ang = Turn_dest_dir(m_Rot.y, ang, PI / 4.0f);
+                ang = Adjust_theta(ang + m_Rot.y);
+                MtxInitRotY(mtx, ang);
+                speed *= mtx;
+                switch (field_0x564) {
+                case OBJ_ID_EM70:
+                default:
+                    shot = OMBE_TYPE_6;
+                    break;
+                case OBJ_ID_EM71:
+                    shot = OMBE_TYPE_7;
+                    break;
+                case OBJ_ID_EM72:
+                    shot = OMBE_TYPE_8;
+                    break;
+                case OBJ_ID_EM73:
+                    shot = OMBE_TYPE_9;
+                    break;
+                case OBJ_ID_EM74:
+                    shot = OMBE_TYPE_10;
+                    break;
+                }
+                break;
+            }
+        case 6:
+            {
+                speed.z = 0.8f;
+                if (CoreSave.getGameLevel() == 5) {
+                    speed.z = 1.0f;
+                }
+                parts = 4;
+                cParts *pParts = getParts(parts);
+                if (pParts) {
+                    pos = *pParts->m_pPos;
+                } else {
+                    pos.x = 0.0f;
+                    pos.y = 1.3f;
+                    pos.z = 1.2f;
+                    pos *= m_Mtx;
+                }
+                MtxInitRotY(mtx, m_Rot.y);
+                speed *= mtx;
+                switch (field_0x564) {
+                case OBJ_ID_EM70:
+                default:
+                    shot = OMBE_TYPE_6;
+                    break;
+                case OBJ_ID_EM71:
+                    shot = OMBE_TYPE_7;
+                    break;
+                case OBJ_ID_EM72:
+                    shot = OMBE_TYPE_8;
+                    break;
+                case OBJ_ID_EM73:
+                    shot = OMBE_TYPE_9;
+                    break;
+                case OBJ_ID_EM74:
+                    shot = OMBE_TYPE_10;
+                    break;
+                }
+                break;
+            }
+        case 7:
+            {
+                pos.x = 0.0f;
+                pos.y = 1.3f;
+                pos.z = 0.3f;
+                pos *= m_Mtx;
+                if (field_0x734) {
+                    cParts *pParts = field_0x734->getParts(0);
+                    if (pParts) {
+                        pos.x = 0.0f;
+                        pos.y = 0.0f;
+                        pos.z = 0.8f;
+                        pos *= pParts->m_Mtx;
+                    }
+                }
+                speed.z = CoreSave.getGameLevel() == 5 ? 1.0f : 0.8f;
+                switch (no) {
+                case 0:
+                default:
+                    speed.x = 0.0f;
+                    break;
+                case 1:
+                    speed.x = 0.1f;
+                    break;
+                case 2:
+                    speed.x = 0.2f;
+                    break;
+                case 3:
+                    speed.x = -0.1f;
+                    break;
+                case 4:
+                    speed.x = -0.2f;
+                    break;
+                }
+                MtxInitRotY(mtx, m_Rot.y);
+                speed *= mtx;
+                shot = OMBE_TYPE_13;
+                break;
+            }
+        case 8:
+            {
+                speed.z = 0.8f;
+                if (CoreSave.getGameLevel() == 5) {
+                    speed.z = 1.0f;
+                }
+                parts = 4;
+                cParts *pParts = getParts(parts);
+                if (pParts) {
+                    pos = *pParts->m_pPos;
+                } else {
+                    pos.x = 0.0f;
+                    pos.y = 1.7f;
+                    pos.z = 0.0f;
+                    pos *= m_Mtx;
+                }
+                vec = *Getplayer()->m_pPos - pos;
+                ang = capVu0Atan2(vec.x, vec.z);
+                ang = Turn_dest_dir(m_Rot.y, ang, PI / 4.0f);
+                ang = Adjust_theta(ang + m_Rot.y);
+                MtxInitRotY(mtx, ang);
+                speed *= mtx;
+                shot = OMBE_TYPE_18;
+                break;
+            }
+        case 9:
+            {
+                cParts *pParts = getParts(31);
+                if (pParts) {
+                    pos = *pParts->m_pPos;
+                } else {
+                    pos.x = 0.0f;
+                    pos.y = 0.5f;
+                    pos.z = 0.0f;
+                    pos *= m_Mtx;
+                }
+                vec = *Getplayer()->m_pPos;
+                vec.y += 1.6f;
+                vec = vec - pos;
+                speed = vec.normalize();
+                if (CoreSave.getGameLevel() == 5) {
+                    speed *= 0.8f;
+                } else {
+                    speed *= 0.5f;
+                }
+                shot = OMBE_TYPE_19;
+                break;
+            }
+        case 10:
+            speed.z = 0.5f;
+            if (CoreSave.getGameLevel() == 5) {
+                speed.z = 0.8f;
+            }
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 1.3f;
+            pos.z = 0.3f;
+            pos *= m_Mtx;
+            shot = OMBE_TYPE_20;
+            break;
+        case 11:
+            speed.z = 0.5f;
+            if (CoreSave.getGameLevel() == 5) {
+                speed.z = 0.8f;
+            }
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 1.3f;
+            pos.z = 0.3f;
+            pos *= m_Mtx;
+            shot = OMBE_TYPE_21;
+            break;
+        case 12:
+            speed.z = 0.5f;
+            if (CoreSave.getGameLevel() == 5) {
+                speed.z = 0.8f;
+            }
+            speed.z += fRand1_1() * 0.1f;
+            if (irand() & 3) {
+                speed.x = fRand1_1() * 0.3f;
+                speed.y = fRand1_1() * 0.01f;
+            }
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 1.3f;
+            pos.z = 0.3f;
+            pos *= m_Mtx;
+            shot = OMBE_TYPE_22;
+            break;
+        case 13:
+            speed.z = 0.5f;
+            if (CoreSave.getGameLevel() == 5) {
+                speed.z = 0.8f;
+            }
+            speed.z += fRand1_1() * 0.1f;
+            speed.x = fRand1_1() * 0.1f;
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 0.3f;
+            pos *= m_Mtx;
+            shot = OMBE_TYPE_23;
+            break;
+        case 14:
+            speed.z = 0.8f;
+            if (CoreSave.getGameLevel() == 5) {
+                speed.z = 1.0f;
+            }
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 0.3f;
+            pos.z = 0.3f;
+            switch (no) {
+            case 0:
+            default:
+                pos.x = 0.0f;
+                break;
+            case 1:
+                pos.x = 1.0f;
+                break;
+            case 2:
+                pos.x = -1.0f;
+                break;
+            }
+            pos *= m_Mtx;
+            shot = OMBE_TYPE_24;
+            break;
+        case 15:
+            speed.z = 0.8f;
+            if (CoreSave.getGameLevel() == 5) {
+                speed.z = 1.0f;
+            }
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 1.3f;
+            pos.z = 0.3f;
+            pos *= m_Mtx;
+            shot = OMBE_TYPE_25;
+            break;
+        case 16:
+            {
+                pos.x = 0.0f;
+                pos.y = 1.3f;
+                pos.z = 0.3f;
+                pos *= m_Mtx;
+                if (field_0x734) {
+                    cParts *pParts = field_0x734->getParts(0);
+                    if (pParts) {
+                        pos.x = 0.0f;
+                        pos.y = 0.0f;
+                        pos.z = 0.8f;
+                        pos *= pParts->m_Mtx;
+                    }
+                }
+                target.x += fRand1_1();
+                target.y += fRand1_1();
+                target.z += fRand1_1();
+                vec = target - pos;
+                speed = vec.normalize();
+                if (CoreSave.getGameLevel() == 5) {
+                    speed *= 0.5f;
+                } else {
+                    speed *= 0.3f;
+                }
+                shot = OMBE_TYPE_12;
+                break;
+            }
+        case 17:
+            speed.z = 0.2f;
+            switch (no) {
+            case 0:
+                break;
+            case 1:
+                speed.x = 0.1f;
+                break;
+            case 2:
+                speed.x = -0.1f;
+                break;
+            }
+            pos.x = 0.0f;
+            pos.y = 1.3f;
+            pos.z = 0.3f;
+            pos *= m_Mtx;
+            vec = target - pos;
+            ang = capVu0Atan2(vec.x, vec.z);
+            ang = Turn_dest_dir(m_Rot.y, ang, PI / 4.0f);
+            ang = Adjust_theta(ang + m_Rot.y);
+            MtxInitRotY(mtx, ang);
+            speed *= mtx;
+            shot = OMBE_TYPE_11;
+            break;
+        case 18:
+            speed.z = 0.5f;
+            if (CoreSave.getGameLevel() == 5) {
+                speed.z = 0.8f;
+            }
+            speed.z += fRand1_1() * 0.1f;
+            speed.x = fRand1_1() * 0.3f;
+            fRand1_1();
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 0.3f;
+            pos *= m_Mtx;
+            shot = OMBE_TYPE_23;
+            break;
+        case 19:
+            speed.z = 0.5f;
+            if (CoreSave.getGameLevel() == 5) {
+                speed.z = 0.8f;
+            }
+            speed.z += fRand1_1() * 0.1f;
+            switch (no) {
+            case 0:
+                break;
+            case 1:
+                speed.x = 0.3f;
+                break;
+            case 2:
+                speed.x = -0.3f;
+                break;
+            case 3:
+                speed.x = 0.15f;
+                break;
+            case 4:
+                speed.x = -0.15f;
+                break;
+            }
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pos.z = 0.3f;
+            pos *= m_Mtx;
+            shot = OMBE_TYPE_23;
+            break;
+        case 20:
+            speed.z = 0.8f;
+            if (CoreSave.getGameLevel() == 5) {
+                speed.z = 1.0f;
+            }
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos = *m_pPos;
+            pos.y += 1.5f;
+            shot = OMBE_TYPE_2;
+            break;
+        case 21: {
+                rot.x = 25.0f * (PI / 180.0f);
+                rot.z = 0.0f;
+                switch (no) {
+                case 0:
+                default:
+                    rot.y = -45.0f * (PI / 180.0f);
+                    break;
+                case 1:
+                    rot.y = -27.0f * (PI / 180.0f);
+                    break;
+                case 2:
+                    rot.y = -9.0f * (PI / 180.0f);
+                    break;
+                case 3:
+                    rot.y = 9.0f * (PI / 180.0f);
+                    break;
+                case 4:
+                    rot.y = 27.0f * (PI / 180.0f);
+                    break;
+                case 5:
+                    rot.y = 45.0f * (PI / 180.0f);
+                    break;
+                }
+                rot.y += m_Rot.y;
+                rot.y = Adjust_theta(rot.y);
+                MtxInitRotVec(mtx, rot, 0);
+                speed.z = 0.5f;
+                speed *= mtx;
+                cParts *pParts = getParts(6);
+                if (pParts) {
+                    pos = *pParts->m_pPos;
+                } else {
+                    pos = *m_pPos;
+                    pos.y += 2.0f;
+                }
+                shot = OMBE_TYPE_29;
+                break;
+            }
+        case 22:
+            speed.z = 0.5f;
+            if (CoreSave.getGameLevel() == 5) {
+                speed.z = 0.8f;
+            }
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 0.3f;
+            pos.z = 0.3f;
+            pos *= m_Mtx;
+            shot = OMBE_TYPE_16;
+            break;
+        case 23:
+            speed.z = 0.3f;
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 1.3f;
+            pos.z = 0.3f;
+            pos *= m_Mtx;
+            shot = OMBE_TYPE_26;
+            break;
+        case 24:
+            speed.z = 0.5f;
+            if (CoreSave.getGameLevel() == 5) {
+                speed.z = 0.8f;
+            }
+            MtxInitRotY(mtx, m_Rot.y);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 1.3f;
+            pos.z = 0.3f;
+            pos *= m_Mtx;
+            shot = OMBE_TYPE_17;
+            break;
+        case 25:
+            {
+                speed.z = 1.2f;
+                if (CoreSave.getGameLevel() == 5) {
+                    speed.z = 1.5f;
+                }
+                pos = *m_pPos;
+                pos.y = pPl->m_pPos->y;
+                cParts *pParts = getParts(9);
+                cParts *pPartsB = getParts(14);
+                if (pParts && pPartsB) {
+                    pos = (*pParts->m_pPos + *pPartsB->m_pPos) * 0.5f;
+                    pos.y = pPl->m_pPos->y;
+                }
+                pos.y += 0.3f;
+                vec = target - pos;
+                ang = capVu0Atan2(vec.x, vec.z);
+                switch (no) {
+                case 0:
+                default:
+                    ang += 0.0f;
+                    break;
+                case 1:
+                    ang += 5.0f * (PI / 180.0f);
+                    break;
+                case 2:
+                    ang += 10.0f * (PI / 180.0f);
+                    break;
+                case 3:
+                    ang += 15.0f * (PI / 180.0f);
+                    break;
+                case 4:
+                    ang += 0.0f;
+                    break;
+                case 5:
+                    ang += -5.0f * (PI / 180.0f);
+                    break;
+                case 6:
+                    ang += -10.0f * (PI / 180.0f);
+                    break;
+                case 7:
+                    ang += -15.0f * (PI / 180.0f);
+                    break;
+                }
+                MtxInitRotY(mtx, ang);
+                speed *= mtx;
+                shot = OMBE_TYPE_31;
+                break;
+            }
+        case 26:
+            {
+                speed.z = 0.8f;
+                if (CoreSave.getGameLevel() == 5) {
+                    speed.z = 1.0f;
+                }
+                pos = *m_pPos;
+                pos.y = pPl->m_pPos->y;
+                cParts *pParts = getParts(9);
+                cParts *pPartsB = getParts(14);
+                if (pParts && pPartsB) {
+                    pos = (*pParts->m_pPos + *pPartsB->m_pPos) * 0.5f;
+                    pos.y = pPl->m_pPos->y;
+                }
+                pos.y += 1.5f;
+                vec = target - pos;
+                ang = capVu0Atan2(vec.x, vec.z);
+                switch (no) {
+                case 0:
+                default:
+                    ang += 0.0f;
+                    break;
+                case 1:
+                    ang += 10.0f * (PI / 180.0f);
+                    break;
+                case 2:
+                    ang += 20.0f * (PI / 180.0f);
+                    break;
+                case 3:
+                    ang += 30.0f * (PI / 180.0f);
+                    break;
+                case 4:
+                    ang += 0.0f;
+                    break;
+                case 5:
+                    ang += -10.0f * (PI / 180.0f);
+                    break;
+                case 6:
+                    ang += -20.0f * (PI / 180.0f);
+                    break;
+                case 7:
+                    ang += -30.0f * (PI / 180.0f);
+                    break;
+                }
+                ang = Adjust_theta(ang);
+                MtxInitRotY(mtx, ang);
+                speed *= mtx;
+                shot = OMBE_TYPE_32;
+                break;
+            }
+        case 27:
+            ang = m_Rot.y;
+            if (no) {
+                ang += 10.0f * (PI / 180.0f);
+            } else {
+                ang -= 10.0f * (PI / 180.0f);
+            }
+            ang = Adjust_theta(ang);
+            speed.z = 0.3f;
+            MtxInitRotY(mtx, ang);
+            speed *= mtx;
+            pos.x = 0.0f;
+            pos.y = 1.3f;
+            pos.z = 0.3f;
+            pos.x = no ? 1.0f : -1.0f;
+            pos *= m_Mtx;
+            shot = no ? OMBE_TYPE_27 : OMBE_TYPE_28;
+            break;
+        }
+        pObj->Initialize();
+        *pObj->m_pPos = pos;
+        pObj->m_PosOld = *pObj->m_pPos;
+        pObj->m_Rot.set(0.0f, 0.0f, 0.0f);
+        pObj->SetSpeed(this, speed, shot);
+    }
+}
 
 void cEm00::createGroundBlow(int part, int isOther) {
     cPlBase *pPl = Getplayer();

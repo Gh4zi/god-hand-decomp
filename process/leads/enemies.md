@@ -718,6 +718,12 @@ address, size in bytes, what is visible
   the bodies of `switch (irand() % 3)` stand `default: case 0:`, 1, 2, and each of them is there although two are equal; `jr` with `lw a1,0x304` in its delay slot before a pair of motions: the case in front of it has no `break`, its numbers are lost (`case OBJ_ID_EM0F..` of `R1_damageLaunch`);
   `if ((wall = func_00271EB0()) == 0 || wall >= 3)` with `u32 wall`; a level `slti 5; slti 2`: `case 1: break;` stands there; a table up to 0x27E: `case OBJ_ID_EM56: case OBJ_ID_EM7E: default:`; a call, then the same test again: two `if` in a row, not one;
   a branch that ours has twice at the end of a `switch` over kinds: `default:` first (`em_short.py --variants` with all orders of the arms shows it in one call).
+- Still open in the last third: 0x252070, 0x253048, 0x2557f8 (parked, 98.8 to 99.9%), `setNextAttack` (21,948 bytes), 0x268dc8 (parked, 98.6%), `createBomb`, `setGotoAwayDanger` (98%), `ckSeePlayer` (90%), 0x271810, 0x271eb0 and the parked small ones behind it.
+- **`moveAttack` and `shoot` are done** (14 KB, from the drafts of `em_post.py` in 6 and 7 rounds). What decided: vectors that are made behind the first test are declared in the block of the `if`;
+  a `switch (part)` with a table from 0 has `case 0: default:`; `beq 1; beqz; beq 2` (no `slti 2`) is a `switch` on a `u32`; each `cParts *pParts = getParts(n);` in the block of its `case` (one variable for all moves it to `$a1`);
+  a constant part that stands in a register (`li a0,4; slt v1,a0,v0`) is `parts = 4; getParts(parts)`; two rates by level: `if (level == 5) { speed *= 0.8f; } else { speed *= 0.5f; }`.
+  In a `switch` over kinds look where each arm goes: an arm whose end is merged with the end of the function is `return;`, not `break;` (0x268dc8).
+- `setNextAttack`: `em_post.py 0x262aa8` gives 2,800 lines. A tree of `if (..) { m_Rno1 = n; m_Rno3 = k; return 1; }`: write it flat, with early returns, by the assembly; read the jump tables first.
 - Still open in the last third: 0x252070, 0x253048, 0x2557f8 (parked, 98.8 to 99.9%), `moveAttack`, `setNextAttack` (21,948 bytes), 0x268dc8, `createBomb`, `shoot`, `setGotoAwayDanger` (98%), `ckSeePlayer` (90%), 0x271810, 0x271eb0 and the parked small ones behind it.
 - `MtxInitRotY(mtx, Adjust_theta(..))` makes the address of the matrix before the inner call and keeps it in a saved register (it is then used again far below): where the game has `addiu a0,sp,X` anew, the angle is a local of its own,
   `dir = Adjust_theta(..); MtxInitRotY(mtx, dir);` (0x22cbc8, 0x22e6a0, 0x22f698).
