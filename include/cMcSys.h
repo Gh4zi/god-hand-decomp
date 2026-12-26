@@ -1,0 +1,226 @@
+/* What the screens of the memory card have in common: the picture, the list of the saved games and the way through the steps. */
+#ifndef CMCSYS_H
+#define CMCSYS_H
+
+#include "cCoreSave.h"
+#include "cIDBase.h"
+#include "cRoomSave.h"
+#include "cSaveManager.h"
+#include "string.h"
+#include "types.h"
+
+/* the clock of the machine, each number written in decimal digits of four bits */
+struct sceCdCLOCK {
+    u8 stat, second, minute, hour, pad, day, month, year;
+};
+
+/* a saved game; of each file only the first 0x400 bytes are read for the list */
+struct GH_SAVE_WORK {
+    enum {
+        CHECK_SIZE = 0xB108 /* so much goes into m_CheckSum */
+    };
+
+    f32 m_Version;            /* 0x0000 0.1 */
+    int m_SavePoint;          /* 0x0004 eSavePoint */
+    u32 m_OmakeFlag;          /* 0x0008 what this game has opened */
+    u16 m_RoomNo;             /* 0x000C */
+    u16 m_ClearNum;           /* 0x000E */
+    s8 m_GameLevel;           /* 0x0010 */
+    sceCdCLOCK m_Clock;       /* 0x0012 when it was saved */
+    CORE_SAVE m_Core;         /* 0x0020 */
+    ROOM_SAVE_WORK m_Room;    /* 0x14C0 */
+    CHECK_POINT m_CheckPoint; /* 0xB0F0 */
+    u64 m_CheckSum;           /* 0xB110 */
+};
+
+/* GUESS: the name. A bit for each saved game */
+class cMcFileFlag {
+public:
+    enum {
+        BIT_NUM = 20,
+        WORD_NUM = 1
+    };
+
+    void clear() {
+        for (int i = 0; i < WORD_NUM; i++) {
+            m_Flag[i] = 0;
+        }
+    }
+    /* no -1: any */
+    bool ck(int no) {
+        no %= BIT_NUM;
+        if (no < 0) {
+            for (int i = 0; i < WORD_NUM; i++) {
+                if (m_Flag[i]) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return (m_Flag[no / 32] & (1 << no)) != 0;
+    }
+    void on(int no) { m_Flag[no / 32] |= 1 << no; }
+    void off(int no) { m_Flag[no / 32] &= ~(1 << no); }
+
+    u32 m_Flag[WORD_NUM]; /* 0x0 */
+};
+
+class cMcSys {
+public:
+    /* the parts of the picture. GUESS: all names */
+    enum eMcIdMarkNo {
+        MARK_ARROW_UP = 0,
+        MARK_ARROW_DOWN = 1,
+        MARK_HELP0 = 2,
+        MARK_HELP1 = 3,
+        MARK_HELP2 = 4,
+        MARK_ROW_CURSOR = 5,
+        MARK_ROW_POS = 6,      /* and 7, 8 */
+        MARK_HELP3 = 9,
+        MARK_TITLE_SAVE = 10,
+        MARK_TITLE_LOAD = 11,
+        MARK_LIST = 12,
+        MARK_FILTER = 13,
+        MARK_14 = 14,
+        MARK_ROW = 0x10,       /* these for each of the three rows */
+        MARK_ROW_NO = 0x14,
+        MARK_ROW_PLACE = 0x18,
+        MARK_ROW_HOUR = 0x24,
+        MARK_ROW_MINUTE = 0x28,
+        MARK_ROW_SECOND = 0x2C,
+        MARK_ROW_LEVEL = 0x30,
+        MARK_ROW_CLEAR_NUM = 0x34,
+        MARK_ROW_NO_DATA = 0x60,
+        MARK_ROW_CLEAR = 0x76,
+        MARK_WINDOW = 0x40,
+        MARK_WINDOW_TEXT = 0x41,
+        MARK_SMALL = 0x42,     /* the small window */
+        MARK_SMALL_TEXT = 0x43,
+        MARK_SMALL_TEXT2 = 0x71,
+        MARK_CHOICE_CURSOR = 0x50,
+        MARK_YES_POS = 0x51,
+        MARK_NO_POS = 0x52,
+        MARK_SMALL_YES_POS = 0x53,
+        MARK_SMALL_NO_POS = 0x54,
+        MARK_YES = 0x55,
+        MARK_NO = 0x56,
+        MARK_SMALL_YES = 0x57,
+        MARK_SMALL_NO = 0x58,
+        MARK_SMALL_YES2 = 0x74,
+        MARK_SMALL_NO2 = 0x75
+    };
+
+    /* m_Flag */
+    enum {
+        FLAG_ACTIVE = 0x80000000,    /* GUESS */
+        FLAG_DISP = 0x40000000,      /* the parts of the picture are there */
+        FLAG_GAME_MOVE_ON = 0x20000000, /* GUESS: sets the next one */
+        FLAG_GAME_MOVE = 0x10000000, /* the room moves on behind the screen */
+        FLAG_STICK = 0x08000000,     /* this screen has set PAD_INFO::m_StickToCross */
+        FLAG_FILTER = 0x02000000,    /* the list gets dark */
+        FLAG_BOOT = 0x01000000,
+        FLAG_SAVE = 0x00800000,
+        FLAG_LOAD = 0x00400000
+    };
+
+    enum {
+        FILE_NUM = 20,
+        ROW_NUM = 3,
+        PROGRESS_NUM = 6,
+        INFO_SIZE = 0x400,
+        FILE_CLUSTER = 150 /* so much must be free for a new saved game */
+    };
+
+    cMcSys() {}
+    virtual ~cMcSys() {}
+
+    void Initialize();
+    void End();
+    void SetDisp();
+    void CursorAnim();
+    void FilterAnim();
+    void ClearProgressCnt();
+    void AddProgressCnt(int no);
+    void setProgressSave();
+    void setProgressTime(f32 frames);
+    void setProgressCheck();
+    void setProgress(f32 progress);
+    void setChoise(eMcIdMarkNo window);
+    void SetPrintSaveData(int top, int move);
+    void SetPrintSaveDataSub(int row, int no, int savePoint, int hour, int minute, int second, s8 level, u16 room, u16 clearNum);
+    int SetIdData(const char *path, bool a);
+    void ReleseIdData();
+    int DispInit(unsigned int kind);
+    void SetIdMess(eMcIdMarkNo no, unsigned int mess);
+    void SetIdWinMessSmall(unsigned int mess, int a);
+    void SetIdWinMess(unsigned int mess, bool isFilter);
+    void SetIdNumber(eMcIdMarkNo no, int num);
+    void SetIdDisp(eMcIdMarkNo no, bool isDisp);
+    void CopyIdWorldPos(eMcIdMarkNo to, eMcIdMarkNo from);
+    void SetIdColor(eMcIdMarkNo no, unsigned int color);
+    void SetIdScale(eMcIdMarkNo no, f32 x, f32 y);
+    void DispSet();
+    void DispReset();
+    void StopSet();
+    void StopReset();
+    void Sleep(int frames);
+    void Move();
+    void Trans();
+    void GameTaskSuspend();
+    void GameTaskSignal();
+    u64 MakeCheckSum(GH_SAVE_WORK *pSave);
+    void ClockTimeInit();
+    int GetNewFile();
+    int ClockTimeCheck();
+    GH_SAVE_WORK *GetInfoDataAddr(int no);
+    int GetInfoSavePoint(int no);
+    void SetInfoSavePoint(int no, eSavePoint point);
+    void GetInfoPlayTime(int no, int &hour, int &minute, int &second);
+    void GetInfoPlayTime(GH_SAVE_WORK *pSave, int &hour, int &minute, int &second);
+    void omakeStatusSet();
+    void CheckOmakeFlag(int no);
+    void CheckOmakeFlag(GH_SAVE_WORK *pSave);
+    void SetOmakeFlag(GH_SAVE_WORK *pSave);
+    s8 GetInfoGameLevel(int no);
+    void SetInfoGameLevel(int no, s8 level);
+    u16 GetInfoRoomNum(int no);
+    void SetInfoRoomNum(int no, u16 room);
+    u16 GetInfoClearNum(int no);
+    void SetInfoClearNum(int no, u16 num);
+    int GetSaveFileIndex();
+    int isNewSave();
+
+    u8 m_IsEnd;                 /* 0x00 */
+    int m_CheckNo;              /* 0x04 the file that is looked for */
+    int m_LoadNo;               /* 0x08 the file whose head is read */
+    u8 m_IsYes;                 /* 0x0C */
+    u8 field_0x0d;              /* 0x0D */
+    int m_Fd;                   /* 0x10 */
+    u8 field_0x14[0xC];         /* 0x14 */
+    cIDBase m_Id;               /* 0x20 */
+    void *m_pIdData;            /* 0x70 */
+    u32 m_Flag;                 /* 0x74 FLAG_... */
+    int m_Mess;                 /* 0x78 which window SetDisp() shows, 0: none */
+    int m_Error;                /* 0x7C */
+    u8 *m_pInfo;                /* 0x80 INFO_SIZE bytes of each saved game */
+    int m_Retry;                /* 0x84 */
+    cMcFileFlag m_IsFile;       /* 0x88 */
+    u8 field_0x8c[0xC];         /* 0x8C */
+    int m_ProgressCnt[PROGRESS_NUM]; /* 0x98 */
+    f32 m_Progress;             /* 0xB0 */
+    f32 m_ProgressAdd;          /* 0xB4 */
+    int m_ProgressNo;           /* 0xB8 */
+    int field_0xbc;             /* 0xBC */
+    int field_0xc0;             /* 0xC0 */
+    int field_0xc4;             /* 0xC4 */
+    int field_0xc8;             /* 0xC8 */
+    int field_0xcc;             /* 0xCC */
+    int field_0xd0;             /* 0xD0 */
+    int m_TopNo;                /* 0xD4 the first row of the list */
+    int m_CursorNo;             /* 0xD8 0 to 2 */
+    int m_FrameRate;            /* 0xDC */
+    sceCdCLOCK m_NewClock;      /* 0xE0 the latest of all saved games */
+    int m_Count;                /* 0xE8 frames */
+};
+
+#endif

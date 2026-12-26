@@ -1,0 +1,584 @@
+#include <new>
+#include "cMcSys.h"
+#include "cDvd.h"
+#include "cMc.h"
+#include "cMcPort.h"
+#include "cTaskManager.h"
+#include "memory.h"
+#include "include_asm.h"
+#include "Sys.h"
+
+void cMcSys::Initialize() {
+    m_pIdData = 0;
+    m_Flag = 0;
+    field_0xbc = 0;
+    field_0xc0 = 0;
+    field_0xc8 = 0;
+    field_0xcc = 0;
+    field_0xd0 = 0;
+    m_FrameRate = Sys.m_FrameRate;
+    ClockTimeInit();
+    Sys.m_Flag584 |= 0x4000;
+    if (Sys.m_Pad[0].m_StickToCross == 0) {
+        Sys.m_Pad[0].m_StickToCross = 1;
+        m_Flag |= FLAG_STICK;
+    }
+    m_Flag |= FLAG_ACTIVE;
+}
+
+INCLUDE_ASM(End__6cMcSys);
+
+void cMcSys::SetDisp() {
+    if (!(m_Flag & FLAG_DISP)) {
+        return;
+    }
+    m_Flag &= ~FLAG_FILTER;
+    SetIdMess(MARK_YES, 0x2005);
+    SetIdMess(MARK_NO, 0x2005);
+    SetIdMess(MARK_SMALL_YES, 0x2005);
+    SetIdMess(MARK_SMALL_NO, 0x2005);
+    SetIdMess(MARK_SMALL_YES2, 0x2005);
+    SetIdMess(MARK_SMALL_NO2, 0x2005);
+    SetIdDisp(MARK_WINDOW, false);
+    SetIdDisp(MARK_WINDOW_TEXT, false);
+    SetIdDisp(MARK_SMALL, false);
+    SetIdDisp(MARK_SMALL_TEXT, false);
+    SetIdDisp(MARK_SMALL_TEXT2, false);
+    SetIdDisp(MARK_CHOICE_CURSOR, false);
+    SetIdDisp(MARK_ROW_CURSOR, false);
+    SetIdDisp(MARK_ARROW_UP, false);
+    SetIdDisp(MARK_ARROW_DOWN, false);
+    switch (m_Mess) {
+    case 1:
+    case 2:
+        setProgressCheck();
+        SetIdDisp(MARK_WINDOW, true);
+        SetIdWinMess(0x2007, true);
+        break;
+    case 3:
+        SetIdDisp(MARK_WINDOW, true);
+        SetIdWinMess(0x2015, true);
+        setProgressSave();
+        break;
+    case 4:
+        SetIdDisp(MARK_WINDOW, true);
+        SetIdWinMess(0x2016, true);
+        setProgressTime(20.0f);
+        break;
+    case 5:
+        SetIdDisp(MARK_WINDOW, true);
+        SetIdWinMess(0x2012, true);
+        setProgressTime(160.0f);
+        break;
+    case 6:
+        SetIdDisp(MARK_WINDOW, true);
+        SetIdWinMess(0x2011, true);
+        setChoise(MARK_WINDOW);
+        break;
+    case 7:
+        SetIdDisp(MARK_ROW_CURSOR, true);
+        CopyIdWorldPos(MARK_ROW_CURSOR, (eMcIdMarkNo)(m_CursorNo + MARK_ROW_POS));
+        SetIdDisp(MARK_SMALL, true);
+        SetIdWinMessSmall(0x2010, 1);
+        setChoise(MARK_SMALL);
+        break;
+    case 8:
+        SetIdDisp(MARK_ROW_CURSOR, true);
+        CopyIdWorldPos(MARK_ROW_CURSOR, (eMcIdMarkNo)(m_CursorNo + MARK_ROW_POS));
+        SetIdDisp(MARK_SMALL, true);
+        SetIdWinMessSmall(0x200E, 1);
+        setChoise(MARK_SMALL);
+        break;
+    case 9:
+        SetIdDisp(MARK_ROW_CURSOR, true);
+        CopyIdWorldPos(MARK_ROW_CURSOR, (eMcIdMarkNo)(m_CursorNo + MARK_ROW_POS));
+        SetIdDisp(MARK_SMALL, true);
+        SetIdWinMessSmall(0x200F, 1);
+        setChoise(MARK_SMALL);
+        break;
+    case 10:
+        SetIdDisp(MARK_SMALL, true);
+        SetIdWinMessSmall(0x2019, 1);
+        break;
+    case 11:
+        SetIdDisp(MARK_SMALL, true);
+        SetIdWinMessSmall(0x201A, 1);
+        break;
+    case 12:
+        SetIdDisp(MARK_SMALL, true);
+        SetIdWinMessSmall(0x2014, 1);
+        break;
+    case 13:
+        SetIdDisp(MARK_SMALL, true);
+        SetIdWinMessSmall(0x2017, 1);
+        break;
+    case 14:
+        SetIdDisp(MARK_SMALL, true);
+        SetIdWinMessSmall(0x2018, 1);
+        break;
+    case 15:
+        SetIdDisp(MARK_SMALL, true);
+        SetIdWinMessSmall(0x2013, 1);
+        break;
+    case 16:
+        SetIdDisp(MARK_WINDOW, true);
+        SetIdWinMess(0x200B, true);
+        setChoise(MARK_WINDOW);
+        break;
+    case 17:
+        SetIdDisp(MARK_WINDOW, true);
+        SetIdWinMess(0x200C, true);
+        setChoise(MARK_WINDOW);
+        break;
+    case 18:
+        SetIdDisp(MARK_WINDOW, true);
+        SetIdWinMess(0x201F, false);
+        break;
+    case 19:
+        SetIdDisp(MARK_WINDOW, true);
+        SetIdWinMess(0x200A, false);
+        break;
+    case 20:
+        SetIdDisp(MARK_WINDOW, true);
+        SetIdWinMess(0x2020, false);
+        break;
+    case 25:
+        SetIdDisp(MARK_WINDOW, true);
+        SetIdWinMess(0x2021, false);
+        break;
+    case 21:
+        SetIdDisp(MARK_ROW_CURSOR, true);
+        CopyIdWorldPos(MARK_ROW_CURSOR, (eMcIdMarkNo)(m_CursorNo + MARK_ROW_POS));
+        SetIdDisp(MARK_SMALL, true);
+        if (Sys.m_RoomNo == 0x22) {
+            SetIdWinMessSmall(0x20A7, 1);
+        } else {
+            SetIdWinMessSmall(0x201B, 1);
+        }
+        setChoise(MARK_SMALL);
+        break;
+    case 22:
+        SetIdDisp(MARK_ROW_CURSOR, true);
+        CopyIdWorldPos(MARK_ROW_CURSOR, (eMcIdMarkNo)(m_CursorNo + MARK_ROW_POS));
+        SetIdDisp(MARK_SMALL, true);
+        if (Sys.m_Flag5e4[0] & 0x4000) {
+            SetIdWinMessSmall(0x201C, 2);
+        } else {
+            SetIdWinMessSmall(0x201D, 2);
+        }
+        setChoise(MARK_SMALL);
+        break;
+    case 23:
+        SetIdDisp(MARK_WINDOW, true);
+        SetIdWinMess(0x201E, false);
+        setChoise(MARK_WINDOW);
+        break;
+    case 24:
+        SetIdDisp(MARK_WINDOW, true);
+        SetIdWinMess(0x2008, true);
+        break;
+    default:
+        SetIdDisp(MARK_ROW_CURSOR, true);
+        CopyIdWorldPos(MARK_ROW_CURSOR, (eMcIdMarkNo)(m_CursorNo + MARK_ROW_POS));
+        SetIdDisp(MARK_ARROW_UP, true);
+        SetIdDisp(MARK_ARROW_DOWN, true);
+        break;
+    }
+    CursorAnim();
+    FilterAnim();
+}
+
+INCLUDE_ASM(CursorAnim__6cMcSys);
+
+void cMcSys::FilterAnim() {
+    if (!(m_Flag & FLAG_DISP)) {
+        return;
+    }
+    s16 a = m_Id.getIDWork(MARK_FILTER)->m_Color.c.a;
+    if (m_Flag & FLAG_FILTER) {
+        a += 3;
+        if (a > 18) {
+            a = 18;
+        }
+    } else {
+        a -= 3;
+        if (a < 0) {
+            a = 0;
+        }
+    }
+    m_Id.getIDWork(MARK_FILTER)->m_Color.c.a = a;
+}
+
+void cMcSys::ClearProgressCnt() {
+    memset(m_ProgressCnt, 0, sizeof(m_ProgressCnt));
+    m_Progress = 0.0f;
+    m_ProgressAdd = 0.0f;
+    m_ProgressNo = 0;
+}
+
+void cMcSys::AddProgressCnt(int no) {
+    if (no < PROGRESS_NUM) {
+        m_ProgressCnt[no]++;
+    }
+}
+
+INCLUDE_ASM(setProgressSave__6cMcSys);
+
+void cMcSys::setProgressTime(f32 frames) {
+    f32 progress = m_Progress + 1.0f / frames;
+    if (progress > 1.0f) {
+        progress = 1.0f;
+    }
+    setProgress(progress);
+}
+
+INCLUDE_ASM(setProgressCheck__6cMcSys);
+
+void cMcSys::setProgress(f32 progress) {
+    m_Progress = progress;
+}
+
+void cMcSys::setChoise(eMcIdMarkNo window) {
+    if (!(m_Flag & FLAG_DISP)) {
+        return;
+    }
+    switch (window) {
+    case MARK_WINDOW:
+        SetIdMess(MARK_YES, 0x2003);
+        SetIdMess(MARK_NO, 0x2004);
+        SetIdDisp(MARK_CHOICE_CURSOR, true);
+        if (m_IsYes) {
+            CopyIdWorldPos(MARK_CHOICE_CURSOR, MARK_YES_POS);
+        } else {
+            CopyIdWorldPos(MARK_CHOICE_CURSOR, MARK_NO_POS);
+        }
+        break;
+    case MARK_SMALL:
+        SetIdMess(MARK_SMALL_YES, 0x2003);
+        SetIdMess(MARK_SMALL_NO, 0x2004);
+        SetIdMess(MARK_SMALL_YES2, 0x2003);
+        SetIdMess(MARK_SMALL_NO2, 0x2004);
+        SetIdDisp(MARK_CHOICE_CURSOR, true);
+        if (m_IsYes) {
+            CopyIdWorldPos(MARK_CHOICE_CURSOR, MARK_SMALL_YES_POS);
+        } else {
+            CopyIdWorldPos(MARK_CHOICE_CURSOR, MARK_SMALL_NO_POS);
+        }
+        break;
+    }
+}
+
+void cMcSys::SetPrintSaveData(int top, int move) {
+    for (int i = 0; i < ROW_NUM; i++) {
+        int hour, minute, second;
+        int no = (top + FILE_NUM + i) % FILE_NUM;
+        GetInfoPlayTime(no, hour, minute, second);
+        int point = GetInfoSavePoint(no);
+        s8 level = GetInfoGameLevel(no);
+        u16 room = GetInfoRoomNum(no);
+        SetPrintSaveDataSub(i, no, point, hour, minute, second, level, room, GetInfoClearNum(no));
+    }
+}
+
+INCLUDE_ASM(SetPrintSaveDataSub__6cMcSysiiiiiiScUsUs);
+
+int cMcSys::SetIdData(const char *path, bool a) {
+    eDvdId id = Dvd.ReadAlloc(path, &m_pIdData, SubScrHeap, DVD_ID_NONE, 0, 0, 0);
+    if (m_pIdData) {
+        while (Dvd.Check(id)) {
+            Sleep(1);
+        }
+        IDManager->setIDData((eIdData)11, (unsigned int *)m_pIdData);
+        if (m_Id.initialize((eIdData)11, (eIdNo)0)) {
+            m_Id.setPackedMessData((eIdData)11, (eIdNo)1);
+            m_Flag |= FLAG_DISP;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+INCLUDE_ASM(ReleseIdData__6cMcSys);
+
+INCLUDE_ASM(DispInit__6cMcSysUi);
+
+void cMcSys::SetIdMess(eMcIdMarkNo no, unsigned int mess) {
+    if (m_Flag & FLAG_DISP) {
+        m_Id.getIDWork(no)->m_MessageNo = mess;
+        m_Id.showFamily(no);
+        m_Id.setDispFamily(no, true);
+    }
+}
+
+void cMcSys::SetIdWinMessSmall(unsigned int mess, int a) {
+    SetIdMess(MARK_SMALL_TEXT, mess);
+    SetIdMess(MARK_SMALL_TEXT2, mess);
+}
+
+void cMcSys::SetIdWinMess(unsigned int mess, bool isFilter) {
+    SetIdMess(MARK_WINDOW_TEXT, mess);
+    m_Flag |= FLAG_FILTER;
+}
+
+void cMcSys::SetIdNumber(eMcIdMarkNo no, int num) {
+    if (m_Flag & FLAG_DISP) {
+        m_Id.getIDWork(no)->m_Number = num;
+        m_Id.setDispFamily(no, true);
+    }
+}
+
+void cMcSys::SetIdDisp(eMcIdMarkNo no, bool isDisp) {
+    if (m_Flag & FLAG_DISP) {
+        cIDWork *pWork = m_Id.getIDWork(no);
+        bool isHide = isDisp != true;
+        if (isHide) {
+            pWork->hideFamily();
+        } else {
+            pWork->showFamily();
+        }
+        m_Id.setDispFamily(no, isDisp);
+    }
+}
+
+void cMcSys::CopyIdWorldPos(eMcIdMarkNo to, eMcIdMarkNo from) {
+    if (m_Flag & FLAG_DISP) {
+        cIDWork *pTo = m_Id.getIDWork(to);
+        cIDWork *pFrom = m_Id.getIDWork(from);
+        pTo->m_X = pFrom->m_X;
+        pTo->m_Y = pFrom->m_Y;
+    }
+}
+
+void cMcSys::SetIdColor(eMcIdMarkNo no, unsigned int color) {
+    if (m_Flag & FLAG_DISP) {
+        m_Id.getIDWork(no)->m_Color.rgba = color;
+    }
+}
+
+void cMcSys::SetIdScale(eMcIdMarkNo no, f32 x, f32 y) {
+    if (m_Flag & FLAG_DISP) {
+        m_Id.getIDWork(no)->m_ScaleX = x;
+        m_Id.getIDWork(no)->m_ScaleY = y;
+    }
+}
+
+void cMcSys::DispSet() {
+}
+
+void cMcSys::DispReset() {
+}
+
+void cMcSys::StopSet() {
+}
+
+void cMcSys::StopReset() {
+}
+
+void cMcSys::Sleep(int frames) {
+    if (bitCk(Sys.m_Flag5e4, cSys::FLAG5E4_MC_TASK)) {
+        for (int i = 0; i < frames; i++) {
+            Move();
+            Trans();
+            GlobalTask.sleep(1);
+        }
+        if (m_Flag & FLAG_GAME_MOVE_ON) {
+            m_Flag |= FLAG_GAME_MOVE;
+        }
+    }
+}
+
+void cMcSys::Move() {
+    if (m_Flag & FLAG_DISP) {
+        m_Id.move();
+    }
+    if (m_Flag & FLAG_GAME_MOVE) {
+        Mc.Move();
+    }
+}
+
+void cMcSys::Trans() {
+    if (m_Flag & FLAG_DISP) {
+        m_Id.trans();
+    }
+    if (m_Flag & FLAG_GAME_MOVE) {
+        Mc.Trans();
+    }
+}
+
+void cMcSys::GameTaskSuspend() {
+}
+
+void cMcSys::GameTaskSignal() {
+}
+
+INCLUDE_ASM(MakeCheckSum__6cMcSysP12GH_SAVE_WORK);
+
+void cMcSys::ClockTimeInit() {
+    memset(&m_NewClock, 0, sizeof(m_NewClock));
+}
+
+INCLUDE_ASM(GetNewFile__6cMcSys);
+
+int cMcSys::ClockTimeCheck() {
+    return (GetNewFile() + FILE_NUM - 1) % FILE_NUM;
+}
+
+GH_SAVE_WORK *cMcSys::GetInfoDataAddr(int no) {
+    return (GH_SAVE_WORK *)(m_pInfo + no * INFO_SIZE);
+}
+
+int cMcSys::GetInfoSavePoint(int no) {
+    return GetInfoDataAddr(no)->m_SavePoint;
+}
+
+void cMcSys::SetInfoSavePoint(int no, eSavePoint point) {
+    GetInfoDataAddr(no)->m_SavePoint = point;
+}
+
+void cMcSys::GetInfoPlayTime(int no, int &hour, int &minute, int &second) {
+    GetInfoPlayTime(GetInfoDataAddr(no), hour, minute, second);
+}
+
+void cMcSys::GetInfoPlayTime(GH_SAVE_WORK *pSave, int &hour, int &minute, int &second) {
+    u32 time = pSave->m_Core.m_GlobalTime / 30;
+    hour = time / 3600;
+    if (hour > 99) {
+        hour = 99;
+    }
+    minute = time / 60 % 60;
+    second = time % 60;
+}
+
+void cMcSys::omakeStatusSet() {
+    for (int i = 0; i < FILE_NUM; i++) {
+        CheckOmakeFlag(i);
+    }
+}
+
+void cMcSys::CheckOmakeFlag(int no) {
+    CheckOmakeFlag(GetInfoDataAddr(no % FILE_NUM));
+}
+
+void cMcSys::CheckOmakeFlag(GH_SAVE_WORK *pSave) {
+    if (pSave->m_Core.m_ClearNum) {
+        bitOn(&Sys.m_Flag584, 63);
+    }
+    if (pSave->m_OmakeFlag & 0x1) {
+        bitOn(&Sys.m_Flag584, 63);
+    }
+    if (pSave->m_OmakeFlag & 0x2) {
+        bitOn(&Sys.m_Flag584, 62);
+    }
+    if (pSave->m_OmakeFlag & 0x4) {
+        bitOn(&Sys.m_Flag584, 61);
+    }
+    if (pSave->m_OmakeFlag & 0x200) {
+        bitOn(&Sys.m_Flag584, 53);
+    }
+    if (pSave->m_OmakeFlag & 0x8) {
+        bitOn(&Sys.m_Flag584, 60);
+    }
+    if (pSave->m_OmakeFlag & 0x10) {
+        bitOn(&Sys.m_Flag584, 59);
+    }
+    if (pSave->m_OmakeFlag & 0x20) {
+        bitOn(&Sys.m_Flag584, 58);
+    }
+    if (pSave->m_OmakeFlag & 0x40) {
+        bitOn(&Sys.m_Flag584, 57);
+    }
+    if (pSave->m_OmakeFlag & 0x80) {
+        bitOn(&Sys.m_Flag584, 56);
+    }
+    if (pSave->m_OmakeFlag & 0x100) {
+        bitOn(&Sys.m_Flag584, 54);
+    }
+    if (pSave->m_Core.m_ClearNum >= 99) {
+        bitOn(&Sys.m_Flag584, 63);
+        bitOn(&Sys.m_Flag584, 60);
+        bitOn(&Sys.m_Flag584, 61);
+        bitOn(&Sys.m_Flag584, 60);
+        bitOn(&Sys.m_Flag584, 53);
+        bitOn(&Sys.m_Flag584, 59);
+        bitOn(&Sys.m_Flag584, 58);
+        bitOn(&Sys.m_Flag584, 57);
+        bitOn(&Sys.m_Flag584, 56);
+        bitOn(&Sys.m_Flag584, 54);
+    }
+}
+
+void cMcSys::SetOmakeFlag(GH_SAVE_WORK *pSave) {
+    if (pSave->m_Core.m_ClearNum) {
+        pSave->m_OmakeFlag |= 0x1;
+    }
+    if (bitCk(&Sys.m_Flag584, 63)) {
+        pSave->m_OmakeFlag |= 0x1;
+    }
+    if (bitCk(&Sys.m_Flag584, 62)) {
+        pSave->m_OmakeFlag |= 0x2;
+    }
+    if (bitCk(&Sys.m_Flag584, 61)) {
+        pSave->m_OmakeFlag |= 0x4;
+    }
+    if (bitCk(&Sys.m_Flag584, 53)) {
+        pSave->m_OmakeFlag |= 0x200;
+    }
+    if (bitCk(&Sys.m_Flag584, 60)) {
+        pSave->m_OmakeFlag |= 0x8;
+    }
+    if (bitCk(&Sys.m_Flag584, 59)) {
+        pSave->m_OmakeFlag |= 0x10;
+    }
+    if (bitCk(&Sys.m_Flag584, 58)) {
+        pSave->m_OmakeFlag |= 0x20;
+    }
+    if (bitCk(&Sys.m_Flag584, 57)) {
+        pSave->m_OmakeFlag |= 0x40;
+    }
+    if (bitCk(&Sys.m_Flag584, 56)) {
+        pSave->m_OmakeFlag |= 0x80;
+    }
+    if (bitCk(&Sys.m_Flag584, 54)) {
+        pSave->m_OmakeFlag |= 0x100;
+    }
+}
+
+s8 cMcSys::GetInfoGameLevel(int no) {
+    return GetInfoDataAddr(no)->m_GameLevel;
+}
+
+void cMcSys::SetInfoGameLevel(int no, s8 level) {
+    GetInfoDataAddr(no)->m_GameLevel = level;
+}
+
+u16 cMcSys::GetInfoRoomNum(int no) {
+    return GetInfoDataAddr(no)->m_RoomNo;
+}
+
+void cMcSys::SetInfoRoomNum(int no, u16 room) {
+    GetInfoDataAddr(no)->m_RoomNo = room;
+}
+
+u16 cMcSys::GetInfoClearNum(int no) {
+    return GetInfoDataAddr(no)->m_ClearNum;
+}
+
+void cMcSys::SetInfoClearNum(int no, u16 num) {
+    GetInfoDataAddr(no)->m_ClearNum = num;
+}
+
+int cMcSys::GetSaveFileIndex() {
+    for (int i = FILE_NUM - 1; i >= 0; i--) {
+        if (GetInfoSavePoint(i) != SAVE_POINT_NONE) {
+            return i + 1;
+        }
+    }
+    return 0;
+}
+
+int cMcSys::isNewSave() {
+    if (!(m_Flag & FLAG_SAVE)) {
+        return 1;
+    }
+    return McPort.m_Free >= FILE_CLUSTER;
+}
