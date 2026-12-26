@@ -288,7 +288,7 @@ public:
     void func_00230F20();
     void func_002311A8();
     void R1_waitPlayerNear();
-    void func_00231AC0();
+    void R1_turnBlow();
     void func_00232500();
     void func_00233248();
     void R1_swingWeapon();
@@ -334,7 +334,7 @@ public:
     void func_0023D568();
     void func_0023D7D0();
     void func_0023E6B0();
-    void func_0023F028();
+    void R1_attackEma2();
     void R1_standUp();
     void func_0023F970();
     void R1_jumpToPlace();

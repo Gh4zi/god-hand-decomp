@@ -83,7 +83,7 @@ main,0x0022fae0,func_0022FAE0__5cEm00,ours
 main,0x00230f20,func_00230F20__5cEm00,ours
 main,0x002311a8,func_002311A8__5cEm00,ours
 main,0x231300,R1_waitPlayerNear__5cEm00,ours
-main,0x00231ac0,func_00231AC0__5cEm00,ours
+main,0x231ac0,R1_turnBlow__5cEm00,ours
 main,0x00232500,func_00232500__5cEm00,ours
 main,0x00233248,func_00233248__5cEm00,ours
 main,0x233738,R1_swingWeapon__5cEm00,ours
@@ -129,7 +129,7 @@ main,0x0023d410,func_0023D410__5cEm00,ours
 main,0x0023d568,func_0023D568__5cEm00,ours
 main,0x0023d7d0,func_0023D7D0__5cEm00,ours
 main,0x0023e6b0,func_0023E6B0__5cEm00,ours
-main,0x0023f028,func_0023F028__5cEm00,ours
+main,0x23f028,R1_attackEma2__5cEm00,ours
 main,0x23f5c8,R1_standUp__5cEm00,ours
 main,0x0023f970,func_0023F970__5cEm00,ours
 main,0x23fa88,R1_jumpToPlace__5cEm00,ours
