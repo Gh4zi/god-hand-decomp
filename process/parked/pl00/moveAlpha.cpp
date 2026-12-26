@@ -1,4 +1,7 @@
-/* main:0x123160. the shape of the code is known; the smaller of the rate and 1.0f is an inline that takes both by reference (1.0f stands in the stack frame). Next: that inline in range.h, then compare. */
+/* main:0x123160. 79%, 189 of 190 instructions: MoveParam. The game loads the four limits each from its own address (0x3BD490 to 0x3BD49C), this version from
+   the address of MoveParam; the frame has 16 bytes more (1.0f stands twice, at 0x20 and 0x24). Excluded: min as a < b, its arguments exchanged, a switch over the mode.
+   Next: the limits as a constant of their own. */
+inline f32 min(const f32 &a, const f32 &b) { return b < a ? b : a; }
 void pl00::moveAlpha() {
     if (m_PlFlag & PLFLAG_PL03) {
         m_ModelFlag |= MODEL_FADE;
