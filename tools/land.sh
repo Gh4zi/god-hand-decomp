@@ -380,8 +380,13 @@ if [ "$verdict" != LANDED ]; then
     esac
 fi
 bring "$work" "$(git rev-parse main)"; note="$([ $? = 0 ] && [ -z "$CLASH" ] || echo " | the lane needs a look, see above")"
-if [ -f tools/retry_parked.py ] && git diff --name-only "$hash^" "$hash" | grep -q '^include/'; then
-    DK_TIMEOUT=100 tools/dk.sh python3 tools/retry_parked.py 2>&1 | grep '^BETTER' | cut -c1-300
+# The saved versions that became better: looked for in the background, never two at once in a lane; what the last search found is said now, once.
+if [ -f tools/retry_parked.py ]; then
+    tools/dk.sh sh -c '[ ! -s build/retry.txt ] || { cat build/retry.txt; rm -f build/retry.txt; }' 2>/dev/null | cut -c1-300
+    if git diff --name-only "$hash^" "$hash" | grep -q '^include/'; then
+        ( unset LAND_COPY; DK_TIMEOUT=300 nohup tools/dk.sh flock -n build/retry.lock \
+            sh -c 'python3 tools/retry_parked.py 2>&1 | grep "^BETTER" > build/retry.new; mv build/retry.new build/retry.txt' </dev/null >/dev/null 2>&1 & )
+    fi
 fi
 # Near-copies of what has landed, written without anybody (tools/propagate.sh): it runs on by itself, and keeps a second run out itself.
 [ "$lane" = propagate ] || [ ! -f "$MAIN/tools/propagate.sh" ] ||
