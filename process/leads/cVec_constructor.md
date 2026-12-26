@@ -1,6 +1,6 @@
 # The constructor `cVec::cVec()` holds its instruction itself
 
-Decision for the main session: `tools/check_rules.py` allows this instruction only in `include/vu0*.h`. Nothing new is added; it only moves one step.
+**Decided 27 December 2026: accepted, by the user.** It was put so: `tools/check_rules.py` allows this instruction only in `include/vu0*.h`. Nothing new is added; it only moves one step.
 
 - Change: in `include/vec.h` `cVec() { __asm__ __volatile__("sqc2 $vf0, %0" : "=m"(v)); }` in place of `cVec() { vu0InitVector(v); }` (its only user; `vu0InitVector` then goes),
   and the lines `pl01() {}`, `cEm12() {}`, `cEm53() {}`, `cEm57() {}`, `cEm7a() {}`, `cEm7f() {}` leave their headers. In `check_rules.py` `cVec` joins the listed helpers of `include/vec.h`, like `operator-`.

@@ -5,11 +5,6 @@
 
 #include "types.h"
 
-/* d = {0, 0, 0, 1} */
-inline void vu0InitVector(f32 (&d)[4]) {
-    __asm__ __volatile__("sqc2 $vf0, %0" : "=m"(d));
-}
-
 /* d = s, with w */
 inline void vu0CopyVector(f32 (&d)[4], const f32 *s) {
     __asm__ __volatile__(

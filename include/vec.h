@@ -23,7 +23,7 @@ public:
         f32 v[4];
     };
 
-    cVec() { vu0InitVector(v); } /* {0, 0, 0, 1} */
+    cVec() { __asm__ __volatile__("sqc2 $vf0, %0" : "=m"(v)); } /* {0, 0, 0, 1} */
     cVec(f32 vx, f32 vy, f32 vz) {
         x = vx;
         y = vy;

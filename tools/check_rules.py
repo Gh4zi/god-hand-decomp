@@ -11,7 +11,7 @@ FAIL (nothing lands):
       listed there. It is for system control instructions, which the compiler cannot produce (sync, sync.p, ei,
       bc0t / bc0f, the state of the vector unit 1). The list is empty so far;
       in the helpers of ORDINARY below, which hold ordinary instructions because the game's programmers
-      wrote them that way (the compiler never makes this code), and in operator- of cVec: each by its name, in its
+      wrote them that way (the compiler never makes this code), and in the constructor and operator- of cVec: each by its name, in its
       file, with exactly the statement listed there, operands included. No others;
       in a function of config/vector_functions.csv: a function that is as a whole one block of vector
       code. It has one asm statement and no control flow, and in the game at least 85% of its
@@ -82,6 +82,7 @@ ORDINARY = {
     "ftoi": ("include/fpu.h", '__asm__ __volatile__("cvt.w.s %0, %0\\n"\n "mfc1 %1, %0" : "=f"(x), "=r"(r) : "0"(x) : "memory")'),
     "fpuTruncate": ("include/fpu.h", '__asm__ __volatile__("cvt.w.s $f0, %1\\n"\n "cvt.s.w %0, $f0" : "=f"(r) : "f"(x) : "$f0", "memory")'),
     # vector instructions, but in the member itself: a helper that it calls gives other code
+    "cVec": ("include/vec.h", '__asm__ __volatile__("sqc2 $vf0, %0" : "=m"(v))'),
     "operator-": ("include/vec.h", '__asm__ __volatile__("lqc2 $vf4, 0(%1)\\n"\n "lqc2 $vf5, 0(%2)\\n"\n "vsub.xyz $vf4, $vf4, $vf5\\n"\n "sqc2 $vf4, %0" '
                   ': "=m"(r.v) : "r"(v), "r"(o.v))'),
 }

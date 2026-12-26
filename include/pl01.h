@@ -10,7 +10,6 @@ class pl01 : public cObjBase {
 public:
     enum { PEN_NUM = 44 };
 
-    pl01() {}
     virtual ~pl01();
     virtual int Initialize();
     virtual bool isClip() const;
