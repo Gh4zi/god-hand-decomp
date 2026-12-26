@@ -287,5 +287,6 @@ public:
 };
 
 extern cSnd Snd;
+void SetBgmTbl(u16 roomNo, eBgmReqNo no, eBgmState state);
 
 #endif

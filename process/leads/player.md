@@ -61,7 +61,7 @@
 - The head of a state: when only the order at the top differs, try `m_ModelFlag |= 0x10000; m_MutekiTime = 5.0f; m_PlFlag |= ...;` in the other orders, all in one `--variants` run (`R1_catched13`, 0x11a2c0).
 - `cVec pos; pos.x = ; pos.y = ; pos.z = ;` one by one, not `set()`. `*m_pPos = mtx * ofs + pos;` has two places of 16 bytes more than `ofs *= mtx; *m_pPos = pos + ofs;`.
 - `if (m_pThrowObj) { ... m_Rno3 = 3; }`: `motion` and `seq` first, then `m_Rno3`.
-- The small functions behind `checkCommand` (weapons, bombs, throwing, damage, vibration, the other figure) are written. Left: 0x125F38 (called by `cEmManage::Main`), `setSkill`;
+- The small functions behind `checkCommand` (weapons, bombs, throwing, damage, vibration, the other figure) are written. `setSkill` is done. Left: 0x125F38 (called by `cEmManage::Main`);
   parked with a cause: `moveGodReel` (95%), `moveAlpha`, `kickBomb`, `checkKickBomb`, `checkClearFire`, `checkPlCamera`.
 - `isComboEnd(no)`, `checkSceAt13` and the `SetAction...()` of `setScrollFlagScrollLayer.h` are what `checkCommand` asks. `diff = absF(diff)` with the same variable; a flag of `Sys` by its number: `bitCkTop(Sys.m_Flag58c, cSys::NO58C_NO_VIB)`;
   vectors by single members, not `set()`; the place of an enemy: `const cVec *lock = m_pTarget->getLockOnPos(); to.x = lock->x; ...`.
@@ -71,3 +71,7 @@
 - The numbers in the wheel of the god reel (`eCommandNo`): cost 1: 1, 26, 2, 27, 3, 7, 18 to 22, 14, 29, 13, 16, 11, 0, 25, 4; cost 2: 12, 5, 23, 28, 10, 8, 17, 30; cost 3: 6, 9. 0 and 30 need room in the gauge, 8 and 9 lost
   vital; 11 is only in the Japanese version, 24 stands for 6 in the odd costumes, 15 only when the level is 2 or more and the game is not hard. The pictures are the parts 1 to 31 of `Sys.m_pSysData`.
 - The other functions of this kind read `Sys` in two ways: by its member (`Sys` + offset) or through an address (`lw %lo(Sys+0x58C)`): the second is `bitCk` / `flagTest(Sys.m_Flag58c, no)`.
+- 0x125F38, read, not written: it starts the blow that was chosen in the wheel (`m_pActionButton->m_Skill`, an `eCommandNo` up to 0x1F). A first `switch` asks for a target (49 m squared, 81 for
+  the kinds 0x260, 0x264, 0x265, 144 for 0x26A); a second one, 31 cases, sets the state `m_Rno1`, `m_Rno3` for number 18 to 22, the distance `ofs.z` and `turn`; most stop `m_AttackSe`. Then `m_StateTimer`, both turn
+  to each other, and he is put at `ofs` from the enemy.
+- The end of `src/pl00.cpp`: the linker has left the ends of three inline functions of the class there: `m_PlFlag &= ~x` (ac8215f4), `return m_PlFlag & x` (00451024) and one with a frame of 0x70, in this order.
