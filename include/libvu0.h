@@ -16,6 +16,7 @@ void sceVu0ScaleVectorXYZ(f32 *dst, const f32 *src, f32 s); /* w is copied */
 void sceVu0ApplyMatrix(f32 *dst, const f32 (*mtx)[4], const f32 *src);
 void sceVu0MulMatrix(f32 (*dst)[4], const f32 (*a)[4], const f32 (*b)[4]);
 void sceVu0UnitMatrix(f32 (*dst)[4]);
+void sceVu0InversMatrix(f32 (*dst)[4], const f32 (*src)[4]);
 void sceVu0CameraMatrix(f32 (*dst)[4], const f32 *pos, const f32 *dir, const f32 *up);
 void sceVu0CopyMatrix(f32 (*dst)[4], const f32 (*src)[4]);
 void sceVu0RotMatrix(f32 (*dst)[4], const f32 (*src)[4], const f32 *rot);

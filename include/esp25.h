@@ -9,7 +9,6 @@
 class esp25 : public espBase
 {
 public:
-    esp25();
     virtual ~esp25();
     virtual int setup(tagEFF_PARAM *pParam);
     virtual void update();

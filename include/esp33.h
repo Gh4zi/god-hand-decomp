@@ -8,7 +8,6 @@
 class esp33 : public espBase
 {
 public:
-    esp33();
     virtual ~esp33() {}
     virtual int setup(tagEFF_PARAM *pParam);
     virtual void update();

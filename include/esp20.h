@@ -17,7 +17,7 @@ public:
         TYPE_NUM
     };
 
-    esp20();
+    esp20() { m_pModel = 0; }
     virtual ~esp20();
     virtual int setup(tagEFF_PARAM *pParam);
     virtual void update();

@@ -6,7 +6,7 @@ extern "C" {
 void sceVu0CopyMatrix(f32 (*dst)[4], const f32 (*src)[4]);
 void sceVu0UnitMatrix(f32 (*dst)[4]);
 void sceVu0MulMatrix(f32 (*dst)[4], const f32 (*a)[4], const f32 (*b)[4]);
-void func_0030A3F8(f32 (*dst)[4], const f32 (*a)[4]);
+void sceVu0InversMatrix(f32 (*dst)[4], const f32 (*a)[4]);
 void func_0030A8C8(f32 (*m)[4], const f32 *p, const f32 *z, const f32 *y);
 void func_0030AA40(f32 (*m)[4], f32 scrz, f32 ax, f32 ay, f32 cx, f32 cy, f32 zmin, f32 zmax, f32 nearz, f32 farz);
 f32 func_003A1AE8(f32);
@@ -73,7 +73,7 @@ void Obj::func() {
         proj.m[2][3] = 1.0f;
         proj.m[3][3] = 0.0f;
         sceVu0MulMatrix(proj.m, proj.m, cam2.m);
-        func_0030A3F8(inv.m, proj.m);
+        sceVu0InversMatrix(inv.m, proj.m);
         sceVu0UnitMatrix(inv.m);
         inv.m[0][0] = scr * ay * size / 0.1f;
         inv.m[1][1] = scr * ax * size / 0.1f;

@@ -20,7 +20,6 @@ public:
         AXIS_Z = 1
     };
 
-    esp21();
     virtual ~esp21() {}
     virtual int setup(tagEFF_PARAM *pParam);
     virtual void update();

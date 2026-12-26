@@ -16,6 +16,7 @@ enum eEffDataType
     eEffDataType_1,
     eEffDataType_6 = 6,
     eEffDataType_58 = 0x58,
+    eEffDataType_D7 = 0xD7,
     eEffDataType_Om1f = 0x177,
     eEffDataType_Ome9 = 0x241,
     eEffDataType_Ol00 = 0x258,
@@ -78,6 +79,16 @@ struct ESP_COLOR
         b *= s;
         a *= s;
         return *this;
+    }
+    ESP_COLOR &operator+=(const ESP_COLOR &o) {
+        r += o.r;
+        g += o.g;
+        b += o.b;
+        a += o.a;
+        return *this;
+    }
+    ESP_COLOR operator+(const ESP_COLOR &o) const {
+        return ESP_COLOR(*this) += o;
     }
     ESP_COLOR operator*(f32 s) const {
         return ESP_COLOR(*this) *= s;
@@ -158,6 +169,7 @@ public:
     void effDataRegist(eEffDataType, void *);
     void effDataRelease(eEffDataType);
     void sstClearSetFlag();
+    void checkArea(); /* GUESS: the name */
     int getEffT32Addr(eEffDataType, int);
     int *getEst(int type, int no); /* a file of effect data, 0: it is not there; begins with EST_MAGIC. GUESS: the name */
 
@@ -176,7 +188,7 @@ public:
     int field_0x40c;         /* 0x40C */
     int field_0x410;         /* 0x410 ? */
     int field_0x414;         /* 0x414 */
-    int field_0x418;         /* 0x418 ? */
+    int m_IsInArea;          /* 0x418 the player is in the area for EST_DATA::FLAG2_ONLY_IN_AREA */
     u8 field_0x41c;          /* 0x41C */
     u8 field_0x41d[0x3];     /* 0x41D */
     f32 m_SpeedRate;         /* 0x420 how fast the effects move, 1: as usual */
@@ -185,6 +197,58 @@ public:
 };
 
 extern espSys EspSys;
+
+/* A piece of cEspVecPool::m_Vec. GUESS: the names of all */
+struct ESP_VEC_BLOCK
+{
+    ESP_VEC_BLOCK *m_pPrev; /* 0x00 */
+    ESP_VEC_BLOCK *m_pNext; /* 0x04 */
+    u8 m_IsUsed;            /* 0x08 */
+    u8 field_0x09;          /* 0x09 */
+    s16 m_RefCnt;           /* 0x0A */
+    cVec *m_pVec;           /* 0x0C */
+    u16 m_Num;              /* 0x10 */
+    u16 m_Frame;            /* 0x12 how long it has been there */
+
+    void clear() {
+        m_pPrev = 0;
+        m_pNext = 0;
+        m_IsUsed = 0;
+        field_0x09 = 0;
+        m_RefCnt = 0;
+        m_Num = 0;
+        m_pVec = 0;
+        m_Frame = 0;
+    }
+};
+
+/* Rows of vectors that are given out for a time. GUESS: the names of all */
+class cEspVecPool
+{
+public:
+    enum
+    {
+        BLOCK_NUM = 32,
+        VEC_NUM = 1000,
+        FRAME_MAX = 900 /* after so many frames a block is taken back */
+    };
+
+    void init();
+    void update();
+    int addRef(int no);  /* how many use it now; -1: there is no such block */
+    int release(int no); /* the same */
+    ESP_VEC_BLOCK *getBlock();
+    void deleteBlock(ESP_VEC_BLOCK *pBlock);
+    void addFree(ESP_VEC_BLOCK *pBlock); /* into the list of what is free, by its place */
+    void joinFree();                     /* neighbours in it become one */
+
+    ESP_VEC_BLOCK m_Block[BLOCK_NUM];   /* 0x0000 */
+    ESP_VEC_BLOCK *m_pUsed[BLOCK_NUM];  /* 0x0300 */
+    cVec m_Vec[VEC_NUM];                /* 0x0380 */
+    ESP_VEC_BLOCK m_FreeHead;           /* 0x4200 */
+    /* size 0x4220 */
+};
+extern cEspVecPool EspVecPool; /* GUESS: the name */
 
 /* The files with the models of the effects and their motions. GUESS: the name of the class, no type information names it */
 class cEspModel

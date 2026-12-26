@@ -2,7 +2,7 @@
 
 - `SetEffect` looks up a file of effect data by type and id; it begins with "EST\0", its count is at 4, from 0x10 on stand `EST_DATA` of 0x2F0 bytes. 0x3066d0 makes one emitter for each (0x300458 by `m_EmitterId`,
   0x303a30 fills it in). An emitter makes its effects with `PullEsp`, 0x300ef8 fills one in (6,296 bytes: most members of `espBase` can be read there), then slot 3 of the effect. 0 from slot 3: it is removed.
-- Pool: 0x400 effects of 0x400 bytes at 0x61b7c0; three bit fields of 0x80 bytes: 0x71b7c0 used, 0x71b840 to be removed, 0x71b8c0 removed in the next frame.
+- Pool: `g_EspBuf`, three bit fields `g_EspUsed`, `g_EspKill`, `g_EspKillOld` (`espWork.cpp`).
 - What the slots do. `espWork`: 3 set up, with the `tagEFF_PARAM` of the emitter; 4 move if `FLAG_STOP` is not set, calls 2, the move itself; 5 draw if not hidden, calls 16, the drawing itself; 6 vanish after n frames;
   7 set the last frame. `espBase`, all called by 0x2fbfb0 in this order: 9 step the picture, 1 = ended; 11 to 14 not read (movement); 15 after the speed was added to the position; 10 leave the parent at `m_DetachFrame`.
   `espEmitter`: 3 set up; 4 move and make effects; 5 set the last frame; 6 fill in one effect; 7 turn; 8 move; 9 speed and gravity; 10 leave the parent.
@@ -56,3 +56,9 @@
 - `s_FanOrder` {0, 1, 3, 2, 0} stands in `.data` (0x3c3b80 `esp07`, 0x3c3b98 `esp18`): not `const`.
 - The pictures over the screen (`esp18::Trans` 90%, `esp08::draw` 99.2%, both parked): `int tcc = 1;` for the texture keeps the 1 in a saved register and moves the depth to the stack; `Sys.isType578()`; the pointer of the packet
   copied behind its test. Not carried over yet: `esp07::Trans` has the same text (`tcc`, `isType578()`, the pointer), try these first there.
+- `m_Speed` (0x124) is the speed, `m_Accel` (0x134) is added to it; slots 11 to 15 of `espBase`: `stepPic`, `stepScale`, `stepRot`, `stepPos`, `stepSpeed`. `ESP_IS_SCALED` (`espWork.h`) is the condition "moves with the speed of the game", as text, not as a function.
+- `createEsp<T>` of `espWork.cpp`: placement `new` with a test for 0 (`throw()` in `include/new`). A class whose constructor stands in it has none in its header. The same functions for the emitters: 0x304d48 to 0x304df0, called by 0x300458:
+  `espEmitter.cpp` has the same pool loops as `espWork.cpp` (0x3005d8 to 0x300e30); copy them: `getEsp(i)` inline, `if (used && !kill && !old) { pointer; if (..) ..; }`, removed ones with the bits in the same order.
+- `cEspVecPool` (`espSys.h`, 0x306d18 to 0x307060): read and declared, not written yet. `espSys::m_IsInArea` is set by `checkArea` (0x305c20).
+- 0x2fa350 (`addFrameRate`) and 0x2fa3e0 belong to `effEvent`, see `process/leads/asm_conv/effEvent.cpp`.
+- Not begun: the rest of `espWork` from `calcDepth` on, `espEmitter`, `espSys`, `esp06`, `esp19`, `esp37` (headers are there).

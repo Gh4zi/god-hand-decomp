@@ -1,0 +1,23 @@
+#ifndef ESP19_H
+#define ESP19_H
+
+#include "types.h"
+#include "espWork.h"
+
+struct tagEFF_PARAM;
+
+class esp19 : public espBase
+{
+public:
+    virtual ~esp19();
+    virtual int setup(tagEFF_PARAM *);
+    virtual void update();
+    virtual void Trans();
+
+    int field_0x2b0;     /* 0x2B0 */
+    int field_0x2b4;     /* 0x2B4 */
+    u8 field_0x2b8[0x8]; /* 0x2B8 */
+    /* size 0x2C0 or more */
+};
+
+#endif

@@ -17,7 +17,6 @@ public:
         EDGE_TYPE_NUM
     };
 
-    esp08();
     virtual ~esp08() {}
     virtual int setup(tagEFF_PARAM *pParam);
     virtual void update();

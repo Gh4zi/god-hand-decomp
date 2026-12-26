@@ -16,7 +16,6 @@ public:
         ALPHA_TYPE_NUM
     };
 
-    esp18();
     virtual ~esp18() {}
     virtual int setup(tagEFF_PARAM *pParam);
     virtual void update();

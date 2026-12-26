@@ -113,11 +113,11 @@ void esp02::hitGround(f32 height) {
             tagEFF_PARAM param;
             cVec rot;
             cVec place;
-            if (m_Pos[0] == 0.0f && m_Pos[2] == 0.0f) {
+            if (m_Speed[0] == 0.0f && m_Speed[2] == 0.0f) {
                 rot.x = rot.y = rot.z = 0.0f;
             } else {
                 rot.x = rot.z = 0.0f;
-                rot.y = capVu0Atan2(m_Pos[0], m_Pos[2]);
+                rot.y = capVu0Atan2(m_Speed[0], m_Speed[2]);
             }
             place = pos;
             place.y = height + 0.65f;
@@ -138,15 +138,15 @@ void esp02::hitGround(f32 height) {
             kill();
             return;
         }
-        m_Pos[0] *= m_Bounce.x;
-        m_Pos[1] *= -m_Bounce.y;
-        m_Pos[2] *= m_Bounce.x;
-        cVec speed(m_Pos[0], m_Pos[1], m_Pos[2]);
+        m_Speed[0] *= m_Bounce.x;
+        m_Speed[1] *= -m_Bounce.y;
+        m_Speed[2] *= m_Bounce.x;
+        cVec speed(m_Speed[0], m_Speed[1], m_Speed[2]);
         if (sqrtf(speed.magnitudeSq()) < 0.1f) {
             m_State |= STATE_LIES;
-            m_Pos[0] = m_Pos[1] = m_Pos[2] = 0.0f;
             m_Speed[0] = m_Speed[1] = m_Speed[2] = 0.0f;
-            field_0x178 = field_0x17c = field_0x180 = 0.0f;
+            m_Accel[0] = m_Accel[1] = m_Accel[2] = 0.0f;
+            m_RotSpeed[0] = m_RotSpeed[1] = m_RotSpeed[2] = 0.0f;
         }
     }
     setWorldTranslation(pos);
@@ -190,7 +190,7 @@ void esp02::checkWall() {
     cVec from;
     cVec normal;
     cVec pos = getWorldTranslation();
-    cVec speed(m_Pos[0], m_Pos[1], m_Pos[2]);
+    cVec speed(m_Speed[0], m_Speed[1], m_Speed[2]);
     from = pos - speed;
     if (pos == from) {
         return;
@@ -203,11 +203,11 @@ void esp02::checkWall() {
     if (m_HitType == HIT_TYPE_EFFECT_END || m_HitType == HIT_TYPE_EFFECT_BOUNCE) {
         tagEFF_PARAM param;
         cVec rot;
-        if (m_Pos[0] == 0.0f && m_Pos[2] == 0.0f) {
+        if (m_Speed[0] == 0.0f && m_Speed[2] == 0.0f) {
             rot.x = rot.y = rot.z = 0.0f;
         } else {
             rot.x = rot.z = 0.0f;
-            rot.y = capVu0Atan2(m_Pos[0], m_Pos[2]);
+            rot.y = capVu0Atan2(m_Speed[0], m_Speed[2]);
         }
         cVec place = getWorldTranslation();
         param.m_Trans = place;
@@ -236,28 +236,28 @@ void esp02::checkWall() {
         kill();
         return;
     }
-    f32 lengthSq = m_Pos[0] * m_Pos[0] + m_Pos[1] * m_Pos[1] + m_Pos[2] * m_Pos[2];
-    speed.set(m_Pos[0], m_Pos[1], m_Pos[2]);
-    cVec dir(m_Pos[0], m_Pos[1], m_Pos[2]);
+    f32 lengthSq = m_Speed[0] * m_Speed[0] + m_Speed[1] * m_Speed[1] + m_Speed[2] * m_Speed[2];
+    speed.set(m_Speed[0], m_Speed[1], m_Speed[2]);
+    cVec dir(m_Speed[0], m_Speed[1], m_Speed[2]);
     f32 length = fpuSqrt(lengthSq);
     dir *= -1.0f;
     f32 rate = dot(normal, dir);
     next = normal * (rate * 2.0f) + speed;
     length *= m_Bounce.y;
     dir = next * length;
-    cVec accel(field_0x178, field_0x17c, field_0x180);
+    cVec accel(m_RotSpeed[0], m_RotSpeed[1], m_RotSpeed[2]);
     accel *= -0.8f;
     if (sqrtf(dir.magnitudeSq()) < 0.05f) {
         m_State |= STATE_LIES;
-        m_Pos[0] = m_Pos[1] = m_Pos[2] = 0.0f;
         m_Speed[0] = m_Speed[1] = m_Speed[2] = 0.0f;
-        field_0x178 = field_0x17c = field_0x180 = 0.0f;
+        m_Accel[0] = m_Accel[1] = m_Accel[2] = 0.0f;
+        m_RotSpeed[0] = m_RotSpeed[1] = m_RotSpeed[2] = 0.0f;
     } else {
-        m_Pos[0] = dir.x;
-        m_Pos[1] = dir.y;
-        m_Pos[2] = dir.z;
-        field_0x178 = accel.x;
-        field_0x17c = accel.y;
-        field_0x180 = accel.z;
+        m_Speed[0] = dir.x;
+        m_Speed[1] = dir.y;
+        m_Speed[2] = dir.z;
+        m_RotSpeed[0] = accel.x;
+        m_RotSpeed[1] = accel.y;
+        m_RotSpeed[2] = accel.z;
     }
 }

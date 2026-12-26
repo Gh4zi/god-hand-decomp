@@ -96,15 +96,15 @@ int esp08::calcPoint(sceVu0IVECTOR pPoint, f32 *pQ, f32 x, f32 y) {
             return 0;
         }
     }
-    f32 pivotX = field_0x210.y;
-    f32 pivotY = field_0x210.z;
+    f32 pivotX = m_PivotX;
+    f32 pivotY = m_PivotY;
     if (m_Flag & FLAG_FLIP_S) {
         pivotX = 1.0f - pivotX;
     }
     if (m_Flag & FLAG_FLIP_T) {
         pivotY = 1.0f - pivotY;
     }
-    cVec size(field_0x210.x * 10.0f, 10.0f, 0.0f);
+    cVec size(m_WidthRate * 10.0f, 10.0f, 0.0f);
     f32 left = size.x * pivotX;
     f32 top = size.y * pivotY;
     f32 right = -size.x * (1.0f - pivotX);

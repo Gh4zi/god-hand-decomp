@@ -14,7 +14,6 @@ public:
         SPACE_SCREEN
     };
 
-    esp16();
     virtual ~esp16() {}
     virtual int setup(tagEFF_PARAM *pParam);
     virtual void update();

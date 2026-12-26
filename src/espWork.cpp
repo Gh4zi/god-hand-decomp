@@ -1,87 +1,762 @@
+#include <new>
+#include <string.h>
 #include "espWork.h"
 #include "include_asm.h"
+#include "dbEffErr.h"
+#include "cParts.h"
+#include "mtx.h"
+#include "esp01.h"
+#include "esp02.h"
+#include "esp03.h"
+#include "esp04.h"
+#include "esp05.h"
+#include "esp06.h"
+#include "esp07.h"
+#include "esp08.h"
+#include "esp15.h"
+#include "esp16.h"
+#include "esp18.h"
+#include "esp19.h"
+#include "esp20.h"
+#include "esp21.h"
+#include "esp22.h"
+#include "esp24.h"
+#include "esp25.h"
+#include "esp26.h"
+#include "esp29.h"
+#include "esp30.h"
+#include "esp31.h"
+#include "esp32.h"
+#include "esp33.h"
+#include "esp35.h"
+#include "esp36.h"
+#include "esp37.h"
+#include "esp38.h"
+
+enum {
+    ESP_NUM = 0x400,
+    ESP_SIZE = 0x400 /* the largest class of an effect has room in it */
+};
+
+struct ESP_BUF {
+    u8 data[ESP_SIZE];
+} __attribute__((aligned(16)));
+
+/* the memory of all effects, and a bit for each: it is there; it is removed; it was removed one frame ago */
+extern ESP_BUF g_EspBuf[ESP_NUM];
+extern u32 g_EspUsed[ESP_NUM / 32];
+extern u32 g_EspKill[ESP_NUM / 32];
+extern u32 g_EspKillOld[ESP_NUM / 32];
+
+inline int getBit(int flag, int no) { return (flag >> no) & 1; }
+
+inline espBase *getEsp(int no) { return (espBase *)&g_EspBuf[no]; }
+
+template <class T>
+T *createEsp(void *pBuf) {
+    return new (pBuf) T;
+}
+
+static espBase *createEsp(int no, eEspId id);
+
 
 INCLUDE_ASM(func_002FA620);
 
-INCLUDE_ASM(InitEspWork__Fv);
+void InitEspWork() {
+    memset(g_EspBuf, 0, sizeof(g_EspBuf));
+    memset(g_EspUsed, 0, sizeof(g_EspUsed));
+    memset(g_EspKill, 0, sizeof(g_EspKill));
+    memset(g_EspKillOld, 0, sizeof(g_EspKillOld));
+}
 
-INCLUDE_ASM(PullEsp__F6eEspId);
+espWork *PullEsp(eEspId id) {
+    for (int i = 0; i < ESP_NUM; i++) {
+        if (!bitCkTop(g_EspUsed, i)) {
+            memset(&g_EspBuf[i], 0, ESP_SIZE);
+            espBase *pEsp = createEsp(i, id);
+            if (pEsp == 0) {
+                return 0;
+            }
+            bitOnTop(g_EspUsed, i);
+            bitOffTop(g_EspKill, i);
+            bitOffTop(g_EspKillOld, i);
+            return pEsp;
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM(func_002FAB88);
+espWork *PullEspLast(eEspId id) {
+    for (int i = ESP_NUM - 1; i >= 0; i--) {
+        if (!bitCkTop(g_EspUsed, i)) {
+            memset(&g_EspBuf[i], 0, ESP_SIZE);
+            espBase *pEsp = createEsp(i, id);
+            if (pEsp == 0) {
+                continue;
+            }
+            bitOnTop(g_EspUsed, i);
+            bitOffTop(g_EspKill, i);
+            bitOffTop(g_EspKillOld, i);
+            return pEsp;
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM(func_002FACA8);
+/* the constructor of its class at a place of the buffer; 0: there is no such effect */
+static espBase *createEsp(int no, eEspId id) {
+    espBase *pEsp;
+    switch (id) {
+    case 0:
+        pEsp = createEsp<espBase>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 1:
+        pEsp = createEsp<esp01>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 2:
+        pEsp = createEsp<esp02>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 3:
+        pEsp = createEsp<esp03>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 4:
+        pEsp = createEsp<esp04>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 5:
+        pEsp = createEsp<esp05>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 6:
+        pEsp = createEsp<esp06>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 7:
+        pEsp = createEsp<esp07>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 8:
+        pEsp = createEsp<esp08>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 9:
+        pEsp = createEsp<esp09>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 15:
+        pEsp = createEsp<esp15>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 16:
+        pEsp = createEsp<esp16>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 18:
+        pEsp = createEsp<esp18>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 19:
+        pEsp = createEsp<esp19>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 20:
+        pEsp = createEsp<esp20>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 21:
+        pEsp = createEsp<esp21>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 22:
+        pEsp = createEsp<esp22>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 24:
+        pEsp = createEsp<esp24>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 25:
+        pEsp = createEsp<esp25>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 26:
+        pEsp = createEsp<esp26>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 29:
+        pEsp = createEsp<esp29>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 30:
+        pEsp = createEsp<esp30>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 31:
+        pEsp = createEsp<esp31>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 32:
+        pEsp = createEsp<esp32>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 33:
+        pEsp = createEsp<esp33>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 35:
+        pEsp = createEsp<esp35>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 36:
+        pEsp = createEsp<esp36>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 37:
+        pEsp = createEsp<esp37>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    case 38:
+        pEsp = createEsp<esp38>(&g_EspBuf[no]);
+        pEsp->m_EspId = id;
+        return pEsp;
+    }
+    return 0;
+}
 
-INCLUDE_ASM(PushEsp__FP7espWork);
+void PushEsp(espWork *pEsp) {
+    u32 no = ((u32)pEsp - (u32)g_EspBuf) / ESP_SIZE;
+    bitOnTop(g_EspKill, no);
+}
 
-INCLUDE_ASM(isEspUsed__FP7espWork);
+bool isEspUsed(espWork *pEsp) {
+    u32 no = ((u32)pEsp - (u32)g_EspBuf) / ESP_SIZE;
+    if (no >= ESP_NUM || !bitCkTop(g_EspUsed, no)) {
+        return false;
+    }
+    if (bitCkTop(g_EspKill, no)) {
+        return false;
+    }
+    return !bitCkTop(g_EspKillOld, no);
+}
 
-INCLUDE_ASM(MoveEsp__Fv);
+void MoveEsp() {
+    if (!bitCkTop(Sys.m_Flag5e4, 2) && !flagTest(Sys.m_Flag5e4[0], 6)) {
+        EspSys.checkArea();
+    } else if (bitCkTop(Sys.m_Flag5e4, 5)) {
+        EspSys.checkArea();
+    }
+    int count = 0;
+    EspVecPool.update();
+    bool isStop = bitCkTop(Sys.m_Flag5e4, 15);
+    for (int i = 0; i < ESP_NUM; i++) {
+        if (bitCkTop(g_EspUsed, i)) {
+            espBase *pEsp = getEsp(i);
+            if (bitCkTop(g_EspKillOld, i)) {
+                pEsp->~espBase();
+                bitOffTop(g_EspUsed, i);
+            } else if (bitCkTop(g_EspKill, i)) {
+                bitOnTop(g_EspKillOld, i);
+            } else {
+                if (pEsp->m_pObj && (pEsp->m_pObj->m_ModelFlag & cObj::MODEL_SUSPEND)) {
+                    continue;
+                }
+                bool isObjMoving = false;
+                if (isStop) {
+                    if (pEsp->m_pObj) {
+                        isObjMoving = isFlagClear(pEsp->m_pObj->m_ModelFlag, cObj::MODEL_SUSPEND);
+                    }
+                    if (!(pEsp->m_ParamFlag & tagEFF_PARAM::FLAG_EVENT)) {
+                        if (!getBit(pEsp->m_ParamFlag, 6)) {
+                            if (!isObjMoving) {
+                                continue;
+                            }
+                        } else if (!bitCkTop(Sys.m_Flag5e4, 5)) {
+                            continue;
+                        }
+                    }
+                }
+                count++;
+                pEsp->Move();
+            }
+        }
+    }
+    g_iObjCnt = count;
+}
 
 INCLUDE_ASM(TransEsp__Fv);
 
-INCLUDE_ASM(KillEventEsp__Fv);
+void KillEventEsp() {
+    for (int i = 0; i < ESP_NUM; i++) {
+        if (bitCkTop(g_EspUsed, i) && !bitCkTop(g_EspKill, i) && !bitCkTop(g_EspKillOld, i)) {
+            espBase *pEsp = getEsp(i);
+            if ((pEsp->m_ParamFlag & tagEFF_PARAM::FLAG_EVENT) && pEsp->m_DataType != eEffDataType_D7) {
+                pEsp->kill();
+            }
+        }
+    }
+}
 
-INCLUDE_ASM(func_002FB5C0);
+void KillEspOf(cObj *pOwner, int ownerId) {
+    for (int i = 0; i < ESP_NUM; i++) {
+        if (bitCkTop(g_EspUsed, i) && !bitCkTop(g_EspKill, i) && !bitCkTop(g_EspKillOld, i)) {
+            espBase *pEsp = getEsp(i);
+            if (pEsp->m_OwnerId == ownerId && pEsp->m_pOwner == pOwner) {
+                pEsp->killOf(pOwner, ownerId);
+            }
+        }
+    }
+}
 
-INCLUDE_ASM(func_002FB6C8);
+void KillEspOfType(eEffDataType type) {
+    for (int i = 0; i < ESP_NUM; i++) {
+        if (bitCkTop(g_EspUsed, i) && !bitCkTop(g_EspKill, i) && !bitCkTop(g_EspKillOld, i)) {
+            espBase *pEsp = getEsp(i);
+            if (pEsp->m_DataType == type) {
+                pEsp->kill();
+            }
+        }
+    }
+}
 
-INCLUDE_ASM(func_002FB7B0);
+void KillEspOfFlag(int flag) {
+    for (int i = 0; i < ESP_NUM; i++) {
+        if (bitCkTop(g_EspUsed, i) && !bitCkTop(g_EspKill, i) && !bitCkTop(g_EspKillOld, i)) {
+            espBase *pEsp = getEsp(i);
+            if ((pEsp->m_ParamFlag & flag)) {
+                pEsp->kill();
+            }
+        }
+    }
+}
 
-INCLUDE_ASM(func_002FB898);
+void KillEsp(eEffDataType type, eEffId id) {
+    for (int i = 0; i < ESP_NUM; i++) {
+        if (bitCkTop(g_EspUsed, i) && !bitCkTop(g_EspKill, i) && !bitCkTop(g_EspKillOld, i)) {
+            espBase *pEsp = getEsp(i);
+            if (pEsp->m_DataType == type && pEsp->m_EffId == id) {
+                pEsp->kill();
+            }
+        }
+    }
+}
 
-INCLUDE_ASM(EspAllKill__Fv);
+void EspAllKill() {
+    for (int i = 0; i < ESP_NUM; i++) {
+        if (bitCkTop(g_EspUsed, i) && !bitCkTop(g_EspKill, i) && !bitCkTop(g_EspKillOld, i)) {
+            getEsp(i)->kill();
+        }
+    }
+}
 
-INCLUDE_ASM(func_002FBA60);
+void VanishEspOf(cObj *pOwner, int ownerId, u8 frame) {
+    for (int i = 0; i < ESP_NUM; i++) {
+        if (bitCkTop(g_EspUsed, i) && !bitCkTop(g_EspKill, i) && !bitCkTop(g_EspKillOld, i)) {
+            espBase *pEsp = getEsp(i);
+            if (pEsp->m_OwnerId == ownerId && pEsp->m_pOwner == pOwner) {
+                pEsp->vanish(frame);
+            }
+        }
+    }
+}
 
-INCLUDE_ASM(func_002FBB78);
+void VanishEsp(eEffDataType type, eEffId id, u8 frame, int mode) {
+    for (int i = 0; i < ESP_NUM; i++) {
+        if (bitCkTop(g_EspUsed, i) && !bitCkTop(g_EspKill, i) && !bitCkTop(g_EspKillOld, i)) {
+            espBase *pEsp = getEsp(i);
+            if ((mode == 0 && pEsp->m_DataType == type && pEsp->m_EffId == id) || (mode == 1 && !(pEsp->m_DataType == type && pEsp->m_EffId == id))) {
+                pEsp->vanish(frame);
+            }
+        }
+    }
+}
 
-INCLUDE_ASM(__7espBase);
+espBase::espBase()
+    : m_Color(1.0f, 1.0f, 1.0f, 1.0f), m_BaseColor(1.0f, 1.0f, 1.0f, 1.0f), m_WidthRate(1.0f), m_PatNum(-1), field_0x23e(1), m_PicFrame(1), m_PicCnt(1.0f),
+      m_PatCols(1), m_PatRows(1) {
+    m_Flag |= FLAG_PIC;
+    m_Flag |= FLAG_PIC_LOOP;
+    m_OrbitStep.x = 0.0f;
+    m_OrbitStep.y = 0.0f;
+    m_OrbitStep.z = 0.0f;
+    m_OrbitPos.x = 0.0f;
+    m_OrbitPos.y = 0.0f;
+    m_OrbitPos.z = 0.0f;
+    field_0x2a1 = 0;
+    m_PicNum = 0;
+    m_FarFade = 0;
+}
 
-INCLUDE_ASM(__7espWork);
+espWork::espWork()
+    : cNode(0, 0) {
+}
 
-INCLUDE_ASM(_$_7espWork);
+espWork::~espWork() {
+}
 
-INCLUDE_ASM(setup__7espWorkP12tagEFF_PARAM);
+int espWork::setup(tagEFF_PARAM *) {
+    return 0;
+}
 
 void espWork::Move() {
 }
 
-INCLUDE_ASM(update__7espWork);
+void espWork::update() {
+}
 
 void espWork::Trans() {
 }
 
-INCLUDE_ASM(_$_7espBase);
+espBase::~espBase() {
+}
 
-INCLUDE_ASM(kill__7espWork);
+void espWork::kill() {
+    leave(getParent());
+    PushEsp(this);
+}
 
-INCLUDE_ASM(Move__7espBase);
+void espBase::Move() {
+    if (!(m_Flag & FLAG_STOP)) {
+        update();
+    }
+}
 
-INCLUDE_ASM(setup__7espBaseP12tagEFF_PARAM);
+int espBase::setup(tagEFF_PARAM *) {
+    return 1;
+}
 
-INCLUDE_ASM(update__7espBase);
+void espBase::update() {
+    if (getParent() && m_pObj && (m_pObj->m_ModelFlag & 0x80000000)) {
+        kill();
+    }
+    step();
+    if (m_pEst->m_Flag2 & EST_DATA::FLAG2_ONLY_IN_AREA) {
+        if (EspSys.m_IsInArea == 0) {
+            m_Flag |= FLAG_HIDE;
+        } else {
+            m_Flag &= ~FLAG_HIDE;
+        }
+    }
+    if (m_pEst->m_Flag2 & EST_DATA::FLAG2_NOT_IN_AREA) {
+        if (EspSys.m_IsInArea != 0) {
+            m_Flag |= FLAG_HIDE;
+        } else {
+            m_Flag &= ~FLAG_HIDE;
+        }
+    }
+}
 
-INCLUDE_ASM(func_002FBFB0);
+void espBase::step() {
+    if (ESP_IS_SCALED) {
+        addFrameRate(&m_FrameCnt);
+    } else {
+        m_FrameCnt += 1.0f;
+    }
+    m_Frame = (u16)m_FrameCnt;
+    if (m_EndFrame && m_Frame >= m_EndFrame) {
+        kill();
+        return;
+    }
+    if (stepVanish() || stepPattern() || stepColor()) {
+        return;
+    }
+    stepPic();
+    stepScale();
+    stepRot();
+    stepPos();
+    if (!ESP_IS_SCALED || m_OldPatNo != m_PatNo) {
+        m_Speed[0] += m_Accel[0];
+        m_Speed[1] += m_Accel[1];
+        m_Speed[2] += m_Accel[2];
+    }
+    stepSpeed();
+    leaveParent();
+    m_OldPatNo = m_PatNo;
+}
 
-INCLUDE_ASM(func_002FC1A0);
+INCLUDE_ASM(stepColor__7espBase);
 
-INCLUDE_ASM(stepPattern__7espBase);
+int espBase::stepPattern() {
+    if (m_PatNum <= 0) {
+        if (ESP_IS_SCALED) {
+            addFrameRate(&m_PatCnt);
+        } else {
+            m_PatCnt += 1.0f;
+        }
+        m_PatNo = (int)m_PatCnt;
+        return 0;
+    }
+    if (m_PatNo >= m_PatNum) {
+        if (m_Flag & FLAG_STAY_PAT) {
+            if (m_Flag & FLAG_LOOP_PAT) {
+                m_PatNo = 0;
+            } else {
+                m_PatNo = m_PatNum;
+            }
+        } else {
+            kill();
+            return 1;
+        }
+    }
+    if (ESP_IS_SCALED) {
+        addFrameRate(&m_PatCnt);
+    } else {
+        m_PatCnt += 1.0f;
+    }
+    m_PatNo = (int)m_PatCnt;
+    return 0;
+}
 
-INCLUDE_ASM(stepVanish__7espBase);
+int espBase::stepVanish() {
+    if (m_VanishFrame == 0) {
+        return 0;
+    }
+    if (ESP_IS_SCALED) {
+        addFrameRate(&m_VanishTimer);
+    } else {
+        m_VanishTimer += 1.0f;
+    }
+    m_VanishCnt = (int)m_VanishTimer;
+    if (m_VanishCnt >= m_VanishFrame) {
+        kill();
+        return 1;
+    }
+    return 0;
+}
 
-INCLUDE_ASM(leaveParent__7espBase);
+void espBase::leaveParent() {
+    if (getParent() && m_DetachFrame >= 0 && m_DetachFrame - m_PatNo <= 0) {
+        m_DetachFrame = 0;
+        cVec rot = getLocalRotation();
+        if (!(m_Flag & FLAG_DETACHED_POS)) {
+            if (m_Flag & FLAG_DETACHED) {
+                return;
+            }
+            m_Flag |= FLAG_DETACHED;
+            cVec pos(m_Speed[0], m_Speed[1], m_Speed[2]);
+            cMatrix mtx;
+            MtxCopy(mtx, getParent()->getWorldMatrix());
+            MtxSetTrans(mtx, cVec());
+            sceVu0ApplyMatrix(pos, mtx, pos);
+            m_Speed[0] = pos.x;
+            m_Speed[1] = pos.y;
+            m_Speed[2] = pos.z;
+            if (field_0x141 == 1) {
+                cVec speed(m_Accel[0], m_Accel[1], m_Accel[2]);
+                sceVu0ApplyMatrix(speed, mtx, speed);
+                m_Accel[0] = speed.x;
+                m_Accel[1] = speed.y;
+                m_Accel[2] = speed.z;
+            }
+        }
+        if (getParent() && !(m_Flag & FLAG_KEEP_ROT)) {
+            rot = getWorldRotation();
+        }
+        setParent(0);
+        setLocalRotation(rot);
+    }
+}
 
-INCLUDE_ASM(func_002FCD60);
+INCLUDE_ASM(detach__7espBase);
 
-INCLUDE_ASM(vfunc_11__7espBase);
+void espBase::stepPic() {
+    if (!(m_Flag & FLAG_PIC)) {
+        return;
+    }
+    if (ESP_IS_SCALED) {
+        addFrameRate(&m_PicCnt);
+    } else {
+        m_PicCnt += 1.0f;
+    }
+    if ((s8)(int)m_PicCnt >= m_PicFrame) {
+        m_PicCnt = 0.0f;
+        m_PatPicNo++;
+        if (m_PatPicNo >= m_PicNum) {
+            if (m_Flag & FLAG_PIC_LOOP) {
+                m_PatPicNo = 0;
+            } else {
+                m_PatPicNo--;
+            }
+        }
+    }
+}
 
-INCLUDE_ASM(vfunc_12__7espBase);
+void espBase::stepScale() {
+    cVec scale = getLocalScale();
+    if (m_ScaleType == SCALE_TYPE_KEY || (m_Flag & FLAG_SCALE_KEY)) {
+        f32 rate = getKeyScale();
+        scale.x = m_ScaleKey.x * rate;
+        scale.y = m_ScaleKey.y * rate;
+        if (isFlagOn(m_pEst->m_Flag, EST_DATA::FLAG_SQUARE)) {
+            scale.y = scale.x;
+        }
+    } else if (m_ScaleType == SCALE_TYPE_ADD) {
+        if (ESP_IS_SCALED) {
+            f32 rate = EspSys.m_SpeedRate * Sys.m_SpeedRate;
+            scale.x += m_ScaleAdd[0].add * rate;
+            scale.y += m_ScaleAdd[1].add * rate;
+        } else {
+            scale.x += m_ScaleAdd[0].add;
+            scale.y += m_ScaleAdd[1].add;
+        }
+        if (m_ScaleAdd[0].limit != 0.0f) {
+            if (m_ScaleAdd[0].add > 0.0f) {
+                if (scale.x > m_ScaleAdd[0].limit) {
+                    scale.x = m_ScaleAdd[0].limit;
+                }
+            } else if (m_ScaleAdd[0].add < 0.0f) {
+                if (scale.x < m_ScaleAdd[0].limit) {
+                    scale.x = m_ScaleAdd[0].limit;
+                }
+            }
+        }
+        if (m_ScaleAdd[1].limit != 0.0f) {
+            if (m_ScaleAdd[1].add > 0.0f) {
+                if (scale.y > m_ScaleAdd[1].limit) {
+                    scale.y = m_ScaleAdd[1].limit;
+                }
+            } else if (m_ScaleAdd[1].add < 0.0f) {
+                if (scale.y < m_ScaleAdd[1].limit) {
+                    scale.y = m_ScaleAdd[1].limit;
+                }
+            }
+        }
+        if (isFlagOn(m_pEst->m_Flag, EST_DATA::FLAG_SQUARE)) {
+            scale.y = scale.x;
+        }
+    } else if (m_ScaleType == SCALE_TYPE_SWING) {
+        if (ESP_IS_SCALED && m_PatNo == m_OldPatNo) {
+            return;
+        }
+        m_ScaleSwing.scale[0] += m_ScaleSwing.add[0];
+        m_ScaleSwing.add[0] *= m_ScaleSwing.addKeep[0];
+        scale.x = m_ScaleSwing.scale[0];
+        scale.y = m_ScaleSwing.scale[1];
+        if (m_ScaleSwing.swingSpeed[0]) {
+            m_ScaleSwing.swingAng[0] += m_ScaleSwing.swingSpeed[0];
+            if (m_ScaleSwing.swingAng[0] > 0x400) {
+                m_ScaleSwing.swingAng[0] -= 0x800;
+            }
+            if (m_ScaleSwing.swingAng[0] < -0x400) {
+                m_ScaleSwing.swingAng[0] += 0x800;
+            }
+            scale.x += m_ScaleSwing.swing[0] * 0.01f * capVu0Sin(m_ScaleSwing.swingAng[0] * (PI / 1024.0f));
+        }
+        if (isFlagOn(m_pEst->m_Flag, EST_DATA::FLAG_SQUARE)) {
+            scale.y = scale.x;
+        } else {
+            m_ScaleSwing.scale[1] += m_ScaleSwing.add[1];
+            m_ScaleSwing.add[1] *= m_ScaleSwing.addKeep[1];
+            if (m_ScaleSwing.swingSpeed[1]) {
+                m_ScaleSwing.swingAng[1] += m_ScaleSwing.swingSpeed[1];
+                if (m_ScaleSwing.swingAng[1] > 0x400) {
+                    m_ScaleSwing.swingAng[1] -= 0x800;
+                }
+                if (m_ScaleSwing.swingAng[1] < -0x400) {
+                    m_ScaleSwing.swingAng[1] += 0x800;
+                }
+                scale.y += m_ScaleSwing.swing[1] * 0.01f * capVu0Sin(m_ScaleSwing.swingAng[1] * (PI / 1024.0f));
+            }
+        }
+    }
+    setLocalScale(scale);
+}
 
-INCLUDE_ASM(vfunc_13__7espBase);
+void espBase::stepRot() {
+    cVec rot = getLocalRotation();
+    cVec speed(m_RotSpeed[0], m_RotSpeed[1], m_RotSpeed[2]);
+    scaleSpeed(speed);
+    capVu0AddVectorXYZ(rot, rot, speed);
+    Adjust_theta_vec(rot);
+    setLocalRotation(rot);
+}
 
-INCLUDE_ASM(vfunc_14__7espBase);
+void espBase::stepPos() {
+    cVec speed(m_Speed[0], m_Speed[1], m_Speed[2]);
+    cVec pos = getLocalTranslation();
+    cVec now;
+    cVec next;
+    if (ESP_IS_SCALED) {
+        sceVu0ScaleVector(speed, speed, EspSys.m_SpeedRate * Sys.m_SpeedRate);
+    }
+    pos += speed;
+    if (m_pEst->m_Flag2 & EST_DATA::FLAG2_ORBIT) {
+        if (ESP_IS_SCALED && m_PatNo == m_OldPatNo) {
+            f32 rate = EspSys.m_SpeedRate * Sys.m_SpeedRate;
+            pos += m_OrbitStep * rate;
+            m_OrbitPos += m_OrbitStep * rate;
+            setLocalTranslation(pos);
+            return;
+        }
+        if (!(m_pEst->m_Flag2 & EST_DATA::FLAG2_ORBIT_DRIFT)) {
+            pos -= m_OrbitPos;
+            pos.x -= m_pEst->m_OrbitSize[0] * capVu0Sin(m_OrbitAng[0]) * m_OrbitScale;
+            pos.y -= m_pEst->m_OrbitSize[1] * capVu0Cos(m_OrbitAng[1]) * m_OrbitScale;
+            pos.z -= m_pEst->m_OrbitSize[2] * capVu0Cos(m_OrbitAng[2]) * m_OrbitScale;
+        }
+        m_OrbitPos.set(0.0f, 0.0f, 0.0f);
+        if (!(m_pEst->m_Flag2 & EST_DATA::FLAG2_OWN_SPEED)) {
+            m_OrbitScale += m_pEst->m_OrbitAdd * 0.001f;
+            m_OrbitScale *= m_pEst->m_OrbitGrow * 0.001f + 1.0f;
+            m_OrbitSpeedRate *= m_pEst->m_OrbitSpeedGrow * 0.001f + 1.0f;
+            m_OrbitAng[0] += m_pEst->m_OrbitSpeed[0] * m_OrbitSpeedRate;
+            m_OrbitAng[1] += m_pEst->m_OrbitSpeed[1] * m_OrbitSpeedRate;
+            m_OrbitAng[2] += m_pEst->m_OrbitSpeed[2] * m_OrbitSpeedRate;
+            m_OrbitAng[0] = Adjust_theta(m_OrbitAng[0]);
+            m_OrbitAng[1] = Adjust_theta(m_OrbitAng[1]);
+            m_OrbitAng[2] = Adjust_theta(m_OrbitAng[2]);
+            now.x = m_pEst->m_OrbitSize[0] * capVu0Sin(m_OrbitAng[0]) * m_OrbitScale;
+            now.y = m_pEst->m_OrbitSize[1] * capVu0Cos(m_OrbitAng[1]) * m_OrbitScale;
+            now.z = m_pEst->m_OrbitSize[2] * capVu0Cos(m_OrbitAng[2]) * m_OrbitScale;
+            f32 scale = m_OrbitScale;
+            f32 speedRate = m_OrbitSpeedRate;
+            f32 angX = m_OrbitAng[0];
+            f32 angY = m_OrbitAng[1];
+            f32 angZ = m_OrbitAng[2];
+            scale += m_pEst->m_OrbitAdd * 0.001f;
+            scale *= m_pEst->m_OrbitGrow * 0.001f + 1.0f;
+            speedRate *= m_pEst->m_OrbitSpeedGrow * 0.001f + 1.0f;
+            angX += m_pEst->m_OrbitSpeed[0] * speedRate;
+            angY += m_pEst->m_OrbitSpeed[1] * speedRate;
+            angZ += m_pEst->m_OrbitSpeed[2] * speedRate;
+            angX = Adjust_theta(angX);
+            angY = Adjust_theta(angY);
+            angZ = Adjust_theta(angZ);
+            next.x = m_pEst->m_OrbitSize[0] * capVu0Sin(angX) * scale;
+            next.y = m_pEst->m_OrbitSize[1] * capVu0Cos(angY) * scale;
+            next.z = m_pEst->m_OrbitSize[2] * capVu0Cos(angZ) * scale;
+            m_OrbitStep = next - now;
+            pos += now;
+        } else {
+            m_OrbitScale += m_pEst->m_OrbitAdd * 0.001f;
+            m_OrbitScale *= m_pEst->m_OrbitGrow * 0.001f + 1.0f;
+            m_OrbitSpeedRate *= m_pEst->m_OrbitSpeedGrow * 0.001f + 1.0f;
+            m_OrbitAng[0] += m_pEst->m_OrbitSpeed[0] * m_OrbitSpeedRate;
+            m_OrbitAng[1] += m_pEst->m_OrbitSpeed[1] * m_OrbitSpeedRate;
+            m_OrbitAng[2] += m_pEst->m_OrbitSpeed[2] * m_OrbitSpeedRate;
+            m_OrbitAng[0] = Adjust_theta(m_OrbitAng[0]);
+            m_OrbitAng[1] = Adjust_theta(m_OrbitAng[1]);
+            m_OrbitAng[2] = Adjust_theta(m_OrbitAng[2]);
+            pos.x += m_pEst->m_OrbitSize[0] * capVu0Sin(m_OrbitAng[0]) * m_OrbitScale;
+            pos.y += m_pEst->m_OrbitSize[1] * capVu0Cos(m_OrbitAng[1]) * m_OrbitScale;
+            pos.z += m_pEst->m_OrbitSize[2] * capVu0Cos(m_OrbitAng[2]) * m_OrbitScale;
+        }
+    }
+    setLocalTranslation(pos);
+}
 
-INCLUDE_ASM(vfunc_15__7espBase);
+void espBase::stepSpeed() {
+    cVec speed(m_Speed[0], m_Speed[1], m_Speed[2]);
+    if ((m_pEst->m_Flag2 & EST_DATA::FLAG2_OWN_SPEED) || !isFlag(FLAG_NO_SPEED_RATE) || m_OldPatNo != m_PatNo) {
+        speed *= m_SpeedKeep;
+    }
+    m_Speed[0] = speed.x;
+    m_Speed[1] = speed.y;
+    m_Speed[2] = speed.z;
+}
 
 INCLUDE_ASM(calcDepth__FRC7cMatrixPi);
 
@@ -95,9 +770,12 @@ INCLUDE_ASM(Trans__7espBase);
 
 INCLUDE_ASM(killOf__7espBaseP4cObji);
 
-INCLUDE_ASM(vanish__7espWorki);
+void espWork::vanish(int) {
+    kill();
+}
 
-INCLUDE_ASM(setEndFrame__7espWorkii);
+void espWork::setEndFrame(int, int) {
+}
 
 INCLUDE_ASM(vanish__7espBasei);
 
@@ -111,66 +789,44 @@ INCLUDE_ASM(addOt__7espBaseiPvi);
 
 INCLUDE_ASM(addOt__7espBaseiPviii);
 
-INCLUDE_ASM(func_002FFA68);
-
-INCLUDE_ASM(__5esp01);
-
-INCLUDE_ASM(__5esp02);
-
-INCLUDE_ASM(func_002FFB10);
-
-INCLUDE_ASM(__5esp04);
-
-INCLUDE_ASM(__5esp05);
-
-INCLUDE_ASM(func_002FFBD0);
-
-INCLUDE_ASM(func_002FFBF8);
-
-INCLUDE_ASM(__5esp08);
-
-INCLUDE_ASM(func_002FFC60);
-
-INCLUDE_ASM(__5esp15);
-
-INCLUDE_ASM(__5esp16);
-
-INCLUDE_ASM(__5esp18);
-
-INCLUDE_ASM(__5esp19);
-
-INCLUDE_ASM(__5esp20);
-
-INCLUDE_ASM(__5esp21);
-
-INCLUDE_ASM(__5esp22);
-
-INCLUDE_ASM(__5esp24);
-
-INCLUDE_ASM(__5esp25);
-
-INCLUDE_ASM(__5esp26);
-
-INCLUDE_ASM(__5esp29);
-
-INCLUDE_ASM(__5esp30);
-
-INCLUDE_ASM(func_002FFF90);
-
-INCLUDE_ASM(func_002FFFB8);
-
-INCLUDE_ASM(__5esp33);
-
-INCLUDE_ASM(__5esp35);
-
-INCLUDE_ASM(func_00300060);
-
-INCLUDE_ASM(func_00300088);
-
-INCLUDE_ASM(__5esp38);
-
-INCLUDE_ASM(__tf7espWork);
-
-INCLUDE_ASM(__tf7espBase);
-
-INCLUDE_ASM(setAlphaReg__7espBaseP10PACKET_REG);
+inline void espBase::setAlphaReg(PACKET_REG *pReg) {
+    switch (m_BlendId) {
+    case 0:
+        pReg->data = SCE_GS_SET_ALPHA(0, 1, 0, 1, 0x80);
+        break;
+    case 1:
+        pReg->data = SCE_GS_SET_ALPHA(0, 2, 0, 1, 0x80);
+        break;
+    case 2:
+        pReg->data = SCE_GS_SET_ALPHA(1, 0, 2, 2, 0x80);
+        break;
+    case 3:
+        pReg->data = SCE_GS_SET_ALPHA(1, 0, 0, 1, 0x80);
+        break;
+    case 4:
+        pReg->data = SCE_GS_SET_ALPHA(1, 2, 0, 1, 0x80);
+        break;
+    case 5:
+        pReg->data = SCE_GS_SET_ALPHA(0, 2, 2, 1, 0x80);
+        break;
+    case 6:
+        pReg->data = SCE_GS_SET_ALPHA(1, 2, 0, 0, 0x80);
+        break;
+    case 7:
+        pReg->data = SCE_GS_SET_ALPHA(2, 1, 0, 1, 0x80);
+        break;
+    case 8:
+        pReg->data = SCE_GS_SET_ALPHA(0, 1, 2, 2, 0x80);
+        break;
+    case 9:
+        pReg->data = SCE_GS_SET_ALPHA(2, 0, 0, 1, 0x80);
+        break;
+    case 10:
+        pReg->data = SCE_GS_SET_ALPHA(2, 1, 0, 0, 0x80);
+        break;
+    default:
+        printEffErr(this, "ESP_ID[%d] : blendID[%d] invalid.", m_EspId, m_BlendId);
+        break;
+    }
+    pReg->addr = SCE_GS_ALPHA_1;
+}

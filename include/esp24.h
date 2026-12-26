@@ -8,7 +8,6 @@
 class esp24 : public espBase
 {
 public:
-    esp24();
     virtual ~esp24();
     virtual int setup(tagEFF_PARAM *pParam);
     virtual void update();

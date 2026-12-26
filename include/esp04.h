@@ -33,7 +33,7 @@ public:
         STATE_VANISH = 4  /* vanishes when it lies */
     };
 
-    esp04();
+    esp04() { m_pModel = 0; }
     virtual ~esp04();
     virtual int setup(tagEFF_PARAM *pParam);
     virtual void update();
