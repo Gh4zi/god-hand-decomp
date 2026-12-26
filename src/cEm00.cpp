@@ -23102,7 +23102,204 @@ void cEm00::moveHang() {
     }
 }
 
-INCLUDE_ASM(setNextAfterAttack__5cEm00);
+void cEm00::setNextAfterAttack() {
+    pl00 *pPl = (pl00 *)Getplayer();
+
+    if (field_0x738) {
+        field_0x738->setVanish();
+        field_0x738 = 0;
+    }
+    if (field_0x564 == OBJ_ID_EM79) {
+        dropWeapon();
+    }
+    if (field_0x564 == OBJ_ID_EM6A) {
+        if (m_Flag & 0x1000000) {
+            setRno(this, 0, 165, 0, 0);
+        } else {
+            setRno(this, 0, 161, 0, 0);
+        }
+        return;
+    }
+    if (field_0x16c0 > 0.0f && !isKind(OBJ_ID_EM6A)) {
+        setRno(this, 0, 19, 0, 0);
+        return;
+    }
+    if (checkFall() || m_FallTime > 0.0f) {
+        setRno(this, 0, 137, 0, 0);
+        return;
+    }
+    if (ckR403Pair()) {
+        return;
+    }
+    if (ckR700Area()) {
+        return;
+    }
+    if (m_IsAttackHit) {
+        if (CoreSave.getGameLevel() >= 3 && (irand() & 1)) {
+            m_IsAttackHit = 0;
+        }
+        if (m_AngerTime) {
+            m_IsAttackHit = 0;
+        }
+        if (m_PlayerAngAbs > PI / 2.0f) {
+            m_IsAttackHit = 0;
+        }
+    }
+    switch (field_0x564) {
+    default:
+        break;
+    case OBJ_ID_EM20:
+    case OBJ_ID_EM21:
+    case OBJ_ID_EM22:
+        if (m_IsAttackHit) {
+            m_IsAttackHit = 0;
+            setRno(this, 0, 107, 0, 0);
+            return;
+        }
+        if (m_TgtDistSq < 9.0f) {
+            if (g_HeatSys.m_HeatMode || m_MotionSpeed < 1.0f) {
+                setRno(this, 0, 107, 0, 0);
+                return;
+            }
+            if (CoreSave.getGameLevel() >= 3) {
+                setRno(this, 0, 18, 0, 1);
+                return;
+            }
+        }
+        setRno(this, 0, 0, 0, 0);
+        return;
+    case OBJ_ID_EM11:
+        if (m_Flag2 & FLAG2_CLOTH_WIND) {
+            setRno(this, 0, 127, 0, 0);
+            return;
+        }
+        if (getChildNum() < 2 && getItemNumInRoom() < 10) {
+            setRno(this, 0, 132, 0, 0);
+            return;
+        }
+        break;
+    case OBJ_ID_EM65:
+        if (m_Flag2 & 0x20000000) {
+            if (pPl->func_0012C4F0() && setNextAttack()) {
+                return;
+            }
+            if (m_IsAttackHit) {
+                m_IsAttackHit = 0;
+                setRno(this, 0, 108, 0, 0);
+            } else if (m_TgtDistSq < 12.25f) {
+                m_Flag |= FLAG_ARMOR;
+                setRno(this, 0, 158, 0, 0);
+            } else {
+                setRno(this, 0, 156, 0, 0);
+            }
+            return;
+        }
+        break;
+    case OBJ_ID_EM1F:
+        if (m_TgtDistSq > 9.0f && field_0x16e4 <= 0.0f && g_EmManage.getKindEmNum(m_Id, OBJ_ID_EM1F) < 2u) {
+            setRno(this, 0, 139, 0, 0);
+            return;
+        }
+        break;
+    }
+    if (m_IsAttackHit) {
+        m_IsAttackHit = 0;
+        switch (field_0x564) {
+        default:
+            if (!pPl->func_0012C4F0()) {
+                setRno(this, 0, 108, 0, 0);
+                return;
+            }
+            break;
+        case OBJ_ID_EM08:
+        case OBJ_ID_EM0B:
+        case OBJ_ID_EM70:
+        case OBJ_ID_EM71:
+        case OBJ_ID_EM72:
+        case OBJ_ID_EM73:
+        case OBJ_ID_EM74:
+            if (m_TgtDistSq < 9.0f) {
+                if ((irand() & 1) || pPl->func_0012C4F0()) {
+                    if (setGotoPlayerSide(6.0f)) {
+                        return;
+                    }
+                }
+            }
+            setRno(this, 0, 108, 0, 0);
+            return;
+        case OBJ_ID_EM05:
+        case OBJ_ID_EM06:
+        case OBJ_ID_EM07:
+        case OBJ_ID_EM09:
+        case OBJ_ID_EM1A:
+        case OBJ_ID_EM1B:
+        case OBJ_ID_EM1C:
+        case OBJ_ID_EM1D:
+        case OBJ_ID_EM1E:
+        case OBJ_ID_EM1F:
+        case OBJ_ID_EM24:
+        case OBJ_ID_EM25:
+        case OBJ_ID_EM2C:
+        case OBJ_ID_EM2D:
+        case OBJ_ID_EM2E:
+        case OBJ_ID_EM2F:
+        case OBJ_ID_EM48:
+        case OBJ_ID_EM49:
+        case OBJ_ID_EM4C:
+        case OBJ_ID_EM4D:
+        case OBJ_ID_EM4E:
+        case OBJ_ID_EM52:
+        case OBJ_ID_EM5A:
+            if (!pPl->func_0012C4F0()) {
+                if (m_TgtDistSq < 9.0f && (irand() & 1)) {
+                    setRno(this, 0, 10, 0, 1);
+                } else {
+                    setRno(this, 0, 108, 0, 0);
+                }
+                return;
+            }
+            break;
+        case OBJ_ID_EM20:
+        case OBJ_ID_EM21:
+        case OBJ_ID_EM22:
+            if (!pPl->func_0012C4F0()) {
+                setRno(this, 0, 18, 0, 1);
+                return;
+            }
+            break;
+        case OBJ_ID_EM56:
+        case OBJ_ID_EM7E:
+            if (pPl->func_0012C4F0()) {
+                setRno(this, 0, 75, 0, 0);
+                break;
+            }
+            setRno(this, 0, 108, 0, 0);
+            return;
+        case OBJ_ID_EM23:
+            if (!pPl->func_0012C4F0()) {
+                if (m_TgtDistSq < 9.0f && (irand() & 1)) {
+                    setRno(this, 0, 10, 0, 1);
+                    return;
+                }
+            }
+            break;
+        case OBJ_ID_EM79:
+            if (m_TgtDistSq < 25.0f && (irand() & 1)) {
+                setRno(this, 0, 9, 0, 2);
+            } else {
+                setRno(this, 0, 108, 0, 0);
+            }
+            return;
+        }
+    }
+    m_IsAttackHit = 0;
+    if (Turn_dest(*m_pPos, m_Rot.y, field_0x16a0, PI) > PI / 2.0f) {
+        m_Flag2 |= 1;
+        setRno(this, 0, 8, 0, 0);
+    } else {
+        setRno(this, 0, 0, 0, 0);
+    }
+}
 
 void cEm00::setDizzy() {
     if (field_0x564 == OBJ_ID_EM65 && (m_Flag2 & 0x20000000)) {

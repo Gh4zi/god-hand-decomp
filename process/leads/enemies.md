@@ -703,3 +703,7 @@ address, size in bytes, what is visible
   `0x226, 0x20F..0x211, 0x270..0x274` is the `switch` with SE 0x1E, the default is 0x2B and 0x2E; `unk34` of `m_pDamageTake` is `m_pHitObj`; a value set by `m_Rno3` with the zeros around it (`y, z, w, x`) stood whole in both arms;
   `int no = m_Rno3; if (field_0x17c3) no ^= 1;` (an `int`, not `u8`) gives the `movn`; `m_WorkVec` has a third element at 0x5E0.
   The first moves by kind at the top (0x2580b8): the bodies stand in the order of the code, not of the numbers. `SET_EM_DATA` is filled x, z, y; flag, 0x30, 0x28, 0x31, 0x2c in `createEm0F`.
+- **Last third, done in this round**: `R1_dieVanish`, `createDevil`, `createGroundBlow`, `callVoice`, `setNextAfterAttack`, 0x268068. Four of them matched after reading the jump table first: the order of the bodies in the game is the order of the `case`s.
+  A `(flag & 0x8000)` of the save that is `lbu 0x15; dsrl 7`: an inline function that returns `(m_Flag & flag) != 0` as `int`. `sltiu` against a small number behind a getter: the getter returns `u32` (`getItemNumInRoom`).
+- Not begun by hand: 0x24f638, 0x2508d8, 0x254450, 0x255eb0 (states 3, 4, 8, 10; `em_draft.py` and `em_post.py` give 13 to 46 KB each).
+- `R0_die` and `R0_damage`: need a name for 0x1c2318 (method of `cOmItem`, now a plain function in `src/cOmItem.cpp`) and for the tables 0x3bf878, 0x3bf738.

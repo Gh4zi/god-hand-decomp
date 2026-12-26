@@ -31,6 +31,8 @@ extern "C" void func_002DBE98(); /* the state 46 of pl00, only in r608 */
 void setEscapeActBtn(); /* GUESS: the name; the button to get free while an enemy holds the player */
 void setMashActBtn(); /* GUESS: the name; the button that he presses again and again for blows at the enemy he sits on */
 
+u32 getItemNumInRoom();
+
 /* the number of the model of the enemy id in the file of the enemy fileId, -1: it is not there */
 int GetEm00CharIndex(eObjId fileId, eObjId id);
 
