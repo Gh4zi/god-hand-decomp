@@ -1,0 +1,3 @@
+image,addr,name,from
+main,0x1d6a30,SetDealerPoint__11BlackJackIdi,ours
+main,0x1d6a50,SetPlayerPoint__11BlackJackIdi,ours
