@@ -26,7 +26,6 @@ void sceVu0SubVector(f32 *dst, const f32 *a, const f32 *b);
 void sceVu0Normalize(f32 *dst, const f32 *src);
 void sceVu0OuterProduct(f32 *dst, const f32 *a, const f32 *b);
 void sceVu0DivVector(f32 *dst, const f32 *src, f32 q);
-void sceVu0CameraMatrix(f32 (*dst)[4], const f32 *pos, const f32 *dir, const f32 *up);
 void sceVu0ViewScreenMatrix(f32 (*dst)[4], f32 dist, f32 ax, f32 ay, f32 cx, f32 cy, f32 zMin, f32 zMax, f32 nearZ, f32 farZ);
 void sceVu0FTOI4Vector(int *dst, const f32 *src); /* 4 bits behind the point */
 }

@@ -11,6 +11,13 @@ public:
         FLAG_ROT = 3 /* m_RotSpeed counts */
     };
 
+    objScroll() : field_0x32c(0) {}
+    virtual ~objScroll();
+    virtual int Initialize();
+    virtual void Move();
+    virtual bool isClip() const;
+    void Set_test(u64 test);
+
     /* GUESS: the names of these three */
     void onFlag(u32 no);
     void offFlag(u32 no);
@@ -22,9 +29,12 @@ public:
         }
     }
 
-    u8 field_0x310[0x30]; /* 0x310 */
-    cVec m_RotSpeed;     /* 0x340 for each frame. GUESS: the names of the members */
-    u32 m_ScrollFlag[4]; /* 0x350 */
+    cVec field_0x310;     /* 0x310 */
+    u8 field_0x320[0xC];  /* 0x320 */
+    u8 field_0x32c;       /* 0x32C */
+    u8 field_0x32d[0x13]; /* 0x32D */
+    cVec m_RotSpeed;      /* 0x340 for each frame. GUESS: the names of the members */
+    u32 m_ScrollFlag[4];  /* 0x350 */
     /* size 0x360 */
 };
 

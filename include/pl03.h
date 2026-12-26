@@ -63,7 +63,8 @@ public:
     f32 m_Gravity;           /* 0x05B8 */
     f32 m_SpeedY;            /* 0x05BC */
     GP_KAGE_WORK m_Kage[2];  /* 0x05C0 */
-    u8 field_0x1460[0x30];   /* 0x1460 */
+    cVec field_0x1460[2];    /* 0x1460 */
+    u8 field_0x1480[0x10];   /* 0x1480 */
     int m_DieTimer;          /* 0x1490: frames until the end of the game */
     u8 field_0x1494[0x1C];   /* 0x1494 */
     int m_Pl03Flag;          /* 0x14B0 */

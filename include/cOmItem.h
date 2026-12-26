@@ -8,6 +8,10 @@
 
 class cOmItem : public cOmBase {
 public:
+    cOmItem();
+    virtual ~cOmItem();
+    virtual int Initialize();
+    virtual void Move();
     void setBlockObj(const char *name);
     void setGetRangeLong(bool on);
     void setScrCheck(bool on);

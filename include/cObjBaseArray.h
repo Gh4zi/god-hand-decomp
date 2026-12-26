@@ -3,6 +3,7 @@
 #define COBJBASEARRAY_H
 
 #include "types.h"
+#include "cObjPtrArrayWrapper.h"
 
 class cObjBase;
 class cOmBase;
@@ -16,19 +17,13 @@ inline u64 nameToU64(const char *name) {
     return id;
 }
 
-class cObjBaseArray {
+class cObjBaseArray : public cObjPtrArrayWrapper {
 public:
-    /* GUESS: the names of the type and its members */
-    struct LIST {
-        int field_0x00;     /* 0x0 */
-        cObjBase **m_pBegin; /* 0x4 */
-        cObjBase **m_pEnd;   /* 0x8 */
-    };
+    cObjBase **begin() { return (cObjBase **)cObjPtrArrayWrapper::begin(); }
+    cObjBase **end() { return (cObjBase **)cObjPtrArrayWrapper::end(); }
 
     cOmBase *SearchOM(unsigned long name); /* by cGameObj::m_SaveName; 0 = none */
     cOmBase *SearchOM(const char *name) { return SearchOM(nameToU64(name)); }
-
-    LIST *m_pList; /* 0x0 */
 };
 
 extern cObjBaseArray objbaseArray;

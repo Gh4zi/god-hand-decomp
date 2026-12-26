@@ -474,7 +474,7 @@ SCE_ROOM_DATA *cScenario::getRoomData(u16 room) {
 }
 
 void cScenario::setOmSuspend(bool on) {
-    for (cObjBase **p = objbaseArray.m_pList->m_pBegin; p < objbaseArray.m_pList->m_pEnd; p++) {
+    for (cObjBase **p = objbaseArray.begin(); p < objbaseArray.end(); p++) {
         cOmBase *om = (cOmBase *)*p;
         if (isIdInRange(om->m_Id, OBJ_ID_OM, OBJ_ID_EF)) {
             if (on == true) {

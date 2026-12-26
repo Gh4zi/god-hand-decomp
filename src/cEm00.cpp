@@ -31880,8 +31880,8 @@ void cEm00::moveTexture() {
 }
 
 cOmItem *cEm00::searchItem3D1() {
-    cObjBase **pEnd = objbaseArray.m_pList->m_pEnd;
-    for (cObjBase **p = objbaseArray.m_pList->m_pBegin; p != pEnd;) {
+    cObjBase **pEnd = objbaseArray.end();
+    for (cObjBase **p = objbaseArray.begin(); p != pEnd;) {
         cObjBase **pNow = p++;
         cObj *pObj = (cObj *)*pNow;
         if (pObj->m_ModelFlag & MODEL_SUSPEND) continue;

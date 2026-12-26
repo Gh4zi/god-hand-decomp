@@ -87,7 +87,7 @@ void cMc::Move() {
     MoveEffect();
     func_002AEFA8(Message);
     getCockpit()->move();
-    for (cObjBase **p = objbaseArray.m_pList->m_pBegin; p != objbaseArray.m_pList->m_pEnd; p++) {
+    for (cObjBase **p = objbaseArray.begin(); p != objbaseArray.end(); p++) {
         cObjBase *pObj = *p;
         if (pObj->m_ModelFlag & 0x8000) {
             continue;

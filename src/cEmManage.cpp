@@ -295,7 +295,7 @@ void cEmManage::ReleaseEmAll() {
         pNode = pNode->m_pNext;
         ReleaseEm(pEm);
     }
-    for (cObjBase **p = objbaseArray.m_pList->m_pBegin; p != objbaseArray.m_pList->m_pEnd; p++) {
+    for (cObjBase **p = objbaseArray.begin(); p != objbaseArray.end(); p++) {
         cObj *pObj = (cObj *)*p;
         if (pObj->m_Id == 0x364) {
             ReleaseObj(pObj);
@@ -385,8 +385,8 @@ cObj *cEmManage::GetTargetNear(cVec pos, f32 ang, f32 range, f32 angRange, cObj 
         pNear = pEm;
         angRange = absDiff;
     }
-    cObjBase **p = objbaseArray.m_pList->m_pBegin;
-    cObjBase **pEnd = objbaseArray.m_pList->m_pEnd;
+    cObjBase **p = objbaseArray.begin();
+    cObjBase **pEnd = objbaseArray.end();
     while (p != pEnd) {
         cObjBase **pp = p++;
         cOmBase *pOm = (cOmBase *)*pp;

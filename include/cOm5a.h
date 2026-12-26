@@ -11,6 +11,10 @@ public:
         OPEN_TYPE_0
     };
 
+    cOm5a();
+    virtual ~cOm5a();
+    virtual int Initialize();
+    virtual void Move();
     void setClose();
     void setOpenFix();  /* open at once */
     void setCloseFix(); /* closed at once */
@@ -23,7 +27,8 @@ public:
     u8 field_0x600[0xD]; /* 0x600 */
     u8 m_IsOpen;         /* 0x60D */
     u8 m_IsActive;       /* 0x60E */
-    /* size 0x7A0 or more */
+    u8 field_0x610[0x190]; /* 0x610 */
+    /* size 0x7A0 */
 };
 
 #endif

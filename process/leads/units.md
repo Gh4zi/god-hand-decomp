@@ -9,3 +9,7 @@
 - `.data`, `.bss`: start = first variable used by this file only, rounded down to 8. Variables that several files use can be on the wrong side.
 - Libraries: `.data` 0x3c4080 and 0x3f3d18 are guesses.
 - `file_...` and names like `ev_hand1`, `dogRaceDraw` are placeholders by address or subject.
+- `dbObj` (0x30f228 to 0x3184e0) is one file: MoveEffect, the random numbers of Matsumoto and Nishimura, operator new and delete, the lists of the objects, and one
+  template function per class (`newObj<T>`, `newEm<T>`), in the order in which the `switch` of `newObjData` first uses them; then its inline functions and its initialiser.
+- A class with an array of `PEN_INFO` needs a written constructor (`pl01() {}`): with `-g` the one that the compiler makes by itself is not taken inline.
+- `include/stl_vector.h`: `vector` of the C++ library with its own allocator (`cHeapAllocator`); the lists of the objects are pointers to one.

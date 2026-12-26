@@ -15,16 +15,12 @@
 #include "cScrArray.h"
 #include "cSnd.h"
 #include "cTaskManager.h"
+#include "cObjPtrArrayWrapper.h"
 #include "cWorldTime.h"
 #include "memory.h"
 #include "mesh.h"
 #include "stageData.h"
 #include "Sys.h"
-
-/* gives an array of objects its memory */
-extern "C" void func_003127B0(void *pArray, int num);
-extern u8 objArray[];
-extern u8 D_00754C50[];
 
 /* the sizes for the objects of a room; GUESS: the names */
 struct ROOM_HEAP_TBL {
@@ -104,10 +100,10 @@ void cGame::stageInit() {
 
 void cGame::allocObj() {
     ROOM_HEAP_TBL *pTbl = (ROOM_HEAP_TBL *)SearchData(Sys.m_pRoomData, "RHT", 0);
-    func_003127B0(objArray, pTbl->m_ScrNum + pTbl->m_ObjNum);
-    func_003127B0(&scrArray, pTbl->m_ScrNum);
-    func_003127B0(D_00754C50, 128);
-    func_003127B0(&objbaseArray, pTbl->m_ObjNum);
+    objArray.init(pTbl->m_ScrNum + pTbl->m_ObjNum);
+    scrArray.init(pTbl->m_ScrNum);
+    scrMoveArray.init(128);
+    objbaseArray.init(pTbl->m_ObjNum);
     u32 size = pTbl->m_ScrNum * 0x380 + 0x20;
     ScrHeap.init(_MemoryAlloc(size, 16, *MemDefalutHeapPtr), size, 0);
     EspHeap.init(_MemoryAlloc(pTbl->m_EspSize, 16, *MemDefalutHeapPtr), pTbl->m_EspSize, 0);

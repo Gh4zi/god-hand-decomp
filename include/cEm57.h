@@ -10,6 +10,7 @@ class cEm57 : public cGameObj {
 public:
     enum { PEN_NUM = 44, CLOTH_NUM = 22 };
 
+    cEm57() {}
     virtual ~cEm57();
     virtual int Initialize();
     virtual bool isClip() const;

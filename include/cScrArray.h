@@ -7,8 +7,9 @@
 
 class cObj;
 
-class cScrArray {
+class cScrArray : public cObjPtrArrayWrapper {
 public:
+    cScrArray();
     void move();
     cObj *SearchScroll(unsigned long name); /* eight characters in one number; 0 = none */
     cObj *SearchScroll(const char *name) { return SearchScroll(nameToU64(name)); }
@@ -20,11 +21,10 @@ public:
         field_0x0c = time;
     }
 
-    cObjBaseArray::LIST *m_pList; /* 0x00 */
-    u8 field_0x04;                /* 0x04 */
-    int field_0x08;               /* 0x08 */
-    int field_0x0c;               /* 0x0C */
-    f32 m_SpeedRate;              /* 0x10 cEmManage::SetSpeedRate */
+    u8 field_0x04;   /* 0x04 */
+    int field_0x08;  /* 0x08 */
+    int field_0x0c;  /* 0x0C */
+    f32 m_SpeedRate; /* 0x10 cEmManage::SetSpeedRate */
     /* size 0x14 or more */
 };
 

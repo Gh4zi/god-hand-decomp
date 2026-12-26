@@ -23,8 +23,8 @@ void *operator new[](__SIZE_TYPE__ size);
 void operator delete(void *p);
 void operator delete[](void *p);
 
-inline void *operator new(__SIZE_TYPE__, void *place) { return place; }
-inline void *operator new[](__SIZE_TYPE__, void *place) { return place; }
+inline void *operator new(__SIZE_TYPE__, void *place) throw() { return place; }
+inline void *operator new[](__SIZE_TYPE__, void *place) throw() { return place; }
 
 } // extern "C++"
 

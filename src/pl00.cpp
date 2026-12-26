@@ -13096,8 +13096,8 @@ cVec pl00::getFuturePos(f32 rate) {
 
 cOmWeapon *pl00::searchWeapon() {
     cVec center;
-    cObjBase **p = objbaseArray.m_pList->m_pBegin;
-    cObjBase **pEnd = objbaseArray.m_pList->m_pEnd;
+    cObjBase **p = objbaseArray.begin();
+    cObjBase **pEnd = objbaseArray.end();
     center.x = 0.0f;
     center.y = 0.0f;
     center.z = 0.0f;
@@ -13347,8 +13347,8 @@ void pl00::damageWeapon(int damage) {
 
 cOmThrow *pl00::searchThrowObj() {
     cVec center;
-    cObjBase **p = objbaseArray.m_pList->m_pBegin;
-    cObjBase **pEnd = objbaseArray.m_pList->m_pEnd;
+    cObjBase **p = objbaseArray.begin();
+    cObjBase **pEnd = objbaseArray.end();
     cOmThrow *pNear = 0;
     center.x = 0.0f;
     center.y = 0.0f;

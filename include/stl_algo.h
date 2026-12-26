@@ -14,6 +14,55 @@ inline int *__distance_type(const T *) {
     return (int *)0;
 }
 
+struct input_iterator_tag {};
+struct forward_iterator_tag : public input_iterator_tag {};
+struct bidirectional_iterator_tag : public forward_iterator_tag {};
+struct random_access_iterator_tag : public bidirectional_iterator_tag {};
+
+template <class T>
+inline random_access_iterator_tag __iterator_category(const T *) {
+    return random_access_iterator_tag();
+}
+
+template <class RandomAccessIter, class T>
+RandomAccessIter __find(RandomAccessIter first, RandomAccessIter last, const T &val, random_access_iterator_tag) {
+    int tripCount = (last - first) >> 2;
+
+    for (; tripCount > 0; --tripCount) {
+        if (*first == val) return first;
+        ++first;
+
+        if (*first == val) return first;
+        ++first;
+
+        if (*first == val) return first;
+        ++first;
+
+        if (*first == val) return first;
+        ++first;
+    }
+
+    switch (last - first) {
+        case 3:
+            if (*first == val) return first;
+            ++first;
+        case 2:
+            if (*first == val) return first;
+            ++first;
+        case 1:
+            if (*first == val) return first;
+            ++first;
+        case 0:
+        default:
+            return last;
+    }
+}
+
+template <class InputIter, class T>
+inline InputIter find(InputIter first, InputIter last, const T &val) {
+    return __find(first, last, val, __iterator_category(first));
+}
+
 template <class BidirectionalIter1, class BidirectionalIter2>
 inline BidirectionalIter2 copy_backward(BidirectionalIter1 first, BidirectionalIter1 last, BidirectionalIter2 result) {
     for (int n = last - first; n > 0; --n) {
