@@ -6,11 +6,15 @@
 #include "objId.h"
 
 class cVec;
+class cObj;
 
 void displayScrollLayer(u32 layer, bool on);
 void setAlphaScrollLayer(u32 layer, f32 alpha);
 void setColorScrollLayer(u32 layer, f32 r, f32 g, f32 b);
 void displayOmLayer(u32 layer, bool on);
+
+/* how far to turn from a direction to see another place, at most max, in radians */
+void Turn_dest_Y(const f32 *from, f32 rotX, f32 rotY, const f32 *to, f32 maxX, f32 maxY, f32 *pRotX, f32 *pRotY);
 
 class cObjBase;
 void Add_nullspeedDir(cObjBase *obj, f32 angY); /* moves it by the speed of its motion, but in this direction */

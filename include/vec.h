@@ -43,6 +43,7 @@ public:
         y = vy;
         z = vz;
     }
+    void setW(f32 vw) { w = vw; } /* GUESS: the name */
     /* w is not copied */
     cVec &operator=(const cVec &o) {
         if (this != &o) {
@@ -133,6 +134,11 @@ public:
     f32 magnitude() const { return capVu0Length(v); }
     f32 magnitudeSq() const { return capVu0LengthSq(v); }
     /* GUESS: the names of both; the game only shows their code */
+    /* without the height. GUESS: the name */
+    f32 magnitudeXZ() const {
+        f32 sq = x * x + z * z;
+        return sqrtf(sq);
+    }
     f32 dot(const cVec &o) const { return x * o.x + y * o.y + z * o.z; }
     cVec cross(const cVec &o) const { return cVec(y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x); }
 } __attribute__((aligned(16)));

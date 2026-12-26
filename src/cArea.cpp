@@ -195,7 +195,7 @@ INCLUDE_ASM(isInView__C12cBoundingBoxRC7cMatrix);
 
 INCLUDE_ASM(func_001F8DF8);
 
-INCLUDE_ASM(func_001F9070);
+INCLUDE_ASM(isNearBox__FRC12cBoundingBoxRC7cMatrixRC4cVecfff);
 
 INCLUDE_ASM(add__12cBoundingBoxRC12cBoundingBox);
 

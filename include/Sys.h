@@ -144,7 +144,7 @@ public:
     unsigned char m_Unknown5BC[0x4];  /* 0x5BC */
     cVec m_NextPos;                   /* 0x5C0 where the player appears in the next room */
     f32 m_NextAngY;                   /* 0x5D0 */
-    s16 m_Unknown5D4;                 /* 0x5D4 20 at the start of a room */
+    u16 m_Unknown5D4;                 /* 0x5D4 20 at the start of a room; how near a piece of the scenery is to be drawn as a near one */
     unsigned char m_Unknown5D6[0x2];  /* 0x5D6 */
     u32 m_StopFlag[2];                /* 0x5D8 GUESS: the bits that a sub screen sets while the game waits behind it */
     u32 m_StopFlag2;                  /* 0x5E0 GUESS: like m_StopFlag */

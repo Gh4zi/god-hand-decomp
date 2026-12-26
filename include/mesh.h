@@ -57,6 +57,37 @@ private:
 
 /* what the file of the model says about a mesh */
 struct MESH_INFO {
+    /* numbers of the bits of m_Flag, from the highest one, for the pieces of the scenery (objScroll). GUESS: the names */
+    enum {
+        SCR_NO_DISP = 27,
+        SCR_GLOW = 26,           /* a light: stands before its place, seen from the camera */
+        SCR_PULSE_FAST = 25,     /* the color goes up and down 16 times as fast */
+        SCR_BLINK = 24,          /* the color is only there or not */
+        SCR_OT_3 = 16,           /* drawn with list 3 */
+        SCR_HIDE_LIGHT = 23,     /* only there in the dark world */
+        SCR_HIDE_DARK = 22,      /* not there in the dark world */
+        SCR_SWING_V = 21,        /* the texture goes to and fro */
+        SCR_SWING_U = 20,
+        SCR_TEST_OFF = 17,       /* every point of the texture is drawn */
+        SCR_ROT_TEX = 15,        /* m_ScrollU turns the texture */
+        SCR_ALPHA_NO_Z = 14,
+        SCR_NO_CLIP = 13,
+        SCR_ENV_MAP = 12,        /* the texture follows the direction from the camera */
+        SCR_800000 = 11,
+        SCR_EFFECT = 10,         /* drawn after everything else with the textures of the room */
+        SCR_NO_Z = 8,
+        SCR_EXTRA_MESH = 7,      /* setScrollMesh */
+        SCR_BILLBOARD_Y = 6,     /* turns to the camera, only around y */
+        SCR_BILLBOARD = 5,
+        SCR_ALPHA = 4,
+        SCR_NEAR = 1,            /* always drawn with the program for near pieces */
+        SCR_SORT = 0             /* MESH::SORT */
+    };
+
+    /* the numbers of 4 bits in m_Attr. GUESS: the name */
+    u8 getKind() const { return m_Attr >> 32; }
+    u8 getBlend() const { return m_Attr >> 36; }
+
     u32 m_Offset;          /* 0x00 of MESH_DATA */
     u8 field_0x04[0x4];
     u64 m_Name;            /* 0x08 eight characters */
@@ -64,16 +95,21 @@ struct MESH_INFO {
     f32 m_Rot[3];          /* 0x1C */
     f32 m_Pos[3];          /* 0x28 */
     u32 m_Flag;            /* 0x34 */
-    u8 field_0x38[0x5];
-    u8 m_DarkRate;         /* 0x3D how much darker it gets with cScrArray::setDarkWorld */
-    u16 m_ScrollU; /* 0x3E a number of 16 bits, see F16toF32 */
+    union {
+        u64 m_Attr;        /* 0x38 */
+        struct {
+            u8 field_0x38[0x5];
+            u8 m_DarkRate; /* 0x3D how much darker it gets with cScrArray::setDarkWorld */
+            u16 m_ScrollU; /* 0x3E a number of 16 bits, see F16toF32 */
+        };
+    };
     u16 m_ScrollV; /* 0x40 */
     u8 field_0x42;
     u8 m_LayerNo;          /* 0x43 */
     f32 m_FadeFar;         /* 0x44 in tenths of an entry of the drawing list */
     u16 m_FadeNear;        /* 0x48 a number of 16 bits */
-    u8 field_0x4a;
-    u8 field_0x4b;
+    u8 m_PulseSpeed;       /* 0x4A the color goes up and down. GUESS: the names of these two */
+    u8 m_PulseWidth;       /* 0x4B */
     f32 m_RotSpeed[3];     /* 0x4C degrees for each frame */
 };
 
@@ -172,5 +208,8 @@ void releaseMeshPool();
 void initMeshPool(u32 num);
 MESH *newMesh(); /* NULL: there is none left */
 void deleteMesh(MESH *pMesh);
+/* the registers TEST and ALPHA of the drawing hardware; context: 0 or 1. GUESS: the names */
+void setMeshTestReg(MESH *pMesh, u64 test, int context);
+void setMeshAlphaReg(MESH *pMesh, u64 alpha, int context);
 
 #endif

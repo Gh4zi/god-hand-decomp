@@ -1,2 +1,5 @@
 image,addr,name,from
 main,0x152448,setMotion__2IKP8cObjBaseP11MOTION_DATA,ours
+main,0x155be8,setModelRefTag__FP6cModelii,ours
+main,0x155d60,setMeshTestReg__FP4MESHUli,ours
+main,0x155d98,setMeshAlphaReg__FP4MESHUli,ours

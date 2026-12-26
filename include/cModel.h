@@ -174,4 +174,7 @@ public:
     /* size 0x2D0 */
 };
 
+/* like MESH::setRefTag, for the packet of the model. GUESS: the name */
+void setModelRefTag(cModel *pModel, int no, int frame);
+
 #endif

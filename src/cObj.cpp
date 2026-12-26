@@ -4,8 +4,6 @@
 #include "cDataManager.h"
 #include "include_asm.h"
 
-extern "C" void func_00155D60(MESH *pMesh, u64 test, int context);
-
 cObj::cObj() {
 }
 
@@ -42,8 +40,8 @@ void cObj::setTestReg(u64 test) {
     int num = getMeshNum();
     for (int i = 0; i < num; i++) {
         MESH *mesh = getMeshPtr(i);
-        func_00155D60(mesh, test, 0);
-        func_00155D60(mesh, test, 1);
+        setMeshTestReg(mesh, test, 0);
+        setMeshTestReg(mesh, test, 1);
     }
 }
 

@@ -5,6 +5,8 @@
 #include "types.h"
 #include "vec.h"
 
+class cBoundingBox;
+
 class cArea {
 public:
     enum {
@@ -36,5 +38,8 @@ public:
     Point m_Corner[4];  /* 0x10 the first is the center of a circle */
     /* size 0x30 */
 };
+
+/* whether pos is in the box or not further away from its middle than half its size and x, y, z. GUESS: the name */
+int isNearBox(const cBoundingBox &box, const cMatrix &mtx, const cVec &pos, f32 x, f32 y, f32 z);
 
 #endif

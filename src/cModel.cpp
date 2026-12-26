@@ -7,11 +7,6 @@
 #include "mtx.h"
 #include "Sys.h"
 
-extern "C" {
-void func_00155D60(MESH *pMesh, u64 test, int context);
-void func_00155D98(MESH *pMesh, u64 alpha, int context);
-}
-
 /* into one drawing list; last: 0 = it is one packet */
 #define ADD_OT(type, no, first, last)                        \
     if (!(last)) {                                           \
@@ -342,13 +337,13 @@ INCLUDE_ASM(makeTag__6cModel);
 
 void cModel::setAlphaReg(u64 alpha, int context) {
     for (MESH *mesh = getMeshPtr(0); mesh; mesh = mesh->m_pNext) {
-        func_00155D98(mesh, alpha, context);
+        setMeshAlphaReg(mesh, alpha, context);
     }
 }
 
 void cModel::setTestReg(u64 test, int context) {
     for (MESH *mesh = getMeshPtr(0); mesh; mesh = mesh->m_pNext) {
-        func_00155D60(mesh, test, context);
+        setMeshTestReg(mesh, test, context);
     }
 }
 

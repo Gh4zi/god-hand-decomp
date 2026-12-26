@@ -18,6 +18,12 @@ inline f32 clamp(const f32 &x, const f32 &min, const f32 &max) { return x < min 
 /* GUESS: the name; the game only shows the code */
 inline u32 min(const u32 &a, const u32 &b) { return b < a ? b : a; }
 
+/* GUESS: the names; the game only shows the code */
+inline f32 max(const f32 &a, const f32 &b) { return a > b ? a : b; }
+inline f32 min(const f32 &a, const f32 &b) { return a < b ? a : b; }
+inline int max(int a, int b) { return a > b ? a : b; }
+inline f32 clampTo(const f32 &lowest, const f32 &x, const f32 &highest) { return min(max(lowest, x), highest); }
+
 /* GUESS: the name. For a choice in a menu: before min comes max, behind max comes min */
 #define LOOP_NO(no, min, max) ((no) < (min) ? (max) : (no) > (max) ? (min) : (no))
 

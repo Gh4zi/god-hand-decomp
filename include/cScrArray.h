@@ -22,6 +22,7 @@ public:
     }
 
     u8 field_0x04;   /* 0x04 */
+    u8 field_0x05;   /* 0x05 one of two sets of pieces, see objScroll::field_0x32d */
     int field_0x08;  /* 0x08 */
     int field_0x0c;  /* 0x0C */
     f32 m_SpeedRate; /* 0x10 cEmManage::SetSpeedRate */

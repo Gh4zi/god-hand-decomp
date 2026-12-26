@@ -1,3 +1,10 @@
 image,addr,name,from
+main,0x319520,turnToCamera__9objScroll,ours
+main,0x319960,moveExtra1__9objScroll,ours
+main,0x319968,moveExtra2__9objScroll,ours
+main,0x319970,scrollTexture__9objScroll,ours
+main,0x319cc0,setMeshRefTag__9objScrolli,ours
+main,0x319e00,setMeshKind__9objScroll,ours
 main,0x31a088,onFlag__9objScrollUi,ours
 main,0x31a0b8,offFlag__9objScrollUi,ours
+main,0x5caffc,g_ScrollMoveNum,ours
