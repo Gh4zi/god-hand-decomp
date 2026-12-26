@@ -38,8 +38,8 @@ void cMc::LoadIrx() {
     char arg[] = "thpri=104";
     while (func_002BE240(&g_ps2, "cdrom0:\\MODULES\\MCSERV.IRX;1", strlen(arg) + 1, arg) < 0) {
     }
-    m_Port = -1;
-    m_FileNo = -1;
+    m_TopNo = -1;
+    m_CursorNo = -1;
 }
 
 void cMc::DllLoad(bool isMove) {

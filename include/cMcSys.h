@@ -5,6 +5,7 @@
 #include "cCoreSave.h"
 #include "cIDBase.h"
 #include "cRoomSave.h"
+#include "cMc.h"
 #include "cSaveManager.h"
 #include "string.h"
 #include "types.h"
@@ -33,6 +34,12 @@ struct GH_SAVE_WORK {
     u64 m_CheckSum;           /* 0xB110 */
 };
 
+/* GUESS: the name. A part of the state of the game, copied as sixteen bytes at a time */
+template <class T>
+struct SAVE_BLOCK {
+    u128 m_Data[sizeof(T) / 16];
+};
+
 /* GUESS: the name. A bit for each saved game */
 class cMcFileFlag {
 public:
@@ -46,21 +53,8 @@ public:
             m_Flag[i] = 0;
         }
     }
-    /* no -1: any */
-    bool ck(int no) {
-        no %= BIT_NUM;
-        if (no < 0) {
-            for (int i = 0; i < WORD_NUM; i++) {
-                if (m_Flag[i]) {
-                    return true;
-                }
-            }
-            return false;
-        }
-        return (m_Flag[no / 32] & (1 << no)) != 0;
-    }
     void on(int no) { m_Flag[no / 32] |= 1 << no; }
-    void off(int no) { m_Flag[no / 32] &= ~(1 << no); }
+    void off(int no) { m_Flag[no / 32] &= ~(1 << (no % 32)); }
 
     u32 m_Flag[WORD_NUM]; /* 0x0 */
 };
@@ -123,11 +117,54 @@ public:
         FLAG_LOAD = 0x00400000
     };
 
+    /* m_Mess, the texts of the windows. GUESS: the names */
+    enum {
+        MESS_NONE = 0,          /* the list */
+        MESS_CHECK = 1,
+        MESS_LOAD = 4,
+        MESS_LOAD_CHOICE = 9,
+        MESS_LOAD_END = 11,
+        MESS_LOAD_ERROR = 14,
+        MESS_NO_CARD = 17,
+        MESS_CANCEL = 22,
+        MESS_NO_FILE = 24
+    };
+
+    /* m_Error. GUESS: the names */
+    enum {
+        ERROR_NONE = -1,
+        ERROR_NO_CARD = 1,
+        ERROR_FULL = 2,
+        ERROR_READ = 5,
+        ERROR_NO_FILE = 8,      /* no saved game, or the card is not formatted */
+        ERROR_COMMAND = 9       /* the library has not taken the command */
+    };
+
+    /* what the functions ...Check() say about the result of a command. GUESS: the names */
+    enum {
+        CHECK_ERROR = 0,        /* m_Error says which */
+        CHECK_OK = 1,
+        CHECK_NO_FILE = 2,
+        CHECK_CHANGED = 3,      /* there is another card */
+        CHECK_NO_FORMAT = 4
+    };
+
+    /* the sounds of the menus, of SE_BLK_0 */
+    enum {
+        SE_BEEP = 0x122,        /* that cannot be chosen */
+        SE_CANCEL = 0x15E,
+        SE_DECIDE = 0x160,
+        SE_CURSOR = 0x161
+    };
+
     enum {
         FILE_NUM = 20,
         ROW_NUM = 3,
         PROGRESS_NUM = 6,
         INFO_SIZE = 0x400,
+        SAVE_SIZE = 0xB400,
+        ICON_SYS_SIZE = 0x3C4,
+        RETRY_NUM = 3,
         FILE_CLUSTER = 150 /* so much must be free for a new saved game */
     };
 
@@ -189,6 +226,45 @@ public:
     void SetInfoClearNum(int no, u16 num);
     int GetSaveFileIndex();
     int isNewSave();
+
+    /* GUESS: the names of the next five */
+    void setMess(int mess) {
+        ClearProgressCnt();
+        m_Mess = mess;
+    }
+    void clearInfoData() {
+        if (m_pInfo) {
+            memset(m_pInfo, 0, INFO_SIZE * FILE_NUM);
+            for (int i = 0; i < FILE_NUM; i++) {
+                SetInfoSavePoint(i, SAVE_POINT_NONE);
+            }
+        }
+    }
+    void clearInfo() {
+        m_CheckNo = 0;
+        m_LoadNo = 0;
+        m_IsFile.clear();
+        clearInfoData();
+        ClockTimeInit();
+    }
+    /* no -1: any */
+    bool isFile(int no) {
+        no %= FILE_NUM;
+        if (no < 0) {
+            for (int i = 0; i < cMcFileFlag::WORD_NUM; i++) {
+                if (m_IsFile.m_Flag[i]) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return (m_IsFile.m_Flag[no / 32] & (1 << (no % 32))) != 0;
+    }
+    int getFileNo() { return (m_TopNo + m_CursorNo) % FILE_NUM; } /* where the cursor stands */
+    void clearLastNo() {
+        Mc.m_TopNo = -1;
+        Mc.m_CursorNo = -1;
+    }
 
     u8 m_IsEnd;                 /* 0x00 */
     int m_CheckNo;              /* 0x04 the file that is looked for */

@@ -20,6 +20,24 @@ typedef struct {
     u8 EntryName[32];        /* 0x20 */
 } sceMcTblGetDir __attribute__((aligned(64)));
 
+/* the results of the commands */
+enum {
+    sceMcResSucceed = 0,
+    sceMcResChangedCard = -1,
+    sceMcResNoFormat = -2,
+    sceMcResFullDevice = -3,
+    sceMcResNoEntry = -4,
+    sceMcResDeniedPermit = -5,
+    sceMcResNotEmpty = -6,
+    sceMcResUpLimitHandle = -7,
+    sceMcResFailReplace = -8
+};
+
+/* of the memory cards; sceMcGetInfo() */
+enum {
+    sceMcTypePS2 = 2
+};
+
 extern "C" {
 int sceMcInit(void);
 int sceMcEnd(void);

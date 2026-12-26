@@ -17,8 +17,8 @@ public:
     u8 m_IsLoaded;   /* 0x00 */
     void *m_pRel;    /* 0x04 the module */
     int m_SavePoint; /* 0x08 eSavePoint, goes into the next saved game */
-    int m_Port;      /* 0x0C of the card that was used last, -1: none */
-    int m_FileNo;    /* 0x10 GUESS: the saved game that was used last, -1: none */
+    int m_TopNo;     /* 0x0C the first row of the list as it was the last time, -1: not known */
+    int m_CursorNo;  /* 0x10 the same for its cursor */
 };
 
 extern cMc Mc;
