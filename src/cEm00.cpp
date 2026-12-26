@@ -76,7 +76,128 @@ cEm00::cEm00() {
     m_pClassName = "cEm00";
 }
 
-INCLUDE_ASM(_$_5cEm00);
+cEm00::~cEm00() {
+    KillMotionEffect(this);
+    switch (m_Id) {
+    case OBJ_ID_EM20:
+    case OBJ_ID_EM21:
+    case OBJ_ID_EM22:
+        break;
+    default:
+        switch (field_0x564) {
+        case OBJ_ID_EM0C:
+        case OBJ_ID_EM4F:
+            EspSys.effDataRelease((eEffDataType)100);
+            break;
+        case OBJ_ID_EM14:
+        case OBJ_ID_EM15:
+            EspSys.effDataRelease((eEffDataType)108);
+            break;
+        case OBJ_ID_EM23:
+            EspSys.effDataRelease((eEffDataType)123);
+            break;
+        case OBJ_ID_EM41:
+            EspSys.effDataRelease((eEffDataType)153);
+            break;
+        case OBJ_ID_EM52:
+            EspSys.effDataRelease((eEffDataType)114);
+            EspSys.effDataRelease((eEffDataType)170);
+            break;
+        case OBJ_ID_EM64:
+            EspSys.effDataRelease((eEffDataType)170);
+            EspSys.effDataRelease((eEffDataType)188);
+            break;
+        case OBJ_ID_EM65:
+            EspSys.effDataRelease((eEffDataType)189);
+            break;
+        case OBJ_ID_EM50:
+        case OBJ_ID_EM51:
+            EspSys.effDataRelease((eEffDataType)168);
+            break;
+        case OBJ_ID_EM60:
+            EspSys.effDataRelease((eEffDataType)168);
+            EspSys.effDataRelease((eEffDataType)184);
+            break;
+        case OBJ_ID_EM56:
+        case OBJ_ID_EM7E:
+            EspSys.effDataRelease((eEffDataType)174);
+            break;
+        case OBJ_ID_EM09:
+            EspSys.effDataRelease((eEffDataType)97);
+            break;
+        case OBJ_ID_EM1F:
+            EspSys.effDataRelease((eEffDataType)97);
+            EspSys.effDataRelease((eEffDataType)119);
+            break;
+        case OBJ_ID_EM08:
+        case OBJ_ID_EM0B:
+            EspSys.effDataRelease((eEffDataType)99);
+            break;
+        case OBJ_ID_EM1C:
+            EspSys.effDataRelease((eEffDataType)99);
+            EspSys.effDataRelease((eEffDataType)114);
+            break;
+        case OBJ_ID_EM70:
+        case OBJ_ID_EM71:
+        case OBJ_ID_EM72:
+        case OBJ_ID_EM73:
+        case OBJ_ID_EM74:
+            EspSys.effDataRelease((eEffDataType)200);
+            break;
+        case OBJ_ID_EM75:
+        case OBJ_ID_EM76:
+            EspSys.effDataRelease((eEffDataType)205);
+            break;
+        case OBJ_ID_EM11:
+            EspSys.effDataRelease((eEffDataType)105);
+            break;
+        case OBJ_ID_EM0E:
+        case OBJ_ID_EM13:
+        case OBJ_ID_EM17:
+            EspSys.effDataRelease((eEffDataType)111);
+            break;
+        case OBJ_ID_EM6A:
+            EspSys.effDataRelease((eEffDataType)194);
+            break;
+        case OBJ_ID_EM47:
+            EspSys.effDataRelease((eEffDataType)159);
+            break;
+        case OBJ_ID_EM18:
+        case OBJ_ID_EM46:
+            EspSys.effDataRelease((eEffDataType)158);
+            break;
+        case OBJ_ID_EM78:
+        case OBJ_ID_EM79:
+            EspSys.effDataRelease((eEffDataType)208);
+            EspSys.effDataRelease((eEffDataType)158);
+            break;
+        case OBJ_ID_EM1A:
+        case OBJ_ID_EM1B:
+        case OBJ_ID_EM1D:
+        case OBJ_ID_EM1E:
+        case OBJ_ID_EM25:
+        case OBJ_ID_EM2C:
+        case OBJ_ID_EM2D:
+        case OBJ_ID_EM2E:
+        case OBJ_ID_EM2F:
+        case OBJ_ID_EM48:
+        case OBJ_ID_EM49:
+        case OBJ_ID_EM4C:
+        case OBJ_ID_EM4D:
+        case OBJ_ID_EM4E:
+        case OBJ_ID_EM5A:
+            EspSys.effDataRelease((eEffDataType)114);
+            break;
+        case OBJ_ID_EM42:
+        case OBJ_ID_EM43:
+        case OBJ_ID_EM44:
+            EspSys.effDataRelease((eEffDataType)154);
+            break;
+        }
+        break;
+    }
+    Release();
+}
 
 /* ---- setup: kind, model, clothes, weapon ---- */
 
@@ -40885,7 +41006,3 @@ void cEm00::fadeEm6a() {
         m_ModelFlag &= ~MODEL_FADE;
     }
 }
-
-INCLUDE_INLINE(__tf5cEm00, 80);
-
-INCLUDE_INLINE(getDamageTake__5cEm00, 8);
