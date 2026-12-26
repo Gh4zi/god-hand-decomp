@@ -245,9 +245,9 @@ main,0x0025fa18,func_0025FA18__5cEm00,ours
 main,0x0025fcf8,func_0025FCF8__5cEm00,ours
 main,0x25fe30,func_0025FE30__5cEm00Uii,ours
 main,0x260278,createEm20__5cEm00,ours
-main,0x00260438,func_00260438__5cEm00,ours
+main,0x00260438,createEm0F__5cEm00,ours
 main,0x260650,getChildNum__5cEm00,ours
-main,0x002606e8,func_002606E8__5cEm006eObjId,ours
+main,0x002606e8,createChild__5cEm006eObjId,ours
 main,0x260890,createEm1F__5cEm00i,ours
 main,0x2609a8,setAttack__5cEm00iiiis,ours
 main,0x2609e0,setAttack1__5cEm00iiiis,ours
@@ -358,7 +358,7 @@ main,0x274fe8,setNextAfterDamage__5cEm00,ours
 main,0x2751f0,ckWaterSplash__5cEm00,ours
 main,0x275668,sinkOnSlope__5cEm00,ours
 main,0x275888,ckFrontWall__5cEm00f,ours
-main,0x275d68,func_00275D68__5cEm00,ours
+main,0x275d68,isEm63Shooting__5cEm00,ours
 main,0x275da8,setEm65Collision__5cEm00,ours
 main,0x276090,setLockOff__5cEm00b,ours
 main,0x276468,getMotionFlag__5cEm00,ours

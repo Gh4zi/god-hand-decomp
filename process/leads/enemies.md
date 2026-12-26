@@ -684,9 +684,13 @@ address, size in bytes, what is visible
   `case OBJ_ID_EM00:` in front of `default:` when the jump table begins at 0x200; equal arms that stand apart in the table stay apart (`case 5:` with the value of `case 4:`); `setHp(0)` for a compare of 0 with `m_HpMax`;
   `if ((wall = f()) == 0 || wall >= 3)` where the local first folds the two tests; `f32 z = v.z;` in front of `capVu0Atan2(v.x, z)`; a pointer in an `if` of its own (`if (m_pDamageTake) { cGameObj *pHit = ..; if (pHit)`).
 - Fast tries: a file in `scratch/` with the head of `cEm00.cpp` and only the functions at work, `try.py scratch/x.cpp --image main -f ..`: 8 seconds, the whole file takes more than two minutes.
-- 0x25fe30, 0x260438, 0x2606e8 (each makes another enemy; the pattern is `createEm20`, `createEm1F`) and 0x268068 are read, not written.
+- 0x25fe30 (makes another enemy; the pattern is `createEm20`, `createEm0F`) and 0x268068 are read, not written.
 - **Small functions from 0x26e258**: written but `setGotoAwayDanger`, `ckSeePlayer` (`process/parked/cEm00/`, 98 and 90%), 0x2705d8, 0x2744e0 (the drafts of `em_draft.py` / `em_post.py` for both are near: plain lists of cases), 0x26db00.
   What decided: `y = absF(y); if (y > x)` for `mov.s b,a; neg.s b,a`; `if (m_Flag & 2) return true; return false;` for `andi; sltu` of a low bit; two early `return 0;` and `return 1;` last for `ckDown`;
   a number by level is stored in the member in each arm (`m_AngerTime = 150; break;`) when equal arms stay apart; `ang *= 0.5f;`, `rate -= 0.5f;` as statements of their own.
 - Three functions 0x2dc260, 0x2dc390, 0x2dc5e0 show buttons of the player for an enemy behind him, in front of him; 0x2db6d0 gives the height of the ground below a place. They still need names in their file.
-- The states 0x24f050 to 0x256898 are not begun by hand; of their drafts 0x2557f8, 0x255eb0 and 0x253de8 have the fewest open lines.
+- **States 0x24f050 to 0x256898**: 0x24f050, 0x253de8, 0x256898 are written; parked with one small thing left 0x252070, 0x253048, 0x2557f8; open 0x24f638, 0x2508d8, 0x254450, 0x255eb0. Parked with its reason: 0x25e600.
+  What the drafts get wrong here, each proven: a `switch (irand() % 5)` with `default:` first has a table, so `case 0: default:`; with `% 3` the order is `default: case 0:`, 1, 2; the table of the kinds goes to 0x27E: `case OBJ_ID_EM7E:` in front of `default:`;
+  `0x226, 0x20F..0x211, 0x270..0x274` is the `switch` with SE 0x1E, the default is 0x2B and 0x2E; `unk34` of `m_pDamageTake` is `m_pHitObj`; a value set by `m_Rno3` with the zeros around it (`y, z, w, x`) stood whole in both arms;
+  `int no = m_Rno3; if (field_0x17c3) no ^= 1;` (an `int`, not `u8`) gives the `movn`; `m_WorkVec` has a third element at 0x5E0.
+  The first moves by kind at the top (0x2580b8): the bodies stand in the order of the code, not of the numbers. `SET_EM_DATA` is filled x, z, y; flag, 0x30, 0x28, 0x31, 0x2c in `createEm0F`.

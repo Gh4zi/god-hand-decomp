@@ -317,7 +317,7 @@ def fin(t):
         if len(d)<4: return m.group(0)
         n=lambda x:str(int(x,0)) if re.match(r'^(0x)?[0-9A-F]+$',x) else x
         i=re.match(' *',m.group(0).lstrip('\n')).group(0)
-        return i+'setRno(%s);\n'%', '.join(n(d['m_Rno%d'%k]) for k in range(4))
+        return i+'setRno(this, %s);\n'%', '.join(n(d['m_Rno%d'%k]) for k in range(4))
     t=re.sub(r'(?:^ *m_Rno\d = [^;\n]*;\n){4}',rn,t,flags=re.M)
     t=re.sub(r'^( *)(SetMotion\(.*)getMotionFlag\(\)(.*)$',r'\1flag = getMotionFlag();\n\1\2flag\3',t,flags=re.M)
     if 'flag = getM' in t and 'u16 flag;' not in t: t=t.replace(' {\n',' {\n    u16 flag;\n',1)
@@ -414,7 +414,7 @@ def last(t):
         t=re.sub(r'^ *sp\w+ = (?:-?\d+|m_Scale\.y);\n','',t,flags=re.M)
         t=re.sub(r'(SetEffect\([^;]*this, )vec\w+(, .*?)(?:, 1\.0f)*\);',r'\1&param\2);',t)
         t=re.sub(r'(SetActive\(this, \d)(?:, 1\.0f)+\)',r'\1)',t)
-    t=re.sub(r'SetEffect\((\w+), (\w+), this, ([^;]*)\(cObj \*\)0xFFFFFFFF',lambda m:'SetEffect((eEffDataType)%s, (eEffId)%d, this, %s(cObj *)-1'%(m.group(1),int(m.group(2),0),m.group(3)),t)
+    t=re.sub(r'SetEffect\((\w+), (0x\w+|\d+), this, ([^;]*)\(cObj \*\)0xFFFFFFFF',lambda m:'SetEffect((eEffDataType)%s, (eEffId)%d, this, %s(cObj *)-1'%(m.group(1),int(m.group(2),0),m.group(3)),t)
     t=re.sub(r'^ *M2C_ERROR\(\);\n','',t,flags=re.M)
     # two numbers of a motion that are added to m_pData behind all arms
     m=re.search(r'^(?:block_\d+:\n)? *motion = ((?:var|temp)_\w+) \+ m_pData;\n *seq = ((?:var|temp)_\w+) \+ m_pData;\n',t,re.M)

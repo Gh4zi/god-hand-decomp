@@ -448,9 +448,9 @@ public:
     void func_0025FCF8();
     int func_0025FE30(u32 a, int b);
     void createEm20(); /* GUESS: the name; OBJ_ID_EM6A lets one of three kinds out */
-    void func_00260438();
+    void createEm0F(); /* GUESS: the name; OBJ_ID_EM78 lets one come, if there is none */
     int getChildNum(); /* GUESS: the name; the enemies that OBJ_ID_EM11 calls */
-    void func_002606E8(eObjId id);
+    void createChild(eObjId id); /* GUESS: the name; OBJ_ID_EM11 calls one more; getChildNum counts them */
     void createEm1F(int no); /* GUESS: the name; OBJ_ID_EM1F makes another one of his kind */
     void setAttack(int damage, int part, int type, int d, s16 e); /* both blows, for moveAttack */
     void setAttack1(int damage, int part, int type, int d, s16 e);
@@ -552,7 +552,7 @@ public:
     void ckWaterSplash(); /* he falls through the surface of the water */
     void sinkOnSlope(); /* the model goes down a little on a slope */
     int ckFrontWall(f32 length); /* 1: a wall stands in front of him within the length */
-    int func_00275D68();
+    int isEm63Shooting(); /* GUESS: the name; OBJ_ID_EM64 only: what hangs on him shoots */
     void setEm65Collision(); /* after setEm65Separate */
     int getMotionFlag(); /* GUESS: the name; for the start of a motion */
     void fadeEm6a(); /* transparent while parts of him are near the camera */

@@ -15,7 +15,7 @@ if sys.argv[1:2]==['--class']:
     CLS=sys.argv[2]; del sys.argv[1:3]
 PL=CLS=='pl00'
 hdrs=['cModel','cObj','cObjBase','cGameObj']+(['pl00'] if PL else ['cEmBase',CLS])
-RNO='setRno(this, ' if PL else 'setRno('
+RNO='setRno(this, '
 off={}
 for h in hdrs:
     t=open('include/%s.h'%h).read()
