@@ -240,10 +240,10 @@ main,0x25e248,R1_catched39__5cEm00,ours
 main,0x25e600,R0_die__5cEm00,ours
 main,0x25e790,R1_die__5cEm00,ours
 main,0x25ed00,R1_dieLying__5cEm00,ours
-main,0x0025f1f0,func_0025F1F0__5cEm00,ours
+main,0x25f1f0,R1_dieVanish__5cEm00,ours
 main,0x25fa18,R1_dieDevilEvent__5cEm00,ours
 main,0x25fcf8,R1_dieCatched__5cEm00,ours
-main,0x25fe30,func_0025FE30__5cEm00Uii,ours
+main,0x25fe30,createDevil__5cEm00Uii,ours
 main,0x260278,createEm20__5cEm00,ours
 main,0x00260438,createEm0F__5cEm00,ours
 main,0x260650,getChildNum__5cEm00,ours
@@ -289,7 +289,7 @@ main,0x26bb70,breakBalls__5cEm00,ours
 main,0x26bbd0,shootHoming__5cEm00P9cOmWeapon,ours
 main,0x26bdd0,shootHoming2__5cEm00P9cOmWeapon,ours
 main,0x26bef0,shoot__5cEm00ii,ours
-main,0x0026db00,func_0026DB00__5cEm00ii,ours
+main,0x26db00,createGroundBlow__5cEm00ii,ours
 main,0x26e258,setGotoAwayDanger__5cEm00,ours
 main,0x26e458,setGotoOmbb__5cEm00,ours
 main,0x26e588,setGotoKeepPos__5cEm00,ours
@@ -350,7 +350,7 @@ main,0x2740d8,canGetWeapon__5cEm00,ours
 main,0x274150,checkFall__5cEm00,ours
 main,0x274238,setGuard__5cEm00Uc,ours
 main,0x2744b8,isClothWind__5cEm00,ours
-main,0x002744e0,func_002744E0__5cEm00,ours
+main,0x2744e0,callVoice__5cEm00,ours
 main,0x274d18,turnPartsToPlayer__5cEm00,ours
 main,0x274e98,ckR700Area__5cEm00,ours
 main,0x274f50,ckR403Pair__5cEm00,ours

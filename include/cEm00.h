@@ -443,10 +443,10 @@ public:
     void R0_die(); /* its states by m_Rno1 from 0 on. GUESS: the names */
     void R1_die(); /* 0 */
     void R1_dieLying(); /* 1 */
-    void func_0025F1F0();
+    void R1_dieVanish(); /* 2, the body fades, m_Flag2 0x100000: after effects of its own */
     void R1_dieDevilEvent(); /* 3, SET_FLAG_DEVIL_EVENT */
     void R1_dieCatched(); /* 4, killed by R1_catched30 */
-    int func_0025FE30(u32 a, int b);
+    int createDevil(u32 setFlag, int isForced); /* GUESS: the name; 1: a devil came out of him (FLAG_DEVIL), setFlag: its m_Set.m_Flag */
     void createEm20(); /* GUESS: the name; OBJ_ID_EM6A lets one of three kinds out */
     void createEm0F(); /* GUESS: the name; OBJ_ID_EM78 lets one come, if there is none */
     int getChildNum(); /* GUESS: the name; the enemies that OBJ_ID_EM11 calls */
@@ -493,7 +493,7 @@ public:
     void shootHoming(cOmWeapon *pWeapon);
     void shootHoming2(cOmWeapon *pWeapon);
     void shoot(int type, int no); /* makes the object of a shot */
-    void func_0026DB00(int a, int b);
+    void createGroundBlow(int part, int isOther); /* GUESS: the name; OBJ_ID_EM6A: a cOmbe on the ground below one of his parts */
     int setGotoAwayDanger();
     int setGotoOmbb();
     int setGotoKeepPos();
@@ -544,7 +544,7 @@ public:
     int canGetWeapon(); /* its hands are free and it is of a kind that takes weapons */
     int checkFall(); /* 1: it fell down (SCE_AT_FALL, rooms r200 and r204); field_0x6c0 is the place where it comes back */
     void setGuard(u8 a); /* GUESS: the name; begins ACT_GUARD; m_GuardTime is set by the kind and the level of the game */
-    void func_002744E0();
+    void callVoice(); /* GUESS: the name; one of the voices of his kind */
     void turnPartsToPlayer(); /* GUESS: the name; the part 31 of the kind OBJ_ID_EM0D */
     int ckR700Area(); /* GUESS: the name; 1: he stands in an area of the kind 12 in the room r700 and goes to its middle */
     int ckR403Pair(); /* GUESS: the name; 1: both others in the room r403 are alive, he begins the state 0x7A */

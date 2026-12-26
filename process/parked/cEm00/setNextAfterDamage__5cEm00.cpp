@@ -12,7 +12,7 @@ void cEm00::setNextAfterDamage() {
             m_Rno1 = 3;
             m_Rno2 = 0;
             m_Rno3 = 0;
-        } else if (func_0025FE30(0x1000000, 0)) {
+        } else if (createDevil(0x1000000, 0)) {
             m_Rno0 = 2;
             m_Rno1 = 2;
             m_Rno2 = 0;

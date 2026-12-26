@@ -20,6 +20,7 @@
 #include "cOm60.h"
 #include "cOmItem.h"
 #include "cOmbb.h"
+#include "cOmbe.h"
 #include "cOmWeapon.h"
 #include "cOmbb.h"
 #include "cActionButton.h"
@@ -48,6 +49,7 @@
 #include "include_asm.h"
 
 int GetEm00CharIndex(eObjId id, eObjId kind);
+void KillMotionEffectSub(cGameObj *pObj);
 int func_0028FE58(cDataManager *pManager);         /* the number of the kinds that are loaded */
 int func_0028FED8(cDataManager *pManager, u32 no); /* the kind, 0xFFFF: no more */
 
@@ -14228,7 +14230,7 @@ void cEm00::func_00246D18() {
     }
     if ((field_0x3ac & SEQ_BLOW) && m_WorkI[0]) {
         m_WorkI[0] = 0;
-        func_002744E0();
+        callVoice();
     }
 }
 
@@ -14803,7 +14805,7 @@ void cEm00::func_00249EF8() {
         break;
     }
     if (field_0x3ac & SEQ_BLOW1) {
-        func_0026DB00(2, 0);
+        createGroundBlow(2, 0);
     }
 }
 
@@ -14925,7 +14927,7 @@ void cEm00::func_0024A768() {
         }
     }
     if (field_0x3ac & SEQ_BLOW1) {
-        func_0026DB00(5, 0);
+        createGroundBlow(5, 0);
     }
 }
 
@@ -15022,10 +15024,10 @@ void cEm00::func_0024ABC0() {
         break;
     }
     if (field_0x3ac & SEQ_BLOW1) {
-        func_0026DB00(1, 0);
+        createGroundBlow(1, 0);
     }
     if (field_0x3ac & SEQ_BLOW2) {
-        func_0026DB00(1, 1);
+        createGroundBlow(1, 1);
     }
 }
 
@@ -15077,7 +15079,7 @@ void cEm00::func_0024B218() {
         break;
     }
     if (field_0x3ac & SEQ_BLOW1) {
-        func_0026DB00(4, 0);
+        createGroundBlow(4, 0);
     }
 }
 
@@ -15136,10 +15138,10 @@ void cEm00::func_0024B3D0() {
         break;
     }
     if (field_0x3ac & SEQ_BLOW1) {
-        func_0026DB00(3, 0);
+        createGroundBlow(3, 0);
     }
     if (field_0x3ac & SEQ_BLOW2) {
-        func_0026DB00(3, 1);
+        createGroundBlow(3, 1);
     }
 }
 
@@ -15807,7 +15809,7 @@ void cEm00::func_00253DE8() {
                     setRno(this, 2, 2, 0, 0);
                 } else if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
                     setRno(this, 2, 3, 0, 0);
-                } else if (func_0025FE30(0x1000000, 0)) {
+                } else if (createDevil(0x1000000, 0)) {
                     setRno(this, 2, 2, 0, 0);
                 } else {
                     setRno(this, 2, 1, 0, 0);
@@ -15826,7 +15828,7 @@ void cEm00::func_00253DE8() {
                 setRno(this, 2, 2, 0, 0);
             } else if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
                 setRno(this, 2, 3, 0, 0);
-            } else if (func_0025FE30(0x1000000, 0)) {
+            } else if (createDevil(0x1000000, 0)) {
                 setRno(this, 2, 2, 0, 0);
             } else {
                 setRno(this, 2, 1, 0, 0);
@@ -16520,7 +16522,7 @@ void cEm00::R1_damageHead() {
                 if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
                     setRno(this, 2, 3, 0, 0);
                 } else {
-                    func_0025FE30(0x1000000, 0);
+                    createDevil(0x1000000, 0);
                     setRno(this, 2, 2, 0, 0);
                 }
             } else {
@@ -17947,7 +17949,7 @@ void cEm00::R1_damageFlat() {
                     if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
                         setRno(this, 2, 3, 0, 0);
                     } else {
-                        func_0025FE30(0x1000000, 0);
+                        createDevil(0x1000000, 0);
                         setRno(this, 2, 2, 0, 0);
                     }
                 }
@@ -17970,7 +17972,7 @@ void cEm00::R1_damageFlat() {
             if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
                 setRno(this, 2, 3, 0, 0);
             } else {
-                func_0025FE30(0x1000000, 0);
+                createDevil(0x1000000, 0);
                 setRno(this, 2, 2, 0, 0);
             }
         }
@@ -19143,7 +19145,7 @@ void cEm00::R1_catched29() {
                     setRno(this, 2, 3, 0, 0);
                     return;
                 }
-                func_0025FE30(0x1000000, 0);
+                createDevil(0x1000000, 0);
                 setRno(this, 2, 2, 0, 0);
             } else {
                 setNextAfterDamage();
@@ -19265,7 +19267,7 @@ void cEm00::R1_catched31() {
         }
         if (moveMotion(this)) {
             if (m_Hp <= 0) {
-                func_0025FE30(0x1000000, 0);
+                createDevil(0x1000000, 0);
                 setRno(this, 2, 2, 0, 0);
                 return;
             }
@@ -19310,7 +19312,7 @@ void cEm00::R1_catched32() {
                     setRno(this, 2, 3, 0, 0);
                     return;
                 }
-                func_0025FE30(0x1000000, 0);
+                createDevil(0x1000000, 0);
                 setRno(this, 2, 2, 0, 0);
             } else {
                 setNextAfterDamage();
@@ -19379,7 +19381,7 @@ void cEm00::R1_catched33() {
         }
         if (moveMotion(this)) {
             if (m_Hp <= 0) {
-                func_0025FE30(0x1000000, 0);
+                createDevil(0x1000000, 0);
                 setRno(this, 2, 2, 0, 0);
                 return;
             }
@@ -19409,7 +19411,7 @@ void cEm00::R1_catched33() {
         }
         if (moveMotion(this)) {
             if (m_Hp <= 0) {
-                func_0025FE30(0x1000000, 0);
+                createDevil(0x1000000, 0);
                 setRno(this, 2, 2, 0, 0);
                 return;
             }
@@ -19552,7 +19554,7 @@ void cEm00::R1_damageThrown() {
                     setRno(this, 2, 2, 0, 0);
                 } else if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
                     setRno(this, 2, 3, 0, 0);
-                } else if (func_0025FE30(0x1000000, 0)) {
+                } else if (createDevil(0x1000000, 0)) {
                     setRno(this, 2, 2, 0, 0);
                 } else {
                     setRno(this, 2, 1, 0, 0);
@@ -19572,7 +19574,7 @@ void cEm00::R1_damageThrown() {
         if ((field_0x3ac & SEQ_NEXT) && m_Hp <= 0) {
             if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
                 setRno(this, 2, 3, 0, 0);
-            } else if (func_0025FE30(0x1000000, 0)) {
+            } else if (createDevil(0x1000000, 0)) {
                 setRno(this, 2, 2, 0, 0);
             } else {
                 setRno(this, 2, 1, 0, 0);
@@ -20115,7 +20117,7 @@ void cEm00::R1_die() {
         }
         SetMotion(this, motion, seq, 5, 0.0f, flag, 0);
         if (!(m_Set.m_Flag & SET_FLAG_DEVIL_EVENT)) {
-            if (func_0025FE30(0, 0)) {
+            if (createDevil(0, 0)) {
                 pTake->SetDamageCollActive(0);
             }
         }
@@ -20331,7 +20333,202 @@ void cEm00::R1_dieLying() {
     }
 }
 
-INCLUDE_ASM(func_0025F1F0__5cEm00);
+void cEm00::R1_dieVanish() {
+    m_MutekiTime = 3.0f;
+    m_Flag |= 0x10000;
+    g_CollSolidManage.SetActive(this, 0);
+    m_Flag |= 0x20000;
+    m_ModelFlag |= 0x10000;
+    m_LockOff = 1;
+    if (m_Rno2 == 0 && (m_Flag2 & FLAG2_NO_LOST)) {
+        m_Rno2 = 5;
+    }
+    switch (m_Rno2) {
+    case 0:
+        KillEffect(this, 1, eEspEraseMode_2);
+        KillEffect(this, 9, eEspEraseMode_2);
+        KillMotionEffectSub(this);
+        m_Hp = 0;
+        if (m_Flag2 & FLAG2_NO_LOST) {
+            m_Color.w = 1.0f;
+            m_ModelFlag &= ~MODEL_FADE;
+        }
+        if (field_0x770 > 0.0f) {
+            field_0x770 = 0.0f;
+            m_Flag2 |= 0x100000;
+        }
+        field_0x531 = -1;
+        m_WorkTime[0] = 0.0f;
+        m_WorkTime[1] = 0.0f;
+        if (m_Rno3 == 2) {
+            m_WorkTime[0] = 1.0f;
+            m_WorkTime[1] = 11.0f;
+        }
+        if (m_Flag2 & 0x100000) {
+            if (m_Rno3) {
+                m_WorkTime[0] = 1.0f;
+                m_WorkTime[1] = 11.0f;
+            } else {
+                m_WorkTime[0] = 15.0f;
+                m_WorkTime[1] = 18.0f;
+            }
+        }
+        if ((m_Flag2 & 0x100000) && (field_0x564 == OBJ_ID_EM49 || field_0x564 == OBJ_ID_EM4E)) {
+            Snd.SeCall(SE_BLK_0, 2, *this, 0, 0, 0, 0);
+            KillEffect(this, 11, eEspEraseMode_2);
+            SetEffect(eEffDataType_58, (eEffId)0xB2, this, 0, -1, (cObj *)-1);
+            field_0x3ac |= SEQ_BLOW1;
+            setAttack(30, 27, 82, 0, 291);
+            moveAttack();
+            m_Color.y = m_Color.z = m_Color.x = 0.0f;
+            m_WorkTime[0] = 1.0f;
+            m_WorkTime[1] = 11.0f;
+        }
+        m_HpBarFlag |= HPBAR_FADE;
+        if (m_Rno3 == 0) {
+            if (!(m_Flag2 & 0x100000)) {
+                dropItem();
+                if (field_0x564 != OBJ_ID_EM1F || !(m_Flag2 & 0x100000)) {
+                    if (!checkDeadFlag() && m_DeadFlagNo != DEAD_FLAG_NONE) {
+                        CoreSave.addKillEmNum();
+                        setDeadFlag();
+                    }
+                }
+            }
+            if (field_0x6f4) {
+                field_0x6f4->setFall();
+                field_0x6f4 = 0;
+            }
+            if (!isKind(OBJ_ID_EM1F)) {
+                if (field_0x704) {
+                    field_0x704->setFall();
+                    field_0x704 = 0;
+                }
+            }
+        }
+        if (m_DeadFlagNo == DEAD_FLAG_NONE) {
+            if (field_0x564 != OBJ_ID_EM1F || !(m_Flag2 & 0x100000)) {
+                CoreSave.addKillEmNum();
+            }
+        }
+        m_WorkTime[2] = 0.0f;
+        m_Rno2++;
+    case 1:
+        if ((m_Flag2 & 0x100000) || m_Rno3 == 2) {
+            m_Color.x -= 0.1f;
+            if (m_Color.x <= 0.0f) {
+                m_Color.x = 0.0f;
+            }
+            m_Color.y = m_Color.z = m_Color.x;
+        }
+        if (m_WorkTime[0] > 0.0f) {
+            m_WorkTime[0] -= m_MotionSpeed;
+            if (m_WorkTime[0] <= 0.0f) {
+                if (m_Flag2 & 0x100000) {
+                    switch (field_0x564) {
+                    default:
+                        SetEffect(eEffDataType_58, (eEffId)61, this, 0, -1, (cObj *)-1);
+                        if (g_EmManage.startInterval()) {
+                            SetEffect(eEffDataType_58, (eEffId)62, this, 0, -1, (cObj *)-1);
+                        }
+                        break;
+                    case OBJ_ID_EM49:
+                    case OBJ_ID_EM4E:
+                        break;
+                    case OBJ_ID_EM23:
+                        SetEffect((eEffDataType)123, (eEffId)149, this, 0, -1, (cObj *)-1);
+                        if (g_EmManage.startInterval()) {
+                            SetEffect(eEffDataType_58, (eEffId)62, this, 0, -1, (cObj *)-1);
+                        }
+                        break;
+                    case OBJ_ID_EM1F:
+                        SetEffect((eEffDataType)119, (eEffId)1, this, 0, -1, (cObj *)-1);
+                        break;
+                    }
+                    m_WorkTime[2] = 5.0f;
+                } else if (m_Rno3 == 2) {
+                    SetEffect(eEffDataType_58, (eEffId)10, this, 0, -1, (cObj *)-1);
+                    if (g_EmManage.startInterval()) {
+                        SetEffect(eEffDataType_58, (eEffId)62, this, 0, -1, (cObj *)-1);
+                    }
+                    m_WorkTime[2] = 5.0f;
+                }
+            }
+        } else if (m_WorkTime[1] > 0.0f) {
+            m_WorkTime[1] -= m_MotionSpeed;
+            if (m_WorkTime[1] <= 0.0f) {
+                if (m_Flag2 & 0x100000) {
+                    m_Color.w = 0.0f;
+                    m_Rno2 = 2;
+                } else if (m_Rno3 == 2) {
+                    m_Color.w = 0.0f;
+                    m_Rno2 = 2;
+                }
+            }
+        } else {
+            m_Color.w -= 0.1f;
+            if (m_Color.w <= 0.0f) {
+                m_Color.w = 0.0f;
+                m_Rno2 = 2;
+            }
+        }
+        break;
+    case 2:
+        if (m_Flag2 & 0x100000) {
+            m_WorkTime[0] = 43.0f;
+        } else {
+            m_WorkTime[0] = 30.0f;
+            if (m_Rno3 == 2) {
+                m_WorkTime[0] = 45.0f;
+            }
+        }
+        m_Rno2++;
+    case 3:
+        if (m_WorkTime[0] > 0.0f) {
+            m_WorkTime[0] -= m_MotionSpeed;
+        } else {
+            if (m_Rno3 == 0 && (m_Flag2 & 0x100000)) {
+                dropItem();
+            }
+            if (field_0x564 != OBJ_ID_EM1F || !(m_Flag2 & 0x100000)) {
+                func_00273630();
+                if (!checkDeadFlag() && m_DeadFlagNo != DEAD_FLAG_NONE) {
+                    CoreSave.addKillEmNum();
+                    setDeadFlag();
+                }
+            }
+            g_EmManage.decCount();
+            g_EmManage.ReleaseEm(this);
+            m_Rno2++;
+        }
+        break;
+    case 4:
+        break;
+    case 5:
+        m_Hp = 0;
+        m_WorkTime[2] = 0.0f;
+        dropItem();
+        if (field_0x564 != OBJ_ID_EM1F || !(m_Flag2 & 0x100000)) {
+            func_00273630();
+            if (!checkDeadFlag() && m_DeadFlagNo != DEAD_FLAG_NONE) {
+                CoreSave.addKillEmNum();
+                setDeadFlag();
+            }
+        }
+        field_0x531 = -1;
+        m_Rno2++;
+        break;
+    case 6:
+        break;
+    }
+    if (m_WorkTime[2] > 0.0f) {
+        m_WorkTime[2] -= m_MotionSpeed;
+        if (m_WorkTime[2] == 0.0f) {
+            Snd.SeCall(SE_BLK_0, 6, *this, 0, 0, 0, 0);
+            Snd.SeCall(SE_BLK_0, 3, *this, 0, 0, 0, 0);
+        }
+    }
+}
 
 void cEm00::R1_dieDevilEvent() {
     cPlBase *pPl = Getplayer();
@@ -20363,7 +20560,7 @@ void cEm00::R1_dieDevilEvent() {
         SetMotion(this, m_pData[273] + (u32)m_pData, m_pData[274] + (u32)m_pData, 0, 0.0f, 0, 0);
         m_LockOff = 1;
         field_0x3ac &= ~0x200;
-        func_0025FE30(0x400000, 1);
+        createDevil(0x400000, 1);
         pTake->SetDamageCollActive(0);
         m_StateTimer = 221;
         m_Rno2++;
@@ -20382,7 +20579,7 @@ void cEm00::R1_dieDevilEvent() {
         SetMotion(this, m_pData[1359] + (u32)m_pData, m_pData[1360] + (u32)m_pData, 0, 0.0f, 0, 0);
         m_LockOff = 1;
         field_0x3ac &= ~0x200;
-        func_0025FE30(0x400000, 1);
+        createDevil(0x400000, 1);
         pTake->SetDamageCollActive(0);
         m_StateTimer = 285;
         m_Rno2++;
@@ -20430,7 +20627,133 @@ void cEm00::R1_dieCatched() {
     field_0x3ac |= 0x400;
 }
 
-INCLUDE_ASM(func_0025FE30__5cEm00Uii);
+int cEm00::createDevil(u32 setFlag, int isForced) {
+    u32 max = 2;
+
+    if (CoreSave.getGameLevel() <= 2) {
+        max = 1;
+    }
+    if (!(m_Flag2 & FLAG2_DEVIL)) {
+        if (g_EmManage.useCount() && !(m_Set.m_Flag & 0x8000000)) {
+            return 0;
+        }
+        if (isForced == 0) {
+            if (field_0x564 == OBJ_ID_EM20) {
+                return 0;
+            }
+            if (field_0x564 == OBJ_ID_EM21) {
+                return 0;
+            }
+            if (field_0x564 == OBJ_ID_EM22) {
+                return 0;
+            }
+            if (field_0x564 == OBJ_ID_EM23) {
+                return 0;
+            }
+            if (!(m_Flag & FLAG_DEVIL)) {
+                return 0;
+            }
+            u32 num = g_EmManage.getKindEmNum(0x220, OBJ_ID_EM20);
+            num += g_EmManage.getKindEmNum(0x220, OBJ_ID_EM21);
+            num += g_EmManage.getKindEmNum(0x220, OBJ_ID_EM22);
+            num += g_EmManage.getKindEmNum(0x223, OBJ_ID_EM23);
+            if (num >= max) {
+                return 0;
+            }
+        }
+    }
+    int id = 0xFFFF;
+    if (setFlag == 0x1000000) {
+        if (field_0x3ac & 0x200) {
+            setFlag = 0x2000000;
+        }
+    }
+    for (u32 i = 0; i < func_0028FE58(&g_EmdManager); i++) {
+        id = func_0028FED8(&g_EmdManager, i);
+        if (id == OBJ_ID_EM20 || id == OBJ_ID_EM23 || id == OBJ_ID_EM09) {
+            break;
+        }
+    }
+    SET_EM_DATA data;
+    switch (id) {
+    case OBJ_ID_EM20:
+        data.m_Id = (eObjId)id;
+        data.m_Pos = *m_pPos;
+        data.m_AngY = m_Rot.y;
+        data.m_Flag = setFlag;
+        data.m_No = 0xFF;
+        data.field_0x2c = 0;
+        data.field_0x30 = 0;
+        switch (irand() % 3) {
+        case 0:
+        default:
+            data.field_0x28 = id;
+            break;
+        case 1:
+            data.field_0x28 = OBJ_ID_EM21;
+            break;
+        case 2:
+            data.field_0x28 = OBJ_ID_EM22;
+            break;
+        }
+        switch (Sys.m_RoomNo) {
+        default:
+            if (Sys.m_Stage <= 2 && data.field_0x28 == OBJ_ID_EM22) {
+                data.field_0x28 = OBJ_ID_EM21;
+            }
+            break;
+        case 0x101:
+        case 0x102:
+        case 0x103:
+        case 0x104:
+        case 0x105:
+            if (CoreSave.getGameLevel() == 5) {
+                data.field_0x28 = OBJ_ID_EM21;
+                break;
+            }
+        case 0x100:
+            data.field_0x28 = OBJ_ID_EM20;
+            break;
+        }
+        break;
+    case OBJ_ID_EM23:
+        data.m_Id = (eObjId)id;
+        data.m_Pos = *m_pPos;
+        data.m_AngY = m_Rot.y;
+        data.m_Flag = setFlag;
+        data.field_0x28 = id;
+        data.m_No = 0xFF;
+        data.field_0x2c = 0;
+        data.field_0x30 = 0;
+        if (setFlag & 0x400000) {
+            cVec pos;
+
+            pos.x = -0.0388f;
+            pos.y = 0.0f;
+            pos.z = -0.223f;
+            pos *= m_Mtx;
+            data.m_Pos = pos;
+        }
+        break;
+    case OBJ_ID_EM09:
+        data.m_Id = (eObjId)id;
+        data.m_Pos = *m_pPos;
+        data.m_AngY = m_Rot.y;
+        data.m_Flag = setFlag;
+        data.field_0x28 = id;
+        data.m_No = 0xFF;
+        data.field_0x2c = 0;
+        data.field_0x30 = 0;
+        break;
+    default:
+        return 0;
+    }
+    g_EmManage.m_Count = 7;
+    g_EmManage.EntryEm(&data, 0, this);
+    getDamageTake()->SetDamageCollActive(0);
+    m_Flag &= ~FLAG_DEVIL;
+    return 1;
+}
 
 /* ---- creating other enemies; the volumes of its blows ---- */
 
@@ -20774,7 +21097,127 @@ INCLUDE_ASM(setNextAttack__5cEm00);
 
 /* ---- effects of the body, the parts of the model, weapons in the hand ---- */
 
-INCLUDE_ASM(func_00268068__5cEm00i);
+int cEm00::func_00268068(int a) {
+    if (field_0x564 == OBJ_ID_EM6A) {
+        return 0;
+    }
+    if (a == 0 && m_PlayerAngAbs < 1.3089969f) {
+        return 0;
+    }
+    if (!(m_Flag & FLAG_SEE_PLAYER)) {
+        return 0;
+    }
+    if (!(m_Flag2 & 0x8000000)) {
+        return 0;
+    }
+    if (CoreSave.getGameLevel() < 5) {
+        switch (field_0x564) {
+        default:
+            if (m_PlayerAngAbs > 1.3089969f && (irand() & 1)) {
+                m_Flag2 |= 1;
+                setRno(this, 0, 8, 0, 1);
+                return 1;
+            }
+            break;
+        case OBJ_ID_EM20:
+        case OBJ_ID_EM21:
+        case OBJ_ID_EM22:
+            if (irand() & 1) {
+                return 0;
+            }
+            break;
+        case OBJ_ID_EM64:
+            if (m_PlayerAngAbs > 1.3089969f && m_TgtDistSq > 49.0f) {
+                m_Flag2 |= 1;
+                setRno(this, 0, 8, 0, 1);
+                return 1;
+            }
+            break;
+        case OBJ_ID_EM65:
+            if (m_Flag2 & 0x20000000) {
+                return 0;
+            }
+            if (m_PlayerAngAbs > 1.3089969f && (irand() & 1)) {
+                m_Flag2 |= 1;
+                setRno(this, 0, 8, 0, 1);
+                return 1;
+            }
+            break;
+        }
+    }
+    switch (field_0x17b9) {
+    default:
+        break;
+    case 2:
+    case 3:
+        if (m_TgtDistSq < 6.25f) {
+            int isOk = 0;
+            if ((irand() & 3) == 1) {
+                isOk = 1;
+            }
+            switch (field_0x564) {
+            case OBJ_ID_EM52:
+            case OBJ_ID_EM56:
+            case OBJ_ID_EM7E:
+                if ((irand() & 3) == 1) {
+                    isOk = 1;
+                }
+                break;
+            }
+            if (isOk && isBackFree()) {
+                setRno(this, 0, 10, 0, 1);
+                return 1;
+            }
+        }
+        break;
+    }
+    switch (field_0x564) {
+    default:
+        if (m_TgtDistSq > 4.0f) {
+            return 0;
+        }
+        break;
+    case OBJ_ID_EM64:
+        if (m_TgtDistSq > 49.0f) {
+            return 0;
+        }
+        break;
+    }
+    if (m_Flag2 & 0x10380) {
+        return 0;
+    }
+    switch (field_0x564) {
+    case OBJ_ID_EM09:
+    case OBJ_ID_EM0A:
+    case OBJ_ID_EM0B:
+    case OBJ_ID_EM0C:
+    case OBJ_ID_EM0D:
+    case OBJ_ID_EM18:
+    case OBJ_ID_EM22:
+    case OBJ_ID_EM23:
+    case OBJ_ID_EM45:
+    case OBJ_ID_EM46:
+    case OBJ_ID_EM47:
+    case OBJ_ID_EM4F:
+    case OBJ_ID_EM50:
+    case OBJ_ID_EM51:
+    case OBJ_ID_EM52:
+    case OBJ_ID_EM56:
+    case OBJ_ID_EM60:
+    case OBJ_ID_EM75:
+    case OBJ_ID_EM76:
+    case OBJ_ID_EM78:
+    case OBJ_ID_EM79:
+    case OBJ_ID_EM7E:
+        setRno(this, 0, 69, 0, 0);
+        return 1;
+    case OBJ_ID_EM0E:
+        g_EmManage.m_Wait541 = 150;
+        setRno(this, 0, 39, 0, 0);
+        return 1;
+    }
+    return 0;
+}
 
 int cEm00::ckR700FloorAction() {
     switch (field_0x564) {
@@ -21860,7 +22303,130 @@ void cEm00::shootHoming2(cOmWeapon *pWeapon) {
 
 INCLUDE_ASM(shoot__5cEm00ii);
 
-INCLUDE_ASM(func_0026DB00__5cEm00ii);
+void cEm00::createGroundBlow(int part, int isOther) {
+    cPlBase *pPl = Getplayer();
+    OMBE_TYPE type;
+    cParts *pParts;
+    cOmbe *pObj = (cOmbe *)CreateObj(OBJ_ID_OMBE, OBJ_ID_NONE);
+
+    if (pObj) {
+        cVec pos;
+        cVec speed;
+        cVec place;
+        f32 ang;
+
+        speed.x = 0.0f;
+        speed.y = 0.0f;
+        speed.z = 0.0f;
+        ang = m_Rot.y;
+        pos = *m_pPos;
+        switch (part) {
+        case 0:
+        default:
+            if (m_pEm6c) {
+                pParts = m_pEm6c->getParts(14);
+                if (pParts) {
+                    pos = *pParts->m_pPos;
+                }
+                pos.y = pPl->m_pPos->y;
+            }
+            type = OMBE_TYPE_35;
+            Snd.SeCall(SE_BLK_2, 0x11C, pos, 0, 0);
+            Snd.SeCall(SE_BLK_2, 0x123, pos, 0, 0);
+            break;
+        case 1:
+            pParts = getParts(16);
+            if (pParts) {
+                pos = *pParts->m_pPos;
+                ang = Adjust_theta(ang + m_LookAng);
+            }
+            if (isOther) {
+                type = OMBE_TYPE_34;
+            } else {
+                type = OMBE_TYPE_33;
+            }
+            pos.y = pPl->m_pPos->y;
+            break;
+        case 2:
+            if (m_pEm6c) {
+                pParts = m_pEm6c->getParts(14);
+                if (pParts) {
+                    pos = *pParts->m_pPos;
+                }
+                pos.y = pPl->m_pPos->y;
+            }
+            pos.y = pPl->m_pPos->y;
+            type = OMBE_TYPE_36;
+            break;
+        case 3:
+            if (isOther) {
+                pParts = getParts(28);
+                if (pParts) {
+                    place.x = 0.0f;
+                    place.y = 0.3f;
+                    place.z = -0.4f;
+                    pos = pParts->m_Mtx * place;
+                }
+            } else {
+                pParts = getParts(22);
+                if (pParts) {
+                    place.x = 0.0f;
+                    place.y = 0.3f;
+                    place.z = -0.4f;
+                    pos = pParts->m_Mtx * place;
+                }
+            }
+            pos.y = pPl->m_pPos->y;
+            type = OMBE_TYPE_37;
+            Snd.SeCall(SE_BLK_2, 0x11C, pos, 0, 0);
+            Snd.SeCall(SE_BLK_2, 0x123, pos, 0, 0);
+            break;
+        case 4:
+            if (m_pEm6c) {
+                pParts = m_pEm6c->getParts(8);
+                if (pParts) {
+                    pos = *pParts->m_pPos;
+                }
+                pos.y = pPl->m_pPos->y;
+            }
+            pos.y = pPl->m_pPos->y;
+            type = OMBE_TYPE_38;
+            break;
+        case 5:
+            pParts = getParts(9);
+            if (pParts) {
+                pos = *pParts->m_pPos;
+            }
+            pParts = getParts(14);
+            if (pParts) {
+                pos = pos * 0.5f + *pParts->m_pPos * 0.5f;
+            }
+            type = OMBE_TYPE_39;
+            pos.y = pPl->m_pPos->y;
+            break;
+        case 6:
+            pParts = getParts(9);
+            if (pParts) {
+                pos = *pParts->m_pPos;
+            }
+            cParts *pParts2 = getParts(14);
+            if (pParts2) {
+                pos = pos * 0.5f + *pParts2->m_pPos * 0.5f;
+            }
+            pos.y = pPl->m_pPos->y;
+            type = OMBE_TYPE_40;
+            Snd.SeCall(SE_BLK_2, 0x11C, pos, 0, 0);
+            Snd.SeCall(SE_BLK_2, 0x123, pos, 0, 0);
+            break;
+        }
+        pObj->Initialize();
+        *pObj->m_pPos = pos;
+        pObj->m_PosOld = *pObj->m_pPos;
+        pObj->m_Rot.set(0.0f, 0.0f, 0.0f);
+        pObj->SetSpeed(this, speed, type);
+        pObj->m_Rot.y = ang;
+    }
+}
 
 /* ---- going to a place; stun and anger; what is around it ---- */
 
@@ -24007,7 +24573,262 @@ bool cEm00::isClothWind() {
 
 /* ---- sounds, collision, position; what events set ---- */
 
-INCLUDE_ASM(func_002744E0__5cEm00);
+void cEm00::callVoice() {
+    switch (field_0x564) {
+    case OBJ_ID_EM02:
+    default:
+        if (irand() & 1) {
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 10, *this, 0, 0, 0, 0);
+        } else {
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+        }
+        break;
+    case OBJ_ID_EM0B:
+        switch (irand() % 4) {
+        case 0:
+        default:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 10, *this, 0, 0, 0, 0);
+            break;
+        case 1:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+            break;
+        case 2:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 14, *this, 0, 0, 0, 0);
+            break;
+        case 3:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 15, *this, 0, 0, 0, 0);
+            break;
+        }
+        break;
+    case OBJ_ID_EM09:
+        if (field_0x3ac & SEQ_BLOW2) {
+            switch (irand() % 2) {
+            case 0:
+            default:
+                Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 10, *this, 0, 0, 0, 0);
+                break;
+            case 1:
+                Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 15, *this, 0, 0, 0, 0);
+                break;
+            }
+        } else if (irand() & 1) {
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 15, *this, 0, 0, 0, 0);
+        } else {
+            switch (irand() % 2) {
+            case 0:
+            default:
+                Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+                break;
+            case 1:
+                Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 14, *this, 0, 0, 0, 0);
+                break;
+            }
+        }
+        break;
+    case OBJ_ID_EM1F:
+        switch (irand() % 6) {
+        case 0:
+        default:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 10, *this, 0, 0, 0, 0);
+            break;
+        case 1:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+            break;
+        case 2:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 14, *this, 0, 0, 0, 0);
+            break;
+        case 3:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 15, *this, 0, 0, 0, 0);
+            break;
+        case 4:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 16, *this, 0, 0, 0, 0);
+            break;
+        case 5:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 17, *this, 0, 0, 0, 0);
+            break;
+        }
+        break;
+    case OBJ_ID_EM13:
+    case OBJ_ID_EM17:
+    case OBJ_ID_EM50:
+    case OBJ_ID_EM51:
+    case OBJ_ID_EM52:
+    case OBJ_ID_EM60:
+        switch (irand() % 5) {
+        case 0:
+        default:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 10, *this, 0, 0, 0, 0);
+            break;
+        case 1:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+            break;
+        case 2:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 14, *this, 0, 0, 0, 0);
+            break;
+        case 3:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 15, *this, 0, 0, 0, 0);
+            break;
+        case 4:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 16, *this, 0, 0, 0, 0);
+            break;
+        }
+        break;
+    case OBJ_ID_EM14:
+    case OBJ_ID_EM15:
+        switch (irand() % 5) {
+        case 0:
+        default:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 10, *this, 0, 0, 0, 0);
+            break;
+        case 1:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+            break;
+        case 2:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 14, *this, 0, 0, 0, 0);
+            break;
+        case 3:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 15, *this, 0, 0, 0, 0);
+            break;
+        case 4:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 16, *this, 0, 0, 0, 0);
+            break;
+        case 5:
+            Snd.SeCall(SE_BLK_EM, 26, *this, 0, 0, 0, 0);
+            break;
+        }
+        break;
+    case OBJ_ID_EM64:
+        if (irand() & 1) {
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 10, *this, 0, 0, 0, 0);
+        } else {
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+        }
+        break;
+    case OBJ_ID_EM65:
+        switch (irand() % 4) {
+        case 0:
+        default:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 10, *this, 0, 0, 0, 0);
+            break;
+        case 1:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+            break;
+        case 2:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 14, *this, 0, 0, 0, 0);
+            break;
+        case 3:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 15, *this, 0, 0, 0, 0);
+            break;
+        }
+        break;
+    case OBJ_ID_EM6A:
+        switch (irand() % 3) {
+        case 0:
+        default:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 10, *this, 0, 0, 0, 0);
+            break;
+        case 1:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+            break;
+        case 2:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 14, *this, 0, 0, 0, 0);
+            break;
+        }
+        break;
+    case OBJ_ID_EM70:
+        switch (irand() % 3) {
+        case 0:
+        default:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 10, *this, 0, 0, 0, 0);
+            break;
+        case 1:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+            break;
+        case 2:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 14, *this, 0, 0, 0, 0);
+            break;
+        }
+        break;
+    case OBJ_ID_EM71:
+        switch (irand() % 3) {
+        case 0:
+        default:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 10, *this, 0, 0, 0, 0);
+            break;
+        case 1:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+            break;
+        case 2:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 14, *this, 0, 0, 0, 0);
+            break;
+        }
+        break;
+    case OBJ_ID_EM72:
+        switch (irand() % 3) {
+        case 0:
+        default:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 10, *this, 0, 0, 0, 0);
+            break;
+        case 1:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+            break;
+        case 2:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 14, *this, 0, 0, 0, 0);
+            break;
+        }
+        break;
+    case OBJ_ID_EM73:
+        switch (irand() % 3) {
+        case 0:
+        default:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 10, *this, 0, 0, 0, 0);
+            break;
+        case 1:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+            break;
+        case 2:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 14, *this, 0, 0, 0, 0);
+            break;
+        }
+        break;
+    case OBJ_ID_EM74:
+        switch (irand() % 2) {
+        case 0:
+        default:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 10, *this, 0, 0, 0, 0);
+            break;
+        case 1:
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+            break;
+        }
+        break;
+    case OBJ_ID_EM56:
+    case OBJ_ID_EM7E:
+        if (field_0x3ac & SEQ_BLOW2) {
+            Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+        } else {
+            switch (irand() % 5) {
+            case 0:
+            default:
+                Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 11, *this, 0, 0, 0, 0);
+                break;
+            case 1:
+                Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 14, *this, 0, 0, 0, 0);
+                break;
+            case 2:
+                Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 15, *this, 0, 0, 0, 0);
+                break;
+            case 3:
+                Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 16, *this, 0, 0, 0, 0);
+                break;
+            case 4:
+                Snd.SeCall(SE_BLK_EM, GetSeqSEBase(this) + 17, *this, 0, 0, 0, 0);
+                break;
+            }
+        }
+        break;
+    }
+}
 
 void cEm00::turnPartsToPlayer() {
     if (isKind(OBJ_ID_EM0D)) {
