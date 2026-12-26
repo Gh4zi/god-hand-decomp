@@ -596,7 +596,7 @@ def hurt(t):
     return t
 def rno(m):
     d=dict(zip(m.groups()[1::2],m.groups()[2::2]))
-    return '%ssetRno(%s);'%(m.group(1),', '.join(num(d[k]) for k in '0123')) if len(d)==4 else m.group(0)
+    return '%ssetRno(this, %s);'%(m.group(1),', '.join(num(d[k]) for k in '0123')) if len(d)==4 else m.group(0)
 if __name__=='__main__':
     sys.path.insert(0,'tools')
     os.makedirs('scratch/d',exist_ok=True)
