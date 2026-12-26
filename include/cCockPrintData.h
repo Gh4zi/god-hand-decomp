@@ -31,6 +31,7 @@ public:
     virtual void trans();
     void resetGold(); /* GUESS: the name. The gold is shown at once */
 
+    void setFlag1() { m_Flag |= FLAG_MESS; }    /* GUESS: the name */
     void setFlag2() { m_Flag |= FLAG_NO_MESS; } /* GUESS: the name */
 
     u32 m_Gold;                 /* 0x090 without what m_AddID shows */

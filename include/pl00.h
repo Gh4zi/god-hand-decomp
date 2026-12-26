@@ -193,6 +193,7 @@ public:
     /* the same of R0_die */
     void R1_die(); /* 0 */
     void R1_dieBlow(); /* 1 */
+    void checkDamage(); /* what a blow at him does. GUESS: the name */
     void clearAttackColl();
     /* the two blows of a motion, GUESS: the names; damage, the shape of the blow, cDamageUnit::field_0x46 and the sound */
     void setAttack1(int damage, int part, int type, int seBlk, s16 seNo);
@@ -233,6 +234,13 @@ public:
     void setSkill(int no, int a);
     int checkCommand(int a); /* 1: a new action has begun */
     bool isPl03();
+    /* the walls stop him. GUESS: the name */
+    int isWallHit() {
+        if (m_PlFlag & PLFLAG_NO_WALL) {
+            return 0;
+        }
+        return (m_PlFlag & PLFLAG_PL03) == 0;
+    }
     void moveAlpha(); /* he fades when the camera is near. GUESS: the names of these */
     void moveHeat();  /* the gauge runs down, the light of his arm */
     void checkPlCamera(); /* does nothing */

@@ -14,6 +14,7 @@
 #include "cEm6b.h"
 #include "cEm6c.h"
 #include "cEma2.h"
+#include "cCockpit.h"
 #include "cHeatSys.h"
 #include "cOm60.h"
 #include "cOmThrow.h"
@@ -21,6 +22,7 @@
 #include "cOmbb.h"
 #include "cOmbe.h"
 #include "cSceAtManager.h"
+#include "cScenario.h"
 #include "cSnd.h"
 #include "capVu0.h"
 #include "cDataManager.h"
@@ -30,6 +32,7 @@
 #include "include_asm.h"
 #include "math.h"
 #include "mesh.h"
+#include "moji.h"
 #include "motion.h"
 #include "mtx.h"
 #include "pad.h"
@@ -39,6 +42,7 @@
 #include "rnd.h"
 #include "setScrollFlagScrollLayer.h"
 #include "stageData.h"
+#include "string.h"
 #include "turn.h"
 
 extern u16 D_005CAC94;
@@ -92,7 +96,7 @@ static void (pl00::*R1DieTable[])() = {
 /* GUESS: the names of all; for field_0x15f0, and the most that he turns in a frame by the left stick */
 static f32 MoveRate = 0.88f;
 static f32 MoveRateSlow = 0.7f; /* when field_0x5d8 is 4 */
-static f32 D_003BD470 = 0.0f;
+static f32 SlopeSink = 0.0f; /* how deep he stands in the ground on a slope */
 static f32 WaitTurnMax = 0.10471975803375244f;
 static f32 MoveTurnMax = 0.05026548355817795f;
 static f32 WaitRate = 0.7f;
@@ -367,9 +371,580 @@ int pl00::Initialize() {
     return 1;
 }
 
-INCLUDE_ASM(Move__4pl00);
+void pl00::Move() {
+    if (bitCkTop(Sys.m_StopFlag, 0)) {
+        return;
+    }
+    if (g_DmgManage.CkHitStop()) {
+        return;
+    }
+    f32 pow = m_StickPowL;
+    m_StickPowL = Sys.m_Key.m_Lx * Sys.m_Key.m_Lx + Sys.m_Key.m_Ly * Sys.m_Key.m_Ly;
+    m_StickAngL = capVu0Atan2(-Sys.m_Key.m_Lx, Sys.m_Key.m_Ly);
+    m_StickAngAbsL = absF(m_StickAngL);
+    if (pow <= 100.0f && m_StickPowL > 100.0f) {
+        m_StickPushL = 1;
+    } else {
+        m_StickPushL = 0;
+    }
+    if (pow <= 10000.0f && m_StickPowL > 10000.0f) {
+        m_StickPushFullL = 1;
+    } else {
+        m_StickPushFullL = 0;
+    }
+    if (m_StickPowL > 100.0f) {
+        m_StickOnL = 1;
+    } else {
+        m_StickOnL = 0;
+    }
+    pow = m_StickPowR;
+    m_StickPowR = Sys.m_Key.m_Rx * Sys.m_Key.m_Rx + Sys.m_Key.m_Ry * Sys.m_Key.m_Ry;
+    m_StickAngR = capVu0Atan2(-Sys.m_Key.m_Rx, Sys.m_Key.m_Ry);
+    m_StickAngAbsR = absF(m_StickAngR);
+    if (pow <= 100.0f && m_StickPowR > 100.0f) {
+        m_StickPushR = 1;
+    } else {
+        m_StickPushR = 0;
+    }
+    if (m_StickPowR > 100.0f) {
+        m_StickOnR = 1;
+    } else {
+        m_StickOnR = 0;
+    }
+    if (field_0x5f8) {
+        field_0x5f8--;
+    } else {
+        field_0x5f4 = 0;
+    }
+    if (m_PushAction) {
+        m_PushAction--;
+    }
+    if (m_PushSquare) {
+        m_PushSquare--;
+    }
+    if (m_PushTriangle) {
+        m_PushTriangle--;
+    }
+    if (m_PushCross) {
+        m_PushCross--;
+    }
+    if (m_PushR1) {
+        m_PushR1--;
+    }
+    if (m_PushCircle) {
+        m_PushCircle--;
+    }
+    if (m_DoublePush) {
+        m_DoublePush--;
+    }
+    if (m_DoublePushWait) {
+        m_DoublePushWait--;
+    }
+    if (m_WorkTime != 0.0f) {
+        m_WorkTime -= 1.0f;
+    }
+    field_0x674 = 0.0f;
+    if (field_0x5fc) {
+        field_0x5fc--;
+        if (field_0x5fc <= 0) {
+            KillEffect(Getplayer(), 5, (eEspEraseMode)2);
+        }
+    }
+    int stage = Sys.m_Stage;
+    if ((CoreSave.m_pSave->m_Flag & CORE_SAVE::FLAG_COLISEUM) || g_Sce->m_IsExtraGame) {
+        stage = g_EmManage.field_0x5b4;
+    }
+    m_AttackRate = 1.0f;
+    switch (stage) {
+    case 1:
+        break;
+    case 2:
+        m_AttackRate = 1.2f;
+        break;
+    case 3:
+        m_AttackRate = 1.4f;
+        break;
+    case 4:
+        m_AttackRate = 1.6f;
+        break;
+    case 5:
+        m_AttackRate = 1.8f;
+        break;
+    case 6:
+        m_AttackRate = 2.0f;
+        break;
+    case 7:
+        m_AttackRate = 2.2f;
+        break;
+    case 8:
+        m_AttackRate = 2.4f;
+        break;
+    }
+    if (Sys.m_Pad[0].m_Push & PAD_SQUARE) {
+        m_PushSquare = 3;
+    }
+    if (Sys.m_Pad[0].m_Push & PAD_TRIANGLE) {
+        m_PushTriangle = 3;
+    }
+    if (Sys.m_Pad[0].m_Push & PAD_CIRCLE) {
+        m_PushCircle = 3;
+    }
+    if (Sys.m_Pad[0].m_Push & PAD_CROSS) {
+        m_PushCross = 3;
+    }
+    if (Sys.m_Pad[0].m_Push & PAD_R1) {
+        m_PushR1 = 3;
+    }
+    u32 push;
+    if (Sys.m_Language == cSys::LANGUAGE_JP) {
+        push = Sys.m_Pad[0].m_Push & PAD_CROSS;
+    } else {
+        push = Sys.m_Pad[0].m_Push & PAD_TRIANGLE;
+    }
+    if (push) {
+        m_PushAction = 3;
+    }
+    if (m_StickPushFullL && m_StickAngAbsL < PI / 3.0f) {
+        if (m_DoublePushWait) {
+            m_DoublePushWait = 0;
+            m_DoublePush = 2;
+        } else {
+            m_DoublePushWait = 10;
+        }
+    }
+    checkPushLog();
+    cVec dir;
+    dir = pCamWork->m_Target - pCamWork->m_Pos;
+    f32 z = dir.z;
+    m_CamDir = capVu0Atan2(dir.x, z);
+    if (m_StickOnL) {
+        m_JoyDir = Adjust_theta(m_CamDir + m_StickAngL);
+    }
+    printf(8, 16, 40, 280, 0, 25, "CamDir = %f", m_CamDir);
+    printf(8, 16, 40, 300, 0, 25, "JoyDir = %f", m_JoyDir);
+    if (field_0x648) {
+        field_0x648--;
+    }
+    if (field_0x1600) {
+        field_0x1600--;
+    }
+    if (field_0x1601) {
+        field_0x1601--;
+    }
+    if (field_0x1602) {
+        field_0x1602--;
+    }
+    if (field_0x1616) {
+        field_0x1616--;
+    }
+    if (field_0x1618) {
+        field_0x1618--;
+    }
+    if (field_0x1603) {
+        field_0x1603--;
+    }
+    checkTarget(0);
+    if (m_pNearEm) {
+        m_pNearEm = (cEmBase *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 26.0f, 0.61086524f, 0, 0, 0);
+        if (m_pNearEm == 0) {
+            m_pNearEm = (cEmBase *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 10.0f, PI, 0, 0, 0);
+        }
+    } else {
+        m_pNearEm = (cEmBase *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 24.0f, PI / 6.0f, 0, 0, 0);
+        if (m_pNearEm == 0) {
+            m_pNearEm = (cEmBase *)g_EmManage.func_00291010(*m_pPos, m_Rot.y, 8.0f, PI, 0, 0, 0);
+        }
+    }
+    if (field_0x5d8 == 4) {
+        field_0x15f0 = MoveRateSlow;
+    } else {
+        field_0x15f0 = MoveRate;
+    }
+    moveHeat();
+    checkDamage();
+    m_PlFlag &= 0xFE000076;
+    g_CollSolidManage.SetActive(this, true);
+    m_ModelFlag &= ~MODEL_CLIP_OFF;
+    clearAttackColl();
+    m_DamageRate = 1.0f;
+    (this->*R0Table[m_Rno0])();
+    if (g_HeatSys.m_HeatMode) {
+        m_MutekiTime = 5.0f;
+    }
+    if (m_pDmgTake) {
+        if (field_0x1603) {
+            m_pDmgTake->SetDamageCollActive(m_DmgColl[0], false);
+            m_pDmgTake->SetDamageCollActive(m_DmgColl[1], false);
+            m_pDmgTake->SetDamageCollActive(m_DmgColl[2], false);
+        } else {
+            m_pDmgTake->SetDamageCollActive(m_DmgColl[0], true);
+            m_pDmgTake->SetDamageCollActive(m_DmgColl[1], true);
+            m_pDmgTake->SetDamageCollActive(m_DmgColl[2], true);
+        }
+    }
+    moveDizzyEffect();
+    setHandMesh();
+    checkPlCamera();
+    cVec pos;
+    pos = *m_pPos;
+    g_CollSolidManage.ChkHit(this);
+    bool isWall = isFlagClear(m_PlFlag, PLFLAG_PL03);
+    if (m_PlFlag & PLFLAG_NO_WALL) {
+        isWall = false;
+    }
+    if (isWall) {
+        cVec hit;
+        AK_HIT_INFO *info;
+        if (ChkCollScrWall(*this, 0.4f, &hit, m_PlFlag & PLFLAG_NO_GROUND ? 0x224 : 0x200, &info, 0, 0)) {
+            m_pPos->x = hit.x;
+            m_pPos->z = hit.z;
+        }
+    }
+    m_FloorAttr = 0;
+    field_0x480.x = 0.0f;
+    field_0x480.y = 1.0f;
+    field_0x480.z = 0.0f;
+    if (!(m_PlFlag & PLFLAG_NO_GROUND)) {
+        f32 y = m_pPos->y;
+        cVec hit;
+        AK_HIT_INFO *info;
+        if (ChkCollScrGround(*this, 20.0f, &hit, &field_0x480, &info)) {
+            y = hit.y;
+            m_FloorAttr = info->m_Material;
+        } else {
+            field_0x480.x = 0.0f;
+            field_0x480.y = 1.0f;
+            field_0x480.z = 0.0f;
+        }
+        if (m_SpeedY == 0.0f) {
+            if (m_pPos->y < y + 0.4f) {
+                m_pPos->y = y;
+                m_SpeedY = 0.0f;
+            } else {
+                m_SpeedY -= m_Gravity;
+                m_pPos->y += m_SpeedY;
+            }
+        } else {
+            m_SpeedY -= m_Gravity;
+            m_pPos->y += m_SpeedY;
+        }
+        if (m_pPos->y < y) {
+            m_pPos->y = y;
+            m_SpeedY = 0.0f;
+        }
+    }
+    SetSeqEffect();
+    field_0x258 &= 0x7FFFFFFF;
+    if ((field_0x3ac & 0x404) || (m_PlFlag & PLFLAG_NO_GROUND)) {
+        field_0x258 |= 0x80000000;
+    }
+    field_0x258 &= 0xBFFFFFFF;
+    if (m_PlFlag & 0x40000) {
+        field_0x258 |= 0x40000000;
+    }
+    cParts *pRoot = getParts(0);
+    if (pRoot) {
+        field_0x480 = field_0x480.normalize();
+        f32 sink = (1.0f - field_0x480.y) * 1.2f * 0.5f;
+        if (sink > 0.06f) {
+            sink = 0.06f;
+        }
+        if (field_0x3ac & 0xC) {
+            sink = 0.0f;
+        }
+        SlopeSink = SlopeSink * 0.85f + sink * 0.15f;
+        if (SlopeSink < 0.0f) {
+            SlopeSink = 0.0f;
+        }
+        pRoot->m_pLocalPos->y -= SlopeSink;
+    }
+    calcParts();
+    m_IK.InverseKinematics(this);
+    calcWorldParts();
+    moveAlpha();
+    field_0x550 = *m_pPos - pos;
+    field_0x630 = m_PosOld;
+    m_PosOld = *m_pPos;
+    endGodReelEffect();
+    CoreSave.calcVitalMax();
+    m_HpMax = CoreSave.getVitalMax();
+    CoreSave.setVital(m_Hp);
+    g_HeatSys.SetHeatGageMax(120.0f);
+    if (m_pWeapon || m_pThrowObj) {
+        Cockpit->m_PrintData.setFlag1();
+    }
+    switch (CoreSave.getCostumeNo()) {
+    case 4:
+    case 5:
+        field_0x674 = 0.0f;
+        break;
+    }
+}
 
-INCLUDE_ASM(func_00109928);
+void pl00::checkDamage() {
+    if (flagTest(Sys.m_Flag58c[0], 3) || checkFallDamage()) {
+        return;
+    }
+    if (m_pDmgTake && flagTest(m_pDmgTake->m_TakeFlag, 0) && !(m_MutekiTime > 0.0f)) {
+        cGameObj *em = m_pDmgTake->m_pHitObj;
+        field_0x1616 = 0;
+        int damage = m_pDmgTake->m_Damage;
+        field_0x160c = 0;
+        switch (m_pDmgTake->getNo46()) {
+        case 0x37:
+        default:
+            break;
+        case 0x3E:
+        case 0x3F:
+        case 0x41:
+        case 0x42:
+        case 0x43:
+        case 0x44:
+        case 0x45:
+        case 0x46:
+        case DAMAGE_NO_BOMB1:
+        case DAMAGE_NO_BOMB2:
+        case DAMAGE_NO_BOMB3:
+            field_0x160c = damage / 4;
+            damage -= field_0x160c;
+            break;
+        case 0x54:
+            damage = 100;
+            break;
+        }
+        addDamage(damage);
+        if (damage > 0) {
+            switch (m_pDmgTake->getNo46()) {
+            case 0x37:
+            case 0x38:
+            case 0x3D:
+                CoreSave.addGameLevelPoint(-160);
+                break;
+            case 0x39:
+            case 0x46:
+            default:
+                CoreSave.addGameLevelPoint(-320);
+                break;
+            }
+        }
+        int blk = m_pDmgTake->field_0x40;
+        s16 no = m_pDmgTake->field_0x44;
+        cGameObj *obj = m_pDmgTake->m_pHitObj;
+        if (~blk) {
+            Snd.SeCall((eSeBlk)blk, no, *this, obj, 0, 0, 0);
+        } else {
+            Snd.SeCall(SE_BLK_0, 110, *this, 0, 0, 0, 0);
+        }
+        cGameObj *hitObj = m_pDmgTake->m_pHitObj;
+        switch (m_pDmgTake->getNo46()) {
+        case 0x3A:
+        case 0x3B:
+            if (hitObj && strcmp("cEm00", hitObj->m_pClassName) == 0) {
+                cOmWeapon *pWeapon = ((cEm00 *)hitObj)->field_0x6ec;
+                if (pWeapon && (pWeapon->m_Id == OBJ_ID_OM63 || pWeapon->m_Id == OBJ_ID_OMB7)) {
+                    Snd.SeCall(SE_BLK_0, 311, *this, 0, 0, 0, 0);
+                }
+            }
+            break;
+        }
+        Snd.SeStop(m_LoopSe);
+        m_LoopSe = SND_ID_0;
+        if (m_pDmgTake->field_0x46 == DAMAGE_NO_BOMB3) {
+            Snd.SeCall(SE_BLK_0, 299, *this, 0, 0, 0, 0);
+        }
+        switch (m_pDmgTake->getNo46()) {
+        default: {
+            cParts *parts = getParts(4);
+            if (parts) {
+                SetEffectPos((eEffDataType)0, (eEffId)3, 0, *parts->m_pPos, 1.0f, -1);
+            }
+            break;
+        }
+        case 0x38:
+        case 0x39:
+            SetEffect((eEffDataType)0, (eEffId)0x4B, this, 0, -1, (cObj *)-1);
+            Snd.SeCall(SE_BLK_0, 299, *this, 0, 0, 0, 0);
+            break;
+        case 0x4A:
+            SetEffect((eEffDataType)0x58, (eEffId)0x2A, 0, 0, -1, (cObj *)-1);
+            if (em) {
+                Snd.SeCall(SE_BLK_EM, GetSeqSEBase(em) + 0x1F, *this, obj, 0, 0, 0);
+            }
+            break;
+        case 0x4B:
+            SetEffect((eEffDataType)0xA8, (eEffId)0xE, 0, 0, -1, (cObj *)-1);
+            if (em) {
+                Snd.SeCall(SE_BLK_EM, 0x36, *this, obj, 0, 0, 0);
+            }
+            break;
+        case 0x4C:
+            SetEffect((eEffDataType)0x63, (eEffId)0xE, 0, 0, -1, (cObj *)-1);
+            if (em) {
+                Snd.SeCall(SE_BLK_EM, GetSeqSEBase(em) + 0x1F, *this, obj, 0, 0, 0);
+            }
+            break;
+        case 0x4D:
+            SetEffect((eEffDataType)0xBD, (eEffId)4, 0, 0, -1, (cObj *)-1);
+            if (em) {
+                Snd.SeCall(SE_BLK_EM, GetSeqSEBase(em) + 0x25, *this, obj, 0, 0, 0);
+            }
+            break;
+        }
+        m_MutekiTime = 3.0f;
+        clearActionButton();
+        clearMotionCam(0, 0);
+        switch (m_pDmgTake->getNo46()) {
+        case DAMAGE_NO_BOMB1:
+        case DAMAGE_NO_BOMB2:
+        case DAMAGE_NO_BOMB3:
+            g_EmManage.SetPlBombHit();
+            break;
+        }
+        if (m_Hp <= 0) {
+            switch (m_pDmgTake->getNo46()) {
+            case 0x3B:
+            case 0x3E:
+            case DAMAGE_NO_BOMB1:
+            case DAMAGE_NO_BOMB2:
+            case 0x54:
+            case DAMAGE_NO_BOMB3:
+                setRno(this, R0_DIE, 1, 0, 0);
+                break;
+            case 0x41:
+                setRno(this, R0_DIE, 1, 0, 1);
+                break;
+            case 0x42:
+                setRno(this, R0_DIE, 1, 0, 2);
+                break;
+            case 0x43:
+                setRno(this, R0_DIE, 1, 0, 3);
+                break;
+            case 0x44:
+                setRno(this, R0_DIE, 1, 0, 4);
+                break;
+            case 0x45:
+                setRno(this, R0_DIE, 1, 0, 5);
+                break;
+            case 0x46:
+                setRno(this, R0_DIE, 1, 0, 6);
+                break;
+            case 0x3F:
+                setRno(this, R0_DIE, 1, 0, irand() % 3 + 2);
+                break;
+            case 0x37:
+            default:
+                setRno(this, R0_DIE, 0, 0, 0);
+                break;
+            }
+        } else if (!(m_PlFlag & 0x800)) {
+            switch (m_pDmgTake->getNo46()) {
+            case 0x3C:
+            case 0x40:
+                field_0x5f4 += 100;
+                break;
+            case 0x38:
+            case 0x39:
+                field_0x5f4 += 50;
+                break;
+            }
+            switch (m_pDmgTake->getNo46()) {
+            case 0x37:
+            default:
+                field_0x5f8 += 150;
+                field_0x5f4 += 40;
+                if (field_0x5f4 >= 130) {
+                    field_0x5f4 = 0;
+                    setRno(this, R0_DAMAGE, 6, 0, 0);
+                } else {
+                    setRno(this, R0_DAMAGE, 1, 0, 0);
+                }
+                break;
+            case 0x3D:
+                field_0x5f8 += 150;
+                field_0x5f4 += 20;
+                if (field_0x5f4 >= 130) {
+                    field_0x5f4 = 0;
+                    setRno(this, R0_DAMAGE, 6, 0, 0);
+                } else {
+                    setRno(this, R0_DAMAGE, 0, 0, 0);
+                }
+                break;
+            case 0x49:
+                setRno(this, R0_DAMAGE, 2, 0, 0);
+                break;
+            case 0x39:
+            case 0x3B:
+            case 0x3E:
+            case DAMAGE_NO_BOMB1:
+            case DAMAGE_NO_BOMB2:
+            case 0x54:
+            case DAMAGE_NO_BOMB3:
+                field_0x5f8 += 150;
+                field_0x5f4 += 100;
+                setRno(this, R0_DAMAGE, 3, 0, 0);
+                break;
+            case 0x41:
+                field_0x5f8 += 150;
+                field_0x5f4 += 100;
+                setRno(this, R0_DAMAGE, 3, 0, 1);
+                break;
+            case 0x42:
+                field_0x5f8 += 150;
+                field_0x5f4 += 100;
+                setRno(this, R0_DAMAGE, 3, 0, 2);
+                break;
+            case 0x43:
+                field_0x5f8 += 150;
+                field_0x5f4 += 100;
+                setRno(this, R0_DAMAGE, 3, 0, 3);
+                break;
+            case 0x44:
+                field_0x5f8 += 150;
+                field_0x5f4 += 100;
+                setRno(this, R0_DAMAGE, 3, 0, 4);
+                break;
+            case 0x45:
+                field_0x5f8 += 150;
+                field_0x5f4 += 100;
+                setRno(this, R0_DAMAGE, 3, 0, 5);
+                break;
+            case 0x46:
+                field_0x5f8 += 150;
+                field_0x5f4 += 100;
+                setRno(this, R0_DAMAGE, 3, 0, 6);
+                break;
+            case 0x3F:
+                field_0x5f8 += 150;
+                field_0x5f4 += 100;
+                setRno(this, R0_DAMAGE, 3, 0, irand() % 3 + 3);
+                break;
+            case 0x4A:
+            case 0x4B:
+            case 0x4C:
+            case 0x4D:
+                setRno(this, R0_DAMAGE, 1, 0, 0);
+                break;
+            case 0x4E:
+                field_0x5f4 = 0;
+                setRno(this, R0_DAMAGE, 5, 0, 0);
+                break;
+            case 0x53:
+                field_0x5f8 += 150;
+                field_0x5f4 += 100;
+                setRno(this, R0_DAMAGE, 1, 0, 0);
+                break;
+            case DAMAGE_NO_DIZZY:
+                m_MutekiTime = 15.0f;
+                field_0x5f4 = 0;
+                setRno(this, R0_DAMAGE, 6, 0, 0);
+                break;
+            case DAMAGE_NO_PL03:
+                setRno(this, R0_MOVE, 70, 0, 0);
+                break;
+            }
+        }
+    }
+}
 
 void pl00::clearAttackColl() {
     if (m_DmgGive[0].m_pGive && m_DmgGive[1].m_pGive && m_DmgGive[2].m_pGive && m_DmgGive[3].m_pGive && m_DmgGive[4].m_pGive) {
@@ -412,7 +987,464 @@ void pl00::setAttack2(int damage, int part, int type, int seBlk, s16 seNo) {
     m_AttackSeNo[1] = seNo;
 }
 
-INCLUDE_ASM(moveAttack__4pl00);
+void pl00::moveAttack() {
+    cVec rot;
+    cVec size;
+
+    if (field_0x3ac & SEQ_ATTACK) {
+        u32 part;
+        int damage;
+        int type;
+        if (field_0x3ac & SEQ_ATTACK1) {
+            part = m_AttackPart[0];
+            damage = m_AttackDamage[0];
+            type = m_AttackType[0];
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setHandOn(m_AttackSeBlk[0], m_AttackSeNo[0]);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->setHandOn(m_AttackSeBlk[0], m_AttackSeNo[0]);
+            m_DmgGive[DMG_GIVE_SPHERE].m_pGive->setHandOn(m_AttackSeBlk[0], m_AttackSeNo[0]);
+            m_DmgGive[DMG_GIVE_LONG].m_pGive->setHandOn(m_AttackSeBlk[0], m_AttackSeNo[0]);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setHandOn(m_AttackSeBlk[0], m_AttackSeNo[0]);
+        } else {
+            part = m_AttackPart[1];
+            damage = m_AttackDamage[1];
+            type = m_AttackType[1];
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setHandOn(m_AttackSeBlk[1], m_AttackSeNo[1]);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->setHandOn(m_AttackSeBlk[1], m_AttackSeNo[1]);
+            m_DmgGive[DMG_GIVE_SPHERE].m_pGive->setHandOn(m_AttackSeBlk[1], m_AttackSeNo[1]);
+            m_DmgGive[DMG_GIVE_LONG].m_pGive->setHandOn(m_AttackSeBlk[1], m_AttackSeNo[1]);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setHandOn(m_AttackSeBlk[1], m_AttackSeNo[1]);
+        }
+        cVec ofs;
+        ofs.x = 0.0f;
+        ofs.y = 1.3f;
+        ofs.z = 0.2f;
+        m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollOffset(ofs);
+        ofs.x = 0.0f;
+        ofs.y = 0.8f;
+        ofs.z = 0.2f;
+        m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->SetDamageCollOffset(ofs);
+        ofs.x = 0.0f;
+        ofs.y = 1.3f;
+        ofs.z = 0.0f;
+        m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+        damage = damage * m_DamageRate;
+        switch (part) {
+        case 0:
+        default:
+            ofs.x = 0.0f;
+            ofs.y = 0.9f;
+            ofs.z = 0.7f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.7f;
+            size.y = 1.0f;
+            size.z = 1.2f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 1:
+            ofs.x = 0.0f;
+            ofs.y = 0.5f;
+            ofs.z = 0.7f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.8f;
+            size.y = 1.5f;
+            size.z = 1.8f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 3:
+            ofs.x = 0.1f;
+            ofs.y = 0.0f;
+            ofs.z = 0.7f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.4f;
+            size.y = 0.8f;
+            size.z = 1.5f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 2:
+            ofs.x = 0.0f;
+            ofs.y = 0.0f;
+            ofs.z = 0.7f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.8f;
+            size.y = 0.8f;
+            size.z = 1.8f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 26:
+            ofs.x = 0.0f;
+            ofs.y = 0.1f;
+            ofs.z = 0.2f;
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_MIDDLE].m_Coll, 0.4f);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 21:
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_MIDDLE].m_Coll, 0.7f);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 22:
+            ofs.x = 0.0f;
+            ofs.y = 0.9f;
+            ofs.z = 0.5f;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 0.3f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 29:
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 0.5f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 30:
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 0.7f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_MIDDLE].m_Coll, 0.7f);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 4:
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 0.7f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 5:
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 0.7f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 7:
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 0.7f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 8:
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 0.7f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_MIDDLE].m_Coll, 0.5f);
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_MIDDLE].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 9:
+            ofs.x = 0.0f;
+            ofs.y = 0.0f;
+            ofs.z = 0.5f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.8f;
+            size.y = 2.2f;
+            size.z = 1.0f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 10:
+            ofs.x = 0.0f;
+            ofs.y = 0.0f;
+            ofs.z = 0.7f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.8f;
+            size.y = 2.2f;
+            size.z = 1.2f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 11:
+        case 12:
+            ofs.x = 0.0f;
+            ofs.y = 0.0f;
+            ofs.z = 0.5f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.8f;
+            size.y = 2.2f;
+            size.z = 1.0f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 13:
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 1.0f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 20:
+            ofs.x = 0.0f;
+            ofs.y = 1.0f;
+            ofs.z = 0.2f;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 0.5f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 24:
+            ofs.x = 0.0f;
+            ofs.y = 2.3f;
+            ofs.z = 0.2f;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 1.2f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 25:
+            ofs.x = 0.0f;
+            ofs.y = 2.6f;
+            ofs.z = 0.2f;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 1.5f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 14:
+            m_DmgGive[DMG_GIVE_SPHERE].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_SPHERE].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_SPHERE].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_SPHERE].m_Coll, 6.0f);
+            m_DmgGive[DMG_GIVE_SPHERE].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_SPHERE].m_pGive->SetDmgGiveHitVec(ZeroVec);
+            break;
+        case 15:
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 1.0f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 16:
+            ofs.x = 0.0f;
+            ofs.y = 0.0f;
+            ofs.z = 1.0f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 2.0f;
+            size.y = 2.2f;
+            size.z = 2.0f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 17:
+            ofs.x = 0.0f;
+            ofs.y = 0.0f;
+            ofs.z = 0.5f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.5f;
+            size.y = 2.0f;
+            size.z = 1.5f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 18:
+            m_DmgGive[DMG_GIVE_LONG].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_LONG].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_LONG].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_LONG].m_Coll, 1.0f);
+            m_DmgGive[DMG_GIVE_LONG].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_LONG].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 23:
+            ofs.x = 0.0f;
+            ofs.y = 0.0f;
+            ofs.z = 0.0f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVec(ZeroVec);
+            size.x = 2.0f;
+            size.y = 2.0f;
+            size.z = 2.0f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 28:
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 0.5f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 31:
+            ofs.x = 0.0f;
+            ofs.y = 0.0f;
+            ofs.z = 1.2f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.2f;
+            size.y = 2.2f;
+            size.z = 2.5f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 32:
+            ofs.x = 0.0f;
+            ofs.y = 1.3f;
+            ofs.z = 1.0f;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 1.5f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 6:
+        case 19:
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 1.5f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        case 33:
+            ofs.x = 0.0f;
+            ofs.y = 1.0f;
+            ofs.z = 1.5f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.5f;
+            size.y = 1.0f;
+            size.z = 3.0f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 34:
+            ofs.x = 0.0f;
+            ofs.y = 0.0f;
+            ofs.z = 2.0f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 1.0f;
+            size.y = 2.0f;
+            size.z = 4.0f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 35:
+            ofs.x = 0.0f;
+            ofs.y = 0.0f;
+            ofs.z = 1.2f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.8f;
+            size.y = 2.2f;
+            size.z = 2.5f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 36:
+            ofs.x = 0.0f;
+            ofs.y = 0.0f;
+            ofs.z = 1.2f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.8f;
+            size.y = 2.2f;
+            size.z = 2.5f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 37:
+            ofs.z = -0.5f;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 0.8f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            rot = m_Rot;
+            rot.y += PI;
+            rot.y = Adjust_theta(rot.y);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(rot);
+            break;
+        case 38:
+            ofs.x = 0.0f;
+            ofs.y = 0.0f;
+            ofs.z = 1.0f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollOffset(ofs);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            size.x = 0.8f;
+            size.y = 1.5f;
+            size.z = 2.0f;
+            m_DmgGive[DMG_GIVE_BOX].m_pGive->SetDamageCollSize(size);
+            break;
+        case 39:
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->setNo46(type);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollActive(true);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDamageCollRadius(m_DmgGive[DMG_GIVE_HIGH].m_Coll, 0.8f);
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->m_Damage = damage;
+            m_DmgGive[DMG_GIVE_HIGH].m_pGive->SetDmgGiveHitVecDir(m_Rot);
+            break;
+        }
+    }
+}
 
 int pl00::isAttackHit(int any) {
     cGameObj *obj;
@@ -624,14 +1656,114 @@ void pl00::R0_subScreen() {
     field_0x3ac |= 0x404;
 }
 
-INCLUDE_ASM(SubscreenMode__4pl00Ui);
+void pl00::SubscreenMode(u32 mode) {
+    if (mode) {
+        field_0x420 |= 1;
+        m_MutekiTime = 5.0f;
+        setRno(this, R0_SUB_SCREEN, 0, 0, 0);
+    } else {
+        field_0x420 &= ~1;
+        clearMotionCam(0, 0);
+        clearActionButton();
+        setRno(this, R0_MOVE, 0, 0, 0);
+        SetMotion(this, DATA(10), DATA(11), 0, 0.0f, 0, 0);
+        moveMotion(this);
+        calcParts();
+        m_IK.InverseKinematics(this);
+        calcWorldParts();
+        if (m_pPaper) {
+            m_pPaper->calcParentPos();
+            m_pPaper->calcParts();
+        }
+    }
+}
 
 void pl00::SubscreenMotSet(u32 no) {
     setSkill(no, 1);
     setRno(this, R0_SUB_SCREEN, 0, 2, 0);
 }
 
-INCLUDE_ASM(R0_cannon__4pl00);
+void pl00::R0_cannon() {
+    u32 motion;
+    u32 seq;
+
+    m_MutekiTime = 5.0f;
+    g_CollSolidManage.SetActive(this, false);
+    m_PlFlag |= PLFLAG_NO_WALL;
+    m_MotionSpeed = 1.0f;
+    SetMotionStep(this, 1.0f);
+    switch (m_Rno2) {
+    case 0:
+        SetMotion(this, DATA(10), DATA(11), 5, 0.0f, 0, 0);
+        m_Rno2++;
+    case 1:
+        moveMotion(this);
+        break;
+    case 2:
+        switch (m_Rno3) {
+        default:
+        case 0:
+            motion = DATA(595);
+            seq = DATA(596);
+            break;
+        case 1:
+            motion = DATA(595);
+            seq = DATA(596);
+            break;
+        case 2:
+            motion = DATA(595);
+            seq = DATA(596);
+            break;
+        case 3:
+            motion = DATA(595);
+            seq = DATA(596);
+            break;
+        }
+        SetMotion(this, motion, seq, 3, 0.0f, 0, 0);
+        m_StateTimer = 1;
+        m_Rno2++;
+    case 3:
+        if (moveMotion(this)) {
+            m_Rno2 = 0;
+        }
+        if ((field_0x3ac & SEQ_ATTACK) && m_StateTimer) {
+            cVec pos;
+            pos.x = fRand1_1() * 0.1f + -0.2f;
+            pos.y = fRand1_1() * 0.1f + 1.5f;
+            pos.z = fRand1_1() * 0.1f + 0.5f;
+            pos *= m_Mtx;
+            m_StateTimer = 0;
+            SetEffectPos((eEffDataType)0, (eEffId)0x40, 0, pos, 1.0f, -1);
+            Snd.SeCall(SE_BLK_0, 0x111, *this, 0, 0, 0, 0);
+        }
+        break;
+    case 4:
+        switch (irand() % 3) {
+        default:
+        case 0:
+            motion = DATA(80);
+            seq = DATA(81);
+            break;
+        case 1:
+            motion = DATA(311);
+            seq = DATA(312);
+            break;
+        case 2:
+            motion = DATA(313);
+            seq = DATA(314);
+            break;
+        }
+        SetMotion(this, motion, seq, 1, 0.0f, 0, 0);
+        Snd.SeCall(SE_BLK_0, 0xCE, *this, 0, 0, 0, 0);
+        setVib(0);
+        m_Rno2++;
+    case 5:
+        if (moveMotion(this)) {
+            m_Rno2 = 0;
+        }
+        break;
+    }
+}
 
 void pl00::CannonGameMode(u32 mode) {
     if (mode) {
@@ -646,7 +1778,22 @@ void pl00::SetCannonReflect(u8 on) {
     setRno(this, R0_CANNON, 0, 2, on);
 }
 
-INCLUDE_ASM(SetCannonDamage__4pl00);
+void pl00::SetCannonDamage() {
+    if (m_Hp > 0) {
+        cParts *pParts = getParts(4);
+        if (pParts) {
+            SetEffectPos((eEffDataType)0, (eEffId)3, 0, *pParts->m_pPos, 1.0f, -1);
+        }
+        Snd.SeCall(SE_BLK_0, 0x123, *this, 0, 0, 0, 0);
+        m_Hp -= 10;
+        if (m_Hp <= 0) {
+            m_Hp = 0;
+            setRno(this, R0_DIE, 1, 0, 1);
+        } else {
+            setRno(this, R0_CANNON, 0, 4, 0);
+        }
+    }
+}
 
 void pl00::func_0010BE10() {
     m_Rno0 = R0_MOVE;

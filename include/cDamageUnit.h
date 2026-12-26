@@ -18,6 +18,15 @@ enum DMG_KIND {
     DMG_KIND_NONE
 };
 
+/* field_0x46: what a blow does to the one it hits. The others have only their number. GUESS: the names */
+enum eDamageNo {
+    DAMAGE_NO_BOMB1 = 0x48, /* these three: cEmManage::SetPlBombHit */
+    DAMAGE_NO_PL03 = 0x50,  /* the player becomes the other figure, pl03 */
+    DAMAGE_NO_DIZZY = 0x51, /* he staggers at once */
+    DAMAGE_NO_BOMB2 = 0x52,
+    DAMAGE_NO_BOMB3 = 0x55
+};
+
 /* GUESS: the name; one collision of a cDamageUnit */
 class cDamageColl {
 public:
@@ -88,11 +97,11 @@ public:
     cVec getHitPos() const { return m_HitPos; }
     void setHitVec(const cVec &vec) { m_HitVec = vec; }
     void setType(eType type) { m_Type = type; }
-    void setNo46(s16 no) { field_0x46 = no; }
-    int getNo46() const { return field_0x46; }
+    void setNo46(int no) { field_0x46 = no; }
+    eDamageNo getNo46() const { return (eDamageNo)field_0x46; }
     void setHandOn(int a, s16 b) {
-        field_0x44 = b;
         field_0x40 = a;
+        field_0x44 = b;
     }
     void clearHandOn() { /* GUESS: the name */
         field_0x40 = -1;
@@ -109,7 +118,7 @@ public:
     cDamageColl *m_pColl; /* 0x3C the first one */
     int field_0x40;       /* 0x40 -1: none; a blow hands this and the next two to the one it hits */
     s16 field_0x44;       /* 0x44 */
-    s16 field_0x46;       /* 0x46 */
+    s16 field_0x46;       /* 0x46 eDamageNo */
     s8 m_Kind;            /* 0x48 DMG_KIND */
     s8 m_Type;            /* 0x49 eType */
     u8 m_IsUsed;          /* 0x4A */

@@ -1,4 +1,5 @@
 image,addr,name,from
+main,0x109928,checkDamage__4pl00,ours
 main,0x10a2c8,clearAttackColl__4pl00,ours
 main,0x10a408,setAttack1__4pl00iiiis,ours
 main,0x10a420,setAttack2__4pl00iiiis,ours
