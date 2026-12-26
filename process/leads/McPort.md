@@ -1,13 +1,9 @@
 # The module McPort (the memory card)
 - Files: `cMcPort` (commands of the library), `cMcSys` (what the screens share), `cMcBoot`, `cMcLoad`, `cMcSave` (derived from `cMcSys`, virtual destructor without a body, one global object each). `cMcSave.h` holds only `Main` of the three:
   move each class into a header of its own when it is written. Layout of `cMcSys`, `GH_SAVE_WORK` and all marks: `cMcSys.h`. All functions carry their names. `cMcBoot`, `cMcLoad`, `cMcSave` are untouched, but read completely; the following is from the code.
-- Members behind 0xF0: Boot, Load, Save: `int m_Step` 0xF0 (which function `Control` calls), `int m_SubStep` 0xF4. Boot: `u8` 0xF8 = less than 150 clusters free. Load and Save: `GH_SAVE_WORK *m_pSave` 0xF8 (0xB400 bytes, aligned to 0x80, RoomHeap).
-  Load: mode of `Main` 0x100. Save: second copy to compare 0xFC, `etc/McFile.dat` 0x100, retries 0x104, number of the icon 0x108, icon and its size (0x18EA8) 0x10C, 0x110, `icon.sys` (0x3C4 bytes, title at 0xC0) 0x114, mode of `Main` 0x118, hour, minute, second 0x120.
-- Inline functions that all three use (GUESS of the names): `setStep(n)`: `m_Count = 0; m_Step = n; m_SubStep = 0`. `setMess(n)`: `ClearProgressCnt(); m_Mess = n` (n waits in $s0 over the call).
-  `clearInfo()`: `m_CheckNo = 0; m_LoadNo = 0; m_IsFile.clear(); if (m_pInfo) { memset(m_pInfo, 0, 0x5000); 20 times SetInfoSavePoint(i, SAVE_POINT_NONE); } ClockTimeInit();`. The error functions of Load and Save end with `Mc.m_FileNo = -1; Mc.m_Port = -1`.
-- Steps of Save: 0 slotCheck, 1 fileCheck, 2 fileLoad, 3 formatMenu, 4 formatProc, 5 formatComplete, 6 saveMenu, 7 writeChoise, 8 overWriteChoise, 9 deleteFile, 10 writeFile, 11 writeIconData, 12 writeCheck, 13 writeIconSys, 14 complete, 15 errorProc.
-  Load: 0 slotCheck, 1 fileCheck, 2 fileLoad, 3 loadMenu, 4 readChoise, 5 readFile, 6 complete, 7 errorProc. Boot: slotCheck, fileCheck, fileLoad, errorProc.
-- Each command: `ret = McPort.X(..., false); if (!ASyncCommandCheck(ret)) { setStep(error); return; } m_SubStep = n;`, in the next step `if (McPort.CheckCommand(&ret) == true) { switch (XxxCheck(ret)) ... }`. The steps fall through into each other (`switch (m_SubStep)`).
-- Load and Save are near-copies: `Initialize`, `Main`, the five `mode...`, `slotCheck`, `fileCheck`, `fileLoad`, the menus, the `...Check`. Write Load first, then `sisters.py`.
-- `m_Port` and `m_FileNo` of `cMc` are the first row and the cursor of the list, not a port: rename them in `cMc.h` when Load is written.
+- `cMcLoad` is done (all functions and data), `cMcSave` 45 of 49 (`process/parked/cMcSave/`). Open: `cMcBoot`, whole file; take over from `cMcLoad.cpp`: `workInit`, `slotCheck`, `fileCheck`, `fileLoad`, the `...Check`. Boot steps: slotCheck, fileCheck, fileLoad, errorProc;
+  members: `m_Step` 0xF0, `m_SubStep` 0xF4, `u8` 0xF8 = less than 150 clusters free. The class still stands in `cMcSave.h`. `#include <new>` first (`bad_alloc` begins the `.rodata`).
+- What decided the matches: `setStep` stores `m_Step`, `m_SubStep`, `m_Count` in this order; `no % 32` in the shift of `isFile()`; results of the library that all give the same error still have a `case` with a body of its own each;
+  `m_Error = ...` falls through into `default: setStep(STEP_ERROR)`; end of a loop as `for (;;)` with the exit first and `return`s.
+- `GH_SAVE_WORK::m_Clock` was one byte too low until 27 December: try the parked functions of `cMcSys` that use it again.
 - The texts of the windows are not read: `m_Mess` 1 to 25 and `m_Error` have no enumerators yet. Open in `cMcSys`: `DispInit`, `GetNewFile` (compares the seven numbers of the clock as one u64) not begun, the others in `process/parked/cMcSys/`.

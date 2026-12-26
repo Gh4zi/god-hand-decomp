@@ -1,91 +1,1331 @@
+#include <new>
+#include "cMcSave.h"
+#include "cDoor.h"
+#include "cDvd.h"
+#include "cEvent.h"
+#include "cGame.h"
+#include "cHeap.h"
+#include "classFADE.h"
+#include "cMc.h"
+#include "cMcPort.h"
+#include "cSnd.h"
+#include "cTaskManager.h"
 #include "include_asm.h"
+#include "memory.h"
+#include "pad.h"
+#include "stdio.h"
+#include "string.h"
+#include "Sys.h"
 
-INCLUDE_ASM(Initialize__7cMcSave);
+cMcSave McSave;
 
-INCLUDE_ASM(End__7cMcSave);
+void cMcSave::Initialize() {
+    cMcSys::Initialize();
+    m_Flag |= FLAG_SAVE;
+    workInit();
+}
 
-INCLUDE_ASM(workInit__7cMcSave);
+void cMcSave::End() {
+    if (m_pCheck) {
+        RoomHeap.free(m_pCheck);
+    }
+    if (m_pSave) {
+        RoomHeap.free(m_pSave);
+    }
+    if (m_pInfo) {
+        RoomHeap.free(m_pInfo);
+    }
+    if (m_pMcFile) {
+        RoomHeap.free(m_pMcFile);
+    }
+    cMcSys::End();
+}
 
-INCLUDE_ASM(iconDataLoad__7cMcSave);
+void cMcSave::workInit() {
+    m_Error = ERROR_NONE;
+    m_IsYes = 0;
+    m_IsEnd = 0;
+    field_0x0d = 0;
+    m_SaveRetry = 0;
+    m_Count = 0;
+    m_pInfo = 0;
+    m_pMcFile = 0;
+    Game.setReleaseActiveHeap(0);
+    while (!Game.isReleaseActiveHeap()) {
+        Sleep(1);
+    }
+    m_pInfo = (u8 *)_MemoryAlloc(INFO_SIZE * FILE_NUM, 0x40, RoomHeap);
+    if (!m_pInfo) {
+        m_IsEnd = 1;
+        return;
+    }
+    m_pSave = (GH_SAVE_WORK *)_MemoryAlloc(SAVE_SIZE, 0x80, RoomHeap);
+    if (!m_pSave) {
+        m_IsEnd = 1;
+        return;
+    }
+    m_pCheck = (GH_SAVE_WORK *)_MemoryAlloc(SAVE_SIZE, 0x80, RoomHeap);
+    if (!m_pCheck) {
+        m_IsEnd = 1;
+        return;
+    }
+    clearInfo();
+    setStep(STEP_SLOT_CHECK);
+}
 
-INCLUDE_ASM(Main__7cMcSave);
+int cMcSave::iconDataLoad() {
+    eDvdId id;
 
-INCLUDE_ASM(modeInit__7cMcSave);
+    id = Dvd.ReadAlloc("etc/McFile.dat", (void **)&m_pMcFile, RoomHeap, DVD_ID_NONE, 0, 0, 0);
+    while (Dvd.Check(id)) {
+        Sleep(1);
+    }
+    if (!m_pMcFile) {
+        return false;
+    }
+    m_pIcon[0] = (u8 *)(m_pMcFile[1] + (u32)m_pMcFile);
+    m_pIconSys = (u8 *)(m_pMcFile[2] + (u32)m_pMcFile);
+    m_IconSize[0] = ICON_SIZE;
+    return true;
+}
 
-INCLUDE_ASM(modeFadeInWait__7cMcSave);
+void cMcSave::Main() {
+    Initialize();
+    m_Mode = MODE_INIT;
+    while (bitCk(Sys.m_Flag5e4, cSys::FLAG5E4_MC_TASK)) {
+        switch (m_Mode) {
+        case MODE_INIT:
+            modeInit();
+            break;
+        case MODE_FADE_IN_WAIT:
+            modeFadeInWait();
+            break;
+        case MODE_MAIN:
+            modeMain();
+            break;
+        case MODE_FADE_OUT_WAIT:
+            modeFadeOutWait();
+            break;
+        case MODE_EXIT:
+            modeExit();
+            break;
+        }
+        Sleep(1);
+    }
+}
 
-INCLUDE_ASM(modeMain__7cMcSave);
+void cMcSave::modeInit() {
+    Fade.start(0, 10, FADE_BLEND_NORMAL, 0, 0xFF000000, 10);
+    m_Mode = MODE_FADE_IN_WAIT;
+}
 
-INCLUDE_ASM(modeFadeOutWait__7cMcSave);
+void cMcSave::modeFadeInWait() {
+    if (Fade.m_Status && !Fade.isEnd()) {
+        return;
+    }
+    DispSet();
+    if (!iconDataLoad()) {
+        m_Mode = MODE_FADE_OUT_WAIT;
+        return;
+    }
+    if (!DispInit(0)) {
+        m_Mode = MODE_FADE_OUT_WAIT;
+        return;
+    }
+    Fade.start(0, 10, FADE_BLEND_NORMAL, 0xFF000000, 0, 10);
+    m_Mode = MODE_MAIN;
+}
 
-INCLUDE_ASM(modeExit__7cMcSave);
+void cMcSave::modeMain() {
+    if (Fade.m_Status && !Fade.isEnd()) {
+        return;
+    }
+    Control();
+    if (m_IsEnd == 1) {
+        Fade.start(0, 10, FADE_BLEND_NORMAL, 0, 0xFF000000, 10);
+        m_Mode = MODE_FADE_OUT_WAIT;
+    }
+}
 
-INCLUDE_ASM(Control__7cMcSave);
+void cMcSave::modeFadeOutWait() {
+    if (Fade.m_Status && !Fade.isEnd()) {
+        return;
+    }
+    DispReset();
+    End();
+    m_Mode = MODE_EXIT;
+}
 
-INCLUDE_ASM(slotCheck__7cMcSave);
+void cMcSave::modeExit() {
+    if (Fade.m_Status && !Fade.isEnd()) {
+        return;
+    }
+    StopReset();
+    bitOff(Sys.m_Flag5e4, cSys::FLAG5E4_MC_TASK);
+}
 
-INCLUDE_ASM(fileCheck__7cMcSave);
+void cMcSave::Control() {
+    switch (m_Step) {
+    case STEP_SLOT_CHECK:
+        slotCheck();
+        break;
+    case STEP_FILE_CHECK:
+        fileCheck();
+        break;
+    case STEP_FILE_LOAD:
+        fileLoad();
+        break;
+    case STEP_FORMAT_MENU:
+        formatMenu();
+        break;
+    case STEP_FORMAT_PROC:
+        formatProc();
+        break;
+    case STEP_FORMAT_COMPLETE:
+        formatComplete();
+        break;
+    case STEP_SAVE_MENU:
+        saveMenu();
+        break;
+    case STEP_WRITE_CHOISE:
+        writeChoise();
+        break;
+    case STEP_OVER_WRITE_CHOISE:
+        overWriteChoise();
+        break;
+    case STEP_DELETE_FILE:
+        deleteFile();
+        break;
+    case STEP_WRITE_FILE:
+        writeFile();
+        break;
+    case STEP_WRITE_ICON_DATA:
+        writeIconData();
+        break;
+    case STEP_WRITE_CHECK:
+        writeCheck();
+        break;
+    case STEP_WRITE_ICON_SYS:
+        writeIconSys();
+        break;
+    case STEP_COMPLETE:
+        complete();
+        break;
+    case STEP_ERROR:
+        errorProc();
+        break;
+    }
+    SetDisp();
+}
+
+void cMcSave::slotCheck() {
+    int ret;
+
+    m_Count++;
+    switch (m_SubStep) {
+    case 0:
+        setMess(MESS_CHECK);
+        ClockTimeInit();
+        clearInfo();
+        m_Count = 0;
+        m_SaveRetry = 0;
+    case 1:
+        ret = McPort.GetInfo(false);
+        if (!ASyncCommandCheck(ret)) {
+            setStep(STEP_ERROR);
+            return;
+        }
+        m_SubStep = 2;
+        break;
+    case 2:
+        if (McPort.CheckCommand(&ret) == true) {
+            switch (GetInfoCheck(ret)) {
+            case CHECK_OK:
+            case CHECK_CHANGED:
+                if (McPort.m_Type != sceMcTypePS2) {
+                    setError(ERROR_NO_CARD);
+                    return;
+                }
+                if (!McPort.m_IsFormat) {
+                    m_SaveRetry++;
+                    if (m_SaveRetry >= RETRY_NUM) {
+                        setStep(STEP_SAVE_MENU);
+                        return;
+                    }
+                    m_SubStep = 1;
+                    return;
+                }
+                setStep(STEP_FILE_CHECK);
+                break;
+            case CHECK_NO_FORMAT:
+                m_SaveRetry++;
+                if (m_SaveRetry >= RETRY_NUM) {
+                    setStep(STEP_SAVE_MENU);
+                } else {
+                    m_SubStep = 1;
+                }
+                break;
+            default:
+                setStep(STEP_ERROR);
+                break;
+            }
+        }
+        break;
+    }
+}
+
+void cMcSave::fileCheck() {
+    int ret;
+
+    switch (m_SubStep) {
+    case 0:
+    next:
+        McPort.SetDirName(m_CheckNo);
+        ret = McPort.SearchFile(McPort.m_DirName, false);
+        if (!ASyncCommandCheck(ret)) {
+            setStep(STEP_ERROR);
+            return;
+        }
+        m_SubStep = 1;
+    case 1:
+        if (McPort.CheckCommand(&ret) == true) {
+            switch (SearchFileCheck(ret)) {
+            case CHECK_OK:
+                ret = McPort.GetFileSizeCmd("icon.sys", false);
+                if (!ASyncCommandCheck(ret)) {
+                    setStep(STEP_ERROR);
+                    return;
+                }
+                m_SubStep = 2;
+                break;
+            case CHECK_NO_FILE:
+                m_CheckNo++;
+                if (m_CheckNo < FILE_NUM) {
+                    goto next;
+                }
+                setStep(STEP_FILE_LOAD);
+                if (McPort.m_Free < FILE_CLUSTER && !isFile(-1)) {
+                    m_Error = ERROR_FULL;
+                    clearLastNo();
+                    setStep(STEP_ERROR);
+                }
+                break;
+            case CHECK_NO_FORMAT:
+                setStep(STEP_SLOT_CHECK);
+                break;
+            default:
+                setStep(STEP_ERROR);
+                break;
+            }
+        }
+        break;
+    case 2:
+        if (McPort.CheckCommand(&ret) == true) {
+            switch (SearchFileCheck(ret)) {
+            case CHECK_OK:
+                if (McPort.m_Dir[0].FileSizeByte == ICON_SYS_SIZE) {
+                    m_IsFile.on(m_CheckNo);
+                }
+            case CHECK_NO_FILE:
+                m_CheckNo++;
+                if (m_CheckNo < FILE_NUM) {
+                    goto next;
+                }
+                setStep(STEP_FILE_LOAD);
+                if (McPort.m_Free < FILE_CLUSTER && !isFile(-1)) {
+                    m_Error = ERROR_FULL;
+                    clearLastNo();
+                    setStep(STEP_ERROR);
+                }
+                break;
+            case CHECK_NO_FORMAT:
+                setStep(STEP_SLOT_CHECK);
+                break;
+            default:
+                setStep(STEP_ERROR);
+                break;
+            }
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM(fileLoad__7cMcSave);
 
-INCLUDE_ASM(formatMenu__7cMcSave);
+void cMcSave::formatMenu() {
+    int ret;
+
+    switch (m_SubStep) {
+    case 0:
+        setMess(MESS_FORMAT_CHOICE);
+        m_SubStep = 1;
+        m_IsYes = 0;
+    case 1:
+        ret = McPort.GetConnect(false);
+        if (!ASyncCommandCheck(ret)) {
+            setStep(STEP_ERROR);
+            return;
+        }
+        m_SubStep = 2;
+    case 2:
+        if (McPort.CheckCommand(&ret) == true) {
+            switch (GetInfoCheck(ret)) {
+            case CHECK_NO_FORMAT:
+                m_SubStep = 1;
+                break;
+            case CHECK_OK:
+                if (!McPort.m_IsFormat) {
+                    m_SubStep = 1;
+                } else {
+                    m_SubStep = 3;
+                }
+                break;
+            default:
+                m_SubStep = 3;
+                return;
+            }
+        }
+        break;
+    case 3:
+        if (McPort.CheckCommand(&ret) == true) {
+            setStep(STEP_ERROR);
+        }
+        return;
+    case 4:
+        if (McPort.CheckCommand(&ret) == true) {
+            setStep(STEP_FORMAT_PROC);
+        }
+        return;
+    case 5:
+        if (McPort.CheckCommand(&ret) == true) {
+            setStep(STEP_SAVE_MENU);
+        }
+        return;
+    }
+    if (Sys.m_Key.m_Onon & (KEY_CURSOR_LEFT | KEY_CURSOR_RIGHT)) {
+        Snd.SeCall(SE_BLK_0, SE_CURSOR, -1, -1, 0, 0);
+        m_IsYes = m_IsYes != 1;
+    } else if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+        if (m_IsYes == 1) {
+            Snd.SeCall(SE_BLK_0, SE_DECIDE, -1, -1, 0, 0);
+            m_SubStep = 4;
+        } else {
+            Snd.SeCall(SE_BLK_0, SE_CANCEL, -1, -1, 0, 0);
+            m_SubStep = 5;
+        }
+    } else if (Sys.m_Key.m_Push & KEY_MENU_CANCEL) {
+        Snd.SeCall(SE_BLK_0, SE_CANCEL, -1, -1, 0, 0);
+        m_IsYes = 0;
+        m_SubStep = 5;
+    }
+}
 
 INCLUDE_ASM(formatProc__7cMcSave);
 
-INCLUDE_ASM(formatComplete__7cMcSave);
+void cMcSave::formatComplete() {
+    int ret;
 
-INCLUDE_ASM(saveMenu__7cMcSave);
+    switch (m_SubStep) {
+    case 0:
+        setMess(MESS_FORMAT_END);
+        m_Count = 90;
+        m_SubStep = 1;
+    case 1:
+        ret = McPort.GetConnect(false);
+        if (!ASyncCommandCheck(ret)) {
+            setStep(STEP_ERROR);
+            return;
+        }
+        m_SubStep = 2;
+    case 2:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (GetInfoCheck(ret) == CHECK_OK) {
+                m_SubStep = 1;
+            } else {
+                m_SubStep = 3;
+                return;
+            }
+        }
+        break;
+    case 3:
+        if (McPort.CheckCommand(&ret) == true) {
+            setStep(STEP_SLOT_CHECK);
+        }
+        return;
+    case 4:
+        if (McPort.CheckCommand(&ret) == true) {
+            setStep(STEP_SAVE_MENU);
+            m_TopNo = 0;
+            m_CursorNo = 0;
+        }
+        return;
+    }
+    if ((Sys.m_Key.m_Push & (KEY_MENU_DECIDE | KEY_MENU_CANCEL)) || m_Count == 0) {
+        Snd.SeCall(SE_BLK_0, SE_DECIDE, -1, -1, 0, 0);
+        m_SubStep = 4;
+    } else {
+        m_Count--;
+    }
+}
 
-INCLUDE_ASM(writeChoise__7cMcSave);
+void cMcSave::saveMenu() {
+    int ret;
+    int move = 0;
 
-INCLUDE_ASM(overWriteChoise__7cMcSave);
+    switch (m_SubStep) {
+    case 0:
+        setMess(MESS_NONE);
+        SetPrintSaveData(m_TopNo, 0);
+        m_SubStep = 1;
+    case 1:
+        ret = McPort.GetConnect(false);
+        if (!ASyncCommandCheck(ret)) {
+            setStep(STEP_ERROR);
+            return;
+        }
+        m_SubStep = 2;
+    case 2:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (GetInfoCheck(ret) == CHECK_OK) {
+                m_SubStep = 1;
+            } else {
+                m_SubStep = 3;
+                return;
+            }
+        }
+        break;
+    case 3:
+        if (McPort.CheckCommand(&ret) == true) {
+            setStep(STEP_SLOT_CHECK);
+        }
+        return;
+    case 4:
+        if (McPort.CheckCommand(&ret) == true) {
+            McPort.SetDirName(getFileNo());
+            if (m_SaveRetry >= RETRY_NUM) {
+                setStep(STEP_FORMAT_MENU);
+            } else if (isFile(getFileNo()) == true) {
+                setStep(STEP_OVER_WRITE_CHOISE);
+            } else if (McPort.m_Free >= FILE_CLUSTER) {
+                setStep(STEP_WRITE_CHOISE);
+            } else {
+                setError(ERROR_FULL);
+            }
+        }
+        return;
+    }
+    if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+        Snd.SeCall(SE_BLK_0, SE_DECIDE, -1, -1, 0, 0);
+        m_SubStep = 4;
+    } else if (Sys.m_Key.m_Push & KEY_MENU_CANCEL) {
+        Snd.SeCall(SE_BLK_0, SE_CANCEL, -1, -1, 0, 0);
+        setError(ERROR_NONE);
+    } else if (Sys.m_Key.m_Onon & KEY_CURSOR_UP) {
+        Snd.SeCall(SE_BLK_0, SE_CURSOR, -1, -1, 0, 0);
+        if (m_CursorNo > 0) {
+            m_CursorNo--;
+        } else {
+            m_TopNo--;
+            if (m_TopNo < 0) {
+                m_TopNo = FILE_NUM - ROW_NUM;
+                m_CursorNo = ROW_NUM - 1;
+            }
+            move = 1;
+        }
+    } else if (Sys.m_Key.m_Onon & KEY_CURSOR_DOWN) {
+        Snd.SeCall(SE_BLK_0, SE_CURSOR, -1, -1, 0, 0);
+        if (m_CursorNo < ROW_NUM - 1) {
+            m_CursorNo++;
+        } else {
+            m_TopNo++;
+            if (m_TopNo > FILE_NUM - ROW_NUM) {
+                m_TopNo = 0;
+                m_CursorNo = 0;
+            }
+            move = -1;
+        }
+    }
+    SetIdDisp(MARK_ROW_CURSOR, true);
+    CopyIdWorldPos(MARK_ROW_CURSOR, MARK_ROW_POS);
+    SetPrintSaveData(m_TopNo, move);
+}
 
-INCLUDE_ASM(deleteFile__7cMcSave);
+void cMcSave::writeChoise() {
+    int ret;
 
-INCLUDE_ASM(writeFile__7cMcSave);
+    switch (m_SubStep) {
+    case 0:
+        setMess(MESS_SAVE_CHOICE);
+        m_SubStep = 1;
+        m_IsYes = 0;
+    case 1:
+        ret = McPort.GetConnect(false);
+        if (!ASyncCommandCheck(ret)) {
+            setStep(STEP_ERROR);
+            return;
+        }
+        m_SubStep = 2;
+    case 2:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (GetInfoCheck(ret) == CHECK_OK) {
+                m_SubStep = 1;
+            } else {
+                m_SubStep = 3;
+                return;
+            }
+        }
+        break;
+    case 3:
+        if (McPort.CheckCommand(&ret) == true) {
+            setStep(STEP_SLOT_CHECK);
+        }
+        return;
+    case 4:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (m_IsYes == 1) {
+                setStep(STEP_WRITE_FILE);
+                setMess(MESS_SAVE);
+            } else {
+                setStep(STEP_SAVE_MENU);
+            }
+        }
+        return;
+    }
+    if (m_SubStep == 4) {
+        return;
+    }
+    if (Sys.m_Key.m_Onon & (KEY_CURSOR_LEFT | KEY_CURSOR_RIGHT)) {
+        Snd.SeCall(SE_BLK_0, SE_CURSOR, -1, -1, 0, 0);
+        m_IsYes = m_IsYes != 1;
+    } else if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+        if (m_IsYes == 1) {
+            Snd.SeCall(SE_BLK_0, SE_DECIDE, -1, -1, 0, 0);
+        } else {
+            Snd.SeCall(SE_BLK_0, SE_CANCEL, -1, -1, 0, 0);
+        }
+        m_SubStep = 4;
+    } else if (Sys.m_Key.m_Push & KEY_MENU_CANCEL) {
+        Snd.SeCall(SE_BLK_0, SE_CANCEL, -1, -1, 0, 0);
+        m_IsYes = 0;
+        m_SubStep = 4;
+    }
+}
 
-INCLUDE_ASM(writeIconData__7cMcSave);
+void cMcSave::overWriteChoise() {
+    int ret;
 
-INCLUDE_ASM(writeCheck__7cMcSave);
+    switch (m_SubStep) {
+    case 0:
+        setMess(MESS_OVER_WRITE_CHOICE);
+        m_SubStep = 1;
+        m_IsYes = 0;
+    case 1:
+        ret = McPort.GetConnect(false);
+        if (!ASyncCommandCheck(ret)) {
+            setStep(STEP_ERROR);
+            return;
+        }
+        m_SubStep = 2;
+    case 2:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (GetInfoCheck(ret) == CHECK_OK) {
+                m_SubStep = 1;
+            } else {
+                m_SubStep = 3;
+                return;
+            }
+        }
+        break;
+    case 3:
+        if (McPort.CheckCommand(&ret) == true) {
+            setStep(STEP_SLOT_CHECK);
+        }
+        return;
+    case 4:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (m_IsYes == 1) {
+                setStep(STEP_DELETE_FILE);
+                setMess(MESS_SAVE);
+            } else {
+                setStep(STEP_SAVE_MENU);
+            }
+        }
+        return;
+    }
+    if (Sys.m_Key.m_Onon & (KEY_CURSOR_LEFT | KEY_CURSOR_RIGHT)) {
+        Snd.SeCall(SE_BLK_0, SE_CURSOR, -1, -1, 0, 0);
+        m_IsYes = m_IsYes != 1;
+    } else if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+        if (m_IsYes == 1) {
+            Snd.SeCall(SE_BLK_0, SE_DECIDE, -1, -1, 0, 0);
+        } else {
+            Snd.SeCall(SE_BLK_0, SE_CANCEL, -1, -1, 0, 0);
+        }
+        m_SubStep = 4;
+    } else if (Sys.m_Key.m_Push & KEY_MENU_CANCEL) {
+        Snd.SeCall(SE_BLK_0, SE_CANCEL, -1, -1, 0, 0);
+        m_IsYes = 0;
+        m_SubStep = 4;
+    }
+}
 
-INCLUDE_ASM(writeIconSys__7cMcSave);
+void cMcSave::deleteFile() {
+    int ret;
 
-INCLUDE_ASM(complete__7cMcSave);
+    switch (m_SubStep) {
+    case 0:
+        setMess(MESS_SAVE);
+        ret = McPort.DeleteFile("icon.sys", false);
+        if (!ASyncCommandCheck(ret)) {
+            setStep(STEP_ERROR);
+            return;
+        }
+        m_SubStep = 1;
+    case 1:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (DeleteFileCheck(ret) == CHECK_OK) {
+                setStep(STEP_WRITE_FILE);
+            } else {
+                setStep(STEP_ERROR);
+            }
+        }
+        break;
+    }
+}
 
-INCLUDE_ASM(errorProc__7cMcSave);
+void cMcSave::writeFile() {
+    int ret;
+
+    switch (m_SubStep) {
+    case 0:
+        setMess(MESS_SAVE);
+        ret = McPort.SearchDir(McPort.m_DirName, false);
+        if (!ASyncCommandCheck(ret)) {
+            setStep(STEP_ERROR);
+            return;
+        }
+        m_SubStep = 1;
+    case 1:
+        if (McPort.CheckCommand(&ret) == true) {
+            switch (SearchFileCheck(ret)) {
+            case CHECK_NO_FILE:
+                ret = McPort.Mkdir(McPort.m_DirName, false);
+                if (!ASyncCommandCheck(ret)) {
+                    setStep(STEP_ERROR);
+                    return;
+                }
+                m_SubStep = 2;
+                break;
+            case CHECK_OK:
+                ret = McPort.WriteOpen(McPort.m_DirName, false);
+                if (!ASyncCommandCheck(ret)) {
+                    setStep(STEP_ERROR);
+                    return;
+                }
+                m_SubStep = 3;
+                break;
+            case CHECK_NO_FORMAT:
+                m_Error = ERROR_WRITE;
+            default:
+                setStep(STEP_ERROR);
+                return;
+            }
+        }
+        break;
+    case 2:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (MkdirCheck(ret) != CHECK_OK) {
+                setStep(STEP_ERROR);
+                return;
+            }
+            ret = McPort.WriteOpen(McPort.m_DirName, false);
+            if (!ASyncCommandCheck(ret)) {
+                setStep(STEP_ERROR);
+                return;
+            }
+            m_SubStep = 3;
+        }
+        break;
+    case 3:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (WriteOpenCheck(ret) != CHECK_OK) {
+                setStep(STEP_ERROR);
+                return;
+            }
+            makeSaveData();
+            m_Fd = ret;
+            ret = McPort.WriteFile(m_Fd, m_pSave, SAVE_SIZE, false);
+            if (!ASyncCommandCheck(ret)) {
+                setStep(STEP_ERROR);
+                return;
+            }
+            m_SubStep = 4;
+        }
+        break;
+    case 4:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (WriteFileCheck(ret) != CHECK_OK) {
+                setStep(STEP_ERROR);
+                return;
+            }
+            ret = McPort.FileClose(m_Fd, false);
+            if (!ASyncCommandCheck(ret)) {
+                setStep(STEP_ERROR);
+                return;
+            }
+            m_SubStep = 5;
+        }
+        break;
+    case 5:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (WriteFileCloseCheck(ret) != CHECK_OK) {
+                setStep(STEP_ERROR);
+                return;
+            }
+            setStep(STEP_WRITE_ICON_DATA);
+        }
+        break;
+    }
+    AddProgressCnt(0);
+}
+
+void cMcSave::writeIconData() {
+    char name[0x40];
+    int ret;
+
+    switch (m_SubStep) {
+    case 0:
+        m_IconNo = 0;
+    case 1:
+        sprintf(name, "%s%d.ico", "godh", m_IconNo);
+        ret = McPort.WriteOpen(name, false);
+        if (ASyncCommandCheck(ret)) {
+            m_SubStep = 2;
+        } else {
+            setStep(STEP_ERROR);
+            return;
+        }
+        break;
+    case 2:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (WriteOpenCheck(ret) != CHECK_OK) {
+                setStep(STEP_ERROR);
+                return;
+            }
+            m_Fd = ret;
+            ret = McPort.WriteFile(m_Fd, m_pIcon[m_IconNo], m_IconSize[m_IconNo], false);
+            if (ASyncCommandCheck(ret)) {
+                m_SubStep = 3;
+            } else {
+                setStep(STEP_ERROR);
+                return;
+            }
+        }
+        break;
+    case 3:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (WriteFileCheck(ret) != CHECK_OK) {
+                setStep(STEP_ERROR);
+                return;
+            }
+            ret = McPort.FileClose(m_Fd, false);
+            if (ASyncCommandCheck(ret)) {
+                m_SubStep = 4;
+            } else {
+                setStep(STEP_ERROR);
+                return;
+            }
+        }
+        break;
+    case 4:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (WriteFileCloseCheck(ret) == CHECK_OK) {
+                m_IconNo++;
+                if (m_IconNo >= ICON_NUM) {
+                    setStep(STEP_WRITE_CHECK);
+                    return;
+                }
+                m_SubStep = 1;
+            } else {
+                setStep(STEP_ERROR);
+                return;
+            }
+        }
+        break;
+    }
+    AddProgressCnt(m_IconNo + 1);
+}
+
+void cMcSave::writeCheck() {
+    int ret;
+
+    switch (m_SubStep) {
+    case 0:
+        ret = McPort.ReadOpen(McPort.m_DirName, false);
+        if (!ASyncCommandCheck(ret)) {
+            setStep(STEP_ERROR);
+            return;
+        }
+        m_SubStep = 1;
+    case 1:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (ReadOpenCheck(ret) != CHECK_OK) {
+                setError(ERROR_WRITE);
+                return;
+            }
+            m_Fd = ret;
+            ret = McPort.ReadFile(m_Fd, m_pCheck, SAVE_SIZE, false);
+            if (!ASyncCommandCheck(ret)) {
+                setStep(STEP_ERROR);
+                return;
+            }
+            m_SubStep = 2;
+        }
+        break;
+    case 2:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (ReadFileCheck(ret) != CHECK_OK) {
+                setError(ERROR_WRITE);
+                return;
+            }
+            ret = McPort.FileClose(m_Fd, false);
+            if (!ASyncCommandCheck(ret)) {
+                setStep(STEP_ERROR);
+                return;
+            }
+            m_SubStep = 3;
+        }
+        break;
+    case 3:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (ReadFileCloseCheck(ret) != CHECK_OK) {
+                setError(ERROR_WRITE);
+                return;
+            }
+            if (saveDataCheck(m_pSave, m_pCheck, SAVE_SIZE)) {
+                setStep(STEP_WRITE_ICON_SYS);
+            } else {
+                setError(ERROR_WRITE);
+            }
+            return;
+        }
+        break;
+    }
+    AddProgressCnt(4);
+}
+
+void cMcSave::writeIconSys() {
+    int ret;
+
+    switch (m_SubStep) {
+    case 0:
+        ret = McPort.WriteOpen("icon.sys", false);
+        if (ASyncCommandCheck(ret)) {
+            m_SubStep = 1;
+        } else {
+            setStep(STEP_ERROR);
+            return;
+        }
+        break;
+    case 1:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (WriteOpenCheck(ret) != CHECK_OK) {
+                setStep(STEP_ERROR);
+                return;
+            }
+            m_Fd = ret;
+            ret = McPort.WriteFile(m_Fd, m_pIconSys, ICON_SYS_SIZE, false);
+            if (ASyncCommandCheck(ret)) {
+                m_SubStep = 2;
+            } else {
+                setStep(STEP_ERROR);
+                return;
+            }
+        }
+        break;
+    case 2:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (WriteFileCheck(ret) != CHECK_OK) {
+                setStep(STEP_ERROR);
+                return;
+            }
+            ret = McPort.FileClose(m_Fd, false);
+            if (ASyncCommandCheck(ret)) {
+                m_SubStep = 3;
+            } else {
+                setStep(STEP_ERROR);
+                return;
+            }
+        }
+        break;
+    case 3:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (WriteFileCloseCheck(ret) == CHECK_OK) {
+                setStep(STEP_COMPLETE);
+            } else {
+                setStep(STEP_ERROR);
+            }
+            return;
+        }
+        break;
+    }
+    AddProgressCnt(5);
+}
+
+void cMcSave::complete() {
+    switch (m_SubStep) {
+    case 0:
+        SetPrintSaveDataSub(m_CursorNo, getFileNo(), m_pSave->m_SavePoint, m_Hour, m_Minute, m_Second, m_pSave->m_GameLevel,
+                            m_pSave->m_RoomNo, m_pSave->m_ClearNum);
+        clearLastNo();
+        m_Count = 90;
+        setMess(MESS_SAVE_END);
+        bitOn(Sys.m_Flag584, 2);
+        m_SubStep = 1;
+    case 1:
+        if (m_Count == 0 || (m_Count < 80 && (Sys.m_Key.m_Push & (0x8000000000 | KEY_MENU_DECIDE | KEY_MENU_CANCEL)))) {
+            m_IsEnd = 1;
+        } else {
+            m_Count--;
+        }
+        break;
+    }
+}
+
+void cMcSave::errorProc() {
+    int ret;
+
+    switch (m_SubStep) {
+    case 0:
+        m_IsYes = 0;
+        if (m_Error != ERROR_NONE) {
+            for (int i = 0; i < ROW_NUM; i++) {
+                SetIdDisp((eMcIdMarkNo)(i + MARK_ROW), false);
+            }
+        }
+        m_SubStep = 1;
+        switch (m_Error) {
+        case ERROR_FULL:
+            setMess(MESS_FULL);
+            break;
+        case ERROR_FORMAT:
+            setMess(MESS_FORMAT_ERROR);
+            break;
+        case ERROR_READ:
+            setMess(MESS_LOAD_ERROR);
+            break;
+        case ERROR_WRITE:
+            setMess(MESS_SAVE_ERROR);
+            break;
+        case ERROR_NO_CARD:
+        default:
+            m_SubStep = 2;
+            break;
+        }
+    case 1:
+        if (Sys.m_Key.m_Push & (KEY_MENU_DECIDE | KEY_MENU_CANCEL)) {
+            m_IsYes = 0;
+            switch (m_Error) {
+            case ERROR_READ:
+            case ERROR_WRITE:
+            case ERROR_FORMAT:
+                setStep(STEP_SLOT_CHECK);
+                break;
+            default:
+                m_SubStep = 2;
+                break;
+            }
+        }
+        break;
+    case 2:
+        if (m_Error == ERROR_NO_CARD) {
+            setMess(MESS_NO_CARD_SAVE);
+        } else {
+            setMess(MESS_CANCEL_SAVE);
+        }
+        if (Sys.m_Key.m_Onon & (KEY_CURSOR_LEFT | KEY_CURSOR_RIGHT)) {
+            Snd.SeCall(SE_BLK_0, SE_CURSOR, -1, -1, 0, 0);
+            m_IsYes = m_IsYes != 1;
+        } else if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+            if (m_IsYes == 1) {
+                Snd.SeCall(SE_BLK_0, SE_DECIDE, -1, -1, 0, 0);
+                m_IsEnd = 1;
+            } else {
+                Snd.SeCall(SE_BLK_0, SE_CANCEL, -1, -1, 0, 0);
+                m_SubStep = 3;
+            }
+        }
+        break;
+    case 3:
+        if (McPort.CheckCommand(&ret) == true) {
+            setStep(STEP_SLOT_CHECK);
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM(makeSaveData__7cMcSave);
 
-INCLUDE_ASM(makeIconSys__7cMcSave);
+void cMcSave::makeIconSys() {
+    /* the digits as wide characters */
+    const char *digit[10] = {"\202O", "\202P", "\202Q", "\202R", "\202S", "\202T", "\202U", "\202V", "\202W", "\202X"};
+    int no = getFileNo() + 1;
+
+    GetInfoPlayTime(m_pSave, m_Hour, m_Minute, m_Second);
+    sprintf((char *)m_pIconSys + ICON_SYS_TITLE, "\202f\202n\202c\201@\202g\202`\202m\202c\201@%s%s\201@%s%s\201F%s%s\201F%s%s",
+            digit[no / 10], digit[no % 10], digit[m_Hour / 10], digit[m_Hour % 10], digit[m_Minute / 10], digit[m_Minute % 10],
+            digit[m_Second / 10], digit[m_Second % 10]);
+}
 
 INCLUDE_ASM(saveDataCheck__7cMcSavePvT1Ui);
 
-INCLUDE_ASM(ASyncCommandCheck__7cMcSavei);
+int cMcSave::ASyncCommandCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret == sceMcResSucceed) {
+        return true;
+    }
+    switch (ret) {
+    case -200:
+    case -210:
+    case -100:
+    case -91:
+        m_Error = ERROR_COMMAND;
+        break;
+    default:
+        m_Error = ERROR_COMMAND;
+        break;
+    }
+    clearLastNo();
+    return false;
+}
 
-INCLUDE_ASM(GetInfoCheck__7cMcSavei);
+int cMcSave::GetInfoCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret == sceMcResSucceed) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResChangedCard:
+        return CHECK_CHANGED;
+    case sceMcResNoFormat:
+        return CHECK_NO_FORMAT;
+    case sceMcResFullDevice:
+    default:
+        m_Error = ERROR_NO_CARD;
+        clearLastNo();
+        return CHECK_ERROR;
+    }
+}
 
-INCLUDE_ASM(SearchFileCheck__7cMcSavei);
+int cMcSave::SearchFileCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret > 0) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResSucceed:
+    case sceMcResNoEntry:
+    case sceMcResNotEmpty:
+        return CHECK_NO_FILE;
+    case sceMcResNoFormat:
+        return CHECK_NO_FORMAT;
+    case sceMcResChangedCard:
+    case sceMcResFullDevice:
+    case sceMcResDeniedPermit:
+    default:
+        m_Error = ERROR_NO_CARD;
+        break;
+    }
+    return CHECK_ERROR;
+}
 
-INCLUDE_ASM(ReadOpenCheck__7cMcSavei);
+int cMcSave::ReadOpenCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret >= 0) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResNoFormat:
+        return CHECK_NO_FORMAT;
+    case sceMcResNoEntry:
+    case sceMcResDeniedPermit:
+    case sceMcResUpLimitHandle:
+        return CHECK_NO_FILE;
+    case sceMcResFullDevice:
+        m_Error = ERROR_FULL;
+        break;
+    default:
+        m_Error = ERROR_NO_CARD;
+        break;
+    }
+    return CHECK_ERROR;
+}
 
-INCLUDE_ASM(WriteOpenCheck__7cMcSavei);
+int cMcSave::WriteOpenCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret >= 0) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResFullDevice:
+        m_Error = ERROR_FULL;
+        break;
+    case sceMcResNoFormat:
+    case sceMcResNoEntry:
+    case sceMcResDeniedPermit:
+    case sceMcResUpLimitHandle:
+        m_Error = ERROR_WRITE;
+        break;
+    default:
+        m_Error = ERROR_WRITE;
+        break;
+    }
+    return CHECK_ERROR;
+}
 
-INCLUDE_ASM(ReadFileCloseCheck__7cMcSavei);
+int cMcSave::ReadFileCloseCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret == sceMcResSucceed) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResNoFormat:
+        return CHECK_NO_FORMAT;
+    case sceMcResNoEntry:
+        m_Error = ERROR_READ;
+        break;
+    case sceMcResDeniedPermit:
+    default:
+        m_Error = ERROR_NO_CARD;
+        break;
+    }
+    return CHECK_ERROR;
+}
 
-INCLUDE_ASM(WriteFileCloseCheck__7cMcSavei);
+int cMcSave::WriteFileCloseCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret == sceMcResSucceed) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResNoFormat:
+        m_Error = ERROR_WRITE;
+        break;
+    case sceMcResNoEntry:
+        m_Error = ERROR_WRITE;
+        break;
+    case sceMcResDeniedPermit:
+    default:
+        m_Error = ERROR_WRITE;
+        break;
+    }
+    return CHECK_ERROR;
+}
 
-INCLUDE_ASM(ReadFileCheck__7cMcSavei);
+int cMcSave::ReadFileCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret >= 0) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResNoFormat:
+        return CHECK_NO_FORMAT;
+    case sceMcResFullDevice:
+        m_Error = ERROR_READ;
+        break;
+    case sceMcResNoEntry:
+        m_Error = ERROR_READ;
+        break;
+    case sceMcResDeniedPermit:
+        m_Error = ERROR_READ;
+        break;
+    default:
+        m_Error = ERROR_NO_CARD;
+        break;
+    }
+    return CHECK_ERROR;
+}
 
-INCLUDE_ASM(FormatCheck__7cMcSavei);
+int cMcSave::FormatCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret == sceMcResSucceed) {
+        return CHECK_OK;
+    }
+    m_Error = ERROR_FORMAT;
+    return CHECK_ERROR;
+}
 
-INCLUDE_ASM(MkdirCheck__7cMcSavei);
+int cMcSave::MkdirCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret == sceMcResSucceed) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResNoEntry:
+        return CHECK_OK;
+    case sceMcResFullDevice:
+        m_Error = ERROR_FULL;
+        break;
+    case sceMcResNoFormat:
+        m_Error = ERROR_WRITE;
+        break;
+    case sceMcResDeniedPermit:
+    default:
+        m_Error = ERROR_WRITE;
+        break;
+    }
+    return CHECK_ERROR;
+}
 
-INCLUDE_ASM(WriteFileCheck__7cMcSavei);
+int cMcSave::WriteFileCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret >= 0) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResNoFormat:
+        m_Error = ERROR_WRITE;
+        break;
+    case sceMcResFullDevice:
+        m_Error = ERROR_WRITE;
+        break;
+    case sceMcResNoEntry:
+        m_Error = ERROR_WRITE;
+        break;
+    case sceMcResDeniedPermit:
+        m_Error = ERROR_WRITE;
+        break;
+    case sceMcResFailReplace:
+        m_Error = ERROR_WRITE;
+        break;
+    default:
+        m_Error = ERROR_WRITE;
+        break;
+    }
+    return CHECK_ERROR;
+}
 
-INCLUDE_ASM(DeleteFileCheck__7cMcSavei);
-
-INCLUDE_ASM(func_00007140);
-
-INCLUDE_ASM(_GLOBAL_$I$D__GodHand_prog_cMcSave.cpphIbaaa);
-
-INCLUDE_ASM(_GLOBAL_$D$D__GodHand_prog_cMcSave.cppogdaaa);
+int cMcSave::DeleteFileCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret >= 0) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResNoFormat:
+        m_Error = ERROR_WRITE;
+        break;
+    case sceMcResNoEntry:
+        m_Error = ERROR_WRITE;
+        break;
+    case sceMcResDeniedPermit:
+        m_Error = ERROR_WRITE;
+        break;
+    case sceMcResFailReplace:
+        m_Error = ERROR_WRITE;
+        break;
+    default:
+        m_Error = ERROR_WRITE;
+        break;
+    }
+    return CHECK_ERROR;
+}

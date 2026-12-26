@@ -15,6 +15,8 @@ struct sceCdCLOCK {
     u8 stat, second, minute, hour, pad, day, month, year;
 };
 
+extern "C" int sceCdReadClock(sceCdCLOCK *pClock); /* 0: it has failed */
+
 /* a saved game; of each file only the first 0x400 bytes are read for the list */
 struct GH_SAVE_WORK {
     enum {
@@ -27,6 +29,7 @@ struct GH_SAVE_WORK {
     u16 m_RoomNo;             /* 0x000C */
     u16 m_ClearNum;           /* 0x000E */
     s8 m_GameLevel;           /* 0x0010 */
+    u8 field_0x11;            /* 0x0011 */
     sceCdCLOCK m_Clock;       /* 0x0012 when it was saved */
     CORE_SAVE m_Core;         /* 0x0020 */
     ROOM_SAVE_WORK m_Room;    /* 0x14C0 */
@@ -121,11 +124,23 @@ public:
     enum {
         MESS_NONE = 0,          /* the list */
         MESS_CHECK = 1,
+        MESS_SAVE = 3,
         MESS_LOAD = 4,
+        MESS_FORMAT = 5,
+        MESS_FORMAT_CHOICE = 6,
+        MESS_OVER_WRITE_CHOICE = 7,
+        MESS_SAVE_CHOICE = 8,
         MESS_LOAD_CHOICE = 9,
+        MESS_SAVE_END = 10,
         MESS_LOAD_END = 11,
+        MESS_FORMAT_END = 12,
+        MESS_SAVE_ERROR = 13,
         MESS_LOAD_ERROR = 14,
+        MESS_FORMAT_ERROR = 15,
+        MESS_NO_CARD_SAVE = 16,
         MESS_NO_CARD = 17,
+        MESS_FULL = 19,
+        MESS_CANCEL_SAVE = 21,
         MESS_CANCEL = 22,
         MESS_NO_FILE = 24
     };
@@ -136,6 +151,8 @@ public:
         ERROR_NO_CARD = 1,
         ERROR_FULL = 2,
         ERROR_READ = 5,
+        ERROR_WRITE = 6,
+        ERROR_FORMAT = 7,
         ERROR_NO_FILE = 8,      /* no saved game, or the card is not formatted */
         ERROR_COMMAND = 9       /* the library has not taken the command */
     };

@@ -37,7 +37,9 @@ public:
     };
 
     enum {
-        ICON_SIZE = 0x18EA8
+        ICON_NUM = 1,
+        ICON_SIZE = 0x18EA8,
+        ICON_SYS_TITLE = 0xC0 /* where the title stands in icon.sys */
     };
 
     cMcSave() {}
@@ -104,8 +106,8 @@ public:
     u32 *m_pMcFile;          /* 0x100 etc/McFile.dat: a count, then the places of its parts */
     int m_SaveRetry;         /* 0x104 */
     int m_IconNo;            /* 0x108 */
-    u8 *m_pIcon;             /* 0x10C */
-    int m_IconSize;          /* 0x110 */
+    u8 *m_pIcon[ICON_NUM];   /* 0x10C */
+    int m_IconSize[ICON_NUM]; /* 0x110 */
     u8 *m_pIconSys;          /* 0x114 ICON_SYS_SIZE bytes */
     int m_Mode;              /* 0x118 MODE_... */
     int field_0x11c;         /* 0x11C */

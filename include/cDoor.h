@@ -57,6 +57,7 @@ public:
     int isJumpOk(); /* first the player chooses on the map of the casino, if there is a choice */
     void setCasinoJumpPoint(u16 room, u8 no);
     void setCasinoJump(const DOOR_JUMP *pJump);
+    const DOOR_JUMP *getJump() { return &m_Jump; } /* GUESS: the name */
     const DOOR_JUMP *getCasinoJump() { return &m_CasinoJump; } /* GUESS: the name */
 
     s16 m_Wait;             /* 0x00 GUESS: the name; frames after a way inside the room */
