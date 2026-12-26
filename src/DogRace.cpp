@@ -1,0 +1,472 @@
+#include <new>
+#include "include_asm.h"
+#include "DogRace.h"
+#include "bit.h"
+#include "cActionButton.h"
+#include "cCamManager.h"
+#include "cCockpit.h"
+#include "cCoreSave.h"
+#include "cDvd.h"
+#include "cIDManager.h"
+#include "classFADE.h"
+#include "cSceAtManager.h"
+#include "cScenario.h"
+#include "cScrArray.h"
+#include "cSnd.h"
+#include "fpu.h"
+#include "memory.h"
+#include "motion.h"
+#include "objScroll.h"
+#include "pad.h"
+#include "rnd.h"
+#include "setScrollFlagScrollLayer.h"
+#include "Sys.h"
+
+static cVec BetDogPos(0.45f, -0.21f, 0.95f);
+static cVec BetDogRot(0.0f, -0.20944f, 0.0f);
+static cVec BetCamPos(0.0f, 0.0f, 3.0f);
+static cVec BetCamTarget(0.0f, 0.0f, 0.0f);
+static cVec RaceCamPos(-25.84f, 1.59f, -9.72f);
+static cVec RaceCamTarget(-33.13f, 0.22f, -5.92f);
+static f32 GoalZ = -45.55f;
+
+static DOG_PARAM DogParam[DogRace::DOG_NUM][DogRace::DOG_KIND_NUM] = {
+    {
+        {0x1001, 5, 1.02f, 2.0f, 1.28f, 0.0f, 20, 0.85f, 1.05f},
+        {0x1002, 16, 1.07f, 5.0f, 1.35f, 0.0f, 35, 0.85f, 1.0f},
+        {0x1003, 12, 0.95f, 1.0f, 1.3f, 0.0f, 10, 0.95f, 1.1f},
+        {0x1004, 6, 1.01f, -1.0f, 1.18f, 0.0f, 15, 0.85f, 1.05f},
+        {0x1005, 1, 1.06f, 3.0f, 1.25f, 0.0f, 80, 0.7f, 1.15f}
+    },
+    {
+        {0x1006, 10, 0.97f, -5.0f, 1.35f, 0.0f, 5, 0.85f, 1.15f},
+        {0x1007, 8, 1.0f, 0.0f, 1.15f, 0.0f, 10, 0.9f, 1.1f},
+        {0x1008, 4, 1.04f, -2.0f, 1.13f, 0.0f, 5, 0.85f, 1.15f},
+        {0x1009, 12, 0.92f, 5.0f, 1.1f, 0.0f, 1, 1.05f, 1.15f},
+        {0x100A, 7, 0.98f, -1.0f, 1.2f, 0.0f, 5, 0.85f, 1.15f}
+    },
+    {
+        {0x100B, 16, 0.95f, 3.0f, 1.35f, 0.0f, 50, 0.85f, 1.15f},
+        {0x100C, 11, 1.03f, 1.0f, 1.13f, 0.0f, 10, 0.85f, 1.15f},
+        {0x100D, 6, 1.06f, 4.0f, 1.23f, 0.0f, 1, 0.85f, 1.05f},
+        {0x100E, 10, 1.0f, 1.0f, 1.12f, 0.0f, 15, 0.85f, 1.1f},
+        {0x100F, 12, 0.98f, 3.0f, 1.14f, 0.0f, 5, 0.85f, 1.15f}
+    },
+    {
+        {0x1010, 7, 0.98f, 2.0f, 1.18f, 0.0f, 5, 0.95f, 1.15f},
+        {0x1011, 5, 1.02f, -1.0f, 1.12f, 0.0f, 5, 0.85f, 1.15f},
+        {0x1012, 8, 1.04f, 5.0f, 1.07f, 0.0f, 5, 0.95f, 1.15f},
+        {0x1013, 16, 1.01f, -2.0f, 1.11f, 0.0f, 20, 0.85f, 1.05f},
+        {0x1014, 1, 0.98f, 2.0f, 1.23f, 0.0f, 1, 1.0f, 1.15f}
+    },
+    {
+        {0x1015, 13, 1.07f, 3.0f, 1.21f, 0.0f, 20, 0.85f, 1.15f},
+        {0x1016, 3, 0.96f, 5.0f, 1.31f, 0.0f, 15, 0.9f, 1.1f},
+        {0x1017, 1, 1.08f, -5.0f, 1.05f, 0.0f, 90, 0.85f, 1.15f},
+        {0x1018, 4, 1.03f, 3.0f, 1.19f, 0.0f, 1, 0.95f, 1.05f},
+        {0x1019, 9, 0.92f, -3.0f, 1.08f, 0.0f, 5, 0.95f, 1.15f}
+    }
+};
+
+DogRace::DogRace() : m_Flag(0) {
+    int i;
+    m_pCamera = NULL;
+    m_AtNo = 0xFFFF;
+    for (i = 0; i < DOG_NUM * 2; i++) {
+        m_pDoor[i] = NULL;
+    }
+    for (i = 0; i < DOG_NUM; i++) {
+        m_pGoal[i] = NULL;
+    }
+    for (i = 0; i < DOG_NUM; i++) {
+        m_pStart[i] = NULL;
+    }
+}
+
+void DogRace::Initialize() {
+    displayScrollLayer(1, false);
+    m_pStart[0] = (objScroll *)scrArray.SearchScroll("poly1");
+    m_pStart[1] = (objScroll *)scrArray.SearchScroll("poly2");
+    m_pStart[2] = (objScroll *)scrArray.SearchScroll("poly3");
+    m_pStart[3] = (objScroll *)scrArray.SearchScroll("poly4");
+    m_pStart[4] = (objScroll *)scrArray.SearchScroll("poly5");
+    m_pDoor[0] = (objScroll *)scrArray.SearchScroll("_5door_r");
+    m_pDoor[1] = (objScroll *)scrArray.SearchScroll("_5door_l");
+    m_pDoor[2] = (objScroll *)scrArray.SearchScroll("_4door_r");
+    m_pDoor[3] = (objScroll *)scrArray.SearchScroll("_4door_l");
+    m_pDoor[4] = (objScroll *)scrArray.SearchScroll("_3door_r");
+    m_pDoor[5] = (objScroll *)scrArray.SearchScroll("_3door_l");
+    m_pDoor[6] = (objScroll *)scrArray.SearchScroll("_2door_r");
+    m_pDoor[7] = (objScroll *)scrArray.SearchScroll("_2door_l");
+    m_pDoor[8] = (objScroll *)scrArray.SearchScroll("_1door_r");
+    m_pDoor[9] = (objScroll *)scrArray.SearchScroll("_1door_l");
+}
+
+INCLUDE_ASM(init__7DogRace);
+
+void DogRace::release() {
+    for (int i = 0; i < DOG_NUM; i++) {
+        m_Dog[i].release();
+    }
+    m_ResultId.release();
+    m_StartId.release();
+    m_BetId.release();
+    IDSys->pManager->releaseIDData((eIdData)ID_DATA_DOG_RACE);
+    if (m_pData) {
+        cHeap::owner(m_pData)->free(m_pData);
+    }
+    resetCamera();
+}
+
+void DogRace::SetActBtn() {
+    g_ActBtn.set(SCE_PRIORITY_4, ACT_TYPE_24, ACT_BTN_TYPE_0, (void *)startTask, this, ACT_FUNC_CALL);
+}
+
+int DogRace::startTask(DogRace *pRace) {
+    g_SceAt.SetDisable(pRace->m_AtNo);
+    return g_Sce->taskExec((void *)mainTask, pRace, -1);
+}
+
+void DogRace::mainTask(DogRace *pRace) {
+    g_Sce->startSoftEvent(SOFT_EVENT_0);
+    bitOffTop(Sys.m_StopFlag, cSys::NOSTOP_KEY);
+    Fade.start(0, 10, 0, 0, 0xFF000000, 15);
+    while (!Fade.isEnd()) {
+        g_Sce->sleep(1);
+    }
+    pRace->init();
+    bitOnTop(&Sys.m_StopFlag2, 5);
+    bitOnTop(&Sys.m_StopFlag2, 6);
+    bitOnTop(&Sys.m_StopFlag2, 1);
+    bitOnTop(&Sys.m_StopFlag2, 0);
+    bitOnTop(&Sys.m_StopFlag2, 10);
+    bitOnTop(&Sys.m_StopFlag2, 3);
+    bitOnTop(&Sys.m_StopFlag2, 4);
+    while (!bitTest(pRace->m_Flag, FLAG_END)) {
+        pRace->move();
+        g_Sce->sleep(1);
+    }
+    bitOffTop(&Sys.m_StopFlag2, 5);
+    bitOffTop(&Sys.m_StopFlag2, 6);
+    bitOffTop(&Sys.m_StopFlag2, 1);
+    bitOffTop(&Sys.m_StopFlag2, 0);
+    bitOffTop(&Sys.m_StopFlag2, 10);
+    bitOffTop(&Sys.m_StopFlag2, 2);
+    bitOffTop(&Sys.m_StopFlag2, 3);
+    bitOffTop(&Sys.m_StopFlag2, 4);
+    pRace->release();
+    Fade.start(0, 10, 0, 0xFF000000, 0, 15);
+    while (!Fade.isEnd()) {
+        g_Sce->sleep(1);
+    }
+    Snd.BattleBgmAllPauseOff(20.0f);
+    Fade.kill();
+    g_SceAt.SetEnable(pRace->m_AtNo);
+    g_Sce->endSoftEvent();
+    g_Sce->exit();
+}
+
+static void (DogRace::*StepFunc[DogRace::STEP_NUM])() = {
+    &DogRace::moveBet,
+    &DogRace::moveRace,
+    &DogRace::moveResult,
+    &DogRace::moveEnd
+};
+
+void DogRace::move() {
+    (this->*StepFunc[m_Step])();
+    moveDoor();
+}
+
+INCLUDE_ASM(moveBet__7DogRace);
+
+INCLUDE_ASM(moveRace__7DogRace);
+
+void DogRace::moveResult() {
+    switch (m_SubStep) {
+    case RESULT_INIT:
+        bitOnTop(&Sys.m_StopFlag2, 5);
+        bitOnTop(&Sys.m_StopFlag2, 6);
+        bitOnTop(&Sys.m_StopFlag2, 1);
+        bitOnTop(&Sys.m_StopFlag2, 0);
+        bitOnTop(&Sys.m_StopFlag2, 10);
+        bitOnTop(&Sys.m_StopFlag2, 3);
+        bitOnTop(&Sys.m_StopFlag2, 4);
+        setCamera(BetCamPos, BetCamTarget);
+        for (int i = 0; i < DOG_NUM; i++) {
+            if (i == m_Select) {
+                m_Dog[i].setPos(BetDogPos);
+                m_Dog[m_Select].setRot(BetDogRot);
+                m_Dog[m_Select].setDisp(true);
+                m_Dog[m_Select].setStat2();
+                bitOn(m_Dog[m_Select].m_pObj->m_Stat, cOm71::STAT_NO_SPEED);
+                if (m_pGoal[i]) {
+                    if (m_pGoal[0]->m_No == m_Select) {
+                        m_Dog[m_Select].setMotionWin();
+                        m_WinGold = m_Dog[m_Select].getOdds() * m_Bet / 10;
+                        m_ResultId.setWinGold(m_WinGold);
+                        m_ResultId.setGold(CoreSave.getGold());
+                        m_ResultId.setResult(true, true);
+                    } else {
+                        m_Dog[m_Select].setMotionLose();
+                        m_WinGold = 0;
+                        m_ResultId.setWinGold(0);
+                        m_ResultId.setGold(CoreSave.getGold());
+                        m_ResultId.setResult(true, false);
+                    }
+                }
+            } else {
+                m_Dog[i].setDisp(false);
+            }
+        }
+        for (int i = 0; i < DOG_NUM; i++) {
+            if (m_pGoal[i]->m_No == m_Select) {
+                m_ResultId.setCursor(i);
+                m_ResultId.setCursorMove(true);
+                break;
+            }
+        }
+        for (int i = 0; i < DOG_NUM; i++) {
+            if (m_pGoal[i]) {
+                m_ResultId.setRank(i, m_pGoal[i]->m_No, m_pGoal[i]->m_Param.m_Name);
+            }
+        }
+        Fade.start(0, 10, 0, 0xFF000000, 0, 15);
+        m_SubStep++;
+        break;
+    case RESULT_FADE:
+        if (Fade.isEnd()) {
+            if (m_pGoal[0]) {
+                if (m_pGoal[0]->m_No == m_Select) {
+                    Snd.BgmEventStart((eBgmReqNo)37, 0, 0);
+                    Snd.SeCall(SE_BLK_0, 53, m_pCamera->m_Pos.v, 0, 0);
+                } else {
+                    Snd.BgmEventStart((eBgmReqNo)36, 0, 0);
+                    Snd.SeCall(SE_BLK_0, 56, m_pCamera->m_Pos.v, 0, 0);
+                }
+            }
+            m_Timer = 60;
+            m_SubStep++;
+        }
+        break;
+    case RESULT_WAIT:
+        if (countDown()) {
+            m_PayNum = m_WinGold / 10;
+            m_SubStep++;
+        }
+        break;
+    case RESULT_GOLD:
+        if ((Sys.m_Key.m_Push & (KEY_MENU_DECIDE | KEY_MENU_CANCEL)) || m_PayNum == 0) {
+            CoreSave.addGold(m_PayNum * 10, false);
+            CoreSave.initAddGold();
+            m_WinGold = 0;
+            m_SubStep++;
+        } else {
+            CoreSave.addGold(10, false);
+            m_WinGold -= 10;
+            m_PayNum--;
+        }
+        m_ResultId.setWinGold(m_WinGold);
+        m_ResultId.setGold(CoreSave.getGold());
+        break;
+    case RESULT_KEY:
+        if (Sys.m_Key.m_Push & (KEY_MENU_DECIDE | KEY_MENU_CANCEL)) {
+            Fade.start(0, 10, 0, 0, 0xFF000000, 15);
+            m_SubStep++;
+        }
+        break;
+    case RESULT_END:
+        if (Fade.isEnd()) {
+            setStep(STEP_END);
+        }
+        break;
+    }
+    m_ResultId.move();
+    m_ResultId.trans();
+}
+
+void DogRace::moveEnd() {
+    switch (m_SubStep) {
+    case 0:
+        Snd.BgmEventFade((eBgmReqNo)37, 15.0f, 0.0f, -1.0f);
+        Snd.BgmEventFade((eBgmReqNo)36, 15.0f, 0.0f, -1.0f);
+        displayScrollLayer(1, false);
+        Cockpit->m_PrintData.resetGold();
+        m_Flag |= 1 << FLAG_END;
+        m_SubStep++;
+        break;
+    }
+}
+
+void DogRace::setCamera(cVec pos, cVec target) {
+    CamManager.setSubScrCamera(0);
+    m_pCamera = &CamManager.m_SubScrCamera;
+    m_pCamera->m_Pos = pos;
+    m_pCamera->m_Target = target;
+}
+
+void DogRace::moveCamera() {
+    cVec dir = RaceCamTarget - RaceCamPos;
+    if (m_pCamera->m_Target.z > -35.0f) {
+        DogRaceDog *pDog = getRank(0);
+        if (pDog) {
+            cVec pos;
+            pDog->getPos(pos);
+            if (pos.z < m_pCamera->m_Target.z) {
+                m_pCamera->m_Target.z += (pos.z - m_pCamera->m_Target.z) * 0.1f;
+                m_pCamera->m_Pos.z = m_pCamera->m_Target.z - dir.z;
+            }
+        }
+    } else {
+        DogRaceDog *pDog = getRank(0);
+        if (pDog) {
+            cVec pos;
+            pDog->getPos(pos);
+            f32 z = pos.z - 1.5f;
+            if (z < m_pCamera->m_Target.z) {
+                m_pCamera->m_Target.z += (z - m_pCamera->m_Target.z) * 0.1f;
+            }
+            m_pCamera->m_Pos.z += (m_pCamera->m_Target.z - m_pCamera->m_Pos.z) * 0.001f;
+            if (m_pCamera->m_Target.z < m_pCamera->m_Pos.z) {
+                m_pCamera->m_Pos.z = m_pCamera->m_Target.z;
+            }
+        }
+    }
+}
+
+void DogRace::resetCamera() {
+    CamManager.setPlCamera(0);
+}
+
+void DogRace::moveSpurt() {
+    DogRaceDog *pDog = m_Dog;
+    for (int i = 0; i < DOG_NUM; i++, pDog++) {
+        if (!bitTest(pDog->m_Flag, DogRaceDog::FLAG_SPURT)) {
+            DOG_PARAM param;
+            pDog->getParam(param);
+            f32 spurtPos = param.m_SpurtPos + -30.0f;
+            cVec pos;
+            pDog->getPos(pos);
+            if (pos.z <= spurtPos) {
+                SetMotionStep(pDog->m_pObj, param.m_SpurtSpeed);
+                bitOn(pDog->m_Flag, DogRaceDog::FLAG_SPURT);
+            }
+        }
+    }
+}
+
+void DogRace::moveStart() {
+    for (int i = 0; i < DOG_NUM; i++) {
+        if (!bitTest(m_Dog[i].m_Flag, DogRaceDog::FLAG_START)) {
+            if (m_Dog[i].countWait()) {
+                DOG_PARAM param;
+            m_Dog[i].getParam(param);
+                bitOn(m_Dog[i].m_Flag, DogRaceDog::FLAG_START);
+                m_Dog[i].m_pObj->SetMotionRun();
+                m_Dog[i].setSpeed(param.m_StartSpeed);
+            }
+        }
+    }
+}
+
+void DogRace::moveFall() {
+    DogRaceDog *pDog = m_Dog;
+    for (int i = 0; i < DOG_NUM; i++, pDog++) {
+        DOG_PARAM param;
+        pDog->getParam(param);
+        if (param.m_FallPos != 0.0f && !bitTest(pDog->m_Flag, DogRaceDog::FLAG_NO_FALL)) {
+            cVec pos;
+            pDog->getPos(pos);
+            DOG_PARAM param;
+            pDog->getParam(param);
+            if (param.m_FallPos > pos.z) {
+                pDog->m_pObj->SetMotionKokeru();
+                bitOn(pDog->m_Flag, DogRaceDog::FLAG_NO_FALL);
+            }
+        }
+    }
+}
+
+void DogRace::openDoor(u16 no, bool isMove) {
+    if (no < DOG_NUM) {
+        int right = no * 2;
+        int left = no * 2 + 1;
+        u32 open = no + FLAG_DOOR_OPEN;
+        u32 move = no + FLAG_DOOR_MOVE;
+        if (isMove) {
+            clearFlag(open);
+            setFlag(move);
+        } else if (m_pDoor[right] && m_pDoor[left]) {
+            m_pDoor[right]->m_Rot.y = PI / 2.0f;
+            m_pDoor[left]->m_Rot.y = -PI / 2.0f;
+            m_pDoor[right]->calcParts();
+            m_pDoor[left]->calcParts();
+            setFlag(open);
+            clearFlag(move);
+        }
+    }
+}
+
+void DogRace::closeDoor(u16 no, bool isMove) {
+    if (no < DOG_NUM) {
+        int right = no * 2;
+        int left = no * 2 + 1;
+        u32 open = no + FLAG_DOOR_OPEN;
+        u32 move = no + FLAG_DOOR_MOVE;
+        if (isMove) {
+            setFlag(open);
+            setFlag(move);
+        } else if (m_pDoor[right] && m_pDoor[left]) {
+            m_pDoor[right]->m_Rot.y = 0.0f;
+            m_pDoor[left]->m_Rot.y = 0.0f;
+            m_pDoor[right]->calcParts();
+            m_pDoor[left]->calcParts();
+            clearFlag(open);
+            clearFlag(move);
+        }
+    }
+}
+
+INCLUDE_ASM(moveDoor__7DogRace);
+
+DogRaceDog *DogRace::getRank(u8 rank) {
+    if (rank >= DOG_NUM) {
+        return NULL;
+    }
+    DogRaceDog *pDog[DOG_NUM];
+    for (int i = 0; i < DOG_NUM; i++) {
+        pDog[i] = &m_Dog[i];
+    }
+    for (int i = 0; i < DOG_NUM - 1; i++) {
+        for (int j = i + 1; j < DOG_NUM; j++) {
+            cVec pos[2];
+            pDog[i]->getPos(pos[0]);
+            pDog[j]->getPos(pos[1]);
+            if (pos[0].z > pos[1].z) {
+                DogRaceDog *pTemp = pDog[i];
+                pDog[i] = pDog[j];
+                pDog[j] = pTemp;
+            }
+        }
+    }
+    return pDog[rank];
+}
+
+INCLUDE_ASM(checkGoal__7DogRace);
+
+void DogRace::checkSpurtSe() {
+    if (!bitTest(m_Flag, FLAG_SPURT_SE)) {
+        DogRaceDog *pDog = getRank(0);
+        if (pDog && bitTest(pDog->m_Flag, DogRaceDog::FLAG_SPURT)) {
+            m_Se[SE_SPURT] = Snd.SeCall(SE_BLK_2, 3, m_pCamera->m_Pos.v, 0, 0);
+            m_Flag |= 1 << FLAG_SPURT_SE;
+        }
+    }
+}
+
+void DogRace::moveTestKey() {
+    if (bitCk(Sys.m_Flag58c, 9) && (Sys.m_Key.m_Onon & 0x0000033000000000UL)) {
+        CoreSave.addGold(1000, false);
+        m_BetId.setGold(CoreSave.getGold());
+    }
+}

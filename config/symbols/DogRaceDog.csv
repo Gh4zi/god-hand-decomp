@@ -1,0 +1,4 @@
+image,addr,name,from
+main,0x1ee768,__10DogRaceDog,ours
+main,0x1ee780,initialize__10DogRaceDogUcRC9DOG_PARAM,ours
+main,0x1ee9a0,release__10DogRaceDog,ours
