@@ -12,6 +12,9 @@ void setAlphaScrollLayer(u32 layer, f32 alpha);
 void setColorScrollLayer(u32 layer, f32 r, f32 g, f32 b);
 void displayOmLayer(u32 layer, bool on);
 
+class cObjBase;
+void Add_nullspeedDir(cObjBase *obj, f32 angY); /* moves it by the speed of its motion, but in this direction */
+
 void func_002DC4B8(cObj *pObj);
 f32 getGroundHeight(const cVec &pos); /* GUESS: the name; the height of the floor below, from 0.5 above it; pos.y when there is none */
 

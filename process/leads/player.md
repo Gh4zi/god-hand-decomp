@@ -40,15 +40,18 @@
   By hand: in the states with `em` the first statements are `m_ModelFlag |= ..; m_MutekiTime = ..;` in this order when the prologue differs; vectors that the game clears at the top of the function are declared there.
 - `keepHp(1)` where the constant 1 stands in front of the test of `m_Hp` and is used by the switch behind it (attacks), the plain `if (m_Hp <= 0) m_Hp = 1;` elsewhere (0x10C930, 0x10CB10).
 - The start of an attack: `m_WorkF[0] = 1.0f; m_WorkF[1] = 0.0f; m_WorkI[0] = 1; m_WorkI[1] = 0; m_WorkI[2] = 1; m_WorkVec[0].z = 0.0f; m_StateTimer = 50; (field_0x1603) m_Rno2++;`.
-- `lui; lwc1` of 0x3BD468 to 0x3BD4A0: `MoveParam`, members of one constant structure (a plain `const f32` becomes an immediate).
+- 0x3BD468 to 0x3BD4A0 are plain `static f32` (`WalkRate`, `MoveTurnMax`, ...), not one structure and not `const`; `Move` writes 0x3BD470.
 - A chosen sequence with a fixed motion: both are set in both arms.
 - 0x1158E8 and `R1_jump` (0x115C00) are parked at 99%: the order of two `addu`; one cause for both.
 - The struggle by hand after the draft: the pressed buttons are the first arm of the `if`; `case 0:` with its own body beside `default:` in the switch of `wait`; `default: case 0:` in that of the speed; in the last cases `*m_pPos += field_0x550` is his own.
 - A switch that becomes a table although its cases are alike: each case has its own body (0x112CB8).
-- Next: 0x10C300, 0x10C5A8, 0x10BE18, 0x10CD38, then 0x114E28 to 0x115310.
-  A switch by `getCostumeNo()` has all eight cases: `default: case 0: case 2: case 4: case 6:` and `case 1: case 3: case 5: case 7:`.
-- Next: 0x1134C8 (its draft needs `func_0027A128` of a cEm3f, else done), 0x113CF8, 0x112A48, 0x114120, 0x114CB8 (45% as drafted: the draft lacks something at the head), then the group 0x118b68 (0x119750 is its best draft: `setCatchPos`, `m_pCatchEm->GetPlMotion`,
-  `*m_pPos += ...` where the draft has M2C_ERROR). A switch by `getCostumeNo()` has all eight cases: `default: case 0: case 2: case 4: case 6:` and `case 1: case 3: case 5: case 7:`.
+- A switch by `getCostumeNo()` has all eight cases: `default: case 0: case 2: case 4: case 6:` and `case 1: case 3: case 5: case 7:`.
+- `return false` three times in front of the work in place of nested `if` (`ckSucked`); `default: break;` as the first case where the game has `beqz`, `b` for our `bnez`, `b` (`R1_combo`);
+  an empty case more (`case 3: break;` in `R1_wait`, `case OBJ_ID_OM61:` beside `default:` in `R1_weaponAttack`) changes the tree or the table of a switch.
+- `field_0x5dc = m_MotionSpeed = 1.0f;` stores 0x5DC first. `dist = capVu0LengthSq(v); dist = sqrtf(dist);` as two statements gives the `nop; nop` in front of `sqrt.s`.
+- 0x580 and 0x590 (`field_0x580`, `field_0x590` of `cGameObj`) are used by the states beside `m_WorkVec` (0x1580): look at the offset.
+- Left of the first half: `Move` (0x108ab0), 0x109928 (what a blow at him does), `moveAttack` (0x10a438); `SubscreenMode`, `R0_cannon`, `SetCannonDamage`; parked: `R1_takeThrowObj` (98%), 0x1191a0, 0x1158e8, `R1_jump`.
+  The drafts of the first three (`em_draft.py --class pl00 0x108ab0 0x109928 0x10a438`) are good; in 0x109928 `cDamageTake` needs its members by name.
 
 ## `pl00`, the second half (0x11a060 to the end)
 

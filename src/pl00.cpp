@@ -52,21 +52,21 @@ static void (pl00::*R0Table[])() = {
 
 /* m_Rno1 */
 static void (pl00::*R1MoveTable[])() = {
-    &pl00::func_0010BE18, &pl00::func_0010C300, &pl00::func_0010C5A8, &pl00::func_0010C930,
-    &pl00::func_0010CB10, &pl00::func_0010CC58, &pl00::func_0010CD38, &pl00::func_0010D0E0,
-    &pl00::R1_heatStart, &pl00::R1_heatEnd, &pl00::R1_taunt, &pl00::func_0010D3A8,
+    &pl00::R1_wait, &pl00::R1_walk, &pl00::R1_run, &pl00::R1_walkBack,
+    &pl00::func_0010CB10, &pl00::func_0010CC58, &pl00::R1_dodge, &pl00::func_0010D0E0,
+    &pl00::R1_heatStart, &pl00::R1_heatEnd, &pl00::R1_taunt, &pl00::R1_combo,
     &pl00::func_0010DE70, &pl00::func_0010E230, &pl00::func_0010E5B8, &pl00::func_0010EBF8,
-    &pl00::func_0010F4B8, &pl00::func_0010F720, &pl00::func_0010FE18, &pl00::func_0010FF80,
-    &pl00::func_001101A8, &pl00::func_00110B20, &pl00::R1_throwObj, &pl00::func_00111010,
+    &pl00::func_0010F4B8, &pl00::R1_downAttack, &pl00::func_0010FE18, &pl00::R1_clearFire,
+    &pl00::R1_weaponAttack, &pl00::R1_weaponThrow, &pl00::R1_throwObj, &pl00::func_00111010,
     &pl00::func_0010EE80, &pl00::func_0010F1F0, &pl00::func_00111210, &pl00::func_001114B0,
     &pl00::func_00111750, &pl00::func_00111A20, &pl00::func_00111DD8, &pl00::func_001120A8,
     &pl00::func_00112318, &pl00::func_001125A0, &pl00::func_001127F8, &pl00::func_00112A48,
     &pl00::func_00112CB8, &pl00::func_00113228, &pl00::func_001134C8, &pl00::R1_godHeat,
     &pl00::R1_godHeal, &pl00::func_00113CF8, &pl00::R1_godLevel, &pl00::func_00114608,
-    &pl00::R1_goto, &pl00::R1_takeWeapon, &pl00::func_00114E28, &pl00::func_00115030,
-    &pl00::func_00115310, &pl00::func_001156D8, &pl00::func_001158E8, &pl00::R1_jump,
-    &pl00::R1_ignition, &pl00::R1_lookCliff, &pl00::R1_pyramidIn, &pl00::func_001162C0,
-    &pl00::func_00116A88, &pl00::func_00117600, &pl00::func_001177F8, &pl00::func_001179C8,
+    &pl00::R1_goto, &pl00::R1_takeWeapon, &pl00::R1_createWeapon, &pl00::R1_takeNextWeapon,
+    &pl00::R1_takeThrowObj, &pl00::func_001156D8, &pl00::func_001158E8, &pl00::R1_jump,
+    &pl00::R1_ignition, &pl00::R1_lookCliff, &pl00::R1_pyramidIn, &pl00::R1_sucked,
+    &pl00::R1_mashBlow, &pl00::func_00117600, &pl00::func_001177F8, &pl00::func_001179C8,
     &pl00::func_00117F78, &pl00::func_00118158, &pl00::func_00118690, &pl00::func_00118B68,
     &pl00::func_001191A0, &pl00::func_00119750, &pl00::func_00119BF0, &pl00::R1_catched39,
     &pl00::func_0011A2C0, &pl00::R1_eventWait, &pl00::R1_changePl03
@@ -89,33 +89,28 @@ static void (pl00::*R1DieTable[])() = {
     &pl00::R1_die, &pl00::R1_dieBlow
 };
 
-/* GUESS: the names of this type and of its members; numbers to try out how he walks */
-struct PL_MOVE_PARAM {
-    f32 m_Rate;        /* 0x00 for field_0x15f0 */
-    f32 m_RateSlow;    /* 0x04 the same when field_0x5d8 is 4 */
-    f32 field_0x08;    /* 0x08 */
-    f32 m_TurnMax0;    /* 0x0C the most that he turns in a frame, by the left stick */
-    f32 m_TurnMax;     /* 0x10 */
-    f32 m_Rate0;       /* 0x14 for field_0x15f0, by the state */
-    f32 m_Rate1;       /* 0x18 */
-    f32 m_Rate2;       /* 0x1C */
-    f32 m_Rate4;       /* 0x20 */
-    f32 m_Rate5;       /* 0x24 */
-    f32 m_AlphaNear1;  /* 0x28 so near he cannot be seen, in the mode 1 of the camera */
-    f32 m_AlphaFar1;   /* 0x2C so far he is not transparent */
-    f32 m_AlphaNear;   /* 0x30 the same two in the mode 0 */
-    f32 m_AlphaFar;    /* 0x34 */
-    f32 m_HeatSpeed;   /* 0x38 how much the gauge runs down in a frame */
-};
-static const PL_MOVE_PARAM MoveParam = {
-    0.88f, 0.7f, 0.0f, 0.10471975803375244f, 0.05026548355817795f, 0.7f, 0.7f, 0.7f, 0.5f, 0.5f, 1.0f, 6.0f, 0.3f, 2.1f, 0.4f
-};
+/* GUESS: the names of all; for field_0x15f0, and the most that he turns in a frame by the left stick */
+static f32 MoveRate = 0.88f;
+static f32 MoveRateSlow = 0.7f; /* when field_0x5d8 is 4 */
+static f32 D_003BD470 = 0.0f;
+static f32 WaitTurnMax = 0.10471975803375244f;
+static f32 MoveTurnMax = 0.05026548355817795f;
+static f32 WaitRate = 0.7f;
+static f32 WalkRate = 0.7f;
+static f32 RunRate = 0.7f;
+static f32 Rate4 = 0.5f; /* of the states 4 and 5 */
+static f32 Rate5 = 0.5f;
+static f32 AlphaNear1 = 1.0f; /* so near he cannot be seen, in the mode 1 of the camera */
+static f32 AlphaFar1 = 6.0f;  /* so far he is not transparent */
+static f32 AlphaNear = 0.3f;  /* the same two in the mode 0 */
+static f32 AlphaFar = 2.1f;
+static f32 HeatSpeed = 0.4f;  /* how much the gauge runs down in a frame */
 
 pl00::pl00() {
     m_pClassName = "pl00";
     m_pWeapon = 0;
     m_pThrowObj = 0;
-    field_0x69c = 0;
+    m_pNextWeapon = 0;
     field_0x6a4 = 0;
     m_pPaper = 0;
 }
@@ -331,8 +326,8 @@ int pl00::Initialize() {
     m_IK.InverseKinematics(this);
     calcWorldParts();
     g_HeatSys.SetHeatMode(0);
-    field_0x5e8 = 0x72;
-    field_0x5ec = 0x72;
+    m_Skill = 0x72;
+    m_SkillOld = 0x72;
     m_PosOld = *m_pPos;
     field_0x630 = m_PosOld;
     if (CoreSave.ckPaper()) {
@@ -657,13 +652,321 @@ void pl00::func_0010BE10() {
     m_Rno0 = R0_MOVE;
 }
 
-INCLUDE_ASM(func_0010BE18__4pl00);
+void pl00::R1_wait() {
+    u32 motion;
+    u32 seq;
+    u32 type;
 
-INCLUDE_ASM(func_0010C300__4pl00);
+    if (m_Hp <= 0) {
+        m_Hp = 1;
+    }
+    switch (m_Rno2) {
+    case 0:
+        m_ComboCnt = 0;
+        m_ComboNo = 0;
+        type = 0;
+        if (g_HeatSys.GetHeatLv()) {
+            type = 1;
+        }
+        if (g_HeatSys.m_HeatMode) {
+            type = 2;
+        }
+        m_WorkI[1] = 0;
+        switch (type) {
+        default:
+        case 0:
+            motion = DATA(10);
+            seq = DATA(11);
+            if (m_Rno3 == 2 || (m_Rno3 == 0 && (irand() & 1))) {
+                motion = DATA(174);
+                seq = DATA(175);
+                m_Rno3 = 2;
+                m_WorkI[1] = 2;
+            }
+            break;
+        case 1:
+            motion = DATA(168);
+            seq = DATA(169);
+            if (m_Rno3 == 2 || (m_Rno3 == 0 && (irand() & 1))) {
+                u32 no = irand() % 3;
+                if (no == 1 && m_pNearEm == 0) {
+                    no = 0;
+                }
+                switch (no) {
+                default:
+                case 0:
+                    motion = DATA(170);
+                    seq = DATA(171);
+                    break;
+                case 1:
+                    motion = DATA(172);
+                    seq = DATA(173);
+                    break;
+                case 2:
+                    motion = DATA(12);
+                    seq = DATA(13);
+                    break;
+                }
+                m_Rno3 = 2;
+                m_WorkI[1] = 2;
+            }
+            break;
+        case 2:
+            motion = DATA(170);
+            seq = DATA(171);
+            if (m_Rno3 == 2 || (m_Rno3 == 0 && (irand() & 1))) {
+                u32 no = irand() & 1;
+                if (no == 1 && m_pNearEm == 0) {
+                    no = 0;
+                }
+                switch (no) {
+                default:
+                case 0:
+                    motion = DATA(12);
+                    seq = DATA(13);
+                    break;
+                case 1:
+                    motion = DATA(172);
+                    seq = DATA(173);
+                    break;
+                }
+                m_Rno3 = 2;
+                m_WorkI[1] = 2;
+            }
+            break;
+        }
+        if (m_pThrowObj) {
+            SetMotion(m_pThrowObj, DATA(219), DATA(226), 10, 0.0f, 0, 0);
+            motion = DATA(209);
+            seq = DATA(210);
+            m_Rno3 = 3;
+        }
+        if (m_pWeapon) {
+            switch (m_pWeapon->m_Id) {
+            default:
+                motion = DATA(235);
+                seq = DATA(236);
+                break;
+            case OBJ_ID_OM77:
+            case OBJ_ID_OM78:
+                motion = DATA(577);
+                seq = DATA(578);
+                break;
+            }
+            m_Rno3 = 3;
+        }
+        SetMotion(this, motion, seq, 10, 0.0f, 0, 0);
+        m_WorkI[0] = 90;
+        m_Rno2++;
+    case 1:
+        if (!(Sys.m_StopFlag[0] & 0x2000000) && field_0x5d8 != 4 && m_StickOnL) {
+            field_0x15f0 = WaitRate;
+            if (field_0x648 >= 11) {
+                field_0x648 = 10;
+            }
+            f32 ang = m_StickAngAbsL - PI / 6.0f;
+            if (ang < 0.0f) {
+                ang = 0.0f;
+            }
+            ang *= 0.2f;
+            if (ang > WaitTurnMax) {
+                ang = WaitTurnMax;
+            }
+            if (m_StickAngL < 0.0f) {
+                ang = -ang;
+            }
+            m_Rot.y += ang;
+            m_Rot.y = Adjust_theta(m_Rot.y);
+        }
+        if (moveMotion(this)) {
+            if (m_WorkI[1]) {
+                m_WorkI[1]--;
+            }
+            switch (m_Rno3) {
+            case 0:
+            case 1:
+                if (!(irand() & 3) && m_WorkI[1] <= 0) {
+                    m_Rno3 = 2;
+                    m_Rno2 = 0;
+                }
+                break;
+            case 2:
+                m_Rno3 = 1;
+                m_Rno2 = 0;
+                break;
+            case 3:
+                break;
+            }
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        if (g_EmManage.func_00291010(*m_pPos, m_Rot.y, 3.0f, PI, 0, 0, 0)) {
+            if (m_WorkI[0]) {
+                m_WorkI[0]--;
+            }
+        } else {
+            m_WorkI[0] = 90;
+        }
+        break;
+    }
+    if (m_StickOnL == 0) {
+        field_0x1600 = 2;
+    }
+    if (!checkCommand(0)) {
+        setJumpActBtn();
+    }
+}
 
-INCLUDE_ASM(func_0010C5A8__4pl00);
+void pl00::R1_walk() {
+    u32 motion;
+    u32 seq;
 
-void pl00::func_0010C930() {
+    if (m_Hp <= 0) {
+        m_Hp = 1;
+    }
+    if (field_0x5f2 == 3) {
+        m_MotionSpeed = 1.6f;
+        SetMotionStep(this, 1.6f);
+    } else {
+        m_MotionSpeed = 1.3f;
+        SetMotionStep(this, 1.3f);
+    }
+    switch (m_Rno2) {
+    case 0:
+        m_ComboCnt = 0;
+        m_ComboNo = 0;
+        if (field_0x648 >= 11) {
+            field_0x648 = 10;
+        }
+        motion = DATA(22);
+        seq = DATA(23);
+        if (m_pThrowObj) {
+            SetMotion(m_pThrowObj, DATA(220), DATA(227), 10, 0.0f, 0, 0);
+            motion = DATA(211);
+            seq = DATA(212);
+        }
+        SetMotion(this, motion, seq, 10, 0.0f, 0, 0);
+        m_Rno2++;
+    case 1:
+        field_0x15f0 = WalkRate;
+        if (field_0x5d8 != 4) {
+            if (m_StickOnL) {
+                f32 ang = m_StickAngAbsL - PI / 6.0f;
+                if (ang < 0.0f) {
+                    ang = 0.0f;
+                }
+                ang *= 0.4f;
+                if (ang > MoveTurnMax) {
+                    ang = MoveTurnMax;
+                }
+                if (m_StickAngL < 0.0f) {
+                    ang = -ang;
+                }
+                m_Rot.y += ang;
+                m_Rot.y = Adjust_theta(m_Rot.y);
+            }
+            moveMotion(this);
+            addNullSpeed_Rotation(1.0f);
+            addNullSpeed(1.0f);
+        } else {
+            m_Rot.y += Turn_dest_dir(m_Rot.y, m_JoyDir, PI / 8.0f);
+            m_Rot.y = Adjust_theta(m_Rot.y);
+            moveMotion(this);
+            calcNullPart();
+            Add_nullspeedDir(this, m_JoyDir);
+        }
+        break;
+    }
+    if (m_StickOnL && m_StickPowL < 10000.0f) {
+        field_0x1601 = 2;
+    }
+    if (!checkCommand(0)) {
+        setJumpActBtn();
+    }
+}
+
+void pl00::R1_run() {
+    u32 motion;
+    u32 seq;
+    cVec move;
+
+    if (m_Hp <= 0) {
+        m_Hp = 1;
+    }
+    move = *m_pPos - field_0x630;
+    field_0x674 = fpuSqrt(move.x * move.x + move.z * move.z) * 0.04f;
+    switch (m_Rno2) {
+    case 0:
+        m_ComboCnt = 0;
+        m_ComboNo = 0;
+        clearTarget();
+        if (g_HeatSys.m_HeatMode || m_Rno3) {
+            motion = DATA(429);
+            seq = DATA(430);
+            m_Rno3 = 1;
+        } else {
+            motion = DATA(26);
+            seq = DATA(27);
+        }
+        if (m_pThrowObj) {
+            SetMotion(m_pThrowObj, DATA(301), DATA(302), 10, 0.0f, 0, 0);
+            motion = DATA(299);
+            seq = DATA(300);
+        }
+        SetMotion(this, motion, seq, 10, 0.0f, 0, 0);
+        m_Rno2++;
+    case 1:
+        if (g_HeatSys.m_HeatMode || m_Rno3) {
+            m_MotionSpeed = 1.6f;
+            SetMotionStep(this, 1.6f);
+        }
+        if (m_pThrowObj) {
+            m_MotionSpeed = 1.3f;
+            SetMotionStep(this, 1.3f);
+        }
+        field_0x15f0 = RunRate;
+        if (field_0x5d8 != 4) {
+            if (m_StickOnL) {
+                f32 ang = m_StickAngAbsL - PI / 6.0f;
+                if (ang < 0.0f) {
+                    ang = 0.0f;
+                }
+                ang *= 0.4f;
+                if (ang > MoveTurnMax) {
+                    ang = MoveTurnMax;
+                }
+                if (m_StickAngL < 0.0f) {
+                    ang = -ang;
+                }
+                m_Rot.y += ang;
+                m_Rot.y = Adjust_theta(m_Rot.y);
+            }
+            moveMotion(this);
+            addNullSpeed_Rotation(1.0f);
+            addNullSpeed(1.0f);
+        } else {
+            m_Rot.y += Turn_dest_dir(m_Rot.y, m_JoyDir, PI / 8.0f);
+            m_Rot.y = Adjust_theta(m_Rot.y);
+            moveMotion(this);
+            calcNullPart();
+            Add_nullspeedDir(this, m_JoyDir);
+        }
+        break;
+    }
+    if (m_StickOnL) {
+        if (m_StickPowL >= 10000.0f) {
+            field_0x1602 = 2;
+        }
+        if (m_Rno3 && g_HeatSys.m_HeatMode == 0) {
+            m_PlFlag |= 0x8000;
+        }
+    }
+    if (!checkCommand(0)) {
+        setJumpActBtn();
+    }
+}
+
+void pl00::R1_walkBack() {
     u32 motion;
     u32 seq;
 
@@ -695,8 +998,8 @@ void pl00::func_0010C930() {
                 ang = 0.0f;
             }
             ang *= 0.4f;
-            if (ang > MoveParam.m_TurnMax) {
-                ang = MoveParam.m_TurnMax;
+            if (ang > MoveTurnMax) {
+                ang = MoveTurnMax;
             }
             if (m_StickAngL < 0.0f) {
                 ang = -ang;
@@ -736,7 +1039,7 @@ void pl00::func_0010CB10() {
         SetMotion(this, motion, seq, 5, 0.0f, 0, 0);
         m_Rno2++;
     case 1:
-        field_0x15f0 = MoveParam.m_Rate4;
+        field_0x15f0 = Rate4;
         if (moveMotion(this)) {
             clearMotionCam(1, 0);
             setRno(this, 0, 0, 0, 0);
@@ -757,7 +1060,7 @@ void pl00::func_0010CC58() {
         m_WorkI[0] = 16;
         m_Rno2++;
     case 1:
-        field_0x15f0 = MoveParam.m_Rate5;
+        field_0x15f0 = Rate5;
         if (m_WorkI[0]) {
             m_WorkI[0]--;
             turnTarget(PI / 16.0f);
@@ -770,7 +1073,96 @@ void pl00::func_0010CC58() {
     checkCommand(1);
 }
 
-INCLUDE_ASM(func_0010CD38__4pl00);
+void pl00::R1_dodge() {
+    u32 motion;
+    u32 seq;
+
+    switch (m_Rno2) {
+    case 0:
+        if (m_Rno3 && m_pTarget && isIdInRange(m_pTarget->m_Id, OBJ_ID_EM, OBJ_ID_OM)) {
+            CoreSave.addGameLevelPoint(8);
+        }
+        m_ComboCnt = 0;
+        m_ComboNo = 0;
+        clearPushLog();
+        m_WorkF[0] = 1.0f;
+        Snd.SeStop(m_LoopSe);
+        m_LoopSe = SND_ID_0;
+        m_StateTimer = 0;
+        switch (m_Rno3) {
+        default:
+        case 0:
+            clearTarget();
+            motion = DATA(18);
+            seq = DATA(19);
+            SetEffect(eEffDataType_0, (eEffId)0x17, this, 0, -1, (cObj *)-1);
+            Snd.SeCall((eSeBlk)0, 42, *this, 0, 0, 0, 0);
+            m_StateTimer = 12;
+            break;
+        case 1:
+            m_MutekiTime = 12.0f;
+            clearTarget();
+            motion = DATA(20);
+            seq = DATA(21);
+            SetEffect(eEffDataType_0, (eEffId)0x18, this, 0, -1, (cObj *)-1);
+            break;
+        case 2:
+            m_MutekiTime = 5.0f;
+            func_00124540(5);
+            motion = DATA(16);
+            seq = DATA(17);
+            SetEffect(eEffDataType_0, (eEffId)0x16, this, 0, -1, (cObj *)-1);
+            Snd.SeCall((eSeBlk)0, 42, *this, 0, 0, 0, 0);
+            m_WorkF[0] = 1.2f;
+            break;
+        case 3:
+            m_MutekiTime = 5.0f;
+            func_00124540(5);
+            motion = DATA(14);
+            seq = DATA(15);
+            SetEffect(eEffDataType_0, (eEffId)0x15, this, 0, -1, (cObj *)-1);
+            Snd.SeCall((eSeBlk)0, 42, *this, 0, 0, 0, 0);
+            m_WorkF[0] = 1.2f;
+            break;
+        }
+        SetMotion(this, motion, seq, 3, 0.0f, 0, 0);
+        m_Rno2++;
+    case 1:
+        if (m_pTarget) {
+            field_0x648 = 20;
+        }
+        if (m_Rno3 == 0) {
+            m_PlFlag |= 0x4000;
+        }
+        switch (m_Rno3) {
+        case 0:
+        case 1:
+            break;
+        case 2:
+        case 3:
+            if (m_pTarget == 0) {
+                func_00124540(5);
+            }
+            break;
+        }
+        if (m_StateTimer > 0) {
+            m_StateTimer--;
+            if (m_StickOnL) {
+                m_PlFlag |= 0x8000;
+            }
+        }
+        turnTarget(PI / 16.0f);
+        if (moveMotion(this)) {
+            setRno(this, 0, 0, 0, 0);
+        }
+        field_0x330.x *= m_WorkF[0];
+        field_0x330.z *= m_WorkF[0];
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    }
+    checkCommand(1);
+}
 
 void pl00::func_0010D0E0() {
     u32 motion;
@@ -858,7 +1250,265 @@ void pl00::func_0010D0E0() {
     }
 }
 
-INCLUDE_ASM(func_0010D3A8__4pl00);
+void pl00::R1_combo() {
+    f32 dist;
+    f32 max;
+
+    keepHp(1);
+    if (isAttackHit(0) && m_Skill == 0x5D) {
+        Snd.SeCall((eSeBlk)0, 53, *this, 0, 0, 0, 0);
+        g_HeatSys.AddHeatGage(16.0f, 0);
+    }
+    switch (m_Rno2) {
+    case 0:
+        func_00124540(0);
+        m_WorkVec[0].z = 0.0f;
+        if (m_pTarget) {
+            dist = capVu0MagnitudeXZ(*m_pPos, *m_pTarget->getLockOnPos()) - 1.2f;
+            max = 0.5f;
+            if (m_ComboCnt == 0 && m_StickOnL) {
+                max = 1.0f;
+            }
+            if (dist > max) {
+                dist = max;
+            }
+            if (dist > 0.0f) {
+                m_WorkVec[0].z = dist * 0.15f;
+            }
+        }
+        m_SkillOld = m_Skill;
+        if (m_ComboCnt == 0) {
+            m_SkillOld = 0x72;
+        }
+        m_Skill = setNextCombo();
+        m_Rno3 = 0;
+        if (m_Skill == 0x2D) {
+            m_Rno3 = 1;
+            m_MutekiTime = 5.0f;
+            m_WorkVec[0].z = 0.0f;
+        }
+        m_WorkF[0] = 1.0f;
+        m_WorkF[1] = 0.0f;
+        m_WorkI[0] = 1;
+        m_WorkI[1] = 0;
+        m_WorkI[2] = 1;
+        field_0x5f0 = 10;
+        m_StateTimer = 999;
+        m_SeTimer = 0;
+        switch (m_Skill) {
+        case 0x55:
+        case 0x6E:
+        case 0x6F:
+        case 0x70:
+        case 0x71:
+            SetMotionEffect(this, eEffDataType_0, (eEffId)0x26, 2, (eEspEraseMode)2, 0);
+            break;
+        case 0x44:
+            m_SeTimer = 999;
+            SetMotionEffect(this, eEffDataType_0, (eEffId)0x43, 2, (eEspEraseMode)2, 0);
+            break;
+        }
+        m_WorkVec[1].z = 0.5f;
+        m_Rno2++;
+    case 1:
+        if (field_0x3ac & SEQ_ATTACK1) {
+            m_SeTimer = 0;
+        }
+        if (m_SeTimer) {
+            m_SeTimer--;
+            m_PlFlag |= 0x800;
+        }
+        if (m_Skill == 0x44) {
+            setPartsCam();
+        }
+        if (m_StateTimer) {
+            m_StateTimer--;
+            turnTarget(PI / 16.0f);
+        }
+        if (m_pTarget) {
+            field_0x648 = 20;
+        }
+        field_0x5dc = m_MotionSpeed = 1.0f;
+        if ((field_0x3ac & 0x80) && m_WorkI[0]) {
+            switch (m_Skill) {
+            default:
+                break;
+            case 0x2E:
+            case 0x44:
+            case 0x63:
+                if (m_WorkF[1] <= 0.0f) {
+                    m_WorkF[1] = 1.0f;
+                }
+                break;
+            case 0x55:
+            case 0x6E:
+            case 0x6F:
+            case 0x70:
+            case 0x71:
+                if (m_WorkF[1] <= 0.0f) {
+                    m_WorkF[1] = 4.0f;
+                }
+                break;
+            }
+        }
+        if (m_WorkF[1] > 0.0f && m_WorkI[0]) {
+            if (m_WorkI[1] == 0) {
+                m_WorkI[1] = 1;
+                switch (m_Skill) {
+                case 0x2E:
+                case 0x63:
+                    SetMotionEffect(this, eEffDataType_0, (eEffId)0x26, 2, (eEspEraseMode)2, 0);
+                    break;
+                case 0x44:
+                    SetMotionEffect(this, eEffDataType_0, (eEffId)0x26, 2, (eEspEraseMode)2, 0);
+                    break;
+                }
+            }
+            if (Sys.m_Pad[0].m_On & 0xD0) {
+                switch (m_Skill) {
+                default:
+                case 0x2E:
+                case 0x63:
+                    field_0x5dc = m_MotionSpeed = 0.025f;
+                    m_WorkF[1] -= 0.025f;
+                    break;
+                case 0x44:
+                    field_0x5dc = m_MotionSpeed = 0.1f;
+                    m_WorkF[1] -= 0.025f;
+                    break;
+                case 0x55:
+                case 0x6E:
+                case 0x6F:
+                case 0x70:
+                case 0x71:
+                    field_0x5dc = m_MotionSpeed = 0.1f;
+                    m_WorkF[1] -= 0.1f;
+                    break;
+                }
+                SetMotionStep(this, m_MotionSpeed);
+                m_WorkF[0] += 0.05f;
+                if (m_WorkF[1] <= 0.0f) {
+                    m_WorkF[0] += 1.0f;
+                }
+                if (m_WorkF[0] >= 1.1f && m_WorkI[2]) {
+                    m_WorkI[2] = 0;
+                    m_LoopSe = (eSndId)Snd.SeCall((eSeBlk)0, 283, *this, 0, 0, 0, 0);
+                }
+            } else {
+                m_WorkF[1] = 0.0f;
+                m_WorkI[0] = 0;
+            }
+            if (m_WorkF[1] <= 0.0f) {
+                m_WorkI[0] = 0;
+            }
+        } else {
+            if (field_0x3ac & SEQ_ATTACK) {
+                KillEffect(Getplayer(), 2, (eEspEraseMode)2);
+            }
+            if (m_WorkI[1]) {
+                m_WorkI[1] = 0;
+                if (m_WorkF[0] >= 2.5f) {
+                    switch (m_Skill) {
+                    case 0x2E:
+                    case 0x55:
+                    case 0x63:
+                    case 0x6E:
+                    case 0x6F:
+                    case 0x70:
+                        KillEffect(Getplayer(), 2, (eEspEraseMode)2);
+                        SetEffect(eEffDataType_0, (eEffId)0x27, this, 0, -1, (cObj *)-1);
+                        break;
+                    case 0x71:
+                        KillEffect(Getplayer(), 2, (eEspEraseMode)2);
+                        SetEffect(eEffDataType_0, (eEffId)0x65, this, 0, -1, (cObj *)-1);
+                        break;
+                    case 0x44:
+                        break;
+                    }
+                }
+                Snd.SeStop(m_LoopSe);
+                m_LoopSe = SND_ID_0;
+            }
+        }
+        if (moveMotion(this)) {
+            clearMotionCam(1, 0);
+            setRno(this, 0, 0, 0, 0);
+        }
+        field_0x330.z += m_WorkVec[0].z;
+        m_WorkVec[0].z *= 0.9f;
+        if (m_Skill == 0x63 && (field_0x3ac & 0x200)) {
+            field_0x330.z += m_WorkVec[1].z;
+            m_WorkVec[1].z *= 0.9f;
+        }
+        if (m_pTarget && m_Rno3 == 0) {
+            if (capVu0MagnitudeSqXZ(*m_pPos, *m_pTarget->getLockOnPos()) < 1.21f) {
+                field_0x330.x = 0.0f;
+                field_0x330.z = 0.0f;
+            }
+        }
+        addNullSpeed_Rotation(1.0f);
+        if (m_Rno3) {
+            addNullSpeed(1.5f);
+        } else {
+            addNullSpeed(1.0f);
+        }
+        break;
+    }
+    if (field_0x3ac & SEQ_NEXT) {
+        if (field_0x5f0) {
+            field_0x5f0--;
+        } else {
+            m_ComboCnt = 0;
+            m_ComboNo = 0;
+        }
+    }
+    m_DamageRate = m_WorkF[0];
+    switch (m_Skill) {
+    default:
+        break;
+    case 0x2E:
+    case 0x63:
+        if (m_WorkF[0] >= 2.5f) {
+            setAttack1(m_AttackDamage[0], m_AttackPart[0], 13, 0, 291);
+            setAttack2(m_AttackDamage[1], m_AttackPart[1], 13, 0, 291);
+        }
+        break;
+    case 0x55:
+    case 0x6E:
+    case 0x6F:
+    case 0x70:
+    case 0x71:
+        setAttack1(m_AttackDamage[0], 10, 10, 0, 291);
+        setAttack2(m_AttackDamage[1], 10, 10, 0, 291);
+        if (m_DamageRate < 1.5f) {
+            setAttack1(m_AttackDamage[0], 10, 8, 0, 10);
+            setAttack2(m_AttackDamage[1], 10, 8, 0, 10);
+        }
+        if (m_DamageRate > 2.5f) {
+            setAttack1(m_AttackDamage[0], 10, 9, 0, 291);
+            setAttack2(m_AttackDamage[1], 10, 9, 0, 291);
+        }
+        break;
+    }
+    moveAttack();
+    if (field_0x3ac & SEQ_ATTACK) {
+        field_0x5e6 = 1;
+    } else {
+        if (field_0x5e6) {
+            field_0x5e4++;
+            if (field_0x5e4 >= 5) {
+                field_0x5e4 = 4;
+            }
+            m_AttackDamage[0] = m_AttackDamage[1] = pl_skill_power_tbl[m_Skill].m_Power[field_0x5e4];
+        }
+        field_0x5e6 = 0;
+    }
+    if (checkCommand(1)) {
+        clearMotionCam(1, 0);
+    } else if (field_0x1618) {
+        field_0x1603 = 2;
+    }
+}
 
 void pl00::func_0010DE70() {
     u32 motion;
@@ -1390,7 +2040,233 @@ void pl00::func_0010F4B8() {
     }
 }
 
-INCLUDE_ASM(func_0010F720__4pl00);
+void pl00::R1_downAttack() {
+    int wait;
+    u32 motion;
+    u32 seq;
+
+    switch (m_Rno2) {
+    case 0:
+        m_ComboCnt = 0;
+        m_ComboNo = 0;
+        setAttack1((int)(m_AttackRate * 5.0f), 26, 43, 0, 10);
+        setAttack2((int)(m_AttackRate * 5.0f), 26, 43, 0, 10);
+        m_IsAttackStart = 0;
+        SetMotion(this, DATA(120), DATA(121), 3, 0.0f, 0, 0);
+        m_WorkI[0] = 0;
+        m_WorkI[1] = 0;
+        m_WorkI[2] = 0;
+        m_WorkVec[0].z = 0.0f;
+        if (m_pTarget) {
+            f32 dist = capVu0MagnitudeXZ(*m_pPos, *m_pTarget->getLockOnPos()) - 0.5f;
+            if (dist > 0.0f && dist < 2.5f) {
+                m_WorkVec[0].z = dist * 0.15f;
+            }
+        }
+        m_WorkI[3] = 90;
+        m_Rno2++;
+    case 1:
+        setMashActBtn();
+        if (m_pTarget) {
+            field_0x648 = 30;
+        }
+        turnTarget(PI / 24.0f);
+        if (moveMotion(this)) {
+            if (m_pTarget && m_WorkI[2] > 0 && func_00124FD8(m_pTarget)) {
+                m_Rno2 = 2;
+            } else {
+                m_Rno2 = 4;
+            }
+        }
+        field_0x330.z += m_WorkVec[0].z;
+        m_WorkVec[0].z *= 0.9f;
+        if (m_pTarget) {
+            if (capVu0MagnitudeSqXZ(*m_pPos, *m_pTarget->getLockOnPos()) < 0.8f * 0.8f) {
+                field_0x330.z = 0.0f;
+            }
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    case 2:
+        m_ComboCnt = 0;
+        m_ComboNo = 0;
+        setAttack1(5, 26, 43, 0, 10);
+        setAttack2(5, 26, 43, 0, 10);
+        m_IsAttackStart = 0;
+        if (m_StickOnL) {
+            if (m_StickAngAbsL > PI / 2.0f) {
+                motion = DATA(149);
+                switch (m_WorkI[1]) {
+                default:
+                case 0:
+                    seq = DATA(150);
+                    break;
+                case 1:
+                    seq = DATA(151);
+                    break;
+                case 2:
+                    seq = DATA(152);
+                    break;
+                case 3:
+                    seq = DATA(153);
+                    break;
+                case 4:
+                    seq = DATA(154);
+                    break;
+                case 5:
+                    seq = DATA(155);
+                    break;
+                }
+            } else {
+                motion = DATA(142);
+                switch (m_WorkI[1]) {
+                default:
+                case 0:
+                    seq = DATA(143);
+                    break;
+                case 1:
+                    seq = DATA(144);
+                    break;
+                case 2:
+                    seq = DATA(145);
+                    break;
+                case 3:
+                    seq = DATA(146);
+                    break;
+                case 4:
+                    seq = DATA(147);
+                    break;
+                case 5:
+                    seq = DATA(148);
+                    break;
+                }
+            }
+        } else {
+            motion = DATA(122);
+            switch (m_WorkI[1]) {
+            default:
+            case 0:
+                seq = DATA(123);
+                break;
+            case 1:
+                seq = DATA(124);
+                break;
+            case 2:
+                seq = DATA(125);
+                break;
+            case 3:
+                seq = DATA(126);
+                break;
+            case 4:
+                seq = DATA(127);
+                break;
+            case 5:
+                seq = DATA(128);
+                break;
+            }
+        }
+        SetMotion(this, motion, seq, 3, 0.0f, 0, 0);
+        m_Rno2++;
+    case 3:
+        setMashActBtn();
+        setPartsCam();
+        if (m_pTarget) {
+            field_0x648 = 30;
+        }
+        turnTarget(PI / 24.0f);
+        if (moveMotion(this)) {
+            if (m_WorkI[2] > 0) {
+                m_Rno2 = 2;
+            } else {
+                m_Rno2 = 4;
+            }
+            if (m_pTarget) {
+                if (!func_00124FD8(m_pTarget)) {
+                    m_Rno2 = 4;
+                }
+            } else {
+                m_Rno2 = 4;
+            }
+        }
+        field_0x3ac |= 0x40;
+        break;
+    case 4:
+        clearMotionCam(0, 0);
+        SetMotion(this, DATA(129), DATA(130), 3, 0.0f, 0, 0);
+        m_WorkI[3] = 0;
+        m_Rno2++;
+    case 5:
+        if (moveMotion(this)) {
+            setRno(this, 0, 0, 0, 0);
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    }
+    moveAttack();
+    if (m_WorkI[2]) {
+        m_WorkI[2]--;
+    }
+    m_WorkI[0]++;
+    if (Sys.m_Pad[0].m_Push & 0xF0) {
+        switch (m_WorkI[1]) {
+        default:
+            wait = 999;
+            break;
+        case 0:
+            wait = 999;
+            break;
+        case 1:
+            wait = 6;
+            break;
+        case 2:
+            wait = 5;
+            break;
+        case 3:
+            wait = 4;
+            break;
+        case 4:
+            wait = 3;
+            break;
+        case 5:
+            wait = 2;
+            break;
+        }
+        if (m_WorkI[0] < wait) {
+            m_WorkI[1]++;
+        }
+        if (m_WorkI[0] > wait) {
+            m_WorkI[1]--;
+        }
+        if (m_WorkI[1] < 0) {
+            m_WorkI[1] = 0;
+        }
+        if (m_WorkI[1] >= 6) {
+            m_WorkI[1] = 5;
+        }
+        m_WorkI[0] = 0;
+        m_WorkI[2] = 10;
+    } else {
+        if (m_WorkI[2] <= 0) {
+            m_WorkI[2] = 5;
+            m_WorkI[1]--;
+            if (m_WorkI[1] < 0) {
+                m_WorkI[1] = 0;
+            }
+        }
+    }
+    if (checkCommand(1)) {
+        clearMotionCam(0, 0);
+        return;
+    }
+    if (m_WorkI[3]) {
+        m_WorkI[3]--;
+        if (m_WorkI[3] == 0) {
+            Snd.SeCall((eSeBlk)0, 218, *this, 0, 0, 0, 0);
+        }
+    }
+}
 
 void pl00::func_0010FE18() {
     switch (m_Rno2) {
@@ -1422,11 +2298,381 @@ void pl00::func_0010FE18() {
     checkCommand(1);
 }
 
-INCLUDE_ASM(func_0010FF80__4pl00);
+void pl00::R1_clearFire() {
+    cVec move;
 
-INCLUDE_ASM(func_001101A8__4pl00);
+    switch (m_Rno2) {
+    case 0:
+        m_ComboCnt = 0;
+        m_ComboNo = 0;
+        clearTarget();
+        clearActionButton();
+        clearMotionCam(0, 0);
+        field_0x580 = getFirePos();
+        SetMotion(this, DATA(131), DATA(439), 3, 15.0f, 0, 0);
+        field_0x590 = field_0x580 - *m_pPos;
+        m_Rno2++;
+    case 1:
+        move = field_0x590 * 0.1f;
+        *m_pPos += move;
+        field_0x590 -= move;
+        if (moveMotion(this)) {
+            setRno(this, 0, 0, 0, 0);
+        }
+        addNullSpeed_Rotation(1.0f);
+        if (!(field_0x3ac & 4)) {
+            addNullSpeed(1.0f);
+        }
+        break;
+    }
+    if (field_0x3ac & SEQ_ATTACK1) {
+        clearFire();
+    }
+    field_0x3ac |= 0x200;
+    checkCommand(1);
+}
 
-INCLUDE_ASM(func_00110B20__4pl00);
+void pl00::R1_weaponAttack() {
+    u32 motion;
+    u32 seq;
+
+    if (isAttackHit(0) && m_pWeapon) {
+        switch (m_Rno3) {
+        default:
+        case 0:
+            damageWeapon(10);
+            break;
+        case 1:
+            damageWeapon(15);
+            break;
+        }
+        if (m_pWeapon && (m_pWeapon->m_Id == OBJ_ID_OM63 || m_pWeapon->m_Id == OBJ_ID_OMB7)) {
+            Snd.SeCall((eSeBlk)0, 311, *this, 0, 0, 0, 0);
+        }
+    }
+    switch (m_Rno2) {
+    case 0:
+        m_ComboCnt = 0;
+        m_ComboNo = 0;
+        func_00124540(0);
+        switch (m_Rno3) {
+        default:
+        case 0:
+            m_IsAttackStart = 0;
+            switch (m_pWeapon->m_Id) {
+            default:
+                motion = DATA(237);
+                seq = DATA(238);
+                break;
+            case OBJ_ID_OM77:
+            case OBJ_ID_OM78:
+                motion = DATA(579);
+                seq = DATA(580);
+                break;
+            case OBJ_ID_OM6D:
+            case OBJ_ID_OMAA:
+            case OBJ_ID_OMAB:
+                motion = DATA(585);
+                seq = DATA(586);
+                break;
+            }
+            if (m_pWeapon) {
+                switch (m_pWeapon->m_Id) {
+                default:
+                case OBJ_ID_OM61:
+                    seq = DATA(238);
+                    setAttack1(20, 31, 50, 0, 273);
+                    setAttack2(20, 31, 50, 0, 273);
+                    break;
+                case OBJ_ID_OM62:
+                case OBJ_ID_OM7B:
+                case OBJ_ID_OM90:
+                case OBJ_ID_OMA9:
+                    seq = DATA(239);
+                    setAttack1(15, 31, 50, 0, 274);
+                    setAttack2(15, 31, 50, 0, 274);
+                    break;
+                case OBJ_ID_OMA8:
+                    seq = DATA(239);
+                    setAttack1(30, 31, 50, 0, 274);
+                    setAttack2(30, 31, 50, 0, 274);
+                    break;
+                case OBJ_ID_OMAD:
+                case OBJ_ID_OMAE:
+                case OBJ_ID_OMB4:
+                    seq = DATA(239);
+                    setAttack1(30, 31, 50, 0, 274);
+                    setAttack2(30, 31, 50, 0, 274);
+                    break;
+                case OBJ_ID_OM63:
+                    seq = DATA(238);
+                    setAttack1(25, 31, 50, 0, 285);
+                    setAttack2(25, 31, 50, 0, 285);
+                    break;
+                case OBJ_ID_OM80:
+                    seq = DATA(238);
+                    setAttack1(4, 31, 50, 0, 234);
+                    setAttack2(4, 31, 50, 0, 234);
+                    break;
+                case OBJ_ID_OMB7:
+                    seq = DATA(238);
+                    setAttack1(20, 31, 50, 0, 285);
+                    setAttack2(20, 31, 50, 0, 285);
+                    break;
+                case OBJ_ID_OM68:
+                    seq = DATA(238);
+                    setAttack1(30, 31, 50, 0, 273);
+                    setAttack2(30, 31, 50, 0, 273);
+                    break;
+                case OBJ_ID_OM79:
+                    seq = DATA(238);
+                    setAttack1(30, 31, 52, 0, 274);
+                    setAttack2(30, 31, 52, 0, 274);
+                    break;
+                case OBJ_ID_OMAF:
+                    seq = DATA(238);
+                    setAttack1(1, 31, 50, 0, 285);
+                    setAttack2(1, 31, 50, 0, 285);
+                    break;
+                case OBJ_ID_OM75:
+                case OBJ_ID_OM77:
+                case OBJ_ID_OM78:
+                    setAttack1(50, 31, 50, 0, 240);
+                    setAttack2(50, 31, 50, 0, 240);
+                    break;
+                case OBJ_ID_OMAA:
+                case OBJ_ID_OMAB:
+                    setAttack1(20, 33, 50, 0, 240);
+                    setAttack2(20, 33, 50, 0, 240);
+                    break;
+                case OBJ_ID_OM6D:
+                    setAttack1(50, 33, 50, 0, 240);
+                    setAttack2(50, 33, 50, 0, 240);
+                    break;
+                }
+            }
+            break;
+        case 1:
+            m_IsAttackStart = 0;
+            switch (m_pWeapon->m_Id) {
+            default:
+                motion = DATA(240);
+                seq = DATA(241);
+                break;
+            case OBJ_ID_OM77:
+            case OBJ_ID_OM78:
+                motion = DATA(581);
+                seq = DATA(582);
+                break;
+            case OBJ_ID_OM6D:
+            case OBJ_ID_OMAA:
+            case OBJ_ID_OMAB:
+                motion = DATA(587);
+                seq = DATA(588);
+                break;
+            }
+            if (m_pWeapon) {
+                switch (m_pWeapon->m_Id) {
+                default:
+                case OBJ_ID_OM61:
+                    seq = DATA(241);
+                    setAttack1(40, 32, 51, 0, 273);
+                    setAttack2(40, 32, 51, 0, 273);
+                    break;
+                case OBJ_ID_OM62:
+                    seq = DATA(242);
+                    setAttack1(30, 32, 51, 0, 274);
+                    setAttack2(30, 32, 51, 0, 274);
+                    break;
+                case OBJ_ID_OM7B:
+                case OBJ_ID_OM90:
+                case OBJ_ID_OMA9:
+                    seq = DATA(242);
+                    setAttack1(30, 32, 51, 0, 274);
+                    setAttack2(30, 32, 51, 0, 274);
+                    break;
+                case OBJ_ID_OMA8:
+                    seq = DATA(242);
+                    setAttack1(60, 32, 51, 0, 274);
+                    setAttack2(60, 32, 51, 0, 274);
+                    break;
+                case OBJ_ID_OMAD:
+                case OBJ_ID_OMAE:
+                case OBJ_ID_OMB4:
+                    seq = DATA(242);
+                    setAttack1(60, 32, 51, 0, 274);
+                    setAttack2(60, 32, 51, 0, 274);
+                    break;
+                case OBJ_ID_OM63:
+                    seq = DATA(241);
+                    setAttack1(50, 32, 51, 0, 285);
+                    setAttack2(50, 32, 51, 0, 285);
+                    break;
+                case OBJ_ID_OM80:
+                    seq = DATA(241);
+                    setAttack1(8, 32, 51, 0, 234);
+                    setAttack2(8, 32, 51, 0, 234);
+                    break;
+                case OBJ_ID_OMB7:
+                    seq = DATA(241);
+                    setAttack1(40, 32, 51, 0, 285);
+                    setAttack2(40, 32, 51, 0, 285);
+                    break;
+                case OBJ_ID_OM68:
+                    seq = DATA(241);
+                    setAttack1(60, 32, 51, 0, 273);
+                    setAttack2(60, 32, 51, 0, 273);
+                    break;
+                case OBJ_ID_OM79:
+                    seq = DATA(241);
+                    setAttack1(60, 32, 53, 0, 274);
+                    setAttack2(60, 32, 53, 0, 274);
+                    break;
+                case OBJ_ID_OMAF:
+                    seq = DATA(241);
+                    setAttack1(2, 32, 51, 0, 285);
+                    setAttack2(2, 32, 51, 0, 285);
+                    break;
+                case OBJ_ID_OM75:
+                case OBJ_ID_OM77:
+                case OBJ_ID_OM78:
+                    setAttack1(100, 32, 51, 0, 240);
+                    setAttack2(100, 32, 51, 0, 240);
+                    break;
+                case OBJ_ID_OMAA:
+                case OBJ_ID_OMAB:
+                    setAttack1(40, 34, 51, 0, 240);
+                    setAttack2(40, 34, 51, 0, 240);
+                    break;
+                case OBJ_ID_OM6D:
+                    setAttack1(100, 34, 51, 0, 240);
+                    setAttack2(100, 34, 51, 0, 240);
+                    break;
+                }
+            }
+            break;
+        }
+        SetMotion(this, motion, seq, 3, 0.0f, 0, 0);
+        m_WorkI[0] = 1;
+        m_Rno2++;
+    case 1:
+        if (m_pTarget) {
+            field_0x648 = 20;
+        }
+        turnTarget(PI / 16.0f);
+        if (moveMotion(this)) {
+            setRno(this, 0, 0, 0, 0);
+        }
+        if (m_pTarget) {
+            if (capVu0MagnitudeSqXZ(*m_pPos, *m_pTarget->getLockOnPos()) < 1.21f) {
+                field_0x330.x = 0.0f;
+                field_0x330.z = 0.0f;
+            }
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    }
+    moveAttack();
+    checkCommand(1);
+}
+
+void pl00::R1_weaponThrow() {
+    u32 motion;
+    u32 seq;
+
+    m_PlFlag |= 0x100000;
+    switch (m_Rno2) {
+    case 0:
+        m_ComboCnt = 0;
+        m_ComboNo = 0;
+        func_00124540(4);
+        if (m_pWeapon && m_pWeapon->m_Id == OBJ_ID_OMAF) {
+            clearTarget();
+        }
+        motion = DATA(243);
+        seq = DATA(244);
+        if (m_pWeapon) {
+            switch (m_pWeapon->m_Id) {
+            default:
+                motion = DATA(243);
+                seq = DATA(244);
+                break;
+            case OBJ_ID_OM6D:
+            case OBJ_ID_OM77:
+            case OBJ_ID_OM78:
+            case OBJ_ID_OMAA:
+            case OBJ_ID_OMAB:
+                motion = DATA(583);
+                seq = DATA(584);
+                break;
+            case OBJ_ID_OM7B:
+            case OBJ_ID_OM90:
+                motion = DATA(243);
+                seq = DATA(244);
+                if (m_pWeapon->getSubWeapon()) {
+                    motion = DATA(589);
+                    seq = DATA(590);
+                    m_Rno3 = 1;
+                }
+                break;
+            case OBJ_ID_OMAF:
+                motion = DATA(560);
+                seq = DATA(561);
+                break;
+            }
+        }
+        SetMotion(this, motion, seq, 3, 0.0f, 0, 0);
+        m_WorkI[0] = 1;
+        m_Rno2++;
+    case 1:
+        if (m_pTarget) {
+            field_0x648 = 20;
+        }
+        turnTarget(PI / 16.0f);
+        if (moveMotion(this)) {
+            clearTarget();
+            setRno(this, 0, 0, 0, 0);
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    }
+    if ((field_0x3ac & SEQ_ATTACK1) && m_WorkI[0]) {
+        m_WorkI[0] = 0;
+        cOmWeapon *sub = m_pWeapon->getSubWeapon();
+        if (sub) {
+            if (m_pWeapon->m_Id == OBJ_ID_OM90) {
+                cOmWeapon *arrow = (cOmWeapon *)CreateObj(OBJ_ID_OM7C, OBJ_ID_NONE);
+                if (arrow) {
+                    cVec pos;
+                    cVec rot;
+                    arrow->Initialize();
+                    *arrow->m_pPos = *m_pPos;
+                    arrow->m_PosOld = *m_pPos;
+                    arrow->m_Rot.set(0.0f, 0.0f, 0.0f);
+                    pos.set(0.0f, 0.0f, 0.0f);
+                    rot.set(0.0f, 0.0f, 0.0f);
+                    arrow->setParent(m_pWeapon, 2, pos, rot);
+                    throwWeapon(arrow);
+                    SetEffect(eEffDataType_0, (eEffId)0x67, m_pWeapon, 0, -1, (cObj *)-1);
+                }
+            } else {
+                throwWeapon(sub);
+                m_pWeapon->clearSubWeapon();
+                SetEffect(eEffDataType_0, (eEffId)0x67, m_pWeapon, 0, -1, (cObj *)-1);
+            }
+        } else {
+            throwWeapon();
+        }
+    }
+    if (m_Rno3) {
+        m_PlFlag |= 0x1000000;
+    }
+    if (checkCommand(1)) {
+        clearTarget();
+    }
+}
 
 void pl00::R1_throwObj() {
     m_PlFlag |= 0x100000;
@@ -2813,11 +4059,102 @@ void pl00::R1_takeWeapon() {
     checkCommand(1);
 }
 
-INCLUDE_ASM(func_00114E28__4pl00);
+void pl00::R1_createWeapon() {
+    u32 motion;
+    u32 seq;
 
-INCLUDE_ASM(func_00115030__4pl00);
+    switch (m_Rno2) {
+    case 0:
+        m_ComboCnt = 0;
+        m_ComboNo = 0;
+        clearPushLog();
+        clearTarget();
+        clearActionButton();
+        clearMotionCam(0, 0);
+        motion = DATA(246);
+        seq = DATA(247);
+        Snd.SeCall((eSeBlk)0, 41, *this, 0, 0, 0, 0);
+        SetMotion(this, motion, seq, 3, 0.0f, 0, 0);
+        m_Rno2++;
+    case 1:
+        turnTarget(PI / 16.0f);
+        if (moveMotion(this)) {
+            setRno(this, 0, 0, 0, 0);
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    }
+    if ((field_0x3ac & SEQ_ATTACK1) && m_pWeapon == 0) {
+        m_pWeapon = (cOmWeapon *)CreateObj(OBJ_ID_OMAF, OBJ_ID_NONE);
+        if (m_pWeapon) {
+            m_pWeapon->Initialize();
+            *m_pWeapon->m_pPos = *m_pPos;
+            m_pWeapon->m_PosOld = *m_pPos;
+            m_pWeapon->m_Rot.set(0.0f, 0.0f, 0.0f);
+            takeWeapon();
+        }
+    }
+    checkCommand(1);
+}
 
-INCLUDE_ASM(func_00115310__4pl00);
+void pl00::R1_takeNextWeapon() {
+    u32 motion;
+    u32 seq;
+
+    m_MutekiTime = 5.0f;
+    g_EmManage.SetSlotWait(2);
+    g_EmManage.SetPlCatched();
+    g_CollSolidManage.SetActive(this, 0);
+    switch (m_Rno2) {
+    case 0:
+        m_ComboCnt = 0;
+        m_ComboNo = 0;
+        clearPushLog();
+        clearTarget();
+        motion = DATA(562);
+        seq = DATA(563);
+        m_pWeapon = m_pNextWeapon;
+        if (m_pWeapon) {
+            cMatrix mtx;
+            cVec ofs;
+            MtxInitRotY(mtx, m_Rot.y);
+            ofs.x = 0.0f;
+            ofs.y = 0.0f;
+            ofs.z = -1.0f;
+            ofs *= mtx;
+            m_pPos->x = m_pWeapon->m_pPos->x + ofs.x;
+            m_pPos->z = m_pWeapon->m_pPos->z + ofs.z;
+            m_pWeapon->setMotion();
+            *m_pWeapon->m_pPos = *m_pPos;
+            m_pWeapon->m_Rot = m_Rot;
+            SetMotion(m_pWeapon, DATA(576), 0, 0, 0.0f, 0, 0);
+        }
+        SetMotion(this, motion, seq, 0, 0.0f, 0, 0);
+        m_Rno2++;
+    case 1:
+        setPartsCam();
+        if (m_pWeapon) {
+            *m_pWeapon->m_pPos = *m_pPos;
+            m_pWeapon->m_Rot = m_Rot;
+        }
+        turnTarget(PI / 16.0f);
+        if (moveMotion(this)) {
+            clearMotionCam(0, 0);
+            takeWeapon();
+            setRno(this, 0, 0, 0, 0);
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    }
+    if (checkCommand(1)) {
+        clearMotionCam(0, 0);
+        takeWeapon();
+    }
+}
+
+INCLUDE_ASM(R1_takeThrowObj__4pl00);
 
 void pl00::func_001156D8() {
     m_MutekiTime = 5.0f;
@@ -2934,11 +4271,452 @@ void pl00::R1_pyramidIn() {
     }
 }
 
-INCLUDE_ASM(func_001162C0__4pl00);
+void pl00::R1_sucked() {
+    int wait;
+    f32 speed;
+    f32 dist;
 
-INCLUDE_ASM(func_001169D8);
+    m_MutekiTime = 30.0f;
+    g_EmManage.SetSlotWait(2);
+    g_EmManage.SetPlCatched();
+    m_PlFlag |= 0x200;
+    g_CollSolidManage.SetActive(this, 0);
+    switch (m_Rno2) {
+    case 0:
+        dropWeapon();
+        dropThrowObj();
+        SetMotion(this, DATA(568), DATA(569), 0, 0.0f, 0, 0);
+        moveMotion(this);
+        Snd.SeCall((eSeBlk)2, 245, *this, 0, 0, 0, 0);
+        m_Rno2++;
+    case 1:
+        m_Rot.y += Turn_dest(field_0x580, m_Rot.y, *m_pPos, m_MotionSpeed * (PI / 8.0f));
+        m_Rot.y = Adjust_theta(m_Rot.y);
+        setPartsCam();
+        if (moveMotion(this)) {
+            m_Rno2++;
+        }
+        addNullSpeed_Rotation(1.0f);
+        field_0x330.z = -0.1f;
+        addNullSpeed(1.0f);
+        return;
+    case 2:
+        SetMotion(this, DATA(570), DATA(571), 0, 0.0f, 0, 0);
+        m_StateTimer = 10;
+        m_WorkF[0] = 30.0f;
+        m_WorkI[0] = 0;
+        m_WorkI[1] = 0;
+        m_WorkI[2] = 0;
+        m_Rno2++;
+    case 3:
+        setMashActBtn();
+        if (m_WorkI[2]) {
+            m_WorkI[2]--;
+        }
+        m_WorkI[0]++;
+        if (Sys.m_Pad[0].m_Push & 0xF0) {
+            switch (m_WorkI[1]) {
+            default:
+            case 0:
+                wait = 9;
+                break;
+            case 1:
+                wait = 8;
+                break;
+            case 2:
+                wait = 7;
+                break;
+            case 3:
+                wait = 6;
+                break;
+            case 4:
+                wait = 5;
+                break;
+            case 5:
+                wait = 4;
+                break;
+            case 6:
+                wait = 3;
+                break;
+            case 7:
+                wait = 2;
+                break;
+            }
+            if (m_WorkI[0] < wait) {
+                m_WorkI[1]++;
+            }
+            if (m_WorkI[0] > wait) {
+                m_WorkI[1]--;
+            }
+            if (m_WorkI[1] < 0) {
+                m_WorkI[1] = 0;
+            }
+            if (m_WorkI[1] >= 8) {
+                m_WorkI[1] = 7;
+            }
+            m_WorkI[0] = 0;
+            m_WorkI[2] = 10;
+        } else {
+            if (m_WorkI[2] <= 0) {
+                m_WorkI[2] = 5;
+                m_WorkI[1]--;
+                if (m_WorkI[1] < 0) {
+                    m_WorkI[1] = 0;
+                }
+            }
+        }
+        switch (m_WorkI[1]) {
+        default:
+        case 0:
+            m_MotionSpeed = 1.0f;
+            break;
+        case 1:
+            m_MotionSpeed = 1.2f;
+            break;
+        case 2:
+            m_MotionSpeed = 1.4f;
+            break;
+        case 3:
+            m_MotionSpeed = 1.6f;
+            break;
+        case 4:
+            m_MotionSpeed = 1.8f;
+            break;
+        case 5:
+            m_MotionSpeed = 2.0f;
+            break;
+        case 6:
+            m_MotionSpeed = 2.2f;
+            break;
+        case 7:
+            m_MotionSpeed = 2.5f;
+            break;
+        }
+        SetMotionStep(this, m_MotionSpeed);
+        speed = (m_MotionSpeed - 1.5f) * 0.1f;
+        if (capVu0MagnitudeSqXZ(*m_pPos, field_0x580) < 0.09f && speed < 0.0f) {
+            speed = 0.0f;
+        }
+        m_Rot.y += Turn_dest(field_0x580, m_Rot.y, *m_pPos, m_MotionSpeed * (PI / 8.0f));
+        m_Rot.y = Adjust_theta(m_Rot.y);
+        setPartsCam();
+        moveMotion(this);
+        addNullSpeed_Rotation(1.0f);
+        field_0x330.z = speed;
+        addNullSpeed(1.0f);
+        if (m_WorkF[0] > 0.0f) {
+            m_WorkF[0] -= m_MotionSpeed;
+        }
+        dist = capVu0MagnitudeSqXZ(*m_pPos, field_0x580);
+        if (dist < 0.25f && m_WorkF[0] <= 0.0f) {
+            m_Rno2 = 4;
+            return;
+        }
+        if (dist > field_0x590.z * field_0x590.z) {
+            m_Rno2 = 6;
+            return;
+        }
+        m_StateTimer--;
+        if (m_StateTimer <= 0) {
+            m_StateTimer = 10;
+            Snd.SeCall((eSeBlk)2, 246, *this, 0, 0, 0, 0);
+        }
+        return;
+    case 4:
+        SetMotion(this, DATA(574), DATA(575), 0, 0.0f, 0, 0);
+        Snd.DieDemoStart();
+        setVib(2);
+        Snd.SeCall((eSeBlk)2, 247, *this, 0, 0, 0, 0);
+        m_Rno2++;
+    case 5:
+        field_0x434 |= 8;
+        if (moveMotion(this)) {
+            m_Hp = 0;
+            bitOn(&Sys.m_Flag584, cSys::FLAG584_GAME_OVER);
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        return;
+    case 6:
+        SetMotion(this, DATA(572), DATA(573), 0, 0.0f, 0, 0);
+        m_Rno2++;
+    case 7:
+        if (moveMotion(this)) {
+            clearMotionCam(1, 0);
+            setRno(this, 0, 0, 0, 0);
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        return;
+    }
+}
 
-INCLUDE_ASM(func_00116A88__4pl00);
+bool pl00::ckSucked() {
+    cVec pos;
+    f32 range;
+
+    if (Sys.m_RoomNo != 0x700) {
+        return false;
+    }
+    if (!g_SceAt.isHitAt12(*m_pPos, &pos, &range)) {
+        return false;
+    }
+    if (g_HeatSys.m_HeatMode) {
+        return false;
+    }
+    field_0x580 = pos;
+    field_0x590.z = range;
+    setRno(this, 0, 55, 0, 0);
+    return true;
+}
+
+void pl00::R1_mashBlow() {
+    u32 motion;
+    u32 seq;
+    int wait;
+    f32 dist;
+    f32 min;
+    f32 max;
+
+    m_MutekiTime = 5.0f;
+    m_ModelFlag |= MODEL_CLIP_OFF;
+    g_CollSolidManage.SetActive(this, 0);
+    g_EmManage.SetPlCatched();
+    g_EmManage.SetSlotWait(2);
+    m_PlFlag |= 0x80000;
+    switch (m_Rno2) {
+    case 0:
+        dropWeapon();
+        dropThrowObj();
+        clearMotionCam(1, 0);
+        m_ComboCnt = 0;
+        m_ComboNo = 0;
+        m_Rno3 = irand() & 1;
+        if (m_Rno3) {
+            setAttack1((int)(m_AttackRate * 3.0f), 4, 44, 0, 10);
+            setAttack2((int)(m_AttackRate * 20.0f), 4, 29, 0, 10);
+            SetMotion(this, DATA(423), DATA(424), 3, 0.0f, 0, 0);
+        } else {
+            setAttack1((int)(m_AttackRate * 3.0f), 4, 44, 0, 10);
+            setAttack2((int)(m_AttackRate * 20.0f), 4, 29, 0, 10);
+            SetMotion(this, DATA(512), DATA(513), 3, 0.0f, 0, 0);
+        }
+        m_IsAttackStart = 0;
+        m_WorkI[2] = 0;
+        m_Rno2++;
+    case 1:
+        setMashActBtn();
+        if (m_pTarget) {
+            field_0x648 = 30;
+        }
+        turnTarget(PI / 8.0f);
+        if (Sys.m_Pad[0].m_Push & 0xF0) {
+            m_WorkI[2]++;
+        }
+        if (moveMotion(this)) {
+            if (m_pTarget == 0) {
+                m_Rno2 = 4;
+            } else if (capVu0MagnitudeSqXZ(*m_pPos, *m_pTarget->getLockOnPos()) > 16.0f) {
+                setRno(this, 0, 0, 0, 0);
+            } else {
+                m_Rno2 = 2;
+            }
+        }
+        if (m_pTarget) {
+            cVec dir;
+            dir = *m_pTarget->getLockOnPos() - *m_pPos;
+            dir.y = 0.0f;
+            dist = capVu0LengthSq(dir);
+            dist = sqrtf(dist);
+            if (dist < 4.0f) {
+                if (m_Rno3) {
+                    min = 1.1f;
+                    max = 0.9f;
+                } else {
+                    min = 1.3f;
+                    max = 1.1f;
+                }
+                if (dist > max) {
+                    dir = dir.normalize();
+                    dir *= 0.1f;
+                    *m_pPos += dir;
+                }
+                if (dist < min) {
+                    dir = dir.normalize();
+                    dir *= 0.05f;
+                    *m_pPos -= dir;
+                }
+            }
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    case 2:
+        if (m_Rno3) {
+            motion = DATA(425);
+            seq = DATA(426);
+        } else {
+            motion = DATA(514);
+            seq = DATA(515);
+        }
+        SetMotion(this, motion, seq, 3, 0.0f, 0, 0);
+        m_StateTimer = 90;
+        m_WorkI[0] = 0;
+        m_WorkI[1] = 0;
+        m_WorkI[2] = 0;
+        if (m_pTarget) {
+            if (capVu0MagnitudeSqXZ(*m_pPos, *m_pTarget->getLockOnPos()) < 6.25f) {
+                m_pTarget->m_Rot.y = m_Rot.y + PI;
+                m_pTarget->m_Rot.y = Adjust_theta(m_pTarget->m_Rot.y);
+            }
+        }
+        m_Rno2++;
+    case 3:
+        setMashActBtn();
+        if (m_pTarget) {
+            field_0x648 = 30;
+        }
+        turnTarget(PI / 8.0f);
+        if (m_WorkI[2]) {
+            m_WorkI[2]--;
+        }
+        m_WorkI[0]++;
+        if (Sys.m_Pad[0].m_Push & 0xF0) {
+            switch (m_WorkI[1]) {
+            default:
+            case 0:
+                wait = 9;
+                break;
+            case 1:
+                wait = 8;
+                break;
+            case 2:
+                wait = 7;
+                break;
+            case 3:
+                wait = 6;
+                break;
+            case 4:
+                wait = 5;
+                break;
+            case 5:
+                wait = 4;
+                break;
+            case 6:
+                wait = 3;
+                break;
+            case 7:
+                wait = 2;
+                break;
+            }
+            if (m_WorkI[0] < wait) {
+                m_WorkI[1]++;
+            }
+            if (m_WorkI[0] > wait) {
+                m_WorkI[1]--;
+            }
+            if (m_WorkI[1] < 0) {
+                m_WorkI[1] = 0;
+            }
+            if (m_WorkI[1] >= 8) {
+                m_WorkI[1] = 7;
+            }
+            m_WorkI[0] = 0;
+            m_WorkI[2] = 10;
+        } else {
+            if (m_WorkI[2] <= 0) {
+                m_WorkI[2] = 5;
+                m_WorkI[1]--;
+                if (m_WorkI[1] < 0) {
+                    m_WorkI[1] = 0;
+                }
+            }
+        }
+        switch (m_WorkI[1]) {
+        default:
+        case 0:
+            m_MotionSpeed = 1.25f;
+            break;
+        case 1:
+            m_MotionSpeed = 1.5f;
+            break;
+        case 2:
+            m_MotionSpeed = 1.75f;
+            break;
+        case 3:
+            m_MotionSpeed = 2.0f;
+            break;
+        case 4:
+            m_MotionSpeed = 2.25f;
+            break;
+        case 5:
+            m_MotionSpeed = 2.5f;
+            break;
+        case 6:
+            m_MotionSpeed = 2.75f;
+            break;
+        case 7:
+            m_MotionSpeed = 3.0f;
+            break;
+        }
+        SetMotionStep(this, m_MotionSpeed);
+        setPartsCam();
+        moveMotion(this);
+        if (m_StateTimer) {
+            m_StateTimer--;
+        }
+        if (m_StateTimer <= 0) {
+            m_Rno2++;
+        }
+        if (m_pTarget) {
+            cVec dir;
+            dir = *m_pTarget->getLockOnPos() - *m_pPos;
+            dir.y = 0.0f;
+            dist = capVu0LengthSq(dir);
+            dist = sqrtf(dist);
+            if (dist < 2.5f) {
+                if (dist > 1.0f) {
+                    dir = dir.normalize();
+                    dir *= 0.05f;
+                    *m_pPos += dir;
+                }
+                if (dist < 0.8f) {
+                    dir = dir.normalize();
+                    dir *= 0.05f;
+                    *m_pPos -= dir;
+                }
+            }
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    case 4:
+        if (m_Rno3) {
+            motion = DATA(427);
+            seq = DATA(428);
+        } else {
+            motion = DATA(516);
+            seq = DATA(517);
+        }
+        SetMotion(this, motion, seq, 3, 0.0f, 0, 0);
+        m_Rno2++;
+    case 5:
+        setPartsCam();
+        if (moveMotion(this)) {
+            clearMotionCam(1, 0);
+            setRno(this, 0, 0, 0, 0);
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        break;
+    }
+    moveAttack();
+    if (checkCommand(1)) {
+        clearMotionCam(0, 0);
+    } else if (field_0x3ac & 0x100) {
+        g_EmManage.SetSpeedRate(0.05f);
+    }
+}
 
 void pl00::func_00117600() {
     cEm00 *em = m_pCatchEm;
@@ -7144,7 +8922,7 @@ void pl00::R1_dieBlow() {
 INCLUDE_ASM(moveAlpha__4pl00);
 
 void pl00::moveHeat() {
-    f32 speed = MoveParam.m_HeatSpeed;
+    f32 speed = HeatSpeed;
     if (m_pPaper && !(m_PlFlag & PLFLAG_HEAT_END)) {
         m_pPaper->setFly();
         m_pPaper = 0;
@@ -7471,7 +9249,7 @@ int pl00::setNextCombo() {
     CoreSave.getComboLv(m_ComboNo, m_ComboCnt);
     field_0x5e4 = 0;
     field_0x5e6 = 0;
-    m_AttackDamage[0] = m_AttackDamage[1] = pl_skill_power_tbl[no].m_Power;
+    m_AttackDamage[0] = m_AttackDamage[1] = pl_skill_power_tbl[no].m_Power[0];
     setSkill(no, 0);
     m_ComboCnt++;
     return no;

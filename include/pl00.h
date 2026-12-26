@@ -77,29 +77,29 @@ public:
     void R0_event();
     void R0_subScreen();
     void R0_cannon();
-    /* the states of R0_move, m_Rno1 from 0 on */
-    void func_0010BE18(); /* 0 */
-    void func_0010C300(); /* 1 */
-    void func_0010C5A8(); /* 2 */
-    void func_0010C930(); /* 3 */
+    /* the states of R0_move, m_Rno1 from 0 on. GUESS: the names */
+    void R1_wait(); /* 0, stands */
+    void R1_walk(); /* 1, walks */
+    void R1_run(); /* 2 */
+    void R1_walkBack(); /* 3 */
     void func_0010CB10(); /* 4 */
     void func_0010CC58(); /* 5 */
-    void func_0010CD38(); /* 6 */
+    void R1_dodge(); /* 6, m_Rno3: 0 back, else to a side or down */
     void func_0010D0E0(); /* 7 */
     void R1_heatStart(); /* 8 */
     void R1_heatEnd(); /* 9 */
     void R1_taunt(); /* 10 */
-    void func_0010D3A8(); /* 11 */
+    void R1_combo(); /* 11, the blows of the square button */
     void func_0010DE70(); /* 12 */
     void func_0010E230(); /* 13 */
     void func_0010E5B8(); /* 14 */
     void func_0010EBF8(); /* 15 */
     void func_0010F4B8(); /* 16 */
-    void func_0010F720(); /* 17 */
+    void R1_downAttack(); /* 17, kicks somebody who lies there, as long as the buttons are pressed */
     void func_0010FE18(); /* 18 */
-    void func_0010FF80(); /* 19 */
-    void func_001101A8(); /* 20 */
-    void func_00110B20(); /* 21 */
+    void R1_clearFire(); /* 19, kicks out the fire of a cOmbb */
+    void R1_weaponAttack(); /* 20 */
+    void R1_weaponThrow(); /* 21 */
     void R1_throwObj(); /* 22 */
     void func_00111010(); /* 23 */
     void func_0010EE80(); /* 24 */
@@ -124,17 +124,17 @@ public:
     void func_00114608(); /* 43 */
     void R1_goto(); /* 44 */
     void R1_takeWeapon(); /* 45 */
-    void func_00114E28(); /* 46 */
-    void func_00115030(); /* 47 */
-    void func_00115310(); /* 48 */
+    void R1_createWeapon(); /* 46 */
+    void R1_takeNextWeapon(); /* 47 */
+    void R1_takeThrowObj(); /* 48 */
     void func_001156D8(); /* 49 */
     void func_001158E8(); /* 50 */
     void R1_jump(); /* 51 */
     void R1_ignition(); /* 52 */
     void R1_lookCliff(); /* 53 */
     void R1_pyramidIn(); /* 54 */
-    void func_001162C0(); /* 55 */
-    void func_00116A88(); /* 56 */
+    void R1_sucked(); /* 55 */
+    void R1_mashBlow(); /* 56 */
     void func_00117600(); /* 57 */
     void func_001177F8(); /* 58 */
     void func_001179C8(); /* 59 */
@@ -269,6 +269,7 @@ public:
     int isLow();        /* he lies or crouches */
     int checkFallDamage(); /* 1: he has fallen into a hole */
     void endGodReelEffect();
+    bool ckSucked(); /* he comes into the area of r700 that draws him to its middle, R1_sucked. GUESS: the names */
     int func_0012C4F0();
     void func_0012C708();
     bool func_0012C748();
@@ -300,8 +301,8 @@ public:
     u16 m_ComboNo;           /* 0x05E2 the combination */
     u16 field_0x5e4;         /* 0x05E4 */
     u16 field_0x5e6;         /* 0x05E6 */
-    int field_0x5e8;         /* 0x05E8 */
-    int field_0x5ec;         /* 0x05EC */
+    u32 m_Skill;             /* 0x05E8 GUESS: the names of these two; the number of the blow in pl_skill_power_tbl, 0x72 = none */
+    u32 m_SkillOld;          /* 0x05EC the one before */
     s16 field_0x5f0;         /* 0x05F0 */
     u16 field_0x5f2;         /* 0x05F2 */
     int field_0x5f4;         /* 0x05F4 0 when field_0x5f8 has run down */
@@ -342,7 +343,7 @@ public:
     cEmBase *m_pNearEm;      /* 0x0690 the nearest enemy, first of those in front of him */
     cEm00 *m_pCatchEm;       /* 0x0694 the enemy that holds him */
     cOmWeapon *m_pWeapon;    /* 0x0698 what he holds, 0 = nothing */
-    int field_0x69c;         /* 0x069C */
+    cOmWeapon *m_pNextWeapon; /* 0x069C GUESS: the name; state 47 takes it into his hand */
     cOmThrow *m_pThrowObj;   /* 0x06A0 */
     cOmThrow *field_0x6a4;   /* 0x06A4 takeThrowObj takes this one when it is there */
     cOmWeapon *m_pPaper;     /* 0x06A8 GUESS: the name; the model that setPaper gives him, 0 = none */
@@ -392,8 +393,7 @@ public:
 
 /* by the number of the skill. GUESS: the names of this type and of its members */
 struct PL_SKILL_POWER {
-    int m_Power;         /* 0x00 */
-    int field_0x04[4];   /* 0x04 */
+    int m_Power[5];      /* 0x00 by the hits of a blow with several ones */
 };
 extern PL_SKILL_POWER pl_skill_power_tbl[];
 
