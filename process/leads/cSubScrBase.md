@@ -27,9 +27,10 @@
 ## `cSubScrShopMain` and `cSubScrWaza`
 
 - `cSubScrShopMain`: 12 of 16 functions; `move`, `moveSkill`, `moveCommand`, `moveItem` stand complete in `process/parked/cSubScrShopMain/` (their flow is right). The names of places, steps and lines are enums of the header.
-- `cSubScrWaza`: open are `move` (5,348 bytes), `control` (3,752), `trans` (796). All members stand in the header; `process/tools/draft.py --unit cSubScrWaza` gives drafts that read well.
-  Helpful: `bitOn` / `bitOff` with a bit number for `m_Flag` (a mask of an enum gives `lui; ori`), `bitOnTop(&Sys.m_StopFlag2, n)`, `m_Num` and `m_Price` are u32; numbers of the damage: copy from `moveSkill` and `trans` of the shop.
-  `trans` ends with a picture over all: `Gp_draw_polyFT4` of four `cVec` at sp+0x60 from (-1, -1) to (513, 448), texture 3 of the group 5.
+- `cSubScrWaza`: `control` stands; `move` (95.8%) and `trans` (99.5%) in `process/parked/cSubScrWaza/`.
+- What brought `cSubScrWaza` from 78 to 96%, for the `move...` of the shop, too: `SkillListManager.getNum()` (inline, u32) for every use of `m_Num`: with the member the compiler narrows `m_Num - 8` to a halfword;
+  one `SKILL_DATA *pData` and one `u32 j` for the whole function or block, not one for each loop; `CoreSave.getComboMax(0) <= m_Select` with the call first; `m_Line >= getNum()` right after `m_Line = 7`
+  (`sltu 7, num`), not `getNum() < 8`; a loop constant that is not taken out: `bitOn(flag, 27)` instead of `hide()` (`tools/loops.py` shows it).
 - The rest was read before writing:
 
 - `cSubScrMap.cpp` is the pattern: works by `enum`, `show()` / `hide()`, `getMessage()->`, a number of the file that is loaded again after a store: an inline function with a reference. `m_Mode` 1: a stage is over, 2 and 3: the casino.

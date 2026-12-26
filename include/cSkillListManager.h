@@ -95,6 +95,7 @@ public:
     void AddSkill(PL_SKILL skill, u8 value);
     void AddListSkill(int no, u8 value);
     void SubListSkill(int no);
+    u32 getNum() { return m_Num; } /* GUESS: the name */
 
     SKILL_DATA *m_pTable;   /* 0x00 */
     SKILL_DATA_HEAD m_Head; /* 0x04 */

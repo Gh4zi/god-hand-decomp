@@ -103,6 +103,7 @@ enum {
 #define KEY_MENU_PREV 0x0000001000000000UL
 #define KEY_MENU_DECIDE 0x0000000010000000UL
 #define KEY_MENU_CANCEL 0x0000000020000000UL
+#define KEY_MENU_CLEAR 0x0000000040000000UL /* GUESS: the name; a blow goes out of the combination */
 
 /* the four buttons that a sign on the screen can ask for, and all that act */
 #define KEY_ACT_0 0x0000000800000000UL
