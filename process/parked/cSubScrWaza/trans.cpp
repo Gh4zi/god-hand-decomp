@@ -1,5 +1,6 @@
 /* 99.5%: the address IDManager is loaded before the three lwc1 of `to = cVec(...)`, needs to come after them.
-   Excluded: pTex declared above, a local for the manager, set() and constructors for from and to, an array of the two. Next: tools/permute.py */
+   Excluded: pTex declared above, a local for the manager, set() and constructors for from and to, an array of the two. tools/permute.py, 5 minutes, 10,846 versions: nothing better.
+   Next: what stands between `to` and the call, another type for the two corners */
 void cSubScrWaza::trans() {
     for (u16 i = 0; i < POWER_NUM; i++) {
         if (m_PowerTime[i]) {

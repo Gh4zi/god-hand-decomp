@@ -1,6 +1,6 @@
 /* 95.8%, the same length: the hidden arrow of the first loop takes its index (i + 8) in $v1, needs $v0 (then the places of m_PowerTime ... on the stack follow by themselves:
    their order changes with the number of instructions); `button` of the last loop gets $t1, needs $t0.
-   Excluded: && || and nested forms of that condition, bitOn / bitOff for the arrow, all widths of button. Next: the arrow as a local pointer, a switch over m_Cursor.
+   Excluded: && || and nested forms of that condition, bitOn / bitOff for the arrow, all widths of button. a local pointer or number for the arrow, a switch over m_Cursor.
    The tables stand in front of init(); names for config/symbols/cSubScrWaza.csv: 0x41ff80 LineY, 0x41ff98 ListX, 0x41ffa0 ButtonUv, 0x420000 CursorPos, all static */
 /* a part of a picture */
 struct UV_RECT {
