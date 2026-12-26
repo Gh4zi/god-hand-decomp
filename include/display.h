@@ -22,4 +22,9 @@ extern int DISPLAY_TOP; /* GUESS: the name; first line of the picture in the coo
 extern f32 DISPLAY_TOPF; /* the same as a number with a point. GUESS: the name */
 extern f32 DISPLAY_SCALE_Y; /* GUESS: the name; the height of the picture against the usual one */
 
+/* the same variables for code that reads them again behind a store. GUESS: the names */
+inline int &DisplayW() { return DISPLAY_W; }
+inline int &DisplayTexTw() { return DISPLAY_TEX_TW; }
+inline u32 &FilterAddr() { return FILTER_ADDR; }
+
 #endif

@@ -149,7 +149,7 @@ public:
     FILTER_FILE m_File;                             /* 0x143A0 */
     u8 field_0x19528[0x5B0];                        /* 0x19528 */
     u8 field_0x19ad8;                               /* 0x19AD8 */
-    s16 field_0x19ada;                              /* 0x19ADA */
+    u16 field_0x19ada;                              /* 0x19ADA */
     /* size 0x19ADC or more */
 };
 

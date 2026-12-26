@@ -116,6 +116,7 @@ enum {
     ((u64)(wms) | (u64)(wmt) << 2 | (u64)(minu) << 4 | (u64)(maxu) << 14 | (u64)(minv) << 24 | (u64)(maxv) << 34)
 #define SCE_GS_SET_TEXA(ta0, aem, ta1) ((u64)(ta0) | (u64)(aem) << 15 | (u64)(ta1) << 32)
 #define SCE_GS_SET_FRAME(fbp, fbw, psm, fbmsk) ((u64)(fbp) | (u64)(fbw) << 16 | (u64)(psm) << 24 | (u64)(fbmsk) << 32)
+#define SCE_GS_SET_XYOFFSET(ofx, ofy) ((u64)(ofx) | (u64)(ofy) << 32)
 #define SCE_GS_SET_ZBUF(zbp, psm, zmsk) ((u64)(zbp) | (u64)(psm) << 24 | (u64)(zmsk) << 32)
 
 /* the numbers of the registers of the GS, as they stand in a packet */
