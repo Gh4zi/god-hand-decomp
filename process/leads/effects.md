@@ -66,4 +66,7 @@
 - The leftovers of the game behind `__tf7espBase` show inline setters of `espBase` that are not in its header yet: `m_PatCols` (`sb 0x245`), `m_PivotX`, `m_ScaleAdd`, `m_SpeedZ`, `m_RotSpeed`, `m_OwnerId`, eight or more that end with a store to `m_Flag`
   (`tools/deadstrip.py --notes`, `espWork: WRONG`). `init__7espBase...` probably calls them: write them first, then compare it again.
 - `espFF` is a file of its own: the type names of `espEmitter` end its literals at 0x44fdf8.
-- Not begun: `espSys` (no file yet), `esp06`, `esp19`, `esp37` (headers are there).
+- `espBase::init`: 96.4%, equal length, `process/parked/espEmitter/init__7espBase...UiUs.cpp`, its head says what is left. `espBase::m_Flag` is an `int` (proved by `li -0x1001`); the setters `setCameraRot(int on)`.. of `espBase` stand in the header.
+  Still to do for the leftovers behind `__tf7espBase`: nine setters give `sw 0x11C`, seven inline tests `sltu`, one `slti` (`FLAG_CAMERA_ROT`); run `tools/deadstrip.py --notes` after a build and fit them.
+- `espSys.cpp` is written; the open functions are in `process/parked/espSys/`, each head says what is stuck. Two `return 0` that the game does not join: early returns with the value in a local (`EMD_FILE::get`), or one result variable (`releaseSlot`).
+- Not begun: `esp06`, `esp19`, `esp37` (headers are there); drafts: `process/tools/draft.py --unit X`. `esp06`: its draft stops because `eOtType` is not known in the header, include `cOtManager.h` there.

@@ -1,4 +1,5 @@
-/* first version, compiles, not worked on yet (1631 instructions, the original 1574). isMirror: `lbu; dsrl 7` from the word, see init of espEmitter. */
+/* 96.4%, the lengths are equal. Left: isMirror gets $fp, needs $s7 (it follows from the 1 in $s6 that is loaded in front of the test of field_0x141); setCameraRot: the word is loaded in the slot of beql;
+   m_PicNum in $v1 for $v0; frand: the address of m_RandSeed in the slot of jal. */
 #include <new>
 #include <string.h>
 #include "espEmitter.h"
@@ -58,13 +59,13 @@ inline espEmitter *createEmitter(void *pBuf, u8 id) {
 }
 
 void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int effId, cObj *pObj, cObj *pOwner, int ownerId, int paramFlag, int dataType,
-                   int emitterFlag, u32 seed, int endFrame) {
+                   int emitterFlag, u32 seed, u16 endFrame) {
+    int isMirror = isFlagOn(pParam->m_Flag, 0x80);
     m_RandSeed = seed;
     m_EffId = effId;
     m_pObj = pObj;
     m_pOwner = pOwner;
     m_OwnerId = ownerId;
-    int isMirror = flagTest(pParam->m_Flag, 7);
     m_pControl = pParam->m_pControl;
     int partsNo = pEst->m_PartsNo;
     if (pParam->m_PartsNo >= -3) {
@@ -75,8 +76,8 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
     if (partsNo != -4) {
         setParent(pParent);
     }
-    m_EndFrame = endFrame;
     m_ParamFlag = paramFlag;
+    m_EndFrame = endFrame;
     m_pEst = pEst;
     field_0x101 = pEst->field_0x12a;
     int tim2 = EspSys.getEffT32Addr((eEffDataType)pEst->m_Tim2Type, pEst->m_Tim2No);
@@ -89,129 +90,72 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
     }
     m_pTim2Sub = (void *)tim2;
     m_DataType = dataType;
-    m_PatRows = pEst->m_PatRows;
-    m_PatCols = pEst->m_PatCols;
-    m_PivotX = pEst->m_PivotX;
-    m_PivotY = pEst->m_PivotY;
-    if (!(pEst->m_Flag & EST_DATA::FLAG_2D) && pEst->m_PartsNo != -4) {
-        m_WidthRate = pEst->m_WidthRate;
-        if (pEst->m_Flag & EST_DATA::FLAG_NO_CAMERA_ROT) {
-            m_Flag |= FLAG_CAMERA_ROT;
-        } else {
-            m_Flag &= ~FLAG_CAMERA_ROT;
-        }
-        if (pEst->m_Flag & EST_DATA::FLAG_KEEP_ROT) {
-            m_Flag |= FLAG_KEEP_ROT;
-        } else {
-            m_Flag &= ~FLAG_KEEP_ROT;
-        }
-        if (pEst->m_Flag & EST_DATA::FLAG_FACE_CAMERA) {
-            m_Flag |= FLAG_FACE_CAMERA;
-        } else {
-            m_Flag &= ~FLAG_FACE_CAMERA;
-        }
-        m_Flag |= FLAG_DEPTH;
-    } else {
-        m_pObj = 0;
+    setPat(pEst->m_PatCols, pEst->m_PatRows);
+    setPivot(pEst->m_PivotX, pEst->m_PivotY);
+    if ((pEst->m_Flag & EST_DATA::FLAG_2D) || pEst->m_PartsNo == -4) {
         m_Flag &= ~FLAG_HIDE;
+        m_pObj = 0;
         m_Flag &= ~FLAG_DEPTH;
-    }
-    if (flagTest(pEst->m_Flag, 8)) {
-        m_Flag |= FLAG_DETACHED_POS;
     } else {
-        m_Flag &= ~FLAG_DETACHED_POS;
+        m_WidthRate = pEst->m_WidthRate;
+        setCameraRot(pEst->m_Flag & EST_DATA::FLAG_NO_CAMERA_ROT);
+        setKeepRot(pEst->m_Flag & EST_DATA::FLAG_KEEP_ROT);
+        setFaceCamera(pEst->m_Flag & EST_DATA::FLAG_FACE_CAMERA);
+        m_Flag |= FLAG_DEPTH;
     }
-    if (flagTest(pEst->m_Flag, 3)) {
-        m_Flag |= FLAG_NO_DEPTH_WRITE;
-    } else {
-        m_Flag &= ~FLAG_NO_DEPTH_WRITE;
-    }
-    if (pEst->m_Flag & EST_DATA::FLAG_BIT_1000) {
-        m_Flag |= FLAG_BIT_1000;
-    } else {
-        m_Flag &= ~FLAG_BIT_1000;
-    }
-    if (pEst->m_Flag2 & EST_DATA::FLAG2_STAY_PAT) {
-        m_Flag |= FLAG_STAY_PAT;
-    } else {
-        m_Flag &= ~FLAG_STAY_PAT;
-    }
-    if (pEst->m_Flag2 & EST_DATA::FLAG2_LOOP_PAT) {
-        m_Flag |= FLAG_LOOP_PAT;
-    } else {
-        m_Flag &= ~FLAG_LOOP_PAT;
-    }
-    if (pEst->m_Flag2 & EST_DATA::FLAG2_BIT_200) {
-        m_Flag |= FLAG_BIT_200;
-    } else {
-        m_Flag &= ~FLAG_BIT_200;
-    }
+    setDetachedPos(isFlagOn(pEst->m_Flag, EST_DATA::FLAG_DETACHED_POS));
+    setNoDepthWrite(flagTest(pEst->m_Flag, 3));
+    setBit1000(pEst->m_Flag & EST_DATA::FLAG_BIT_1000);
+    setStayPat(pEst->m_Flag2 & EST_DATA::FLAG2_STAY_PAT);
+    setLoopPat(pEst->m_Flag2 & EST_DATA::FLAG2_LOOP_PAT);
+    setBit200(pEst->m_Flag2 & EST_DATA::FLAG2_BIT_200);
     if (!(pEst->m_Flag2 & EST_DATA::FLAG2_OWN_SPEED)) {
-        if (emitterFlag & espEmitter::FLAG_SPEED_RATE) {
-            m_Flag |= FLAG_SPEED_RATE;
-        } else {
-            m_Flag &= ~FLAG_SPEED_RATE;
-        }
+        setSpeedRate(emitterFlag & espEmitter::FLAG_SPEED_RATE);
     }
     if (pParam->m_Flag & tagEFF_PARAM::FLAG_NO_SPEED_RATE) {
         m_Flag &= ~FLAG_SPEED_RATE;
     }
-    if (pEst->m_Flag2 & EST_DATA::FLAG2_OWN_ALPHA) {
-        m_Flag |= 1 << FLAG_OWN_ALPHA;
-    } else {
-        m_Flag &= ~(1 << FLAG_OWN_ALPHA);
-    }
+    setOwnAlpha(pEst->m_Flag2 & EST_DATA::FLAG2_OWN_ALPHA);
     bool isFlip;
     if (pEst->m_Flag & EST_DATA::FLAG_FLIP_S_RAND) {
         isFlip = irand(&m_RandSeed) & 1;
     } else {
-        isFlip = (pEst->m_Flag & EST_DATA::FLAG_FLIP_S) != 0;
+        isFlip = pEst->checkFlag(EST_DATA::FLAG_FLIP_S);
     }
-    if (isFlip) {
-        m_Flag |= FLAG_FLIP_S;
-    } else {
-        m_Flag &= ~FLAG_FLIP_S;
-    }
+    setFlipS(isFlip);
     if (pEst->m_Flag & EST_DATA::FLAG_FLIP_T_RAND) {
         isFlip = irand(&m_RandSeed) & 1;
     } else {
-        isFlip = (pEst->m_Flag & EST_DATA::FLAG_FLIP_T) != 0;
+        isFlip = pEst->checkFlag(EST_DATA::FLAG_FLIP_T);
     }
-    if (isFlip) {
-        m_Flag |= FLAG_FLIP_T;
-    } else {
-        m_Flag &= ~FLAG_FLIP_T;
-    }
-    m_DetachFrame = pEst->m_DetachFrame;
-    if (pEst->m_Flag & EST_DATA::FLAG_PIC) {
-        m_Flag |= FLAG_PIC;
-    } else {
-        m_Flag &= ~FLAG_PIC;
-    }
-    if (pEst->m_Flag & EST_DATA::FLAG_PIC_LOOP) {
-        m_Flag |= FLAG_PIC_LOOP;
-    } else {
-        m_Flag &= ~FLAG_PIC_LOOP;
-    }
-    m_PicFrame = field_0x23e = pEst->m_PicFrame;
-    m_PicCnt = field_0x23e;
+    setFlipT(isFlip);
+    setDetachFrame(pEst->m_DetachFrame);
+    setPic(pEst->m_Flag & EST_DATA::FLAG_PIC);
+    setPicLoop(pEst->m_Flag & EST_DATA::FLAG_PIC_LOOP);
+    setPicFrame(pEst->m_PicFrame);
     int picNo = 0;
     if (pEst->m_Flag & EST_DATA::FLAG_PIC_RAND) {
         picNo = irand(&m_RandSeed) % (u32)(pEst->m_PatCols * pEst->m_PatRows);
-    } else if (pEst->m_PatPicNo >= 0) {
-        picNo = pEst->m_PatPicNo;
-        if (picNo >= pEst->m_PatCols * pEst->m_PatRows) {
-            picNo = 0;
+    } else {
+        int no = pEst->m_PatPicNo;
+        if (no >= 0) {
+            picNo = no < pEst->m_PatCols * pEst->m_PatRows ? no : 0;
         }
     }
     m_PatPicNo = picNo;
-    m_PicNum = pEst->m_PicNum > 0 ? pEst->m_PicNum : pEst->m_PatCols * pEst->m_PatRows;
-    if (pParam->field_0x44) {
-        m_PatNum = pParam->field_0x44;
-    } else {
-        m_PatNum = pEst->m_PatNum;
+    int picNum = pEst->m_PicNum;
+    if (picNum <= 0) {
+        picNum = pEst->m_PatCols * pEst->m_PatRows;
     }
-    if (m_PatNum == 0) {
+    m_PicNum = picNum;
+    s16 patNum;
+    if (pParam->field_0x44) {
+        patNum = pParam->field_0x44;
+    } else {
+        patNum = pEst->m_PatNum;
+    }
+    m_PatNum = patNum;
+    if (patNum == 0) {
         m_PatNum = -1;
     }
     m_ScaleType = pEst->m_ScaleType;
@@ -236,7 +180,7 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
             m_ScaleSwing.swing[0] = (int)(m_ScaleSwing.swing[0] * pParam->field_0x40);
             m_ScaleSwing.swing[1] = (int)(m_ScaleSwing.swing[1] * pParam->field_0x40);
         }
-        if (flagTest(pEst->m_Flag, 15)) {
+        if (isFlagOn(pEst->m_Flag, EST_DATA::FLAG_SQUARE)) {
             m_ScaleSwing.scale[1] = m_ScaleSwing.scale[0];
         }
         cVec scale(m_ScaleSwing.scale[0], m_ScaleSwing.scale[1], 1.0f);
@@ -246,32 +190,29 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
         setLocalScale(scale);
     } else {
         cVec scale(pEst->m_Scale[0], pEst->m_Scale[1], 1.0f);
-        if (m_ScaleType != SCALE_TYPE_KEY && !(pEst->m_Flag & EST_DATA::FLAG_SCALE_KEY)) {
-            scale *= pParam->field_0x40;
-            f32 limitX = pEst->m_ScaleLimit.limit[0] * scale.x;
-            f32 addX = pEst->m_ScaleAdd[0] * scale.x;
-            f32 limitY;
-            f32 addY;
-            scale.x *= frand(&m_RandSeed, pEst->m_ScaleLimit.randX[0], pEst->m_ScaleLimit.randX[1]);
-            if (flagTest(pEst->m_Flag, 15)) {
-                limitY = limitX;
-                addY = addX;
-                scale.y = scale.x;
-            } else {
-                limitY = pEst->m_ScaleLimit.limit[1] * scale.y;
-                addY = pEst->m_ScaleAdd[1] * scale.y;
-                scale.y *= frand(&m_RandSeed, pEst->m_ScaleLimit.randY[0], pEst->m_ScaleLimit.randY[1]);
-            }
-            m_ScaleAdd[0].add = addX;
-            m_ScaleAdd[1].add = addY;
-            m_ScaleAdd[0].limit = limitX;
-            m_ScaleAdd[1].limit = limitY;
-        } else {
+        if (m_ScaleType == SCALE_TYPE_KEY || (pEst->m_Flag & EST_DATA::FLAG_SCALE_KEY)) {
             scale.x *= pEst->m_ScaleKey[0].value;
             scale.y *= pEst->m_ScaleKey[0].value;
-            if (flagTest(pEst->m_Flag, 15)) {
+            if (isFlagOn(pEst->m_Flag, EST_DATA::FLAG_SQUARE)) {
                 scale.y = scale.x;
             }
+        } else {
+            scale *= pParam->field_0x40;
+            f32 addX = pEst->m_ScaleAdd[0] * scale.x;
+            f32 limitX = pEst->m_ScaleLimit.limit[0] * scale.x;
+            f32 addY;
+            f32 limitY;
+            scale.x *= frand(&m_RandSeed, pEst->m_ScaleLimit.randX[0], pEst->m_ScaleLimit.randX[1]);
+            if (isFlagOn(pEst->m_Flag, EST_DATA::FLAG_SQUARE)) {
+                addY = limitY = addX;
+                scale.y = scale.x;
+            } else {
+                addY = pEst->m_ScaleAdd[1] * scale.y;
+                limitY = pEst->m_ScaleLimit.limit[1] * scale.y;
+                scale.y *= frand(&m_RandSeed, pEst->m_ScaleLimit.randY[0], pEst->m_ScaleLimit.randY[1]);
+            }
+            setScaleAdd(addX, addY);
+            setScaleLimit(limitX, limitY);
         }
         if (scale.x == 0.0f && scale.y == 0.0f) {
             scale.x = scale.y = 0.00001f;
@@ -288,7 +229,7 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
             f32 randY = pEst->m_ScaleAdd[1] * fRand1_1(&m_RandSeed);
             m_ScaleKey.x = (pEst->m_Scale[0] + randX) * pParam->field_0x40;
             m_ScaleKey.y = (pEst->m_Scale[1] + randY) * pParam->field_0x40;
-            if (flagTest(pEst->m_Flag, 15)) {
+            if (isFlagOn(pEst->m_Flag, EST_DATA::FLAG_SQUARE)) {
                 m_ScaleKey.y = m_ScaleKey.x;
             }
         }
@@ -306,15 +247,11 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
         if (flagTest(pEst->m_Flag, 4)) {
             rot.z += add;
         }
-        cVec speed;
         if (!isMirror) {
-            speed = cVec(pEst->m_RotSpeed[0], pEst->m_RotSpeed[1], pEst->m_RotSpeed[2]);
+            setRotSpeed(cVec(pEst->m_RotSpeed[0], pEst->m_RotSpeed[1], pEst->m_RotSpeed[2]));
         } else {
-            speed = cVec(pEst->m_RotSpeed[0], -pEst->m_RotSpeed[1], -pEst->m_RotSpeed[2]);
+            setRotSpeed(cVec(pEst->m_RotSpeed[0], -pEst->m_RotSpeed[1], -pEst->m_RotSpeed[2]));
         }
-        m_RotSpeed[0] = speed.x;
-        m_RotSpeed[1] = speed.y;
-        m_RotSpeed[2] = speed.z;
     } else if (pEst->m_RotType == 1) {
         cVec speed(pEst->m_RotSpeed[0], pEst->m_RotSpeed[1], pEst->m_RotSpeed[2]);
         rot.x += fRand1_1(&m_RandSeed) * pEst->m_RotRand[0];
@@ -327,9 +264,7 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
             speed.y = -speed.y;
             speed.z = -speed.z;
         }
-        m_RotSpeed[0] = speed.x;
-        m_RotSpeed[1] = speed.y;
-        m_RotSpeed[2] = speed.z;
+        setRotSpeed(speed);
     }
     if (isMirror) {
         rot.y = -rot.y;
@@ -388,8 +323,9 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
     if (field_0x141 >= 2) {
         field_0x141 = 0;
     }
+    cVec speed;
     if (field_0x141 == 0) {
-        cVec speed(pEst->m_SpeedDir.dir[0], pEst->m_SpeedDir.dir[1], pEst->m_SpeedDir.dir[2]);
+        speed = cVec(pEst->m_SpeedDir.dir[0], pEst->m_SpeedDir.dir[1], pEst->m_SpeedDir.dir[2]);
         speed = speed.normalize();
         f32 dirRand = pEst->m_SpeedDir.dirRand;
         if (pEst->m_Flag & EST_DATA::FLAG_DIR_RAND_X) {
@@ -405,24 +341,20 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
         if (isMirror) {
             speed.x = -speed.x;
         }
-        m_Speed[0] = speed.x;
-        m_Speed[1] = speed.y;
-        m_Speed[2] = speed.z;
+        setSpeed(speed);
         m_SpeedKeep = pEst->m_SpeedDir.keep;
         m_Accel[1] = pEst->m_SpeedDir.gravity * pParam->field_0x40;
     } else if (field_0x141 == 1) {
         f32 randX = fRand1_1(&m_RandSeed);
         f32 randY = fRand1_1(&m_RandSeed);
         f32 randZ = fRand1_1(&m_RandSeed);
-        cVec speed((pEst->m_SpeedAxis.speed[0] + pEst->m_SpeedAxis.randX * randX) * pParam->field_0x40,
+        speed.set((pEst->m_SpeedAxis.speed[0] + pEst->m_SpeedAxis.randX * randX) * pParam->field_0x40,
                    (pEst->m_SpeedAxis.speed[1] + pEst->m_SpeedAxis.randY * randY) * pParam->field_0x40,
                    (pEst->m_SpeedAxis.speed[2] + pEst->m_SpeedAxis.randZ * randZ) * pParam->field_0x40);
         if (isMirror) {
             speed.x = -speed.x;
         }
-        m_Speed[0] = speed.x;
-        m_Speed[1] = speed.y;
-        m_Speed[2] = speed.z;
+        setSpeed(speed);
         m_SpeedKeep = pEst->m_SpeedAxis.keep;
         if (!isMirror) {
             m_Accel[0] = pEst->m_SpeedAxis.accel[0] * pParam->field_0x40;
@@ -436,11 +368,17 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
     m_ColorType = pEst->m_ColorType;
     ESP_COLOR color(1.0f, 1.0f, 1.0f, 1.0f);
     switch (m_ColorType) {
-    case COLOR_TYPE_FADE:
-        color = ESP_COLOR(pEst->m_ColorFade.color[0], pEst->m_ColorFade.color[1], pEst->m_ColorFade.color[2], pEst->m_ColorFade.color[3]);
-        break;
     case COLOR_TYPE_KEY:
-        color = ESP_COLOR(pEst->m_ColorKey.color[0].r, pEst->m_ColorKey.color[0].g, pEst->m_ColorKey.color[0].b, pEst->m_ColorKey.alpha[0].value);
+        color.a = pEst->m_ColorKey.alpha[0].value;
+        color.r = pEst->m_ColorKey.color[0].r;
+        color.g = pEst->m_ColorKey.color[0].g;
+        color.b = pEst->m_ColorKey.color[0].b;
+        break;
+    case COLOR_TYPE_FADE:
+        color.a = pEst->m_ColorFade.color[3];
+        color.r = pEst->m_ColorFade.color[0];
+        color.g = pEst->m_ColorFade.color[1];
+        color.b = pEst->m_ColorFade.color[2];
         break;
     }
     if (pParam->m_Color.r != 1.0f || pParam->m_Color.g != 1.0f || pParam->m_Color.b != 1.0f || pParam->m_Color.a != 1.0f) {
@@ -464,8 +402,8 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
         f32 g = fRand0_1(&m_RandSeed);
         f32 b = fRand0_1(&m_RandSeed);
         ESP_COLOR other(r, g, b, color.a);
-        field_0x208 = rate;
         color = other * rate + color * (1.0f - rate);
+        field_0x208 = rate;
         m_BaseColor = color;
         m_Color = color;
     } else {
@@ -473,6 +411,19 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
         m_Color = color;
     }
     switch (m_ColorType) {
+    case COLOR_TYPE_KEY:
+        m_ColorKey.alpha[0] = pEst->m_ColorKey.alpha[0];
+        m_ColorKey.alpha[1] = pEst->m_ColorKey.alpha[1];
+        m_ColorKey.alpha[2] = pEst->m_ColorKey.alpha[2];
+        m_ColorKey.alpha[3] = pEst->m_ColorKey.alpha[3];
+        m_ColorKey.color[0] = pEst->m_ColorKey.color[0];
+        m_ColorKey.color[0].r = color.r;
+        m_ColorKey.color[0].g = color.g;
+        m_ColorKey.color[0].b = color.b;
+        m_ColorKey.color[1] = pEst->m_ColorKey.color[1];
+        m_ColorKey.color[2] = pEst->m_ColorKey.color[2];
+        m_ColorKey.color[3] = pEst->m_ColorKey.color[3];
+        break;
     case COLOR_TYPE_FADE:
         m_ColorFade.color[0] = pEst->m_ColorFade.color[0];
         m_ColorFade.color[1] = pEst->m_ColorFade.color[1];
@@ -487,19 +438,6 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
         m_ColorFade.field_0x1b8[2] = pEst->m_ColorFade.field_0xe4[2];
         m_ColorFade.field_0x1b8[3] = pEst->m_ColorFade.field_0xe4[3];
         break;
-    case COLOR_TYPE_KEY:
-        m_ColorKey.alpha[0] = pEst->m_ColorKey.alpha[0];
-        m_ColorKey.alpha[1] = pEst->m_ColorKey.alpha[1];
-        m_ColorKey.alpha[2] = pEst->m_ColorKey.alpha[2];
-        m_ColorKey.alpha[3] = pEst->m_ColorKey.alpha[3];
-        m_ColorKey.color[0] = pEst->m_ColorKey.color[0];
-        m_ColorKey.color[0].r = color.r;
-        m_ColorKey.color[0].g = color.g;
-        m_ColorKey.color[0].b = color.b;
-        m_ColorKey.color[1] = pEst->m_ColorKey.color[1];
-        m_ColorKey.color[2] = pEst->m_ColorKey.color[2];
-        m_ColorKey.color[3] = pEst->m_ColorKey.color[3];
-        break;
     }
     m_BlendId = pEst->m_BlendId;
     m_NearFade = pEst->m_NearFade;
@@ -507,10 +445,9 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
     m_FarFade = pEst->m_FarFade;
     m_DepthOffset = -pEst->m_DepthOffset;
     if ((pEst->m_Flag & EST_DATA::FLAG_ROT_SPEED_RAND) && fRand1_1(&m_RandSeed) > 0.0f) {
-        cVec speed = cVec(m_RotSpeed[0], m_RotSpeed[1], m_RotSpeed[2]) * -1.0f;
-        m_RotSpeed[0] = speed.x;
-        m_RotSpeed[1] = speed.y;
-        m_RotSpeed[2] = speed.z;
+        cVec speed(m_RotSpeed[0], m_RotSpeed[1], m_RotSpeed[2]);
+        speed *= -1.0f;
+        setRotSpeed(speed);
     }
     if (pEst->checkFlag2(EST_DATA::FLAG2_END_WITH_STATE2) || pEst->checkFlag2(EST_DATA::FLAG2_END_WITH_STATE)) {
         if (m_pObj) {

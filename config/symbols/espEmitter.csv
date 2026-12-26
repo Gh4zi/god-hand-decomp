@@ -6,7 +6,7 @@ main,0x300ae8,KillEmitterOfType__F12eEffDataTypei,ours
 main,0x300c00,KillEmitterOfFlag__Fii,ours
 main,0x300d20,KillEmitter__F12eEffDataType6eEffId,ours
 main,0x300e30,initEsp__10espEmitterP7espBase,ours
-main,0x300ef8,init__7espBaseP5cNodeP8EST_DATAP12tagEFF_PARAMiP4cObjT5iiiiUii,ours
+main,0x300ef8,init__7espBaseP5cNodeP8EST_DATAP12tagEFF_PARAMiP4cObjT5iiiiUiUs,ours
 main,0x302918,kill__10espEmitter,ours
 main,0x302988,setEst__10espEmitterP8EST_DATA,ours
 main,0x3029c0,Move__10espEmitter,ours

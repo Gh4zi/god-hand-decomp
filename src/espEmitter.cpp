@@ -150,7 +150,7 @@ void espEmitter::initEsp(espBase *pEsp) {
     pEsp->init(this, m_pEst, &m_Param, m_EffId, m_pObj, m_pOwner, m_OwnerId, m_ParamFlag, m_DataType, m_Flag, m_RandSeed, endFrame);
 }
 
-INCLUDE_ASM(init__7espBaseP5cNodeP8EST_DATAP12tagEFF_PARAMiP4cObjT5iiiiUii);
+INCLUDE_ASM(init__7espBaseP5cNodeP8EST_DATAP12tagEFF_PARAMiP4cObjT5iiiiUiUs);
 
 espEmitter::espEmitter()
     : cNode(0, 0), m_pParts(0), m_pObj(0), m_pOwner(0), m_OwnerId(0), m_Flag(0), m_SpeedX(0.0f), m_SpeedY(0.0f), m_SpeedZ(0.0f), m_RotSpeedX(0.0f), m_RotSpeedY(0.0f), m_RotSpeedZ(0.0f), m_SpeedPosX(0.0f), m_SpeedPosY(0.0f), m_SpeedPosZ(0.0f), m_PartsPosX(0.0f), m_PartsPosY(0.0f), m_PartsPosZ(0.0f), m_TransSpeedX(0.0f), m_TransSpeedY(0.0f), m_TransSpeedZ(0.0f), m_TransAccelX(0.0f), m_TransAccelY(0.0f), m_TransAccelZ(0.0f), m_OffsetX(0.0f), m_OffsetY(0.0f), m_OffsetZ(0.0f), m_Accel(0.0f), m_SpeedKeep(0.0f), m_Gravity(0.0f), m_Interval(0.0f),

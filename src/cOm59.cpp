@@ -14,7 +14,7 @@
 #include "mtx.h"
 #include "rnd.h"
 
-void func_003063B8(cObj *obj, int no, int mode, u8 time);
+void VanishEffect(cObj *obj, int no, int mode, u8 time);
 
 cOm59::cOm59() {
     m_ArmFlag = 0;
@@ -123,7 +123,7 @@ void cOm59::R0_break() {
     switch (m_Rno1) {
     case BREAK_INIT: {
         KillEffect(this, 11, eEspEraseMode_0);
-        func_003063B8(this, 3, 2, 30);
+        VanishEffect(this, 3, 2, 30);
         cVec pos;
         pos = *getPos();
         SetEffectPos(eEffDataType_0, eEffId_7, 0, pos, 1.0f, -1);

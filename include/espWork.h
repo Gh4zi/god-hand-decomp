@@ -127,6 +127,7 @@ struct EST_DATA
         FLAG2_SUB = 0x80000000        /* there is a second picture around the first one, for example a glow */
     };
 
+    int checkFlag(int flag) const { return m_Flag & flag; } /* flag: a value of eFlag. GUESS: the name */
     int checkFlag2(int flag) const { return m_Flag2 & flag; } /* flag: a value of eFlag2. GUESS: the name */
     u32 m_Flag;              /* 0x000 */
     int m_Flag2;             /* 0x004 */
@@ -373,7 +374,7 @@ public:
     void killOf(cObj *pOwner, int ownerId);
     /* fills it in for the emitter pParent. GUESS: the name */
     void init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int effId, cObj *pObj, cObj *pOwner, int ownerId, int paramFlag, int dataType,
-              int emitterFlag, u32 seed, int endFrame);
+              int emitterFlag, u32 seed, u16 endFrame);
     /* GUESS: the names of both */
     bool isControlled() {
         if (m_pControl) {
@@ -392,6 +393,152 @@ public:
         m_Speed[0] = speed.x;
         m_Speed[1] = speed.y;
         m_Speed[2] = speed.z;
+    }
+    void setPat(u8 cols, u8 rows) {
+        m_PatRows = rows;
+        m_PatCols = cols;
+    }
+    void setPivot(f32 x, f32 y) {
+        m_PivotX = x;
+        m_PivotY = y;
+    }
+    void setDetachFrame(s8 frame) { m_DetachFrame = frame; }
+    void setPicFrame(u8 frame) {
+        m_PicFrame = frame;
+        field_0x23e = frame;
+        m_PicCnt = frame;
+    }
+    void setScaleAdd(f32 x, f32 y) {
+        m_ScaleAdd[0].add = x;
+        m_ScaleAdd[1].add = y;
+    }
+    void setScaleLimit(f32 x, f32 y) {
+        m_ScaleAdd[0].limit = x;
+        m_ScaleAdd[1].limit = y;
+    }
+    void setRotSpeed(const cVec &speed) {
+        m_RotSpeed[0] = speed.x;
+        m_RotSpeed[1] = speed.y;
+        m_RotSpeed[2] = speed.z;
+    }
+    void setCameraRot(int on) {
+        if (on) {
+            m_Flag |= FLAG_CAMERA_ROT;
+        } else {
+            m_Flag &= ~FLAG_CAMERA_ROT;
+        }
+    }
+    void setKeepRot(int on) {
+        if (on) {
+            m_Flag |= FLAG_KEEP_ROT;
+        } else {
+            m_Flag &= ~FLAG_KEEP_ROT;
+        }
+    }
+    void setFaceCamera(int on) {
+        if (on) {
+            m_Flag |= FLAG_FACE_CAMERA;
+        } else {
+            m_Flag &= ~FLAG_FACE_CAMERA;
+        }
+    }
+    void setDepth(int on) {
+        if (on) {
+            m_Flag |= FLAG_DEPTH;
+        } else {
+            m_Flag &= ~FLAG_DEPTH;
+        }
+    }
+    void setHide(int on) {
+        if (on) {
+            m_Flag |= FLAG_HIDE;
+        } else {
+            m_Flag &= ~FLAG_HIDE;
+        }
+    }
+    void setDetachedPos(int on) {
+        if (on) {
+            m_Flag |= FLAG_DETACHED_POS;
+        } else {
+            m_Flag &= ~FLAG_DETACHED_POS;
+        }
+    }
+    void setNoDepthWrite(int on) {
+        if (on) {
+            m_Flag |= FLAG_NO_DEPTH_WRITE;
+        } else {
+            m_Flag &= ~FLAG_NO_DEPTH_WRITE;
+        }
+    }
+    void setBit1000(int on) {
+        if (on) {
+            m_Flag |= FLAG_BIT_1000;
+        } else {
+            m_Flag &= ~FLAG_BIT_1000;
+        }
+    }
+    void setStayPat(int on) {
+        if (on) {
+            m_Flag |= FLAG_STAY_PAT;
+        } else {
+            m_Flag &= ~FLAG_STAY_PAT;
+        }
+    }
+    void setLoopPat(int on) {
+        if (on) {
+            m_Flag |= FLAG_LOOP_PAT;
+        } else {
+            m_Flag &= ~FLAG_LOOP_PAT;
+        }
+    }
+    void setBit200(int on) {
+        if (on) {
+            m_Flag |= FLAG_BIT_200;
+        } else {
+            m_Flag &= ~FLAG_BIT_200;
+        }
+    }
+    void setSpeedRate(int on) {
+        if (on) {
+            m_Flag |= FLAG_SPEED_RATE;
+        } else {
+            m_Flag &= ~FLAG_SPEED_RATE;
+        }
+    }
+    void setOwnAlpha(int on) {
+        if (on) {
+            m_Flag |= (1 << FLAG_OWN_ALPHA);
+        } else {
+            m_Flag &= ~(1 << FLAG_OWN_ALPHA);
+        }
+    }
+    void setFlipS(int on) {
+        if (on) {
+            m_Flag |= FLAG_FLIP_S;
+        } else {
+            m_Flag &= ~FLAG_FLIP_S;
+        }
+    }
+    void setFlipT(int on) {
+        if (on) {
+            m_Flag |= FLAG_FLIP_T;
+        } else {
+            m_Flag &= ~FLAG_FLIP_T;
+        }
+    }
+    void setPic(int on) {
+        if (on) {
+            m_Flag |= FLAG_PIC;
+        } else {
+            m_Flag &= ~FLAG_PIC;
+        }
+    }
+    void setPicLoop(int on) {
+        if (on) {
+            m_Flag |= FLAG_PIC_LOOP;
+        } else {
+            m_Flag &= ~FLAG_PIC_LOOP;
+        }
     }
     bool isFlag(int no) { return bitTest(m_Flag, no); } /* GUESS: the name */
     int checkFlag(int flag) { return m_Flag & flag; } /* flag: a value of eFlag. GUESS: the name */
@@ -432,7 +579,7 @@ public:
     EST_DATA *m_pEst;     /* 0x110 */
     cObj *m_pObj;         /* 0x114 the object it belongs to, may be 0 */
     void *m_pTim2;        /* 0x118 */
-    u32 m_Flag;           /* 0x11C */
+    int m_Flag;           /* 0x11C eFlag */
     ESP_CONTROL *m_pControl; /* 0x120 may be 0 */
     f32 m_Speed[3];       /* 0x124 added to the place in each frame */
     f32 m_SpeedKeep;      /* 0x130 m_Speed is multiplied by it in each frame */

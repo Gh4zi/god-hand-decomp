@@ -33,12 +33,12 @@ int esp02::setup(tagEFF_PARAM *pParam) {
     m_GroundGroup = m_pEst->m_ParamB[5];
     m_WallGroup = m_pEst->m_ParamB[6];
     if (m_GroundEffType != -1) {
-        int *pEst = EspSys.getEst(m_GroundEffType, m_GroundEffNo + 1);
+        EST_FILE *pEst = EspSys.getEst(m_GroundEffType, m_GroundEffNo + 1);
         if (!pEst) {
             printEffErr(this, "esp02:GND EFF_NO[%d:%d] invalid ", m_GroundEffType, m_GroundEffNo);
             return 0;
         }
-        if (*pEst != EST_MAGIC) {
+        if (pEst->m_Magic != EST_MAGIC) {
             printEffErr(this, "esp02:GND EFF_NO[%d:%d] invalid EST data(old version?)", m_GroundEffType, m_GroundEffNo);
             return 0;
         }
@@ -47,12 +47,12 @@ int esp02::setup(tagEFF_PARAM *pParam) {
         return 0;
     }
     if (m_WallEffType != -1) {
-        int *pEst = EspSys.getEst(m_WallEffType, m_WallEffNo + 1);
+        EST_FILE *pEst = EspSys.getEst(m_WallEffType, m_WallEffNo + 1);
         if (!pEst) {
             printEffErr(this, "esp02:WALL EFF_NO[%d:%d] invalid ", m_WallEffType, m_WallEffNo);
             return 0;
         }
-        if (*pEst != EST_MAGIC) {
+        if (pEst->m_Magic != EST_MAGIC) {
             printEffErr(this, "esp02:WALL EFF_NO[%d:%d] invalid EST data(old version?)", m_WallEffType, m_WallEffNo);
             return 0;
         }

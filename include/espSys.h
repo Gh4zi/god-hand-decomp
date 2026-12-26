@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "vec.h"
+#include "cArea.h"
 
 struct SCR_HEADER;
 struct MOTION_DATA;
@@ -13,8 +14,13 @@ class cObj;
 enum eEffDataType
 {
     eEffDataType_0,
-    eEffDataType_1,
-    eEffDataType_6 = 6,
+    eEffDataType_1,          /* the room */
+    eEffDataType_2,
+    eEffDataType_Sst,        /* the effects of the room that are there all the time */
+    eEffDataType_Debug,
+    eEffDataType_Invalid,
+    eEffDataType_6,          /* the events */
+    eEffDataType_IdCommon = 0x48, /* the pictures of cIDManager */
     eEffDataType_58 = 0x58,
     eEffDataType_D7 = 0xD7,
     eEffDataType_Om1f = 0x177,
@@ -59,8 +65,9 @@ enum eEffId
 
 enum eEspEraseMode
 {
-    eEspEraseMode_0,
-    eEspEraseMode_2 = 2
+    eEspEraseMode_0, /* the emitters */
+    eEspEraseMode_1, /* the effects */
+    eEspEraseMode_2  /* both */
 };
 
 /* GUESS: the name; four factors, 1.0f at first */
@@ -167,6 +174,110 @@ struct tagEFF_PARAM
 };
 
 #define EST_MAGIC 0x545345 /* "EST" */
+#define EMD_MAGIC 0x444D45 /* "EMD" */
+
+struct EST_DATA;
+
+/* A file of effect data. GUESS: all names */
+struct EST_FILE
+{
+    int m_Magic;             /* 0x00 EST_MAGIC */
+    int m_Num;               /* 0x04 */
+    u8 field_0x08[0x8];      /* 0x08 */
+    /* 0x10: m_Num of EST_DATA */
+};
+
+/* Files behind each other, the places count from here, 0: there is none. GUESS: all names */
+struct EFF_TABLE
+{
+    void *get(int no) { return m_Offset[no] ? (void *)(m_Offset[no] + (u32)this) : 0; } /* no: from 1 on */
+
+    union {
+        int m_Num;
+        int m_Offset[1];
+    };
+};
+
+/* What a file with effects has: their data and their textures. GUESS: all names */
+struct EFF_DATA
+{
+    void set(u32 *pFile);
+
+    EFF_TABLE *m_pEst; /* 0x0 */
+    EFF_TABLE *m_pTex; /* 0x4 */
+};
+
+/* A file with effects that is there now. GUESS: all names */
+struct EFF_DATA_SLOT
+{
+    void clear() {
+        m_Type = eEffDataType_Invalid;
+        m_Data.m_pEst = 0;
+        m_Data.m_pTex = 0;
+        m_RefCnt = 0;
+    }
+    void add(eEffDataType type, u32 *pFile);
+    int release(int isAll); /* 1: nobody uses it any more */
+
+    eEffDataType m_Type; /* 0x0 eEffDataType_Invalid: the place is free */
+    EFF_DATA m_Data;     /* 0x4 */
+    int m_RefCnt;        /* 0xC */
+};
+
+/* A part of a file with places that count from its own start; 0x10 bytes stand in front of what lies there. GUESS: all names */
+struct EFF_BLOCK
+{
+    EFF_BLOCK *getBlock(int no) { return (EFF_BLOCK *)((u8 *)this + (m_Offset[no] + 0x10)); }
+
+    u32 field_0x00;     /* 0x00 */
+    u32 m_Num;          /* 0x04 */
+    u8 field_0x08[0x8]; /* 0x08 */
+    int m_Offset[1];    /* 0x10 m_Num of them */
+};
+
+/* An effect that is there as long as the player is in its area. GUESS: all names */
+struct SST_INFO
+{
+    enum
+    {
+        AREA_NONE = 0xFFFF
+    };
+
+    enum eFlag
+    {
+        FLAG_NOT_LIGHT = 1, /* not in the usual world */
+        FLAG_NOT_DARK = 2   /* not in the dark one, see cEmManage::DarkWorldCk */
+    };
+
+    u16 m_No;     /* 0x0 */
+    u16 m_AreaNo; /* 0x2 EAR_AREA::m_No */
+    u16 m_Flag;   /* 0x4 eFlag */
+};
+
+/* An area of the room for the effects. GUESS: all names */
+struct EAR_AREA
+{
+    enum eFlag
+    {
+        FLAG_SHOW = 1,   /* for EST_DATA::FLAG2_ONLY_IN_AREA */
+        FLAG_OUTSIDE = 2 /* it is everything but the area */
+    };
+
+    u8 field_0x00[0x2];  /* 0x00 */
+    u8 m_No;             /* 0x02 */
+    u8 field_0x03;       /* 0x03 */
+    int m_Flag;          /* 0x04 eFlag */
+    u8 field_0x08[0x18]; /* 0x08 */
+    cArea m_Area;        /* 0x20 */
+    /* size 0x50 */
+};
+
+struct EAR_FILE
+{
+    u32 m_Num;           /* 0x00 */
+    u8 field_0x04[0xC];  /* 0x04 */
+    EAR_AREA m_Area[1];  /* 0x10 m_Num of them */
+};
 
 class espSys
 {
@@ -178,25 +289,34 @@ public:
     void effDataRegist(eEffDataType, void *);
     void effDataRelease(eEffDataType);
     void sstClearSetFlag();
-    void checkArea(); /* GUESS: the name */
+    /* GUESS: the names of all below */
+    void clearSlot();
+    EFF_DATA_SLOT *getSlot(eEffDataType type); /* 0: it is not there */
+    int addSlot(eEffDataType type, u32 *pFile); /* 0: there is no room */
+    int releaseSlot(eEffDataType type, int isAll);
+    void clearSst();
+    void setSst(EFF_BLOCK *pFile);
+    void setArea(EAR_FILE *pFile);
+    void checkArea();
+    void startSst(int no);
+    void stopSst(int no);
+    EST_FILE *getSst(int no);
     int getEffT32Addr(eEffDataType, int);
-    int *getEst(int type, int no); /* a file of effect data, 0: it is not there; begins with EST_MAGIC. GUESS: the name */
+    EST_FILE *getEst(int type, int no); /* no: from 1 on; 0: it is not there */
 
-    int field_0x00;          /* 0x000 */
-    void *field_0x04;        /* 0x004 ? */
-    void *field_0x08;        /* 0x008 ? */
-    int field_0x0c;          /* 0x00C */
-    int field_0x10;          /* 0x010 */
-    int field_0x14;          /* 0x014 ? */
-    int field_0x18;          /* 0x018 ? */
-    u8 field_0x1c[992];      /* 0x01C ?: 62 of 0x10 bytes, int first in each */
-    u8 field_0x3fc[0x4];     /* 0x3FC */
-    SCR_HEADER *field_0x400; /* 0x400 ? */
-    SCR_HEADER *field_0x404; /* 0x404 ? */
-    int field_0x408;         /* 0x408 */
-    int field_0x40c;         /* 0x40C */
-    int field_0x410;         /* 0x410 ? */
-    int field_0x414;         /* 0x414 */
+    enum
+    {
+        SLOT_NUM = 64,
+        SST_OWNER = 0x2200 /* with the number of the effect: the number of its owner */
+    };
+
+    EFF_DATA_SLOT m_Slot[SLOT_NUM]; /* 0x000 */
+    EFF_BLOCK *m_pSst;       /* 0x400 the first block: SST_INFO, the second one: EST_FILE */
+    EAR_FILE *m_pArea;       /* 0x404 */
+    u32 m_SstFlag;           /* 0x408 a bit for each effect of m_pSst: it may be there */
+    u32 m_AreaFlag;          /* 0x40C a bit for each area: it may be used */
+    int m_InArea;            /* 0x410 a bit for each area: the player is in it */
+    int m_SstUsed;           /* 0x414 a bit for each effect of m_pSst: it is there */
     int m_IsInArea;          /* 0x418 the player is in the area for EST_DATA::FLAG2_ONLY_IN_AREA */
     u8 field_0x41c;          /* 0x41C */
     u8 field_0x41d[0x3];     /* 0x41D */
@@ -218,6 +338,7 @@ struct ESP_VEC_BLOCK
     cVec *m_pVec;           /* 0x0C */
     u16 m_Num;              /* 0x10 */
     u16 m_Frame;            /* 0x12 how long it has been there */
+    u8 field_0x14[0x4];     /* 0x14 */
 
     void clear() {
         m_pPrev = 0;
@@ -259,6 +380,40 @@ public:
 };
 extern cEspVecPool EspVecPool; /* GUESS: the name */
 
+/* The motions of a model. GUESS: all names */
+struct EMD_MOTION
+{
+    int get(int no, MOTION_DATA **ppMotion);
+
+    u32 field_0x00;     /* 0x00 */
+    u32 m_Num;          /* 0x04 */
+    u8 field_0x08[0x8]; /* 0x08 */
+    int m_Offset[1];    /* 0x10 from here on */
+};
+
+/* A model with its texture and its motions. GUESS: all names */
+struct EMD_MODEL
+{
+    int getModel(int no, const SCR_HEADER **ppModel, u32 **ppTexture);
+    int getMotion(int no, MOTION_DATA **ppMotion);
+
+    u32 field_0x00;      /* 0x00 */
+    int m_ModelOffset;   /* 0x04 from here on, like the two below */
+    int m_TextureOffset; /* 0x08 */
+    int m_MotionOffset;  /* 0x0C */
+};
+
+/* GUESS: all names */
+struct EMD_FILE
+{
+    int get(int no, EMD_MODEL **ppModel);
+
+    int m_Magic;        /* 0x00 EMD_MAGIC */
+    u32 m_Num;          /* 0x04 */
+    u8 field_0x08[0x8]; /* 0x08 */
+    int m_Offset[1];    /* 0x10 from here on */
+};
+
 /* The files with the models of the effects and their motions. GUESS: the name of the class, no type information names it */
 class cEspModel
 {
@@ -269,12 +424,16 @@ public:
         FILE_NUM = 1250
     };
 
+    void init();
+    void clear();
+    int addFile(int type, EMD_FILE *pFile);
+    int removeFile(int type);
     /* 0: it is not there */
     int getModel(int no, const SCR_HEADER **ppModel, u32 *pTexture); /* GUESS: what the last one is, for cModel::setupModel */
     int getMotion(int no, int motionNo, MOTION_DATA **ppMotion);
 
-    void *m_pModel[MODEL_NUM]; /* 0x000 */
-    void *m_pFile[FILE_NUM];   /* 0x100 by eEffDataType, each begins with "EMD" */
+    EMD_MODEL *m_pModel[MODEL_NUM]; /* 0x000 */
+    EMD_FILE *m_pFile[FILE_NUM];    /* 0x100 by eEffDataType */
     /* size 0x1488 */
 };
 
@@ -283,6 +442,11 @@ extern cEspModel EspModel;
 void getEffTypeString(char *, eEffDataType);
 void KillEffect(eEffDataType, eEffId, eEspEraseMode);
 void KillEffect(const cObj *, int, eEspEraseMode);
+/* GUESS: the names of the three and of the second VanishEffect */
+void KillEffectOfType(eEffDataType type, int mode); /* mode: eEspEraseMode */
+void KillEffectOfFlag(int flag, int mode); /* of tagEFF_PARAM::m_Flag */
+void KillScenarioEffect();
+void VanishEffect(cObj *pOwner, int ownerId, int mode, u8 frame);
 void VanishEffect(eEffDataType, eEffId, eEspEraseMode, u8, bool);
 int SetEffect(eEffDataType, eEffId, cObj *, tagEFF_PARAM *, int, cObj *);
 int SetEffectPos(eEffDataType, eEffId, cObj *, const cVec &, f32, int);
