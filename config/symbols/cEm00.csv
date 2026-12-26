@@ -32,8 +32,8 @@ main,0x00216b58,func_00216B58__5cEm00,ours
 main,0x002170b8,func_002170B8__5cEm00,ours
 main,0x00217310,func_00217310__5cEm00,ours
 main,0x00217560,func_00217560__5cEm00,ours
-main,0x00217980,func_00217980__5cEm00,ours
-main,0x00218c48,func_00218C48__5cEm00,ours
+main,0x217980,R1_vanish__5cEm00,ours
+main,0x218c48,R1_goto__5cEm00,ours
 main,0x0021a218,func_0021A218__5cEm00,ours
 main,0x0021a538,func_0021A538__5cEm00,ours
 main,0x0021fd50,func_0021FD50__5cEm00,ours

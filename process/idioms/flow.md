@@ -99,5 +99,8 @@
 - The game jumps back to an early `return 0` (`beqzl` over it, tables and tests lead there), ours to the last one -> the function does not end with `return 0`: `if (!isOk) { return 0; } ..; return 1;` (0x20d398).
 - A test on the same member in every `case` that looks half merged (`sltiu 3` in front of a jump into the next test) -> it stands once behind the `switch` (0x211c08).
 - `if (cond) return 1; .. return 1;` against `if .. else ..; return 1;`: with one `return` for both arms the `li v0,1` comes behind the last store, with a `return` in each arm in front of it.
+- A joined block stands behind a LATER `case` in the game, ours behind an earlier one -> the last `case` falls into `default:` (`if (setNextAttack()) { break; } default: setNextAfterAttack(); break;`).
+- A test for 0 (`beqz`) in the tree of a `switch` where ours has `slti v0,x,2; bnez` -> the variable is `u32`. A table that begins at 0 or ends later than our cases -> the end case stands beside `default:` (`case 0: case 16: default:`).
+- Two tests with different limits joined from `c.lt.s` on (`lui 16; b; lui 6.25; c.lt.s`) -> two `if` with the same body, one in each arm, each with its own braces and no `else if`.
 - **The tree of a small `switch` begins with another case, the operations are the same**: with an `int` and only cases from 0 to 127 the compiler weighs them like letters (0x38 counts more than 0x3C);
   the middle one of three first = the value is an `enum`, or a case lies above 127. Seen in `pl00::checkDamage` (`getNo46()`).

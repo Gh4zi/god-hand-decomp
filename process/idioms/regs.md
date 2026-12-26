@@ -92,3 +92,5 @@ So ask for each wrong register: does the value live in one block or in the whole
   function and several `case`s set it (`pl01 *pJacket;`), not one variable per block. Solved three functions of `cEventActor` that the permuter could not.
 - The game copies a loaded pointer (`lw v0,..; daddu a1,v0`) and uses the copy much later, ours loads the member again -> `gcse` keeps a value only if no call stands in front of the load in its block. A test without an effect ended that
   block in the source: `ang = Turn_dest(..); ang = absF(ang);` with `ang` not used (nothing of it is left in the code; `cEm00::ckDamageEm75`).
+- `movz a1,s0,v0` or a saved address where the game branches and loads the argument in both arms (`bne; b; addiu a1; addiu a1`) -> the whole call stands in both arms: `if (x) ang = Turn_dest(.., a, PI); else ang = Turn_dest(.., b, PI);`.
+- `mov.s f1,f0; .. mov.s f20,f1; neg.s f1,f0` -> the result goes into the variable that was also an argument, its absolute value into a new one: `ang = Turn_dest_dir(x, ang, PI); f32 absAng = absF(ang);`.
