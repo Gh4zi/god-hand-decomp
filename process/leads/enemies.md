@@ -201,7 +201,7 @@ First 0x208be0, 0x20f3c0 and the small functions called by many (names and membe
   a `switch` over the kind whose arms are all equal (0x23d410); `case 0: break;` that is only seen as a `slti 2` (0x2457d0); `ang` used again later gives `neg.s f1,f0` (`ckClimbWall`);
   a test of three neighbouring kinds with two `slti` is a `switch`; `*R..` in a draft is a vector whose pointer nobody could read, `SCALAR` its number.
 - `ArenaCenter` (0x5850b0) is `extern` until the destructor is C++; the definitions of it and of the seven places at 0x585040 wait in `process/parked/cEm00/static_init.cpp` (they match). The three `..ArenaEdge(ang)` keep him on the circle of 26 m around the middle.
-- Near: `ckJumpUp` (90%, one more `absF` in the other form, the second `return 0` in front of the good case), 0x249960 (94%: the game keeps the address of `g_HeatSys` in a register, `lbu 0x10`), 0x244cf8 (98.9%: `searchRoute` gets a third argument 1), 0x247320 and 0x248fe0 (91%, from the drafts).
+- Near: `ckJumpUp` (90%, one more `absF` in the other form, the second `return 0` in front of the good case), 0x249960 (94%: the game keeps the address of `g_HeatSys` in a register, `lbu 0x10`).
 - A static vector `= cVec(..)` and `(..)` differ in the initialisation: `sw $zero` for each 0 needs the first form.
 - `pPl->m_Rno2` and `m_Hp` are read in the states that hold the player (0x235db8 to 0x2397c0): `setEscapeActBtn()` shows the button, `m_Pad[0].m_Push` takes 1 (buttons) or 4 (sticks) from `m_StateTimer`, `field_0x56e` frames he is moved by `field_0x550` of the player.
 
@@ -689,6 +689,14 @@ address, size in bytes, what is visible
   What decided: `y = absF(y); if (y > x)` for `mov.s b,a; neg.s b,a`; `if (m_Flag & 2) return true; return false;` for `andi; sltu` of a low bit; two early `return 0;` and `return 1;` last for `ckDown`;
   a number by level is stored in the member in each arm (`m_AngerTime = 150; break;`) when equal arms stay apart; `ang *= 0.5f;`, `rate -= 0.5f;` as statements of their own.
 - Three functions 0x2dc260, 0x2dc390, 0x2dc5e0 show buttons of the player for an enemy behind him, in front of him; 0x2db6d0 gives the height of the ground below a place. They still need names in their file.
+- The states 0x24f050 to 0x256898 are not begun by hand; of their drafts 0x2557f8, 0x255eb0 and 0x253de8 have the fewest open lines.
+- **Second third, 30 states from 0x22af90 to 0x245a18 matched in one session** (drafts, one round by cause, a second by `--diff --short`). What was left by hand, in this order of frequency:
+  jumps back into another arm (write the arm out); the end behind the `switch` that the draft copies into the cases; `*m_pPos += X * m_MotionSpeed` (`em_vec.py` says which X); equal arms of `switch (getGameLevel())` that need a body each when the game has a table;
+  `case 0:` in front of `default:` when a table begins at 0; the order of two stores is the reverse of the source; `v / m_WorkTime[0]` behind `m_WorkTime[0] = 22.0f` (the constant comes late); `x = absF(x)` as a statement of its own;
+  a flag that is set by several tests: `isEnd = 0; if (flag) { isEnd = 1; }`; a clamp `hp -= damage; if (hp <= 0) { hp = 0; } setHp(hp);` with `int hp`; the arms of a small `switch` in the order `case 4: .. case 5: .. default:` (0x2367c0).
+- `process/tools/em_vec.py 0xADDR` prints the vector operations in words; `em_post.py` now writes counters of time, `normalize()`, matrices and pairs of motion and sequence.
+- `field_0x568` of `cEmManage` is the partner that `OBJ_ID_EM1C` waits for, `field_0x56c` that of `OBJ_ID_EM08` (0x241500: both wait until the other is dead, then state 117); 0x241908 is the third, it waits for both or for a time by level.
+- Still open in this third: 0x22c3f8 to 0x22fae0, 0x231300 to 0x234368 but 0x233dd8, 0x234d30, 0x23aad0, 0x23afd8, 0x23b968, 0x23c620, 0x23d7d0 to 0x23f028, 0x23fa88, 0x240548, 0x242b68, 0x246088 to 0x24bda0. 0x247320, 0x248fe0 and 0x249250 are done too (a kind that does the same as the default, below or above the others).
 - **States 0x24f050 to 0x256898**: 0x24f050, 0x253de8, 0x256898 are written; parked with one small thing left 0x252070, 0x253048, 0x2557f8; open 0x24f638, 0x2508d8, 0x254450, 0x255eb0. Parked with its reason: 0x25e600.
   What the drafts get wrong here, each proven: a `switch (irand() % 5)` with `default:` first has a table, so `case 0: default:`; with `% 3` the order is `default: case 0:`, 1, 2; the table of the kinds goes to 0x27E: `case OBJ_ID_EM7E:` in front of `default:`;
   `0x226, 0x20F..0x211, 0x270..0x274` is the `switch` with SE 0x1E, the default is 0x2B and 0x2E; `unk34` of `m_pDamageTake` is `m_pHitObj`; a value set by `m_Rno3` with the zeros around it (`y, z, w, x`) stood whole in both arms;

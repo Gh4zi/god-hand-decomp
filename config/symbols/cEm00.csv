@@ -100,7 +100,7 @@ main,0x00236d98,func_00236D98__5cEm00,ours
 main,0x00236ed0,func_00236ED0__5cEm00,ours
 main,0x00237078,func_00237078__5cEm00,ours
 main,0x002373b0,func_002373B0__5cEm00,ours
-main,0x002376c0,func_002376C0__5cEm00,ours
+main,0x002376c0,setThrowEscape__5cEm00P5cEm00,ours
 main,0x002376d0,func_002376D0__5cEm00,ours
 main,0x00237ab0,func_00237AB0__5cEm00,ours
 main,0x00237e90,func_00237E90__5cEm00,ours

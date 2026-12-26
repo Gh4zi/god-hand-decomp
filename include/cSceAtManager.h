@@ -86,7 +86,7 @@ enum eActType {
     ACT_TYPE_34,
     ACT_TYPE_35,
     ACT_TYPE_36,
-    ACT_TYPE_37,
+    ACT_TYPE_37, /* a throw of an enemy that the player answers */
     ACT_TYPE_38,
     ACT_TYPE_39,
     ACT_TYPE_TUTORIAL, /* a text at a sign, cOmeb */
@@ -115,6 +115,7 @@ enum eScePriority {
     SCE_PRIORITY_4 = 4,
     SCE_PRIORITY_7 = 7,
     SCE_PRIORITY_8 = 8,
+    SCE_PRIORITY_11 = 11,
     SCE_PRIORITY_NUM = 16
 };
 

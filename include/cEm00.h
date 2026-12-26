@@ -303,7 +303,7 @@ public:
     void func_00236ED0();
     void func_00237078();
     void func_002373B0();
-    void func_002376C0();
+    static void setThrowEscape(cEm00 *pEm); /* GUESS: the name; the player has pressed the right button in his throw */
     void func_002376D0();
     void func_00237AB0();
     void func_00237E90();

@@ -1,4 +1,4 @@
-/* 94%: the game has the address of g_HeatSys in a register and reads 0x10 from it; a member or an inline function that tests it gives one address. Next: the inline function that others use for the mode. */
+/* 94%: the game has the address of g_HeatSys in a register and reads 0x10 from it; a member or an inline function that tests it gives one address. Excluded too: a local pointer, a reference. Next: the inline function that others use for the mode. */
 void cEm00::func_00249960() {
     u16 flag;
 

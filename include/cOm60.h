@@ -16,6 +16,7 @@ public:
     virtual int Initialize();
     virtual void Move();
     int ckParent(); /* 1 while somebody holds it */
+    int ckTime();   /* the time runs on; 1: it is over. GUESS: the name */
     void setThrow(const cVec &speed, f32 time);
     void setParent(cObj *pParent, int parts, const cVec &pos, const cVec &rot); /* on that part of it. GUESS: the names of these two */
     void setBounceSe(eSeBlk blk, s16 no);

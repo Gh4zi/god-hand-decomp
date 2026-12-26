@@ -488,6 +488,41 @@ def last(t):
             if re.search(r'\b%s = '%v,t) and '    %s %s;'%(k,v) not in hd: hd.append('    %s %s;'%(k,v))
         t='\n'.join(hd)+t[h:]
     return t
+def again(t):
+    """Counters of time, unit vectors, copies, matrices, pairs of motion and sequence that are left in the finished text."""
+    t=re.sub(r'^( *)(temp_\w+) = ([\w\[\].]+) - m_MotionSpeed;\n *\3 = \2;\n',lambda m:'%s%s -= m_MotionSpeed;\n@@%s=%s@@'%(m.group(1),m.group(3),m.group(2),m.group(3)),t,flags=re.M)
+    while True:
+        m=re.search(r'@@(\w+)=([^@]*)@@',t)
+        if not m: break
+        r=t[m.end():]; r=re.sub(r'\b%s\b'%m.group(1),m.group(2),r,count=1); t=t[:m.start()]+r
+    t=t.replace('D_005850B0','ArenaCenter').replace('&ArenaCenter','ArenaCenter')
+    t=re.sub(r'(MagnitudeSqXZ\([^;]*?, )(m_pPos|\w+->m_pPos)\)',r'\1*\2)',t); t=re.sub(r'(Magnitude\w*\()(m_pPos)',r'\1*\2',t)
+    t=t.replace('(bitwise f32) ','').replace('&func_002376C0','(void *)func_002376C0').replace('(void *) this','this').replace('g_ActBtn.set(11, 0x25, ','g_ActBtn.set(SCE_PRIORITY_11, ACT_TYPE_37, ')
+    # matrices
+    for v in dict.fromkeys(re.findall(r'(?:MtxInitRotY|MtxSetTrans|MtxInverse)\((vec\w+)',t)):
+        t=re.sub(r'\b%s\b'%v,'mtx'+v[3:],t); t=re.sub(r'cVec mtx%s;'%v[3:],'cMatrix mtx%s;'%v[3:],t)
+    t=re.sub(r'(MtxSetTrans\(\w+, )m_pPos',r'\1*m_pPos',t)
+    # unit vector
+    def nrm(m):
+        return '%s%s = %s.normalize();\n'%(m.group(1),re.search(r'(vec\w+)[.\w]* = ',m.group(5)).group(1) if re.search(r'(vec\w+)[.\w]* = ',m.group(5)) else 'vecN',m.group(3))
+    t=re.sub(r'^( *)(temp_\w+) = (\w+)->magnitude\(\);\n( *)if \(\2 > 0\.0f\) \{\n((?:.*\n)*?)\4\}\n',nrm,t,flags=re.M)
+    # copies
+    t=re.sub(r'^( *)(vec\w+) = ([^;\n]*);\n\1(\2) \*= ([^;]*);\n\1(vec\w+) = \2;\n',lambda m:'%s%s = %s * %s;\n'%(m.group(1),m.group(6),m.group(3),m.group(5)),t,flags=re.M)
+    t=re.sub(r'^( *)(vec\w+) = ([^;\n]* - [^;]*);\n\1(\w+) = \2;\n',r'\1\4 = \3;\n',t,flags=re.M)
+    t=re.sub(r'\b(\w+|\*\w+) (\+=|-=|=) (vec\w+)\.x;',r'\1 \2 \3;',t)
+    t=re.sub(r'if \((\w+)\) \{\n( *)\1 = 0;',r'if (\1) {\n\2\1 = 0;',t)
+    def two(m):
+        a,b=int(m.group(4),16),int(m.group(6),16)
+        if a%4 or b%4 or a<0x40: return m.group(0)
+        return '%smotion = m_pData[%d] + (u32)m_pData;\n%sseq = m_pData[%d] + (u32)m_pData;\n'%(m.group(1),a//4,m.group(1),b//4)
+    t=re.sub(r'^( *)((?:var|temp)_\w+) = (\w+)->unk(\w+);\n\1((?:var|temp)_\w+) = \3->unk(\w+);\n',two,t,flags=re.M)
+    t=re.sub(r'^( *)(temp_\w+) = m_pData;\n','',t,flags=re.M)
+    t=re.sub(r'^( *)if \(\*?(\w+) != (vec\w+)\) \{\n *(\w+) = \3;\n.*\n.*\n *\}\n',r'\1vecS = \3;\n',t,flags=re.M)
+    h=t.find('\n\n'); hd=t[:h].split('\n')
+    if '    }' not in t[:h]:
+        hd=[l for l in hd if not re.match(r'^    .*?(\w+);$',l) or len(re.findall(r'\b%s\b'%re.match(r'^    .*?(\w+);$',l).group(1),t))>1]
+        t='\n'.join(hd)+t[h:]
+    return t
 if __name__=='__main__':
     sys.path.insert(0,'tools')
     from em_draft import conv,raw
@@ -496,5 +531,5 @@ if __name__=='__main__':
     def one(a):
         t=raw(a)
         m=re.search(r'^[\w ?]+\**func_\w+\([^;]*\{',t,re.M); i=m.start() if m else 0
-        n=a[2:].upper(); open('scratch/f/%s.cpp'%n,'w').write(finish(last(types(fin(post(conv(t[i:]),n))))))
+        n=a[2:].upper(); open('scratch/f/%s.cpp'%n,'w').write(again(finish(last(types(fin(post(conv(t[i:]),n)))))))
     with ThreadPoolExecutor(4) as e: list(e.map(one,sys.argv[1:]))
