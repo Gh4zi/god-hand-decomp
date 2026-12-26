@@ -1,0 +1,7 @@
+image,addr,name,from
+main,0x137a48,__15cAreaCamManager,ours
+main,0x137aa0,clear__15cAreaCamManager,ours
+main,0x137bb8,search__15cAreaCamManagerRC4cVec,ours
+main,0x137cb8,calcLookAt__15cAreaCamManagerPfT1RC4cVecT3,ours
+main,0x137e70,calcLookAtRate__15cAreaCamManagerG4cVecT1,ours
+main,0x137f38,move__15cAreaCamManagerP9cPlCamera,ours

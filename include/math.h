@@ -10,6 +10,7 @@ float asinf(float x);
 float cosf(float x);
 float sinf(float x);
 float sqrtf(float x);
+float tanf(float x);
 float fabsf(float x);
 
 #ifdef __cplusplus

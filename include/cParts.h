@@ -23,6 +23,8 @@ public:
     void calcWorldMtx(u32 modelFlag); /* m_Mtx from m_LocalMtx and the matrix of the parent */
     /* GUESS: the name; the translation of m_Mtx */
     cVec getWorldTranslation() const { return cVec(m_Mtx.m[3][0], m_Mtx.m[3][1], m_Mtx.m[3][2]); }
+    /* GUESS: the name; the translation of m_LocalMtx */
+    cVec getLocalTranslation() const { return cVec(m_LocalMtx.m[3][0], m_LocalMtx.m[3][1], m_LocalMtx.m[3][2]); }
 
     cMatrix m_LocalMtx;    /* 0x000: against the parent */
     cMatrix m_BlendMtx;    /* 0x040: m_LocalMtx at the start of a change of motion, cModel::m_BlendRate */

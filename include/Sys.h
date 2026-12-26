@@ -56,6 +56,8 @@ public:
 
     enum {
         STOPFLAG_EM_MOVE = 0x40000000, /* m_StopFlag[0]: what hangs on the enemies stands still */
+        STOPFLAG_PL_CAMERA = 0x80000000, /* m_StopFlag[0]: the camera behind the player stands still */
+        STOPFLAG_CAMERA = 0x800000,      /* m_StopFlag[0]: all cameras that move by themselves stand still */
         STOPFLAG2_EM_DISP = 0x40000000, /* m_StopFlag2: it is not drawn */
         STOPFLAG2_PL01_DISP = 0x200000, /* m_StopFlag2: the hair of the player is not drawn */
 

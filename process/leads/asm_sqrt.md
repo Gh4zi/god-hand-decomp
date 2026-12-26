@@ -68,7 +68,7 @@ So in the game a local or an inline function stands between the root and a call:
 - `cOmBase`: calcParabolaVector__7cOmBaseR4cVecRC4cVecT2ff (3)
 - `cOmThrow`: cOmThrow::R1_discard, cOmThrow::R1_fall, cOmThrow::R1_throw
 - `cOmWeapon`: cOmWeapon::R1_throw, cOmWeapon::R1_shot, cOmWeapon::R1_jump (3), cOmWeapon::R1_shotAbove (and 1 with the test), cOmWeapon::R1_homing2 (2), cOmWeapon::R1_homing (2), cOmWeapon::R1_throwPL
-- `cPlCamera`: func_0013AD90, func_00139FF8 (2)
+- `cPlCamera`: cPlCamera::calcFixedAngle, cPlCamera::calcNormal (2)
 - `cSceAtManager`: cSceHitArea::hitCheckSphere, cSceHitArea::hitCheckCircle
 - `cSnd_2`: func_002D22F0
 - `cSubScr`: drawCircleLine__FPC4cVecT0fUi (2)

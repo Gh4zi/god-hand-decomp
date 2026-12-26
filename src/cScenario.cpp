@@ -211,7 +211,7 @@ int cScenario::setCam(u32 *data) {
     CamManager.setMotCamera(0);
     cMotCamera *cam = &CamManager.m_MotCamera;
     cam->setMotion((u32)data, 0, 0, 0.0f, 0, false);
-    cam->field_0x3a8 = 0.0f;
+    cam->m_Frame = 0.0f;
     cam->move();
     m_CamSet = 1;
     return 1;

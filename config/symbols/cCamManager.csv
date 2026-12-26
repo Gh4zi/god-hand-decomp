@@ -1,0 +1,9 @@
+image,addr,name,from
+main,0x138be8,__11cCamManager,ours
+main,0x138c70,init__11cCamManager,ours
+main,0x138ca8,copyCamera__11cCamManagerP7cCameraPC7cCameraUc,ours
+main,0x138f40,setOldCamera__11cCamManager,ours
+main,0x138f98,moveMotCamera__11cCamManager,ours
+main,0x138fc8,move__11cCamManager,ours
+main,0x139010,__static_initialization_and_destruction_0$cCamManager,static
+main,0x139040,_GLOBAL_$I$src_cCamManager.cpp,static

@@ -36,7 +36,7 @@ void pl00::moveAlpha() {
                     }
                 }
             } else if (cam->m_Mode == 0) {
-                if (bitTest(cam->m_Flag, 1)) {
+                if (bitTest(cam->m_PlFlag, 1)) {
                     cVec d = cam->m_Pos - *m_pPos;
                     m_Color.w = (fpuSqrt(d.x * d.x + d.z * d.z) - MoveParam.m_AlphaNear) / (MoveParam.m_AlphaFar - MoveParam.m_AlphaNear);
                     if (m_Color.w < 0.0f) {

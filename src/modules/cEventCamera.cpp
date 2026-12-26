@@ -56,7 +56,7 @@ void cEventCamera::movePlay() {
     }
     if (!EventEnv.isNoCamera()) {
         m_pCamera->setMotion((u32)m_pMotion, 0, 0, 0.0f, 0, false);
-        m_pCamera->field_0x3a8 = m_Frame;
+        m_pCamera->m_Frame = m_Frame;
     }
 }
 
@@ -67,7 +67,7 @@ void cEventCamera::quitPlay() {
     MOTION_DATA *pMotion = getCutMotionAddr(EventEnv.m_CutNum - 1);
     int num = pMotion->m_FrameNum;
     m_pCamera->setMotion((u32)pMotion, 0, 0, 0.0f, 0, false);
-    m_pCamera->field_0x3a8 = num - 1;
+    m_pCamera->m_Frame = num - 1;
     CamWork()->move();
     if (EventConfig.flagCk(cEventConfig::QUIT_KEEP_CAMERA)) {
         CamWork()->setMode(cCamera::MODE_EVENT);

@@ -8,6 +8,7 @@
 class cCamera {
 public:
     enum eMode {
+        MODE_MOTION = 3, /* GUESS: the name; from cMotCamera::setMotion() */
         MODE_EVENT = 10, /* GUESS: the name; the cases that scenes set */
         MODE_NONE = 0 /* GUESS: no value is known, setMode() does nothing */
     };
@@ -23,13 +24,14 @@ public:
     void resetVib();
     void moveVib();
     void move();
-    void updateView();
+    void updateView(); /* m_ViewMtx */
     void update(); /* the matrices */
 
     cMatrix m_ScreenMtx;    /* 0x000 m_ProjMtx and m_ViewMtx */
-    cMatrix field_0x40;     /* 0x040 */
-    cMatrix field_0x80;     /* 0x080 */
-    cMatrix field_0xc0;     /* 0x0C0 */
+    /* what is seen lies between -w and w in each of them. GUESS: the names of all three */
+    cMatrix m_ClipMtx;      /* 0x040 the whole picture */
+    cMatrix m_ClipMtx2;     /* 0x080 the same */
+    cMatrix m_ClipMtxWide;  /* 0x0C0 much more than the picture */
     cMatrix m_ProjMtx;      /* 0x100 */
     cMatrix m_ViewMtx;      /* 0x140 */
     cMatrix m_ParentMtx;    /* 0x180 for m_Pos and m_Target */
@@ -54,13 +56,13 @@ public:
     f32 m_VibDampY;         /* 0x270 */
     f32 m_VibAngleY;        /* 0x274 */
     u8 m_VibTimeY;          /* 0x278 */
-    s16 field_0x27a;        /* 0x27A */
+    s16 m_InterpTime;       /* 0x27A frames in which cMotCamera comes from the last picture to its motion */
     u8 field_0x27c[0x4];    /* 0x27C */
     cVec field_0x280;       /* 0x280 */
     cVec field_0x290;       /* 0x290 */
     cVec field_0x2a0;       /* 0x2A0 */
     u8 field_0x2b0[0x4];    /* 0x2B0 */
-    f32 field_0x2b4;        /* 0x2B4 */
+    f32 m_Speed;            /* 0x2B4 of the motion, 1 = as usual */
     u8 field_0x2b8[0x48];   /* 0x2B8 */
     cVec field_0x300;       /* 0x300 */
     u8 field_0x310[0x10];   /* 0x310 */

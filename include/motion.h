@@ -6,11 +6,27 @@
 
 class cObjBase;
 
+/* one number of a part that changes with the time. GUESS: the names of this type and of its members */
+struct MOTION_TRACK {
+    int m_PartsNo : 8;  /* 0x0 -1: a number of the motion itself */
+    u32 m_No : 4;       /* which number of the part */
+    u32 m_Type : 4;     /* how the number is kept, see MotionTrackFunc */
+    u32 : 16;
+    u8 field_0x4[0x8];  /* 0x4 */
+    /* size 0xC */
+};
+
 /* the head of a motion file. GUESS: the names of this type and of its members */
 struct MOTION_DATA {
-    u8 field_0x00[0x4]; /* 0x00 */
-    u16 m_FrameNum;     /* 0x04 */
+    u8 field_0x00[0x4];      /* 0x00 */
+    u16 m_FrameNum;          /* 0x04 */
+    u8 m_TrackNum;           /* 0x06 */
+    u8 field_0x07;           /* 0x07 */
+    MOTION_TRACK m_Track[1]; /* 0x08 m_TrackNum of them */
 };
+
+/* the number of a track in a frame. GUESS: the name */
+extern f32 (*MotionTrackFunc[])(void *pMotion, MOTION_TRACK *track, f32 frame);
 
 int setMotionInfo(cObjBase *obj, u32 no, u32 blend, u32 flag, f32 speed, f32 frame, u16 mode);
 int moveMotion(cObjBase *obj); /* return type ? */

@@ -1,47 +1,20 @@
 #include "cCamera.h"
 #include "include_asm.h"
+#include "display.h"
+#include "libvu0.h"
+#include "math.h"
+#include "mtx.h"
 
-f32 Adjust_theta(f32 angle);
-
-INCLUDE_ASM(func_00135348);
-
-INCLUDE_ASM(SphereTriangle__FRC4cVecfT0N20P4cVec);
-
-INCLUDE_ASM(SphereSquare__FRC4cVecfT0N30P4cVec);
-
-INCLUDE_ASM(func_00135EC8);
-
-INCLUDE_ASM(func_00136030);
-
-INCLUDE_ASM(func_001361A0);
-
-INCLUDE_ASM(LineTriangle__FRC4cVecT0PC4cVecP4cVec);
-
-INCLUDE_ASM(LineSquare__FRC4cVecT0PC4cVecT0P4cVec);
-
-INCLUDE_ASM(func_00136640);
-
-INCLUDE_ASM(ObbCheckObb__FRC4cObbT0Pf);
-
-INCLUDE_ASM(ObbGetNearestPos__FRC4cVecRC4cObbR4cVec);
-
-INCLUDE_ASM(func_001377E8);
-
-INCLUDE_ASM(func_00137A48);
-
-INCLUDE_ASM(func_00137AA0);
-
-INCLUDE_ASM(SetData__15cAreaCamManagerUi);
-
-INCLUDE_ASM(func_00137BB8);
-
-INCLUDE_ASM(func_00137CB8);
-
-INCLUDE_ASM(func_00137E70);
-
-INCLUDE_ASM(func_00137F38);
-
-INCLUDE_ASM(__7cCamera);
+cCamera::cCamera() {
+    m_ScreenMtx.setUnit();
+    m_ClipMtx.setUnit();
+    m_ClipMtx2.setUnit();
+    m_ClipMtxWide.setUnit();
+    m_ProjMtx.setUnit();
+    m_ViewMtx.setUnit();
+    m_ParentMtx.setUnit();
+    cCamera::reset();
+}
 
 void cCamera::init() {
     reset();
@@ -50,11 +23,28 @@ void cCamera::init() {
 void cCamera::setMode(eMode mode) {
 }
 
-INCLUDE_ASM(reset__7cCamera);
+void cCamera::reset() {
+    m_Target = cVec(0.0f, 0.0f, 0.0f);
+    m_Pos = cVec(2.8f, 2.1f, 2.8f);
+    m_Rot = calcRotation(m_Pos, m_Target);
+    cMatrix mtx; /* not used */
+    MtxInitRotVec(mtx, m_Rot, 4);
+    m_Up = cVec(0.0f, 1.0f, 0.0f);
+    m_Fov = 31.0f;
+    field_0x1c0 = 0;
+    resetVib();
+}
 
 INCLUDE_ASM(calcRotation__C7cCameraRC4cVecT1);
 
-INCLUDE_ASM(getScreenPos__C7cCameraRC4cVec);
+cVec cCamera::getScreenPos(const cVec &pos) const {
+    cVec screen;
+    sceVu0ApplyMatrix(screen, m_ScreenMtx, pos);
+    screen.x = screen.x / screen.w + (DISPLAY_W / 2 - 0x800);
+    screen.y = screen.y / screen.w + (DISPLAY_H / 2 - 0x800);
+    screen.z = screen.w;
+    return screen;
+}
 
 void cCamera::resetVib() {
     m_VibAngleY = 0.0f;
@@ -93,7 +83,3 @@ void cCamera::move() {
 INCLUDE_ASM(updateView__7cCamera);
 
 INCLUDE_ASM(update__7cCamera);
-
-INCLUDE_ASM(__tf7cCamera);
-
-INCLUDE_ASM(calc__7cCamera);

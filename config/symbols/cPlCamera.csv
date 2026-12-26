@@ -1,0 +1,7 @@
+image,addr,name,from
+main,0x139fa8,moveNormal__9cPlCamera,ours
+main,0x139ff8,calcNormal__9cPlCamera,ours
+main,0x13ad90,calcFixedAngle__9cPlCamera,ours
+main,0x13b388,moveSubjective__9cPlCamera,ours
+main,0x13b450,startSubjective__9cPlCamera,ours
+main,0x13b5f0,lookSubjective__9cPlCamera,ours

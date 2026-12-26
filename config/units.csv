@@ -7,9 +7,12 @@ start,unit,name_from,start_from,opt,inline,between
 0x12cf70,cCollisionScroll,class,block,2,,
 0x133988,cCollisionSolid,class,init,2,,
 0x134430,cCollisionSolidManage,guess,names,2,,0x134430-0x135328
-0x135348,cCamera,class,init,2,,
+0x135348,obb,guess,init,2,,
+0x137a48,cAreaCamManager,guess,names,2,,0x137a48-0x137a48
+0x1380a8,cCamera,class,names,2,,0x1380a8-0x1380a8
 0x138be8,cCamManager,guess,names,2,,0x138be8-0x138c70
 0x139060,cMotCamera,class,init,2,,
+0x1398d0,cPartsCamera,class,block,2,,
 0x139bc8,cPlCamera,class,block,2,,
 0x13bc28,cCockActButton,class,block,2,,
 0x13c220,cCockAlert,class,block,2,,
