@@ -45,6 +45,7 @@
 - `andi; beqz; ori x,x,2` where ours has `ori; movn` for `if (x & 1) x |= 2;` -> the bit is set by the inline function of `bit.h`: `bitOn(x, 1)`.
 - Two `li` with a branch where ours makes `movn`: the choice stands in an inline function with a small return type and two `return`s,
   `inline char kind(p) { if (!x) return 5; return 4; }`; or a `switch` with cases written out in front of `default:`; or the other value is set in each arm of an `if / else`.
+- `beqz; li s,2; b; move s,zero` for a bit that a test sets or takes away (ours `movn`) -> written as bits: `if (x) flag &= ~2; else flag |= 2;`; both become constants only after the pass that makes `movn`.
 - `bc1tl; li v1,1` where ours has `bc1t; li; li; movn` for `if (f(a, b) <= r) ret = 1;` -> the result into a variable first: `f32 dist = f(a, b); if (dist <= r) ret = 1;`.
 - `bc1f; addiu s,1; daddu s,0` -> both ways written: `if (x < y) side = 0; else side = 1;`.
 - `x = b; if (!x) x = a;` becomes `movz`, the game has `bnez; move; move` -> a third case: `if (b) x = b; else if (a) x = a; else x = 0;`.

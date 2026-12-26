@@ -706,7 +706,6 @@ address, size in bytes, what is visible
 - Names of the states: `R1_catchNN` of `cEm00` holds the player while the player is in `R1_catchedNN` of `pl00` (0x234d30, state 75, chooses the pair by kind); `m_Rno1` is the place in the table 0x3bf1c8.
 - `process/tools/em_vec.py 0xADDR` prints the vector operations in words; `em_post.py` now writes counters of time, `normalize()`, matrices and pairs of motion and sequence.
 - `field_0x568` of `cEmManage` is the partner that `OBJ_ID_EM1C` waits for, `field_0x56c` that of `OBJ_ID_EM08` (0x241500: both wait until the other is dead, then state 117); 0x241908 is the third, it waits for both or for a time by level.
-- Still open in this third: 0x22e9e8, 0x22fae0, 0x232500, 0x234d30, 0x23d7d0, 0x23e6b0, 0x249960, `ckJumpUp`. The last third from 0x271eb0 on is not begun from this side.
 - What was left by hand in 11 of them (0x22d938 to 0x24b660), beside the list above: `c1 0x504` behind a distance is `dist = fpuSqrt(..); dist -= 3.0f;` (two statements); a matrix and a vector next to each other in one arm: `sceVu0ApplyMatrix(pos, mtx, pos)`;
   a row of `getKindEmNum`: `num = ..; num += ..;`; `motion = ..; seq = ..;` stand in front of a change of `m_Rot.y`; `lui 0xBF06` with `add.s` is `m_Rot.y += -PI / 6.0f`; a store that both arms end with stands in both when the game loads its number twice;
   vectors that only one arm uses are declared in it (else their `sqc2 $vf0` moves the first statements); `func_00248738` and `func_00248058` (now `R1_step`, `R1_waitAndStep`) repeat each other.
@@ -739,6 +738,11 @@ address, size in bytes, what is visible
 - `field_0x580 = a - b` and a step: `pos = field_0x580 * 0.1f * m_MotionSpeed; *m_pPos += pos; field_0x580 -= pos;` with one `pos` for the function; `start`, `end`, `hit` of a `ChkLine` in the block of the `if`.
   Two vectors turned by one matrix: `start *= mtx; end *= mtx;` when the game makes their addresses anew, `sceVu0ApplyMatrix(pos, mtx, pos)` when it keeps them.
 - 0x5368d4a1 is `999999.9f * 999999.9f`; the factor 0.007352941 of a jump is `1.0f / 136.0f`.
-- 0x23d7d0 and 0x23e6b0 repeat each other.
 - An angle to one side and the other: `m_WorkTime[0] = m_Rot.y + PI / 4.0f;` and `m_Rot.y + -PI / 4.0f` (not `- PI / 4.0f`), then `Adjust_theta` in both arms (`R1_turnBlow`).
 - A blow with a level: `m_WorkTime[2] = 16.0f; if (level == 5) { m_WorkTime[2] = 13.0f; }` here, both arms written out in `R1_pairSwing`: `bnel` with the first store in its delay slot is the second form.
+- **The second third is done** but for 0x249960 and `ckJumpUp` (both parked): `R1_strikeBack`, `R1_guardHit`, `R1_pairRush`, `R1_reachForPlayer`, states 23 (0x22fae0) and 69 (0x232500), 22 KB, each in one to four compiles from the draft in the short form. What decided:
+  a flag of the motion with a branch in place of `movn`: `if (field_0x17c3) { flag &= ~2; } else { flag |= 2; }` (`idioms/flow.md`); two values with a wrong saved register each: the order of their two first statements (`effectType` in front of `effectId`),
+  or the last statements of an `if` / `else` stand in both arms (`blend = 10`); a level `slti 5; slti 2`: `case 1: break;` in front; `blez; slti 3; slti 6`: `case 1: case 2: default:` first, then `case 3: case 4: case 5:`;
+  `li 1; movz; ..; movz` over `m_Rno0`: `isEnd = 0; if (m_Rno0 != 0) isEnd = 1; if (m_Rno0 == 0 && m_Rno1 == 64 && m_Rno2 >= 8) isEnd = 1;`; one number for motion and sequence: `motion = seq = ..`.
+- Untouched and given to nobody: 0x24c3c8 and 0x24da80 (states 0 and 1 of `R1_damage_func`, 11.4 KB). From the end of the file only the parked small ones are open, downwards from `setPos`: `offSunglass`, `getLockOnPos`, `ckFrontWall`, `setSuspend`, `setNextAfterDamage`, `ckR403Pair`, `checkFall`,
+  `setGotoPlayerSide`, `CkDevilEvent`, 0x271eb0, 0x271810; not begun from this side.

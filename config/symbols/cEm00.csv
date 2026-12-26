@@ -77,7 +77,7 @@ main,0x22cbc8,R1_pairSwung__5cEm00,ours
 main,0x0022d938,func_0022D938__5cEm00,ours
 main,0x0022dff0,func_0022DFF0__5cEm00,ours
 main,0x22e6a0,R1_pair270Jump__5cEm00,ours
-main,0x0022e9e8,func_0022E9E8__5cEm00,ours
+main,0x22e9e8,R1_pairRush__5cEm00,ours
 main,0x22f698,R1_pair270JumpWait__5cEm00,ours
 main,0x0022fae0,func_0022FAE0__5cEm00,ours
 main,0x00230f20,func_00230F20__5cEm00,ours
@@ -90,7 +90,7 @@ main,0x233738,R1_swingWeapon__5cEm00,ours
 main,0x233dd8,R1_attackOm66__5cEm00,ours
 main,0x234368,R1_shootSpread__5cEm00,ours
 main,0x002349f8,func_002349F8__5cEm00,ours
-main,0x00234d30,func_00234D30__5cEm00,ours
+main,0x234d30,R1_reachForPlayer__5cEm00,ours
 main,0x235db8,R1_catch00__5cEm00,ours
 main,0x236190,R1_catch02__5cEm00,ours
 main,0x2363e8,R1_catch03__5cEm00,ours
@@ -127,8 +127,8 @@ main,0x23b968,R1_taunt__5cEm00,ours
 main,0x23c620,R1_tauntFar__5cEm00,ours
 main,0x0023d410,func_0023D410__5cEm00,ours
 main,0x0023d568,func_0023D568__5cEm00,ours
-main,0x0023d7d0,func_0023D7D0__5cEm00,ours
-main,0x0023e6b0,func_0023E6B0__5cEm00,ours
+main,0x23d7d0,R1_guardHit__5cEm00,ours
+main,0x23e6b0,R1_strikeBack__5cEm00,ours
 main,0x23f028,R1_attackEma2__5cEm00,ours
 main,0x23f5c8,R1_standUp__5cEm00,ours
 main,0x0023f970,func_0023F970__5cEm00,ours

@@ -282,7 +282,7 @@ public:
     void func_0022D938();
     void func_0022DFF0();
     void R1_pair270Jump();
-    void func_0022E9E8();
+    void R1_pairRush();
     void R1_pair270JumpWait();
     void func_0022FAE0();
     void func_00230F20();
@@ -295,7 +295,7 @@ public:
     void R1_attackOm66();
     void R1_shootSpread();
     void func_002349F8();
-    void func_00234D30();
+    void R1_reachForPlayer();
     void R1_catch00();
     void R1_catch02();
     void R1_catch03();
@@ -332,8 +332,8 @@ public:
     void R1_tauntFar();
     void func_0023D410();
     void func_0023D568();
-    void func_0023D7D0();
-    void func_0023E6B0();
+    void R1_guardHit();
+    void R1_strikeBack();
     void R1_attackEma2();
     void R1_standUp();
     void func_0023F970();
@@ -581,8 +581,8 @@ public:
     cOmWeapon *field_0x6ec;       /* 0x6EC */
     cOmWeapon *field_0x6f0;       /* 0x6F0 */
     cOmWeapon *field_0x6f4;       /* 0x6F4 */
-    cOmBase *field_0x6f8;         /* 0x6F8 */
-    cOmBase *field_0x6fc;         /* 0x6FC */
+    cOmWeapon *field_0x6f8;        /* 0x6F8 */
+    cOmWeapon *field_0x6fc;        /* 0x6FC */
     cOmWeapon *field_0x700;       /* 0x700 */
     cOmWeapon *field_0x704;       /* 0x704 */
     cOmWeapon *field_0x708;       /* 0x708 */
