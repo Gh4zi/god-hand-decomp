@@ -1,4 +1,4 @@
-/* The screen where the game is saved, and what is shown while the card is checked at the start. */
+/* The screen where the game is saved. */
 #ifndef CMCSAVE_H
 #define CMCSAVE_H
 
@@ -116,12 +116,6 @@ public:
     int m_Second;            /* 0x128 */
 };
 
-class cMcBoot : public cMcSys {
-public:
-    void Main();
-};
-
 extern cMcSave McSave;
-extern cMcBoot McBoot;
 
 #endif

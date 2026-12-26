@@ -1,11 +1,37 @@
 #include <new>
 #include "cMcPort.h"
-#include "include_asm.h"
 #include "stdio.h"
+#include "Sys.h"
 
 cMcPort McPort;
 
-INCLUDE_ASM(Initialize__7cMcPort);
+void cMcPort::Initialize() {
+    bool isEnd = false;
+    do {
+        switch (sceMcInit()) {
+        case sceMcResSucceed:
+            isEnd = true;
+            break;
+        case sceMcIniErrKernel:
+            break;
+        case sceMcIniErrOldMcserv:
+            break;
+        }
+    } while (!isEnd);
+    m_Command = 0;
+    m_Sync = -1;
+    m_Result = 0;
+    m_Type = 0;
+    m_Free = 0;
+    m_IsFormat = 0;
+    if (Sys.m_Language == cSys::LANGUAGE_JP) {
+        sprintf(m_DirName, "BISLPM-665500GODH000");
+    } else if (Sys.m_Language == cSys::LANGUAGE_US) {
+        sprintf(m_DirName, "BASLUS-21503GODHD000");
+    } else {
+        sprintf(m_DirName, "BESLES-00000GODHD000");
+    }
+}
 
 void cMcPort::End() {
     sceMcEnd();

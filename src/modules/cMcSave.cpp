@@ -420,7 +420,60 @@ void cMcSave::formatMenu() {
     }
 }
 
-INCLUDE_ASM(formatProc__7cMcSave);
+void cMcSave::formatProc() {
+    int ret;
+
+    m_Count++;
+    switch (m_SubStep) {
+    case 0:
+        setMess(MESS_FORMAT);
+        clearInfo();
+        ret = McPort.Format(false);
+        if (!ASyncCommandCheck(ret)) {
+            setStep(STEP_ERROR);
+            return;
+        }
+        m_SubStep = 1;
+    case 1:
+        if (McPort.CheckCommand(&ret) == true) {
+            if (FormatCheck(ret) == CHECK_OK) {
+                ret = McPort.GetInfo(false);
+                if (!ASyncCommandCheck(ret)) {
+                    setStep(STEP_ERROR);
+                    return;
+                }
+                m_SubStep = 2;
+            } else {
+                setStep(STEP_ERROR);
+            }
+        }
+        break;
+    case 2:
+        if (m_Count < 160) {
+            return;
+        }
+        if (McPort.CheckCommand(&ret) == true) {
+            setMess(MESS_NONE);
+            switch (GetInfoCheck(ret)) {
+            case CHECK_OK:
+                if (!McPort.m_IsFormat) {
+                    setError(ERROR_FORMAT);
+                    return;
+                }
+                setStep(STEP_WRITE_FILE);
+                setMess(MESS_SAVE);
+                break;
+            case CHECK_CHANGED:
+            case CHECK_NO_FORMAT:
+                m_Error = ERROR_FORMAT;
+            default:
+                setStep(STEP_ERROR);
+                break;
+            }
+        }
+        break;
+    }
+}
 
 void cMcSave::formatComplete() {
     int ret;
@@ -1077,7 +1130,22 @@ void cMcSave::makeIconSys() {
             digit[m_Second / 10], digit[m_Second % 10]);
 }
 
-INCLUDE_ASM(saveDataCheck__7cMcSavePvT1Ui);
+int cMcSave::saveDataCheck(void *pData0, void *pData1, unsigned int size) {
+    unsigned int byteNum = size % 4;
+    u32 *pWord0 = (u32 *)pData0;
+    u32 *pWord1 = (u32 *)pData1;
+    for (unsigned int i = 0; i < size / 4; i++) {
+        if (*pWord0++ != *pWord1++) {
+            return false;
+        }
+    }
+    for (unsigned int i = 0; i < byteNum; i++) {
+        if (*((u8 *)pWord0)++ != *((u8 *)pWord1)++) {
+            return false;
+        }
+    }
+    return true;
+}
 
 int cMcSave::ASyncCommandCheck(int ret) {
     m_Error = ERROR_NONE;

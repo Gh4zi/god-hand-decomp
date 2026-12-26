@@ -68,3 +68,5 @@ Do not leave senseless code (`size++; size--;`, results nobody reads) as the ans
 - `lbu v0; beq v0,i; daddu v1,v0` (a loaded bound is copied before the loop), ours loads it into `v1` at once -> the bound is read in the loop's condition, not in a local
   (`p < m_pList->m_pEnd`), or through a getter with the member's narrow type: `getPartsNum() != i` (`cOmDoor::Initialize`).
 - The game jumps to the test at the bottom (`b`), ours copies the test in front of the loop -> a part of the test is an inline function that takes a `const int &`: `i < getGroupEnd(group)` (`cOl12::breakGroup`).
+- The bound is calculated in front of the loop and copied to a second register (`addu v1; sltu; daddu a2,v1`) -> no local for it: the expression stands in the condition (`while (p < (u64 *)((u8 *)pSave + SIZE))`, `i < size / 4`).
+- No test in front of a second loop though its counter was set far above (`sll v0,a2,2; addu ...` with a counter that is 0) -> `do { } while (no < NUM)` with a `break`.

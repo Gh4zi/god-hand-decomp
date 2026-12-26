@@ -124,6 +124,7 @@ public:
     enum {
         MESS_NONE = 0,          /* the list */
         MESS_CHECK = 1,
+        MESS_CHECK_BOOT = 2,
         MESS_SAVE = 3,
         MESS_LOAD = 4,
         MESS_FORMAT = 5,
@@ -139,10 +140,14 @@ public:
         MESS_FORMAT_ERROR = 15,
         MESS_NO_CARD_SAVE = 16,
         MESS_NO_CARD = 17,
+        MESS_NO_CARD_BOOT = 18,
         MESS_FULL = 19,
+        MESS_FULL_BOOT = 20,
         MESS_CANCEL_SAVE = 21,
         MESS_CANCEL = 22,
-        MESS_NO_FILE = 24
+        MESS_CANCEL_BOOT = 23,
+        MESS_NO_FILE = 24,
+        MESS_FULL_FILE_BOOT = 25
     };
 
     /* m_Error. GUESS: the names */
@@ -154,7 +159,8 @@ public:
         ERROR_WRITE = 6,
         ERROR_FORMAT = 7,
         ERROR_NO_FILE = 8,      /* no saved game, or the card is not formatted */
-        ERROR_COMMAND = 9       /* the library has not taken the command */
+        ERROR_COMMAND = 9,      /* the library has not taken the command */
+        ERROR_FULL_FILE = 10    /* no place for a new saved game, but there are some already */
     };
 
     /* what the functions ...Check() say about the result of a command. GUESS: the names */

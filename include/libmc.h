@@ -30,7 +30,9 @@ enum {
     sceMcResDeniedPermit = -5,
     sceMcResNotEmpty = -6,
     sceMcResUpLimitHandle = -7,
-    sceMcResFailReplace = -8
+    sceMcResFailReplace = -8,
+    sceMcIniErrKernel = -101,   /* of sceMcInit() */
+    sceMcIniErrOldMcserv = -120
 };
 
 /* of the memory cards; sceMcGetInfo() */

@@ -1,37 +1,337 @@
+#include <new>
+#include "cMcBoot.h"
+#include "bit.h"
+#include "cHeap.h"
+#include "cMcPort.h"
+#include "cSnd.h"
+#include "memory.h"
 #include "include_asm.h"
+#include "pad.h"
+#include "string.h"
+#include "Sys.h"
 
-INCLUDE_ASM(Initialize__7cMcBoot);
+cMcBoot McBoot;
 
-INCLUDE_ASM(End__7cMcBoot);
+void cMcBoot::Initialize() {
+    cMcSys::Initialize();
+    m_Flag |= FLAG_BOOT;
+    workInit();
+}
 
-INCLUDE_ASM(workInit__7cMcBoot);
+void cMcBoot::End() {
+    if (m_pInfo) {
+        SubScrHeap.free(m_pInfo);
+    }
+    cMcSys::End();
+}
 
-INCLUDE_ASM(Main__7cMcBoot);
+void cMcBoot::workInit() {
+    m_Error = ERROR_NONE;
+    m_CheckNo = 0;
+    m_IsYes = 0;
+    m_IsEnd = 0;
+    field_0x0d = 0;
+    m_IsFree = 0;
+    m_pInfo = 0;
+    m_pInfo = (u8 *)_MemoryAlloc(INFO_SIZE * FILE_NUM, 0x40, SubScrHeap);
+    if (!m_pInfo) {
+        m_IsEnd = 1;
+        return;
+    }
+    clearInfo();
+    m_Count = 0;
+    DispInit(2);
+    setStep(STEP_SLOT_CHECK);
+}
 
-INCLUDE_ASM(Control__7cMcBoot);
+void cMcBoot::Main() {
+    Initialize();
+    while (!McBoot.m_IsEnd) {
+        Control();
+        Sleep(1);
+    }
+    End();
+}
 
-INCLUDE_ASM(slotCheck__7cMcBoot);
+void cMcBoot::Control() {
+    switch (m_Step) {
+    case STEP_SLOT_CHECK:
+        slotCheck();
+        break;
+    case STEP_FILE_CHECK:
+        fileCheck();
+        break;
+    case STEP_FILE_LOAD:
+        fileLoad();
+        break;
+    case STEP_ERROR:
+        errorProc();
+        break;
+    }
+    SetDisp();
+    m_Count++;
+}
 
-INCLUDE_ASM(fileCheck__7cMcBoot);
+void cMcBoot::slotCheck() {
+    int ret;
+
+    switch (m_SubStep) {
+    case 0:
+        setMess(MESS_CHECK_BOOT);
+        clearInfo();
+        bitOff(Sys.m_Flag584, cSys::FLAG584_MC_FILE);
+        m_IsFree = 0;
+        m_Retry = 0;
+    case 1:
+        ret = McPort.GetInfo(false);
+        if (!ASyncCommandCheck(ret)) {
+            setStep(STEP_ERROR);
+            return;
+        }
+        m_SubStep = 2;
+        break;
+    case 2:
+        if (McPort.CheckCommand(&ret) == true) {
+            switch (GetInfoCheck(ret)) {
+            case CHECK_OK:
+            case CHECK_CHANGED:
+                if (McPort.m_Type != sceMcTypePS2) {
+                    setError(ERROR_NO_CARD);
+                    return;
+                }
+                if (!McPort.m_IsFormat) {
+                    m_Retry++;
+                    if (m_Retry >= RETRY_NUM) {
+                        m_IsEnd = 1;
+                        waitCheck();
+                    } else {
+                        m_SubStep = 1;
+                    }
+                    return;
+                }
+                if (McPort.m_Free >= FILE_CLUSTER) {
+                    m_IsFree = 1;
+                    waitCheck();
+                    setStep(STEP_FILE_CHECK);
+                } else {
+                    setStep(STEP_FILE_CHECK);
+                }
+                break;
+            default:
+                setStep(STEP_ERROR);
+                break;
+            }
+        }
+        break;
+    }
+}
+
+void cMcBoot::fileCheck() {
+    int ret;
+
+    switch (m_SubStep) {
+    case 0:
+        m_SubStep = 1;
+        m_CheckNo = 0;
+    case 1:
+    next:
+        McPort.SetDirName(m_CheckNo);
+        ret = McPort.SearchFile("icon.sys", false);
+        if (!ASyncCommandCheck(ret)) {
+            setStep(STEP_ERROR);
+            return;
+        }
+        m_SubStep = 2;
+    case 2:
+        if (McPort.CheckCommand(&ret) == true) {
+            switch (SearchFileCheck(ret)) {
+            case CHECK_OK:
+                m_IsFile.on(m_CheckNo);
+            case CHECK_NO_FILE:
+                m_CheckNo++;
+                if (m_CheckNo >= FILE_NUM) {
+                    setStep(STEP_FILE_LOAD);
+                    break;
+                }
+                m_SubStep = 1;
+                goto next;
+            default:
+                setStep(STEP_ERROR);
+                break;
+            }
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM(fileLoad__7cMcBoot);
 
-INCLUDE_ASM(errorProc__7cMcBoot);
+void cMcBoot::errorProc() {
+    switch (m_SubStep) {
+    case 0:
+        m_SubStep = 1;
+        m_IsYes = 0;
+    case 1:
+        switch (m_Error) {
+        case ERROR_NO_CARD:
+            setMess(MESS_NO_CARD_BOOT);
+            break;
+        case ERROR_FULL:
+            setMess(MESS_FULL_BOOT);
+            break;
+        case ERROR_FULL_FILE:
+            setMess(MESS_FULL_FILE_BOOT);
+            break;
+        }
+        if (Sys.m_Key.m_Push & (KEY_MENU_DECIDE | KEY_MENU_CANCEL)) {
+            Snd.SeCall(SE_BLK_0, SE_DECIDE, -1, -1, 0, 0);
+            m_SubStep = 2;
+        }
+        break;
+    case 2:
+        setMess(MESS_CANCEL_BOOT);
+        if (Sys.m_Key.m_Onon & (KEY_CURSOR_LEFT | KEY_CURSOR_RIGHT)) {
+            Snd.SeCall(SE_BLK_0, SE_CURSOR, -1, -1, 0, 0);
+            m_IsYes = m_IsYes != 1;
+        } else if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+            if (m_IsYes == 1) {
+                Snd.SeCall(SE_BLK_0, SE_DECIDE, -1, -1, 0, 0);
+                m_IsEnd = 1;
+            } else {
+                Snd.SeCall(SE_BLK_0, SE_CANCEL, -1, -1, 0, 0);
+                setStep(STEP_SLOT_CHECK);
+            }
+        } else if (Sys.m_Key.m_Push & KEY_MENU_CANCEL) {
+            Snd.SeCall(SE_BLK_0, SE_CANCEL, -1, -1, 0, 0);
+            m_IsYes = 0;
+            setStep(STEP_SLOT_CHECK);
+        }
+        break;
+    }
+}
 
-INCLUDE_ASM(ASyncCommandCheck__7cMcBooti);
+int cMcBoot::ASyncCommandCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret == sceMcResSucceed) {
+        return true;
+    }
+    switch (ret) {
+    case -200:
+    case -210:
+    case -100:
+    case -91:
+        m_Error = ERROR_COMMAND;
+        break;
+    default:
+        m_Error = ERROR_COMMAND;
+        break;
+    }
+    return false;
+}
 
-INCLUDE_ASM(GetInfoCheck__7cMcBooti);
+int cMcBoot::GetInfoCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret == sceMcResSucceed) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResChangedCard:
+    case sceMcResNoFormat:
+        return CHECK_CHANGED;
+    case sceMcResDeniedPermit:
+    default:
+        m_Error = ERROR_NO_CARD;
+        return CHECK_ERROR;
+    }
+}
 
-INCLUDE_ASM(SearchFileCheck__7cMcBooti);
+int cMcBoot::SearchFileCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret > 0) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResSucceed:
+    case sceMcResNoEntry:
+    case sceMcResNotEmpty:
+        return CHECK_NO_FILE;
+    case sceMcResNoFormat:
+        return CHECK_NO_FORMAT;
+    case sceMcResChangedCard:
+    case sceMcResFullDevice:
+    case sceMcResDeniedPermit:
+    default:
+        m_Error = ERROR_NO_CARD;
+        break;
+    }
+    return CHECK_ERROR;
+}
 
-INCLUDE_ASM(ReadOpenCheck__7cMcBooti);
+int cMcBoot::ReadOpenCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret >= 0) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResNoEntry:
+    case sceMcResDeniedPermit:
+        m_Error = ERROR_FULL;
+        break;
+    case sceMcResFullDevice:
+        m_Error = ERROR_FULL;
+        break;
+    case sceMcResUpLimitHandle:
+        m_Error = ERROR_FULL;
+        break;
+    case sceMcResNoFormat:
+    default:
+        m_Error = ERROR_NO_CARD;
+        break;
+    }
+    return CHECK_ERROR;
+}
 
-INCLUDE_ASM(ReadFileCheck__7cMcBooti);
+int cMcBoot::ReadFileCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret >= 0) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResFullDevice:
+        m_Error = ERROR_FULL;
+        break;
+    case sceMcResNoEntry:
+        m_Error = ERROR_FULL;
+        break;
+    case sceMcResDeniedPermit:
+        m_Error = ERROR_FULL;
+        break;
+    case sceMcResNoFormat:
+        m_Error = ERROR_NO_CARD;
+        break;
+    default:
+        m_Error = ERROR_NO_CARD;
+        break;
+    }
+    return CHECK_ERROR;
+}
 
-INCLUDE_ASM(ReadFileCloseCheck__7cMcBooti);
-
-INCLUDE_ASM(func_00001010);
-
-INCLUDE_ASM(_GLOBAL_$I$D__GodHand_prog_cMcBoot.cpp8Mbaaa);
-
-INCLUDE_ASM(_GLOBAL_$D$D__GodHand_prog_cMcBoot.cpp6pdaaa);
+int cMcBoot::ReadFileCloseCheck(int ret) {
+    m_Error = ERROR_NONE;
+    if (ret == sceMcResSucceed) {
+        return CHECK_OK;
+    }
+    switch (ret) {
+    case sceMcResNoEntry:
+        m_Error = ERROR_FULL;
+        break;
+    case sceMcResNoFormat:
+        m_Error = ERROR_NO_CARD;
+        break;
+    case sceMcResDeniedPermit:
+    default:
+        m_Error = ERROR_NO_CARD;
+        break;
+    }
+    return CHECK_ERROR;
+}

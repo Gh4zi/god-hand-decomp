@@ -6,6 +6,7 @@
 #include "cGame.h"
 #include "cMessage.h"
 #include "cMcPort.h"
+#include "cMcBoot.h"
 #include "cMcSave.h"
 #include "cObjBase.h"
 #include "cObjBaseArray.h"

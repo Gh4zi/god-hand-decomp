@@ -18,7 +18,7 @@ void cMcSys::Initialize() {
     field_0xd0 = 0;
     m_FrameRate = Sys.m_FrameRate;
     ClockTimeInit();
-    Sys.m_Flag584 |= 0x4000;
+    bitOn(Sys.m_Flag584, 14);
     if (Sys.m_Pad[0].m_StickToCross == 0) {
         Sys.m_Pad[0].m_StickToCross = 1;
         m_Flag |= FLAG_STICK;
@@ -26,7 +26,13 @@ void cMcSys::Initialize() {
     m_Flag |= FLAG_ACTIVE;
 }
 
-INCLUDE_ASM(End__6cMcSys);
+void cMcSys::End() {
+    if (m_Flag & FLAG_STICK) {
+        Sys.m_Pad[0].m_StickToCross = 0;
+    }
+    ReleseIdData();
+    bitOff(Sys.m_Flag584, 14);
+}
 
 void cMcSys::SetDisp() {
     if (!(m_Flag & FLAG_DISP)) {
@@ -188,7 +194,18 @@ void cMcSys::SetDisp() {
     FilterAnim();
 }
 
-INCLUDE_ASM(CursorAnim__6cMcSys);
+void cMcSys::CursorAnim() {
+    if (m_Flag & FLAG_DISP) {
+        m_Id.getIDWork(MARK_ARROW_UP)->m_Y -= 0.5f;
+        if (m_Id.getIDWork(MARK_ARROW_UP)->m_Y < 75.0f) {
+            m_Id.getIDWork(MARK_ARROW_UP)->m_Y = 81.0f;
+        }
+        m_Id.getIDWork(MARK_ARROW_DOWN)->m_Y += 0.5f;
+        if (m_Id.getIDWork(MARK_ARROW_DOWN)->m_Y > 342.0f) {
+            m_Id.getIDWork(MARK_ARROW_DOWN)->m_Y = 336.0f;
+        }
+    }
+}
 
 void cMcSys::FilterAnim() {
     if (!(m_Flag & FLAG_DISP)) {
@@ -222,7 +239,34 @@ void cMcSys::AddProgressCnt(int no) {
     }
 }
 
-INCLUDE_ASM(setProgressSave__6cMcSys);
+void cMcSys::setProgressSave() {
+    f32 frames[PROGRESS_NUM] = { 80.0f, 100.0f, 100.0f, 100.0f, 30.0f, 80.0f };
+    f32 now = 0.0f;
+    int no = 0;
+    f32 sum = 0.0f;
+    for (int i = 0; i < PROGRESS_NUM; i++) {
+        sum += frames[i];
+    }
+    do {
+        if (!m_ProgressCnt[no]) {
+            break;
+        }
+        now += frames[no];
+        no++;
+    } while (no < PROGRESS_NUM);
+    if (no == 0) {
+        return;
+    }
+    if (no != m_ProgressNo) {
+        m_ProgressAdd = (now / sum - m_Progress) / frames[no - 1];
+        m_ProgressNo = no;
+    }
+    f32 progress = m_Progress + m_ProgressAdd;
+    if (progress > 1.0f) {
+        progress = 1.0f;
+    }
+    setProgress(progress);
+}
 
 void cMcSys::setProgressTime(f32 frames) {
     f32 progress = m_Progress + 1.0f / frames;
@@ -280,7 +324,49 @@ void cMcSys::SetPrintSaveData(int top, int move) {
     }
 }
 
-INCLUDE_ASM(SetPrintSaveDataSub__6cMcSysiiiiiiScUsUs);
+void cMcSys::SetPrintSaveDataSub(int row, int no, int savePoint, int hour, int minute, int second, s8 level, u16 room, u16 clearNum) {
+    int stage = room >> 8;
+    int roomNo = room & 0xFF;
+    f32 scale[3] = { 0.75f, 0.75f, 0.75f };
+    f32 scaleUS[3] = { 1.1f, 1.0f, 1.1f };
+    SetIdDisp((eMcIdMarkNo)(row + MARK_ROW_NO), true);
+    SetIdNumber((eMcIdMarkNo)(row + MARK_ROW_NO), no + 1);
+    if (savePoint == SAVE_POINT_NONE) {
+        SetIdDisp((eMcIdMarkNo)(row + MARK_ROW), false);
+        SetIdDisp((eMcIdMarkNo)(row + MARK_ROW_NO_DATA), true);
+        SetIdMess((eMcIdMarkNo)(row + MARK_ROW_NO_DATA), 0x2006);
+        SetIdColor((eMcIdMarkNo)(row + MARK_ROW_NO), 0x801E1C1E);
+        return;
+    }
+    SetIdDisp((eMcIdMarkNo)(row + MARK_ROW), true);
+    SetIdDisp((eMcIdMarkNo)(row + MARK_ROW_NO_DATA), false);
+    SetIdColor((eMcIdMarkNo)(row + MARK_ROW_NO), 0x80808080);
+    u32 mess;
+    if (stage) {
+        u32 no = roomNo + 0x2023;
+        mess = (stage - 1) * 16 + no;
+    } else {
+        mess = 0x20A3;
+    }
+    if (mess >= 0x20A4) {
+        mess = 0x20A3;
+    }
+    SetIdMess((eMcIdMarkNo)(row + MARK_ROW_PLACE), mess);
+    SetIdScale((eMcIdMarkNo)(row + MARK_ROW_PLACE), 0.75f, 0.75f);
+    SetIdNumber((eMcIdMarkNo)(row + MARK_ROW_HOUR), hour);
+    SetIdNumber((eMcIdMarkNo)(row + MARK_ROW_MINUTE), minute);
+    SetIdNumber((eMcIdMarkNo)(row + MARK_ROW_SECOND), second);
+    f32 *pScale = Sys.m_Language == cSys::LANGUAGE_US ? scaleUS : scale;
+    SetIdMess((eMcIdMarkNo)(row + MARK_ROW_LEVEL), level + 0x2000);
+    SetIdScale((eMcIdMarkNo)(row + MARK_ROW_LEVEL), pScale[level], 1.0f);
+    if (clearNum) {
+        SetIdNumber((eMcIdMarkNo)(row + MARK_ROW_CLEAR_NUM), clearNum);
+        SetIdMess((eMcIdMarkNo)(row + MARK_ROW_CLEAR), 0x20A6);
+    } else {
+        SetIdDisp((eMcIdMarkNo)(row + MARK_ROW_CLEAR_NUM), false);
+        SetIdMess((eMcIdMarkNo)(row + MARK_ROW_CLEAR), 0x2005);
+    }
+}
 
 int cMcSys::SetIdData(const char *path, bool a) {
     eDvdId id = Dvd.ReadAlloc(path, &m_pIdData, SubScrHeap, DVD_ID_NONE, 0, 0, 0);
@@ -298,9 +384,68 @@ int cMcSys::SetIdData(const char *path, bool a) {
     return 0;
 }
 
-INCLUDE_ASM(ReleseIdData__6cMcSys);
+void cMcSys::ReleseIdData() {
+    if (m_pIdData) {
+        m_Id.release();
+        IDManager->releaseIDData((eIdData)11);
+        cHeap *heap = &SubScrHeap;
+        if (m_pIdData) {
+            heap->free(m_pIdData);
+        }
+        m_pIdData = 0;
+        m_Flag &= ~FLAG_DISP;
+        m_Flag &= ~FLAG_GAME_MOVE;
+    }
+}
 
-INCLUDE_ASM(DispInit__6cMcSysUi);
+int cMcSys::DispInit(unsigned int kind) {
+    char path[0x40];
+
+    IDManager->getLocalFileName(path, "idsavecore", -1);
+    if (!SetIdData(path, true)) {
+        return 0;
+    }
+    if (kind == 0) {
+        SetIdDisp(MARK_TITLE_SAVE, true);
+        SetIdDisp(MARK_TITLE_LOAD, false);
+    } else if (kind == 1) {
+        SetIdDisp(MARK_TITLE_SAVE, false);
+        SetIdDisp(MARK_TITLE_LOAD, true);
+    }
+    SetIdDisp(MARK_LIST, true);
+    for (int i = 0; i < ROW_NUM; i++) {
+        SetIdNumber((eMcIdMarkNo)(i + MARK_ROW_NO), i);
+        SetIdDisp((eMcIdMarkNo)(i + MARK_ROW), false);
+        SetIdDisp((eMcIdMarkNo)(i + MARK_ROW_NO_DATA), false);
+    }
+    SetIdDisp(MARK_FILTER, true);
+    SetIdDisp(MARK_ROW_CURSOR, false);
+    m_Id.restartAnim();
+    if (kind == 2) {
+        SetIdDisp(MARK_LIST, false);
+        SetIdDisp(MARK_FILTER, false);
+        SetIdDisp(MARK_14, false);
+        SetIdDisp(MARK_TITLE_SAVE, false);
+        SetIdDisp(MARK_TITLE_LOAD, false);
+        SetIdScale(MARK_WINDOW, 1.0f, 1.4f);
+        m_Id.getIDWork(MARK_WINDOW)->m_Y += 100.0f;
+        m_Id.getIDWork(MARK_WINDOW_TEXT)->m_Y += 80.0f;
+        m_Id.getIDWork(MARK_YES_POS)->m_Y += 125.0f;
+        m_Id.getIDWork(MARK_NO_POS)->m_Y += 125.0f;
+        m_Id.getIDWork(MARK_YES)->m_Y += 125.0f;
+        m_Id.getIDWork(MARK_NO)->m_Y += 125.0f;
+    } else {
+        SetIdDisp(MARK_HELP0, true);
+        SetIdDisp(MARK_HELP1, true);
+        SetIdDisp(MARK_HELP2, true);
+        SetIdDisp(MARK_HELP3, true);
+        SetIdMess(MARK_HELP0, 0x20A4);
+        SetIdMess(MARK_HELP1, 0x20A5);
+        SetIdMess(MARK_HELP2, 0x20A4);
+        SetIdMess(MARK_HELP3, 0x20A5);
+    }
+    return 1;
+}
 
 void cMcSys::SetIdMess(eMcIdMarkNo no, unsigned int mess) {
     if (m_Flag & FLAG_DISP) {
@@ -411,7 +556,14 @@ void cMcSys::GameTaskSuspend() {
 void cMcSys::GameTaskSignal() {
 }
 
-INCLUDE_ASM(MakeCheckSum__6cMcSysP12GH_SAVE_WORK);
+u64 cMcSys::MakeCheckSum(GH_SAVE_WORK *pSave) {
+    u64 sum = 0x9BE6FA3B72AFDA1DUL;
+    u64 *p = (u64 *)pSave;
+    while (p < (u64 *)((u8 *)pSave + GH_SAVE_WORK::CHECK_SIZE)) {
+        sum ^= *p++;
+    }
+    return sum;
+}
 
 void cMcSys::ClockTimeInit() {
     memset(&m_NewClock, 0, sizeof(m_NewClock));

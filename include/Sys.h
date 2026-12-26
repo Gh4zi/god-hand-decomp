@@ -35,6 +35,7 @@ public:
     };
     /* numbers of the bits of m_Flag584 */
     enum {
+        FLAG584_MC_FILE = 2,     /* a saved game was found on the memory card at the start */
         FLAG584_BONUS_MOVIE = 54 /* GUESS: all films of cSubScrBonus can be seen, else the first only */
     };
     /* numbers of the bits of m_Flag58c */
