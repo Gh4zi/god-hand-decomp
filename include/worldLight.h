@@ -120,7 +120,9 @@ public:
     LIGHT_DATA_TBL m_LightTbl[LIGHT_NUM]; /* 0x80 */
     u8 field_0x7080[0xEC80];               /* 0x7080 */
     ROOM_LIGHT_DATA m_RoomLight[ROOM_LIGHT_NUM]; /* 0x15D00 GUESS: the names */
-    u8 field_0x16200[0x88];                /* 0x16200 */
+    u8 field_0x16200[0x30];                /* 0x16200 */
+    f32 m_KageRate;                        /* 0x16230 GUESS: the name; how dark the shadows are */
+    u8 field_0x16234[0x54];                /* 0x16234 */
     int m_CurrentNo;                       /* 0x16288 GUESS: the name; of m_RoomLight */
 };
 

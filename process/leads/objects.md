@@ -76,10 +76,10 @@
 - `cOl40` (a carriage beaten to pieces, seven parts with a look each) and `cOm5a` (door with a face that bites, sister of `cOl2c` and `cOmDoor2`) are complete but for the parked functions. What decided:
   a vector whose `w` is stored again: a block of its own for each damage unit; `box += 0.1f;` before the box of the scenery; an object's part of a tail behind `if (all) {..} else {..}`: the first branch is the negated one; `m_HpMax = hp; setHp(hp);`;
   `int hp = m_Hp; hp -= damage;`; a conversion that calls `fptoui` is `(u32)`; `Sys.m_Stage` (0x5B1) chooses the hit points; a list of `case 26: .. case 39:` for `slti; slti` with the upper limit first.
-- `cOmItem`: header complete, 23 of 26 functions. Open: `R0_wait` (0x1c0678, 6,736 bytes, untouched: `draft.py --unit cOmItem -f R0_wait__7cOmItem` gives a readable draft, `m_Rno2` 0 to 23: 0, 1 falls, 2, 3 lies there, 4, 5 picked up, 10 to 12 a chest opens, 20 to 23 the scroll or the reel in it rises),
-  `isInReach`, `setBlockObj` (parked). `ang = absF(ang);` before the test gives `mov.s; c.lt.s; bc1f; neg.s`. The drafts name members of `Sys` 0x10 too low; the comments of `funcasm.py` are right.
+- `cOmItem` and `cOmSetParam` are complete. What decided in `cOmItem::R0_wait`: `hp`, `add` as variables of the whole `case 4`, `hpMax` in the block of each `case`; inline getters for the player's `m_Hp`, `m_HpMax`;
+  `CreateObj` written in both arms (the pointer is loaded again behind the join); `bitOnTop(&Sys.m_Flag584, 36)` for `Sys.m_Unknown588 |= 0x8000000`; angles as `RAD(x)`.
 - `cOl1b` (a bridge), `cOl2b` (three joints) are complete, `cOl21` (a floating platform) but for `R0_move`, `cOmScrfix` but for `R0_break` (both parked), `cObjBase` but for `KageDraw`
-  (2,424 bytes, untouched: `draft.py --unit cObjBase -f KageDraw__8cObjBase` is readable; it needs names for 0x15ec60 and 0x15eee0 of `cSubScr`, 0x15a6a0 of `Quaternion_2`, 0x135ec8 of `obb`).
+  (parked at 73.8%, `process/parked/cObjBase/`).
   What decided: a loop over `m_Sub[i]` and a table of angles takes no pointer to the `cOmSub`, but a `cVec` for the difference; `quarter = PI / 2.0f` and `size` as locals in front of two loops;
   `bool isReverse = (Rnd() & 1) == 0;` for `xori; andi`; `RAD(x)` as `x * (PI / 180.0f)`; `m_SeqEff[i].` written each time in place of a pointer.
-- `cOmThrow` is done; `cOmSub` and `cOmSetParam` are files of their own (`cOmSub.md`). Next, untouched: `cOmSetParam`, `cOmItem::R0_wait`, `objCock`, `objScroll`.
+- `cOmThrow` is done; `cOmSub` and `cOmSetParam` are files of their own (`cOmSub.md`). Next, untouched: `objCock`, `objScroll`.

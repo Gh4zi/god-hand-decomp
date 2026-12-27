@@ -9,7 +9,19 @@
 #include "vec.h"
 
 struct SEQ_DATA_HEADER_1;
-struct _COBJBASE_SHADOWDATA;
+
+/* one part of an object that throws a shadow. GUESS: the names of the members */
+struct _COBJBASE_SHADOWDATA {
+    enum {
+        PARTS_END = 0xFF
+    };
+
+    f32 m_Size;    /* 0x0 */
+    u8 m_PartsNo;  /* 0x4 PARTS_END: the list ends here */
+    u8 m_Num;      /* 0x5 so many pictures up to the next part */
+    u8 m_Alpha;    /* 0x6 */
+    u8 field_0x7;  /* 0x7 */
+};
 
 /* the packets of a shadow; an object has two, one for each of the two pictures */
 struct GP_KAGE_WORK {
@@ -61,6 +73,9 @@ struct OBJ_SEQ_EFFECT {
 };
 
 void Gp_init_kage(GP_KAGE_WORK *p);
+/* GUESS: the names of these two; one picture of the shadow, or none */
+void setKageQuad(GP_KAGE_WORK::QUAD *pQuad, const cVec &pos, const Quaternion &rot, u8 alpha, f32 size);
+void clearKageQuad(GP_KAGE_WORK::QUAD *pQuad);
 
 class cObjBase : public cObj {
 public:
@@ -124,7 +139,7 @@ public:
     GP_KAGE_WORK *m_pKageWork;           /* 0x450: two of them */
     u8 field_0x454[0xC];                 /* 0x454 */
     cVec field_0x460;                    /* 0x460 */
-    u8 field_0x470[0x4];                 /* 0x470 */
+    f32 field_0x470;                     /* 0x470: the height of the shadow */
     int m_FloorAttr;                     /* 0x474 GUESS: the kind of the ground on which it stands, 0 = none */
     u8 field_0x478[0x8];                 /* 0x478 */
     cVec field_0x480;                    /* 0x480 */
