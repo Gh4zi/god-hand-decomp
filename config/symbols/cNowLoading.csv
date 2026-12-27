@@ -1,0 +1,6 @@
+image,addr,name,from
+main,0x2b6598,init__11cNowLoading,ours
+main,0x2b6600,nowLoadingTask__Fv,static
+main,0x3c2554,IsRun,static
+main,0x3c2555,IsEnd,static
+main,0x5e8038,TheNowLoading,static

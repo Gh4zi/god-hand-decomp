@@ -1,2 +1,15 @@
 image,addr,name,from
-main,0x2b6598,init__11cNowLoading,ours
+main,0x2b6a40,moveBust__10cObjSimple,ours
+main,0x2b6da0,moveHands__10cObjSimple,ours
+main,0x2b6fe8,moveParent__10cObjSimple,ours
+main,0x2b79e0,moveRing__10cObjSimple,ours
+main,0x2b80d0,swingRing__10cObjSimpleiff,ours
+main,0x2b6688,getShadowType__Fi,static
+main,0x3c2560,RingPartsNo,static
+main,0x3c2580,RingRatePlus,static
+main,0x3c25a0,RingRateMinus,static
+main,0x3c25c0,RingMin,static
+main,0x3c25e0,RingMax,static
+main,0x44b360,noShadowId,static
+main,0x44b378,humanShadowId,static
+main,0x44b410,plShadowId,static

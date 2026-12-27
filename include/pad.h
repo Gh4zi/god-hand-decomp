@@ -209,12 +209,34 @@ struct PAD_ACT {
     u8 m_UnknownE[2]; /* 0xE */
 };
 
+/* GUESS: the name. The file with the programs for the other processor (IOP) */
+struct IRX_FILE {
+    struct ENTRY {
+        char m_Name[16]; /* 0x00 */
+        u32 m_Offset;    /* 0x10 from the start of the file */
+        u32 m_Size;      /* 0x14 */
+        u8 field_0x18[0x8]; /* 0x18 */
+    };
+
+    u8 field_0x00[0x8]; /* 0x00 */
+    int m_Num;          /* 0x08 */
+    u8 field_0x0c[0x4]; /* 0x0C */
+    ENTRY m_Entry[1];   /* 0x10 m_Num of them */
+};
+
 class classPAD_WORK {
 public:
     enum {
         ACT_NUM = 32
     };
 
+    classPAD_WORK() { m_pIrx = 0; }
+    /* GUESS: the names of the next five */
+    void rebootIop();
+    void loadModules();
+    int loadModule(const char *name, int argLen, const char *arg); /* from the file, else from the disc; below 0: failed */
+    void loadIrxFile();
+    void freeIrxFile();
     void systemInit(); /* loads the modules for the controllers. GUESS: the names of this and the next */
     void update();     /* move(), but not while the disc has an error */
     void init();
@@ -243,6 +265,9 @@ public:
     PAD_DATA m_Data2;        /* 0x480 */
     PAD_SETUP m_Setup2;      /* 0x4A0 */
     u8 m_ActOn;              /* 0x4B8 the option for the vibration */
+    u8 m_Unknown4B9[7];      /* 0x4B9 */
+    IRX_FILE *m_pIrx;        /* 0x4C0 */
+    /* size 0x500 */
 };
 
 extern classPAD_WORK g_ps2;

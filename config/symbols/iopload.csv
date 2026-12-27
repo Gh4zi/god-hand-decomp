@@ -1,0 +1,10 @@
+image,addr,name,from
+main,0x2bdff8,systemInit__13classPAD_WORK,ours
+main,0x2be028,rebootIop__13classPAD_WORK,ours
+main,0x2be0f0,loadModules__13classPAD_WORK,ours
+main,0x2be200,update__13classPAD_WORK,ours
+main,0x2be240,loadModule__13classPAD_WORKPCciT1,ours
+main,0x2be458,loadIrxFile__13classPAD_WORK,ours
+main,0x2be4e8,freeIrxFile__13classPAD_WORK,ours
+main,0x2be510,__static_initialization_and_destruction_0$iopload,static
+main,0x2be530,_GLOBAL_$I$src_iopload.cpp,static

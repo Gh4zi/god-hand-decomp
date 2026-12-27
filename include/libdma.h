@@ -11,6 +11,7 @@ struct sceDmaChan;
 #define SCE_DMA_SPR 0x80000000
 
 extern "C" {
+int sceDmaReset(int mode);
 int sceDmaSync(sceDmaChan *d, int mode, int timeout);
 void sceDmaSend(sceDmaChan *d, void *tag);
 }

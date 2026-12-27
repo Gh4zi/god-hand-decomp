@@ -46,7 +46,6 @@ static cSe SndSe[cSnd::SE_MAX];
 static cBgm SndBgm[cSnd::BGM_MAX];
 
 extern "C" {
-int func_002BE240(classPAD_WORK *pWork, const char *name, int argLen, const char *arg);
 int func_003A11F8();
 void func_00325DD8();
 void func_002D2E38(void *p);
@@ -104,17 +103,17 @@ void cSnd::Init() {
 }
 
 void cSnd::LoadModule() {
-    while (func_002BE240(&g_ps2, "cdrom0:\\MODULES\\LIBSD.IRX;1", 0, 0) < 0) {
+    while (g_ps2.loadModule("cdrom0:\\MODULES\\LIBSD.IRX;1", 0, 0) < 0) {
     }
-    while (func_002BE240(&g_ps2, "cdrom0:\\MODULES\\SDRDRV.IRX;1", 0, 0) < 0) {
+    while (g_ps2.loadModule("cdrom0:\\MODULES\\SDRDRV.IRX;1", 0, 0) < 0) {
     }
-    while (func_002BE240(&g_ps2, "cdrom0:\\MODULES\\SDHD.IRX;1", 0, 0) < 0) {
+    while (g_ps2.loadModule("cdrom0:\\MODULES\\SDHD.IRX;1", 0, 0) < 0) {
     }
-    while (func_002BE240(&g_ps2, "cdrom0:\\MODULES\\SNDDRV.IRX;1", 7, "dmach=0") < 0) {
+    while (g_ps2.loadModule("cdrom0:\\MODULES\\SNDDRV.IRX;1", 7, "dmach=0") < 0) {
     }
     SdeSystemInit();
     func_003A11F8();
-    while (func_002BE240(&g_ps2, "cdrom0:\\MODULES\\CRI_ADXI.IRX;1", 0x13, "sdinit=0") < 0) {
+    while (g_ps2.loadModule("cdrom0:\\MODULES\\CRI_ADXI.IRX;1", 0x13, "sdinit=0") < 0) {
     }
 }
 

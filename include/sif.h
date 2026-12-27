@@ -16,6 +16,13 @@ enum {
 };
 
 extern "C" {
+int sceSifRebootIop(const char *image);
+int sceSifSyncIop(void);
+int sceSifLoadFileReset(void);
+int sceSifLoadModule(const char *name, int args, const char *argp);
+int sceSifLoadModuleBuffer(const void *addr, int args, const char *argp);
+int sceSifInitIopHeap(void);
+int sceFsReset(void);
 unsigned int sceSifSetDma(sceSifDmaData *data, int num);
 int sceSifDmaStat(unsigned int id); /* below 0: it is done */
 void *sceSifAllocIopHeap(unsigned int size);

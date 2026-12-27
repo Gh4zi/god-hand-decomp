@@ -19,7 +19,6 @@
 #include "string.h"
 #include "Sys.h"
 
-extern "C" int func_002BE240(classPAD_WORK *, const char *, int, const char *); /* a driver for the other processor */
 void MoveEffect();
 void ObjTrans();
 
@@ -32,10 +31,10 @@ cMc::cMc() {
 }
 
 void cMc::LoadIrx() {
-    while (func_002BE240(&g_ps2, "cdrom0:\\MODULES\\MCMAN.IRX;1", 0, 0) < 0) {
+    while (g_ps2.loadModule("cdrom0:\\MODULES\\MCMAN.IRX;1", 0, 0) < 0) {
     }
     char arg[] = "thpri=104";
-    while (func_002BE240(&g_ps2, "cdrom0:\\MODULES\\MCSERV.IRX;1", strlen(arg) + 1, arg) < 0) {
+    while (g_ps2.loadModule("cdrom0:\\MODULES\\MCSERV.IRX;1", strlen(arg) + 1, arg) < 0) {
     }
     m_TopNo = -1;
     m_CursorNo = -1;

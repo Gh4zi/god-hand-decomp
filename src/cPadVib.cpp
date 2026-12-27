@@ -1,112 +1,103 @@
 #include "cPadVib.h"
+#include "Sys.h"
+#include "pad.h"
 #include "include_asm.h"
 
-INCLUDE_ASM(clear__18cCollisionUserData);
+cPadVib PadVib;
 
-INCLUDE_ASM(func_002BB068);
-
-INCLUDE_ASM(func_002BB098);
-
-INCLUDE_ASM(set__18cCollisionUserDataiPv);
-
-INCLUDE_ASM(get__18cCollisionUserDatai);
-
-INCLUDE_ASM(__15cCollisionShapeRC7cMatrixRC4cVecT2);
-
-INCLUDE_ASM(update__15cCollisionShape);
-
-INCLUDE_ASM(setOffsetPos__15cCollisionShapeRC4cVec);
-
-INCLUDE_ASM(setOffsetRot__15cCollisionShapeRC4cVec);
-
-INCLUDE_ASM(updateOffset__15cCollisionShape);
-
-INCLUDE_ASM(checkSphereSphere__15cCollisionUtilsRC4cVecfT1f);
-
-INCLUDE_ASM(checkSphereCapsule__15cCollisionUtilsRC4cVecfRC7cMatrixff);
-
-INCLUDE_ASM(checkSphereCylinder__15cCollisionUtilsRC4cVecfRC7cMatrixff);
-
-INCLUDE_ASM(checkSphereBox__15cCollisionUtilsRC4cVecfRC7cMatrixPC4cVec);
-
-INCLUDE_ASM(func_002BB868);
-
-INCLUDE_ASM(checkSphereRectbox__15cCollisionUtilsRC4cVecfRC7cMatrixT1);
-
-INCLUDE_ASM(checkSphereLine__15cCollisionUtilsRC4cVecfRC7cMatrixT1);
-
-INCLUDE_ASM(checkCapsuleCapsule__15cCollisionUtilsRC7cMatrixffT1ff);
-
-INCLUDE_ASM(func_002BC0F8);
-
-INCLUDE_ASM(checkCapsuleCylinder__15cCollisionUtilsRC7cMatrixffT1ff);
-
-INCLUDE_ASM(checkCapsuleBox__15cCollisionUtilsRC7cMatrixffT1PC4cVec);
-
-INCLUDE_ASM(func_002BC950);
-
-INCLUDE_ASM(checkCapsuleRectbox__15cCollisionUtilsRC7cMatrixffT1RC4cVec);
-
-INCLUDE_ASM(checkCapsuleLine__15cCollisionUtilsRC7cMatrixffT1RC4cVec);
-
-INCLUDE_ASM(checkCapsulePoint__15cCollisionUtilsRC7cMatrixffRC4cVec);
-
-INCLUDE_ASM(checkCylinderCylinder__15cCollisionUtilsRC7cMatrixffT1ff);
-
-INCLUDE_ASM(checkCylinderBox__15cCollisionUtilsRC7cMatrixffT1PC4cVec);
-
-INCLUDE_ASM(checkCylinderRectbox__15cCollisionUtilsRC7cMatrixffT1RC4cVec);
-
-INCLUDE_ASM(checkCylinderLine__15cCollisionUtilsRC7cMatrixffT1RC4cVec);
-
-INCLUDE_ASM(checkCylinderPoint__15cCollisionUtilsRC7cMatrixffRC4cVec);
-
-INCLUDE_ASM(checkBoxBox__15cCollisionUtilsRC7cMatrixPC4cVecT1T2);
-
-INCLUDE_ASM(checkBoxRectbox__15cCollisionUtilsRC7cMatrixPC4cVecT1RC4cVec);
-
-INCLUDE_ASM(checkBoxLine__15cCollisionUtilsRC7cMatrixPC4cVecT1RC4cVec);
-
-INCLUDE_ASM(checkBoxPoint__15cCollisionUtilsRC7cMatrixPC4cVecRC4cVec);
-
-INCLUDE_ASM(checkRectboxRectbox__15cCollisionUtilsRC7cMatrixRC4cVecT1T2);
-
-INCLUDE_ASM(checkRectboxLine__15cCollisionUtilsRC7cMatrixRC4cVecT1T2);
-
-INCLUDE_ASM(checkRectboxPoint__15cCollisionUtilsRC7cMatrixRC4cVecT2);
-
-INCLUDE_ASM(systemInit__7cPadVib);
+void cPadVib::systemInit() {
+    m_pFile = (FILE_HEAD *)(Sys.m_pTex[1] + (u32)Sys.m_pTex);
+    stopSeq();
+    m_IsOn = 1;
+}
 
 INCLUDE_ASM(moveCk__7cPadVib);
 
-INCLUDE_ASM(func_002BDC00);
+void cPadVib::move() {
+    if (!m_pFile || !m_pSeq) {
+        return;
+    }
+    u8 large = getPower(m_pLarge, m_pSeq->m_LargeNum, m_Frame);
+    u8 small = getPower(m_pSmall, m_pSeq->m_SmallNum, m_Frame);
+    g_ps2.Pad_act_set((large << 16) | (PAD_ACT::FLAG_LARGE << 24), (1 << Sys.m_Unknown564) << 16);
+    m_SmallSum += small;
+    if (m_SmallSum >= 0xFF) {
+        m_SmallSum -= 0xFF;
+        g_ps2.Pad_act_set(PAD_ACT::FLAG_SMALL << 24, (1 << Sys.m_Unknown564) << 16);
+    }
+    m_Frame += m_Speed;
+    int last = getLastFrame();
+    if (m_Flag & FLAG_LOOP) {
+        if (m_Frame >= last - 1.0f) {
+            m_Frame -= last - 1.0f;
+        }
+    } else if (m_Frame > last - 1.0f) {
+        stopSeq();
+    }
+}
 
-INCLUDE_ASM(func_002BDD90);
+int cPadVib::getLastFrame() {
+    int last = 0;
 
-INCLUDE_ASM(func_002BDDE0);
+    if (m_pSeq->m_LargeNum) {
+        int no = m_pSeq->m_LargeNum - 1;
+        last = m_pLarge[no].m_Frame;
+    }
+    if (m_pSeq->m_SmallNum) {
+        int no = m_pSeq->m_SmallNum - 1;
+        int frame = m_pSmall[no].m_Frame;
+        if (last < frame) {
+            last = frame;
+        }
+    }
+    return last;
+}
 
-INCLUDE_ASM(func_002BDEE8);
+int cPadVib::getPower(KEY *pKey, int num, f32 frame) {
+    KEY *pFrom = findKeyBefore(pKey, num, frame);
+    KEY *pTo = findKeyBehind(pKey, num, frame);
 
-INCLUDE_ASM(func_002BDF30);
+    if (!pFrom || !pTo) {
+        return 0;
+    }
+    if (pFrom == pTo) {
+        return pFrom->m_Power;
+    }
+    f32 rate = (frame - pFrom->m_Frame) / (pTo->m_Frame - pFrom->m_Frame);
+    return (int)(pFrom->m_Power * (1.0f - rate) + pTo->m_Power * rate);
+}
 
-INCLUDE_ASM(setSeq__7cPadVibiUif);
+cPadVib::KEY *cPadVib::findKeyBefore(KEY *pKey, int num, f32 frame) {
+    for (int i = num - 1; i >= 0; i--) {
+        if (pKey[i].m_Frame <= frame) {
+            return &pKey[i];
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM(stopSeq__7cPadVib);
+cPadVib::KEY *cPadVib::findKeyBehind(KEY *pKey, int num, f32 frame) {
+    for (int i = 0; i < num; i++) {
+        if (pKey[i].m_Frame >= frame) {
+            return &pKey[i];
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM(systemInit__13classPAD_WORK);
+void cPadVib::setSeq(int no, u32 flag, f32 speed) {
+    SEQ *pSeq = m_pFile->m_Seq;
+    int num = m_pFile->m_SeqNum;
+    m_pSeq = &pSeq[no];
+    m_pLarge = (KEY *)&pSeq[num] + m_pSeq->m_KeyNo;
+    m_pSmall = m_pLarge + m_pSeq->m_LargeNum;
+    m_SeqNo = no;
+    m_Flag = flag;
+    m_Speed = speed;
+    m_Frame = 0.0f;
+    m_SmallSum = 0;
+}
 
-INCLUDE_ASM(func_002BE028);
-
-INCLUDE_ASM(func_002BE0F0);
-
-INCLUDE_ASM(update__13classPAD_WORK);
-
-INCLUDE_ASM(func_002BE240);
-
-INCLUDE_ASM(func_002BE458);
-
-INCLUDE_ASM(func_002BE4E8);
-
-INCLUDE_ASM(func_002BE510);
-
-INCLUDE_ASM(func_002BE530);
+void cPadVib::stopSeq() {
+    m_pSeq = 0;
+}

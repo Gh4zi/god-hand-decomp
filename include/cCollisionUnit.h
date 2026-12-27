@@ -239,6 +239,9 @@ public:
     void clear();
     int set(int key, void *p); /* 0: no place is free */
     void *get(int key);
+    /* 0: there is none */
+    Entry *find(int key);
+    Entry *findFree();
 
     Entry m_Entry[NUM]; /* 0x00 */
     /* size 0x20 */

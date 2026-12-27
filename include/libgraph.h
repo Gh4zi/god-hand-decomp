@@ -245,6 +245,7 @@ enum {
 };
 
 extern "C" {
+void sceGsResetPath(void);
 int sceGsSyncV(int mode);
 void sceGsResetGraph(short mode, short inter, short omode, short ffmode);
 void sceGsSetDefDBuffDc(sceGsDBuffDc *dc, short psm, short w, short h, short ztest, short zpsm, short clear);

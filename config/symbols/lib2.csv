@@ -1,3 +1,5 @@
 image,addr,name,from
+main,0x398b90,sceCdSearchFile,ours
+main,0x3b5e50,sceSifLoadModuleBuffer,ours
 main,0x3964a0,sceGsGetIMR,ours
 main,0x396008,sceGsPutIMR,ours

@@ -92,5 +92,7 @@ void ClothReset(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen); /* to the places t
 
 void EmClothInit(eObjId id, cObj *obj, PEN_INFO *pen, CLOTH_INFO *cloth);
 void EmClothMove(eObjId id, cObj *obj, PEN_INFO *pen, CLOTH_INFO *cloth);
+/* GUESS: the name; m_pBody */
+void EmClothSetBody(cObj *pBody, CLOTH_INFO *cloth);
 
 #endif

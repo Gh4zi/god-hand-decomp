@@ -63,7 +63,7 @@ So in the game a local or an inline function stands between the root and a call:
 - `cIDBase`: cIDBase::setPosAnim, cIDBase::getPosLine, cIDBase::getPosCurve
 - `cMc`: AddWind__5ClothRC4cVecfT1f
 - `cModel`: func_0014D828
-- `cObjSimple`: func_002B6A40, func_002B79E0 (2)
+- `cObjSimple`: cObjSimple::moveBust, cObjSimple::moveRing (2)
 - `cOm52`: func_001A70D8 (2)
 - `cOmBase`: calcParabolaVector__7cOmBaseR4cVecRC4cVecT2ff (3)
 - `cOmThrow`: cOmThrow::R1_discard, cOmThrow::R1_fall, cOmThrow::R1_throw

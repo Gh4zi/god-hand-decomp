@@ -1,0 +1,25 @@
+#include "cObjTestSet.h"
+#include "Sys.h"
+#include "bit.h"
+#include "cCamera.h"
+#include "motion.h"
+
+int cObjTestSet::Initialize() {
+    field_0x4d4 = 0;
+    m_TransFlag |= TRANS_LIGHT;
+    field_0x4a8 |= 0x10000000;
+    return 1;
+}
+
+void cObjTestSet::Move() {
+    if (!bitCk(Sys.m_StopFlag, 28)) {
+        if (m_pMotion && !field_0x4d4) {
+            changeMotion(this, (u32)m_pMotion, 0, 0, 1.0f, 0.0f, 0);
+        }
+        if (field_0x2f8 & 1) {
+            m_Rot = CamWork()->m_Rot;
+            setRotationOrder(4);
+        }
+        calcParts();
+    }
+}

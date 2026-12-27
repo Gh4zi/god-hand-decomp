@@ -301,10 +301,14 @@ start,unit,name_from,start_from,opt,inline,between
 0x2b2438,file_2b2438,guess,names,2,,0x2b17a8-0x2b2438
 0x2b48a0,cMovie,class,init,2,,
 0x2b5c20,cNode,class,init,2,,
-0x2b6598,literals_44b338,guess,none,2,,
-0x2b6598,cObjSimple,class,names,2,,0x2b6598-0x2b6688
+0x2b6598,cNowLoading,guess,names,2,,
+0x2b6688,cObjSimple,class,names,2,,
+0x2b8820,cObjTestSet,class,block,2,,
 0x2b8990,cCollisionUnit,class,block,2,,
-0x2bb040,cPadVib,guess,init,2,,
+0x2bb040,cCollisionShape,guess,init,2,,
+0x2bb3f0,cCollisionUtils,guess,names,2,,
+0x2bdb78,cPadVib,guess,names,2,,
+0x2bdff8,iopload,path,block,2,,
 0x2be550,cRelSys,guess,init,2,,
 0x2be968,literals_44c188,guess,none,2,,
 0x2be968,cRoomSave,guess,init,2,,
