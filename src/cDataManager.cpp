@@ -273,7 +273,21 @@ void cDataHolder::move() {
     }
 }
 
-INCLUDE_ASM(load__11cDataHolder6eObjIdP5cHeap);
+void *cDataHolder::load(eObjId id, cHeap *pHeap) {
+    char name[16];
+    int fileNo = FileNoFromObjId(id);
+    m_pHeap = pHeap;
+    FileNameFromObjId(name, id);
+    m_DvdId = Dvd.ReadAlloc(name, &m_pData, *m_pHeap, DVD_ID_NONE, 0, 0, 0);
+    if (m_DvdId == DVD_ID_NONE) {
+        return 0;
+    }
+    m_FileNo = fileNo;
+    m_State = STATE_LOADING;
+    m_Flag |= 1 << FLAG_LOADING;
+    m_Id = id;
+    return m_pData;
+}
 
 bool cDataHolder::isLoaded() {
     if (m_Flag & (1 << FLAG_LOADING)) {

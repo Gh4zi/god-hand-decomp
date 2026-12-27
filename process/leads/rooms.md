@@ -287,5 +287,5 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - `lqc2; sqc2` in place of three floats at a second use of the same place on the stack: not an assignment but a new `cVec pos(em.getPos())`, the first `cVec` stands in a block of its own (r604 `taskLastEm`, 80% to a match).
 - A wait whose `sleep` stands behind the test and jumps back to it: `if (!a || b != c) { sleep(1); } else { break; }` (r604 `taskOpen`). The first value of a fade is a `0.0f` of its own in front of `f32 alpha = 0.0f;`.
 - Two arms that the game puts behind the whole outer loop: each ends with its own `break` out of the inner loop, the rarer case last (r700 `taskPillar`). A draw that is repeated until it fits: `while (1) { draw; if (free) break; if (count++ > 512) return 0; }` (r700 `addEm`).
-- `tools/retry_parked.py` gives no result for a `static` function that is `func_...` in the room: put it into a copy of the room and compare with `-f taskX__Fv@r604:0x878`.
+- `tools/retry_parked.py` knows a `static` function that is `func_...` in the room by the name of the text (`taskX.cpp`) and the address in its head comment (`func_000010E0` or `0x10E0`): write both.
 - Not looked at again: the open functions of r204, r103, r601, r201, r607, r600, r000, r304, r305, r105, r500.
