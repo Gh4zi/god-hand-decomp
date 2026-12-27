@@ -723,7 +723,7 @@ address, size in bytes, what is visible
   A `(flag & 0x8000)` of the save that is `lbu 0x15; dsrl 7`: an inline function that returns `(m_Flag & flag) != 0` as `int`. `sltiu` against a small number behind a getter: the getter returns `u32` (`getItemNumInRoom`).
 - **States 3, 4, 8, 10 of the last third are done** (`R1_damageBlowBack`, `R1_damageBlowFar`, `R1_damageLaunch`, `R1_damageSlam`; 18 KB in one session), also `R0_damage` and `R0_die`: they run the states of `R1_damage_func` (0x3bf738) and `R1_die_func` (0x3bf878). What decided:
   the bodies of `switch (irand() % 3)` stand `default: case 0:`, 1, 2, and each of them is there although two are equal; `jr` with `lw a1,0x304` in its delay slot before a pair of motions: the case in front of it has no `break`, its numbers are lost (`case OBJ_ID_EM0F..` of `R1_damageLaunch`);
-  `if ((wall = func_00271EB0()) == 0 || wall >= 3)` with `u32 wall`; a level `slti 5; slti 2`: `case 1: break;` stands there; a table up to 0x27E: `case OBJ_ID_EM56: case OBJ_ID_EM7E: default:`; a call, then the same test again: two `if` in a row, not one;
+  `if ((wall = ckHitWall()) == 0 || wall >= 3)` with `u32 wall`; a level `slti 5; slti 2`: `case 1: break;` stands there; a table up to 0x27E: `case OBJ_ID_EM56: case OBJ_ID_EM7E: default:`; a call, then the same test again: two `if` in a row, not one;
   a branch that ours has twice at the end of a `switch` over kinds: `default:` first (`em_short.py --variants` with all orders of the arms shows it in one call).
 - Still open in the last third: 0x252070, 0x253048, 0x2557f8 (parked, 98.8 to 99.9%), 0x268dc8 (parked, 98.6%), `createBomb`, `setGotoAwayDanger` (98%), `ckSeePlayer` (90%), 0x271810, 0x271eb0 and the parked small ones behind it.
 - **`moveAttack` and `shoot` are done** (14 KB, from the drafts of `em_post.py` in 6 and 7 rounds). What decided: vectors that are made behind the first test are declared in the block of the `if`;
@@ -761,4 +761,6 @@ address, size in bytes, what is visible
   (`setGotoPlayerSide`, the effect in `setDamageEffect`); the four `m_Rno` stores written out in place of `setRno(..)` when `li v0,1` of the return stands between them, `m_MutekiTime` behind them; a number chosen by a `switch` goes into a local (`f32 z;`) and the vector is filled behind it (0x253048);
   vectors filled by single members, not by `set()`, before `*= mtx` (`ckFrontWall`); `SetEffectParts` returns `int` (0x2557f8: two registers changed places behind the call).
 - A fast loop for one function of `cEm00`: `try.py scratch/h.cpp --image main -f FUNC --variants V.cpp`, where `h.cpp` is the head of `cEm00.cpp` up to the first `/* ----`: 2 s per version in place of 15.
-- Open in `cEm00` now: `setup`, `ckDamage`, `Move`, 0x214de0, 0x21fd50, `GetPlMotion`, 0x249960, 0x252070, 0x268dc8, `createBomb`, 0x26e7a0, 0x271eb0, `offSunglass`.
+- Open in `cEm00` now: `setup`, `ckDamage`, 0x249960, 0x252070, 0x268dc8, `offSunglass`.
+- What decided the large ones (27 December 2026): `Move` a constant condition around ChkHit and all behind it; 0x214de0 `flag |= 0x40;` as a statement; 0x21fd50 the default body first and `case OBJ_ID_OM68:` with the same body again; `ckHitWall` (0x271eb0)
+  the full `setRno(this, 1, 3, 2, 1)` in the `if` in place of `m_Rno2 = 2` alone; `createBomb` a test that takes the hand by reference.

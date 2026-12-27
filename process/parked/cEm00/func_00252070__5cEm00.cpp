@@ -1,6 +1,7 @@
 /* 99.5%, 5 registers: at 'm_Flag |= 0x20000; m_Flag |= 0x10000; *m_pPos += m_WorkVec[2]' the constant 0x10000 gets $a0 and m_pPos $a1, the game the other way round.
    Excluded: the order of the two flags, m_MutekiTime in front, between and behind. Next: an inline for the speed, or a local pointer to the place. m_WorkVec needs a third element (0x5E0, now m_WorkF) 
-   Also excluded: all 24 orders of the four statements, a local pointer, inline functions, m_WorkF as a cVec, permute.py (5 minutes). Next: a return type (SetEffectParts returned int, that solved 0x2557f8). */
+   Also excluded: all 24 orders of the four statements, a local pointer, inline functions, m_WorkF as a cVec, permute.py (5 minutes). Calculated: both get their register in local-alloc, the constant has 2 uses over 10 instructions, m_pPos 2 uses over 12; the game needs m_pPos first: a third use of it, or the constant alive longer. Also excluded: bitOn(), a pointer, a reference, operator+= by name, with all orders.
+   Next: a return type (SetEffectParts returned int, that solved 0x2557f8). */
 void cEm00::func_00252070() {
     u16 flag;
     u32 motion;

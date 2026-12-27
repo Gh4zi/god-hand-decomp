@@ -530,7 +530,7 @@ public:
     void getHitPos(cVec *pOut); /* GUESS: the name; the place for the effect of a blow */
     void func_002717D0();
     void setDamageEffect();
-    int func_00271EB0();
+    int ckHitWall();
     int setGotoWeapon(); /* 1: it goes to a weapon on the ground */
     int canLostHead(); /* GUESS: the name; not in the Japanese version, not after setNoLost */
     void setLostHead(); /* GUESS: the names of these two; the head comes off, if canLostHead allows it */
