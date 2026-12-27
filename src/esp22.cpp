@@ -149,7 +149,7 @@ void esp22::drawOne() {
     pReg += 2;
     int texW;
     int texH;
-    getTex0Size(&cVram_work.m_Tex0[texNo][Sys.m_FrameNo & 1], &texW, &texH);
+    getTex0Size(&cVram_work.m_Tex0[texNo][Sys.m_FrameNo & 1].m_Data, &texW, &texH);
     f32 du = (f32)(texW / m_PatCols) / (f32)texW;
     f32 dv = (f32)(texH / m_PatRows) / (f32)texH;
     f32 u = (f32)(m_PatPicNo % m_PatCols) * du;

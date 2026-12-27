@@ -60,6 +60,7 @@ struct PACKET_REG {
             f32 s;
             f32 t;
         };
+        u32 part[2]; /* the two halves */
     };
     u64 addr;
 

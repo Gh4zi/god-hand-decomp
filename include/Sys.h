@@ -45,6 +45,7 @@ public:
     enum {
         FLAG58C_ALL_GOD_REEL = 65,
         FLAG58C_DRAW_COLL = 91, /* draws the collision of the scenery */
+        FLAG58C_NO_TEX = 11, /* no textures are sent */
         FLAG58C_E3 = 75 /* the version for a show, see cE3 */
     };
     enum {

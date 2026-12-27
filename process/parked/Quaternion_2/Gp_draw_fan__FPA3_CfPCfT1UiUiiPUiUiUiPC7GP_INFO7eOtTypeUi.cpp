@@ -21,7 +21,7 @@ GP_FAN_WORK *Gp_draw_fan(const f32 (*pos)[4], const f32 *s, const f32 *t, u32 nu
     case TEX_FILE_TIM2:
         setTexTim2(pPacket, pTex, texAddr, clutAddr, &tex0);
         break;
-    case TEX_FILE_TIM2_FAST:
+    case TEX_FILE_TIM2_32:
         setTexTim2Fast(pPacket, pTex, texAddr, clutAddr, &tex0);
         break;
     case TEX_FILE_PACK:
@@ -30,7 +30,7 @@ GP_FAN_WORK *Gp_draw_fan(const f32 (*pos)[4], const f32 *s, const f32 *t, u32 nu
         tex0.CBP = clutAddr;
         tex0.TCC = 1;
         break;
-    case TEX_FILE_NONE:
+    case TEX_FILE_SET:
         return NULL;
     }
     pPacket->head.dma = DMA_TAG_CNT | (size / 16 + 9);

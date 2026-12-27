@@ -13,7 +13,7 @@ GP_FT4_WORK *Gp_draw_spriteFT4(const f32 (*pos)[4], u32 color, u32 num, u32 *pTe
     case TEX_FILE_TIM2:
         setTexTim2(pPacket, pTex, texAddr, clutAddr, &tex0);
         break;
-    case TEX_FILE_TIM2_FAST:
+    case TEX_FILE_TIM2_32:
         setTexTim2Fast(pPacket, pTex, texAddr, clutAddr, &tex0);
         break;
     case TEX_FILE_PACK:
@@ -22,7 +22,7 @@ GP_FT4_WORK *Gp_draw_spriteFT4(const f32 (*pos)[4], u32 color, u32 num, u32 *pTe
         tex0.CBP = clutAddr;
         tex0.TCC = 1;
         break;
-    case TEX_FILE_NONE:
+    case TEX_FILE_SET:
         return NULL;
     }
     pPacket->head.dma = DMA_TAG_CNT | (13);

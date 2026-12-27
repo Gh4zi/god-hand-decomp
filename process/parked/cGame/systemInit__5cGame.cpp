@@ -3,8 +3,8 @@ void cGame::systemInit() {
     while (!bitCk(&Sys.m_Flag584, 13)) {
         GlobalTask.sleep(1);
     }
-    func_00150C10(&cVram_work, (void *)(Sys.m_pRoomHead[1] + (u32)Sys.m_pRoomHead), 1);
-    func_00150C10(&cVram_work, (void *)(Sys.m_pRoomHead[2] + (u32)Sys.m_pRoomHead), 1);
+    cVram_work.loadStatic((void *)(Sys.m_pRoomHead[1] + (u32)Sys.m_pRoomHead), 1);
+    cVram_work.loadStatic((void *)(Sys.m_pRoomHead[2] + (u32)Sys.m_pRoomHead), 1);
     IDSys->pManager = IDManager;
     IDManager->systemInit(SearchData(Sys.m_pSysData, "IDD", 0));
     g_SaveManager->systemInit();

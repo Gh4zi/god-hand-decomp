@@ -142,7 +142,6 @@ void gameTask();
 extern "C" {
 void func_0030AC38();
 void func_00306D10();
-void func_00150AA8(cVram *pVram);
 u8 func_002F1A90();
 void func_002F1758();
 void func_0030E538();
@@ -231,7 +230,7 @@ restart:
                 softReset();
                 goto restart;
             }
-            func_00150AA8(&cVram_work);
+            cVram_work.beginFrame();
             PadVib.moveCk();
             g_ps2.update();
             if (Sys.isType578() && !bitCkTop(Sys.m_StopFlag, 16)) {

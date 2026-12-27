@@ -102,7 +102,7 @@ void cGame::roomInit() {
     bitOff(Sys.m_Flag5e4, 15);
     g_SaveManager->roomInit();
     Sys.m_Unknown5D4 = 20;
-    func_00150C10(&cVram_work, (void *)(Sys.m_pRoomHead[4] + (u32)Sys.m_pRoomHead), 1);
+    cVram_work.loadStatic((void *)(Sys.m_pRoomHead[4] + (u32)Sys.m_pRoomHead), 1);
     SubScr->clearHistory();
     func_00299860(&cFilter_tag);
     Font->roomInit();

@@ -27,7 +27,7 @@ void MESH::setExtraTexture(int no) {
             cMeshPart part(data.getPart(i));
             u8 texNo = part.getTexNo();
             if (texNo != MESH_DATA::TEX_NONE) {
-                const void *file = func_001522C0(&cVram_work, Sys.m_pExtraTex, texNo);
+                const void *file = cVram_work.getPicture(Sys.m_pExtraTex, texNo);
                 int tex = cVram_work.load(file, no);
                 TEX_PACKET *pTex = m_pTex[frame][i];
                 pTex->tex0 = cVram_work.getTex0(tex);

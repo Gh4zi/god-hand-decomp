@@ -1,4 +1,7 @@
 #include "texture.h"
+#include "Sys.h"
+#include "bit.h"
+#include "cOtManager.h"
 #include "include_asm.h"
 #include "mtx.h"
 #include "vec.h"
@@ -51,40 +54,343 @@ void MtxMulVec(cVec &dst, const cMatrix &mtx, const cVec &src) {
     sceVu0ApplyMatrix(&dst.x, mtx, &src.x);
 }
 
-INCLUDE_ASM(func_001508F8);
+cVram::cVram() {
+    m_StaticTbp = STATIC_TBP;
+    m_StaticNum = 0;
+    m_StaticClutNum = 0;
+    m_StaticNo = 0;
+}
 
-INCLUDE_ASM(roomInit__5cVram);
+inline void IMAGE_TRANS::init() {
+    end.dma = DMA_TAG_END | 2;
+    end.vif[0] = VIF1_NOP;
+    end.vif[1] = VIF1_DIRECT | 2;
+    giftag.data = SCE_GIF_SET_TAG(1, 1, 0, 0, SCE_GIF_PACKED, 1);
+    giftag.addr = SCE_GIF_PACKED_AD;
+    texflush.data = 0xFF;
+    texflush.addr = SCE_GS_TEXFLUSH;
+    next.vif[0] = VIF1_FLUSH;
+    head.bitbltbuf.addr = SCE_GS_BITBLTBUF;
+    head.trxpos.data = 0;
+    head.trxpos.addr = SCE_GS_TRXPOS;
+    head.trxreg.addr = SCE_GS_TRXREG;
+    head.giftag.data = SCE_GIF_SET_TAG(4, 1, 0, 0, SCE_GIF_PACKED, 1);
+    head.giftag.addr = SCE_GIF_PACKED_AD;
+    head.trxdir.data = 0;
+    head.trxdir.addr = SCE_GS_TRXDIR;
+    head.imagetag.addr = 0;
+    ref.vif[0] = VIF1_NOP;
+}
 
-INCLUDE_ASM(func_00150AA8);
+void cVram::roomInit() {
+    m_TransNum = 0;
+    for (int i = TRANS_MAX; i != 0; i--) {
+        IMAGE_TRANS *p = m_Trans[i - 1];
+        p[0].init();
+        p[1].init();
+    }
+}
 
-INCLUDE_ASM(func_00150C10);
+INCLUDE_ASM(beginFrame__5cVram);
 
-INCLUDE_ASM(func_00150D78);
+int cVram::loadStatic(void *pFile, int kind) {
+    int no = -1;
+    if (pFile != NULL) {
+        if (kind == STATIC_TIM2) {
+            Tim2Load(m_StaticNo, (TIM2_FILEHEADER *)pFile, m_StaticTbp, GetClutAddr(m_StaticClutNum));
+            no = m_StaticNo;
+            m_StaticNum++;
+            m_StaticNo += TexWork[no].num;
+            m_StaticClutNum += TexWork[no].clutNum;
+            m_StaticTbp += TexWork[no].size;
+        }
+        if (kind == STATIC_PACK) {
+            int found = findPack(pFile);
+            if (found != -1) {
+                no = found;
+            } else {
+                TexPackLoad(m_StaticNo, (TEX_PACK *)pFile, m_StaticTbp, m_StaticClutNum, 1);
+                TexPackSend(m_StaticNo);
+                no = m_StaticNo;
+                m_StaticNum++;
+                TEX_PACK *pLoaded = TexWork[no].pPack;
+                m_StaticNo += TexWork[no].num;
+                m_StaticClutNum += pLoaded->clutNum;
+                m_StaticTbp += TexWork[no].size;
+            }
+        }
+    }
+    return no;
+}
 
-INCLUDE_ASM(func_00150DC8);
+s16 cVram::findPack(const void *pPack) {
+    int num = 256;
+    int no = 0;
+    if (pPack == NULL) {
+        return 0;
+    }
+    do {
+        if (TexWork[no].pPack == pPack) {
+            return no;
+        }
+        no++;
+        num--;
+    } while (num != 0);
+    return -1;
+}
 
-INCLUDE_ASM(func_00150F68);
+int cVram::sendPack(const TEX_PACK::TRANS *pTrans, int bp, int flag, int type) {
+    if (flag >= 0 && bitCk(Sys.m_Flag58c, cSys::FLAG58C_NO_TEX)) {
+        return -1;
+    }
+    if (m_TransNum == TRANS_MAX) {
+        return -1;
+    }
+    IMAGE_TRANS *p = &m_Trans[m_TransNum][Sys.m_FrameNo & 1];
+    m_TransNum++;
+    const IMAGE_HEAD *pHead = (const IMAGE_HEAD *)pTrans->addr;
+    p->next.dma = DMA_TAG_NEXT | 5 | DMA_ADDR(&p->ref);
+    p->next.vif[1] = VIF1_DIRECT | 5;
+    p->head.bitbltbuf = pHead->bitbltbuf;
+    if ((flag ^ SEND_CLUT) & SEND_CLUT) { /* FAKE: !(flag & SEND_CLUT) turns the two instructions round */
+        p->head.bitbltbuf.part[1] += bp;
+    } else {
+        p->head.bitbltbuf.part[1] = bp | 1 << 16;
+    }
+    p->head.trxreg = pHead->trxreg;
+    p->ref.dma = ((pHead->imagetag.part[0] & 0x7FFF) + 1) | DMA_TAG_REF | DMA_ADDR(&pHead->imagetag);
+    p->ref.vif[1] = ((pHead->imagetag.part[0] & 0x7FFF) + 1) | VIF1_DIRECT;
+    if (type == TYPE_DEFAULT || type == TYPE_3) {
+        OtManager.add(OT_TYPE_1, 14, p, &p->end);
+    } else if (type == TYPE_COCKPIT) {
+        OtManager.add(OT_TYPE_6, 8, p, &p->end);
+    } else if (type == TYPE_ALPHA) {
+        OtManager.add(OT_TYPE_1, 2, p, &p->end);
+    }
+    return 0;
+}
 
-INCLUDE_ASM(func_00151168);
+INCLUDE_ASM(sendImage__5cVramPCviiiiiii);
 
-INCLUDE_ASM(getTex0__5cVrami);
+int cVram::sendImage32(const void *pImage, int psm, int bp, int bw, int w, int h, int flag, int type) {
+    if (flag >= 0 && bitCk(Sys.m_Flag58c, cSys::FLAG58C_NO_TEX)) {
+        return -1;
+    }
+    if (m_TransNum == TRANS_MAX) {
+        return -1;
+    }
+    IMAGE_TRANS *p = &m_Trans[m_TransNum][Sys.m_FrameNo & 1];
+    m_TransNum++;
+    w /= 2;
+    if (psm == SCE_GS_PSMT4) {
+        h /= 4;
+    } else if (psm == SCE_GS_PSMT8) {
+        h /= 2;
+    }
+    u32 qwc = (w * h) >> 2;
+    p->next.dma = DMA_TAG_NEXT | 6 | DMA_ADDR(&p->ref);
+    p->next.vif[1] = VIF1_DIRECT | 6;
+    p->head.bitbltbuf.data = SCE_GS_SET_BITBLTBUF(0, 0, 0, bp, w / 64, SCE_GS_PSMCT32);
+    p->head.trxreg.data = SCE_GS_SET_TRXREG(w, h);
+    p->head.imagetag.data = SCE_GIF_SET_TAG(qwc, 1, 0, 0, SCE_GIF_IMAGE, 0);
+    p->ref.dma = (DMA_TAG_REF | qwc) | DMA_ADDR(pImage);
+    p->ref.vif[1] = VIF1_DIRECT | qwc;
+    if (type == TYPE_DEFAULT || type == TYPE_3) {
+        OtManager.add(OT_TYPE_1, 14, p, &p->end);
+    } else if (type == TYPE_COCKPIT) {
+        OtManager.add(OT_TYPE_6, 8, p, &p->end);
+    } else if (type == TYPE_ALPHA) {
+        OtManager.add(OT_TYPE_1, 2, p, &p->end);
+    }
+    return 0;
+}
 
-INCLUDE_ASM(load__5cVramPCvi);
+u64 cVram::getTex0(int no) {
+    return m_Tex0[no][Sys.m_FrameNo & 1].m_Data;
+}
 
-INCLUDE_ASM(getTexFileKind__FPUi);
+int cVram::load(const void *pTim2, int type) {
+    ENTRY *pEntry = &m_Entry[0][ENTRY_MAX - 1];
+    int *pTbp;
+    int *pCbp;
+    if (type == TYPE_COCKPIT) {
+        pEntry = &m_Entry[1][ENTRY_MAX - 1];
+        while (pEntry->pFile != ENTRY_FREE) {
+            if (pEntry->pFile == pTim2) {
+                return pEntry->no;
+            }
+            pEntry--;
+        }
+        if (pEntry == m_Entry[1]) {
+            return 0;
+        }
+        pTbp = &m_Pos[1].tbp;
+        pCbp = &m_Pos[1].cbp;
+    } else if (type == TYPE_ALPHA) {
+        pEntry = &m_Entry[2][ENTRY_MAX - 1];
+        while (pEntry->pFile != ENTRY_FREE) {
+            if (pEntry->pFile == pTim2) {
+                return pEntry->no;
+            }
+            pEntry--;
+        }
+        if (pEntry == m_Entry[2]) {
+            return 0;
+        }
+        pTbp = &m_Pos[2].tbp;
+        pCbp = &m_Pos[2].cbp;
+    } else {
+        while (pEntry->pFile != ENTRY_FREE) {
+            if (pEntry->pFile == pTim2) {
+                return pEntry->no;
+            }
+            pEntry--;
+        }
+        if (pEntry == m_Entry[0]) {
+            return 0;
+        }
+        pTbp = &m_Pos[0].tbp;
+        pCbp = &m_Pos[0].cbp;
+    }
+    int no = m_TexNum;
+    pEntry->pFile = pTim2;
+    pEntry->tbp = *pTbp;
+    pEntry->cbp = *pCbp;
+    pEntry->no = m_TexNum;
+    switch (getTexFileKind(pTim2)) {
+    case TEX_FILE_TIM2:
+        loadTim2((TIM2_FILEHEADER *)pTim2, pTbp, pCbp, type);
+        break;
+    case TEX_FILE_TIM2_32:
+        loadTim2As32((TIM2_FILEHEADER *)pTim2, pTbp, pCbp, type);
+        break;
+    case TEX_FILE_PACK:
+        loadPack((TEX_PACK *)pTim2, pTbp, pCbp, type);
+        break;
+    case TEX_FILE_SET:
+        loadSet((TEX_SET *)pTim2, pTbp, pCbp, type);
+        break;
+    }
+    return no;
+}
 
-INCLUDE_ASM(func_00151688);
+int getTexFileKind(const void *pFile) {
+    const char *id = (const char *)pFile;
+    if (id[0] == 'T') {
+        if (id[3] == '3') {
+            if (id[5] == 6) {
+                return TEX_FILE_TIM2_32;
+            }
+            return TEX_FILE_TIM2;
+        }
+        if (id[3] == '2') {
+            return TEX_FILE_TIM2;
+        }
+        if (id[1] == 'M') {
+            return TEX_FILE_SET;
+        }
+    }
+    return TEX_FILE_PACK;
+}
 
-INCLUDE_ASM(func_00151990);
+INCLUDE_ASM(loadPack__5cVramP8TEX_PACKPiT2i);
 
-INCLUDE_ASM(func_00151CC0);
+void cVram::loadTim2(TIM2_FILEHEADER *pFile, int *pTbp, int *pCbp, int type) {
+    TIM2_PICTUREHEADER *ph;
+    if (pFile->FormatId == 0) {
+        ph = (TIM2_PICTUREHEADER *)((u8 *)pFile + 0x10);
+    } else {
+        ph = (TIM2_PICTUREHEADER *)((u8 *)pFile + 0x80);
+    }
+    u32 num = pFile->Pictures;
+    int tbp = *pTbp;
+    int cbp = *pCbp;
+    for (u32 i = 0; i < num; i++) {
+        static const int psmtbl[] = { SCE_GS_PSMCT16, SCE_GS_PSMCT24, SCE_GS_PSMCT32, SCE_GS_PSMT4, SCE_GS_PSMT8 };
+        int psm = psmtbl[ph->ImageType - 1];
+        ph->GsTex0.PSM = psm;
+        int w = ph->ImageWidth;
+        int h = ph->ImageHeight;
+        u8 *pImage = (u8 *)ph + ph->HeaderSize;
+        sceGsTex0 tex0 = ph->GsTex0;
+        int tbw = Tim2CalcBufWidth(psm, w);
+        tex0.TBP0 = tbp;
+        tex0.TBW = tbw;
+        tex0.TCC = 1;
+        tex0.CPSM = 0;
+        tex0.CSM = 0;
+        tex0.CSA = 0;
+        tex0.CLD = 1;
+        tex0.CBP = cbp;
+        u8 *pClut = (u8 *)ph + ph->HeaderSize + ph->ImageSize;
+        m_Tex0[m_TexNum][Sys.m_FrameNo & 1].m_Data = *(u64 *)&tex0;
+        m_TexNum++;
+        sendImage(pImage, psm, tbp, tbw, w, h, 0, type);
+        m_ImageNum++;
+        if (ph->ImageType == TIM2_IDTEX8) {
+            sendImage(pClut, SCE_GS_PSMCT32, cbp, 1, 16, 16, 0, type);
+        } else if (ph->ClutSize != 0x40) {
+            sendImage(pClut, SCE_GS_PSMCT32, cbp, 1, 16, 16, 0, type);
+        } else {
+            sendImage(pClut, SCE_GS_PSMCT32, cbp, 1, 8, 2, 0, type);
+        }
+        cbp += 4;
+        m_ClutNum++;
+        tbp += ph->ImageSize / 256;
+        ph++;
+    }
+    *pTbp = tbp;
+    *pCbp = cbp;
+}
 
-INCLUDE_ASM(func_00151FA0);
+void cVram::loadTim2As32(TIM2_FILEHEADER *pFile, int *pTbp, int *pCbp, int type) {
+    static const int psmtbl[] = { SCE_GS_PSMCT16, SCE_GS_PSMCT24, SCE_GS_PSMCT32, SCE_GS_PSMT4, SCE_GS_PSMT8 };
+    TIM2_PICTUREHEADER *ph = (TIM2_PICTUREHEADER *)(pFile + 1);
+    int tbp = *pTbp;
+    int cbp = *pCbp;
+    int psm = psmtbl[ph->ImageType - 1];
+    ph->GsTex0.PSM = psm;
+    int w = ph->ImageWidth;
+    int h = ph->ImageHeight;
+    u8 *pImage = (u8 *)ph + ph->HeaderSize;
+    sceGsTex0 tex0 = ph->GsTex0;
+    int tbw = Tim2CalcBufWidth(psm, w);
+    tex0.TBP0 = tbp;
+    tex0.TBW = tbw;
+    tex0.TCC = 1;
+    tex0.CPSM = 0;
+    tex0.CSM = 0;
+    tex0.CSA = 0;
+    tex0.CLD = 1;
+    tex0.CBP = cbp;
+    u8 *pClut = (u8 *)ph + ph->HeaderSize + ph->ImageSize;
+    m_Tex0[m_TexNum][Sys.m_FrameNo & 1].m_Data = *(u64 *)&tex0;
+    m_TexNum++;
+    sendImage32(pImage, psm, tbp, tbw, w, h, 0, type);
+    m_ImageNum++;
+    if (ph->ImageType == TIM2_IDTEX8) {
+        sendImage(pClut, SCE_GS_PSMCT32, cbp, 1, 16, 16, 0, type);
+    } else if (ph->ClutSize != 0x40) {
+        sendImage(pClut, SCE_GS_PSMCT32, cbp, 1, 16, 16, 0, type);
+    } else {
+        sendImage(pClut, SCE_GS_PSMCT32, cbp, 1, 8, 2, 0, type);
+    }
+    m_ClutNum++;
+    tbp += ph->ImageSize / 256;
+    cbp += 4;
+    *pTbp = tbp;
+    *pCbp = cbp;
+}
 
-INCLUDE_ASM(func_001522C0);
+INCLUDE_ASM(loadSet__5cVramP7TEX_SETPiT2i);
+
+const void *cVram::getPicture(const void *pFile, u8 no) {
+    if (getTexFileKind(pFile) == TEX_FILE_SET) {
+        return (const void *)(((const TEX_SET *)pFile)->ofs[no] + (u32)pFile);
+    }
+    return pFile;
+}
 
 INCLUDE_ASM(searchTexNo__FPCUiUl);
 
-INCLUDE_ASM(func_001523F8);
-
-INCLUDE_ASM(func_00152428);
+cVram cVram_work;
