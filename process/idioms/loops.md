@@ -79,6 +79,8 @@ Do not leave senseless code (`size++; size--;`, results nobody reads) as the ans
 - Two pointers to one local array in a loop (`lbu a1,0(s1)` beside `daddu a0,s0`), one of them made anew from `sp`; ours has one -> the member is read through a getter: `set(list[i].getNo()); list[i].start();` (r601 `taskEm`, `R601Init`).
 - Packets written in a loop, other constants stay in front of it than in the game -> `p->set(a, b, c)` (inline: each constant lives until the stores) against three assignments, per packet; a limit as `int max = 38;` in the loop.
 - `slti` whose result nobody reads, and a value made twice around it -> an `if` whose two ways end in the same code.
+- A value stays in front of the inner loop in the game, ours takes it out of the outer one too -> the test on entry of the inner loop counts though it is gone at the end: `k < div` with `div` a local constant, not `k < 6`
+  (`esp03::setup`). The dump `-dL` gives the reason for each value: `Insn n: regno r (life n), savings n  moved` / `not desirable`.
 - The address of a local (`addiu a0,sp,0x50`) is made anew in the loop, ours takes it out into a saved register -> the call into the vector library stands in an inline function that takes the vector as `f32 (&)[4]`, or a `cVec` by value: `MtxApply`, `VecDiv`, `MtxRotX` of `mtx.h` (`Draw_Line2`, `drawCircleLine`).
 - A loop counts 8 to 1 with `bnel`, ours 7 to 0 with `bgezl` -> a second counter that runs down: `int num = 8; for (int i = 0; num != 0; i++, num--)`.
 - An address of a local is moved out in ours and made anew in the game, or the other way round, by one or two in `life` (`loops.py`): the notes of inline functions count. `a += b` of `cVec` has life 5, `vu0AddVectorXYZ(a.v, b.v)` 3; a copy through one more inline function has one more.

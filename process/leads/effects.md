@@ -75,6 +75,6 @@
 - `esp06` (glow: the small copy of the screen, blurred to the sides and up and down): all but `blur` (parked). A packet written with `*p++` in the text: macros, not inline functions (`p` by reference changes the first pass:
   84% for 56%). `p` that has an address on the stack shows the text: `*p = v; p++;` loads `p` again after each store, `*p++ = v` does not. The pointer to the quad is one variable of the function for all quads. `(x - DisplayW() / 2) * 16` in an
   inline function, else the constants are joined. Next to it: `cOm46`, `cOm47`, `cCollisionScroll` have the same quad (`A26A`).
-- `esp03` (a layer around an arm: two tubes with eight sides, a ball at each joint; the family of `esp37`): constructor, destructor and `update` match. `setup` and `Trans` are written out completely in
+- `esp03` (a layer around an arm: two tubes with eight sides, a ball at each joint; the family of `esp37`): constructor, destructor and `update` match. `setup` (99.02%, three registers at the top) and `Trans` (66%) are written out completely in
   `process/parked/esp03/`, each head says what is stuck. Found there: `cVec start; cVec end;`, not an array; a pointer from `getParts()` that is copied once more before its translation is read; a number in `.rodata` behind an array
   (6 at 0x44e2ec) = a local set in front of the loops that is only used as `(f32)div` inside them; `f32 y0;` declared in front of the first division puts it before the divisor on the stack.

@@ -1,10 +1,10 @@
-/* 97.55%, 814 instructions for 816. Include: capVu0.h, cHeap.h, memory.h.
-   1. The end of the loop over j: the game keeps 3 (div / 2) out of both loops and makes 3 + 1 anew in front of the loop over j (li 3; addiu $s7, 1), its test on entry is slti 4.
-      Ours: the test on entry and the one at the end share div / 2 + 1, both go out of the outer loop as 4 ($fp), and i + 1 gets $s7 for $fp. Everything behind it (0x82C to 0x964, 12 rows) follows from it.
-      Needed: an end whose "+ 1" is not the same expression as that of the entry, while div / 2 is. `j < -div / 2 + 1 + div` gives 98.16% (li -6; sra; addiu 7), only a hint. `-start + 1` with
-      `int start = -div / 2;` gives 98.04% (one negu too many). `div` has to be set in front of the outer loop: then 6 lies in .rodata behind the radii (0x44e2ec), as in the game.
-      Excluded: end or half as a variable inside or outside of the loop, >>, u32, <=, j from -div / 2 with j + 1, while loops, const int.
-   2. m_ParamB[0], [1], [2] at the top are read into $v1, $v0, $v1, ours $v0, $v1, $v0. Excluded: other types of the members, locals, another order. */
+/* 99.02%, 816 instructions of 816; only 11 rows at the top are left, all other rows are right. Include: capVu0.h, cHeap.h, memory.h.
+   Left: m_ParamB[0], [1], [2] at the top are read into $v1, $v0, $v1, ours $v0, $v1, $v0: the row changes registers each time, so one more scratch value stood in front that is gone at the end.
+      A second store there that stays (`m_RadiusX` again, `m_SideNum = m_ParamB[0]`) turns all three (99.4 to 99.6%, two instructions too many). Excluded: other types of the members, locals, another order, `++`, `?:`, `if`,
+      a member set twice to the same constant, the counts worked out from the members in place of the constants.
+   Found: 1. `int half = div / 2;` behind the loop over k, read by nobody, gives `li 3; addiu $s7, 1` in front of the loop over j and `slti 4` on entry, as in the game: a use of div / 2 stood there that leaves nothing
+      (not in j + div / 2, not in the head of the loop, not div / 2 + 1). It stays a FAKE until its cause is known. 2. `k < div`: its test on entry keeps the address of the cVec ($s1) in front of the loop over k.
+      3. `(j & 1) * 0.5f` written out in each of the four angles, no local. */
 int esp03::setup(tagEFF_PARAM *pParam) {
     m_RadiusX = m_pEst->m_ParamF[0];
     m_RadiusY = m_pEst->m_ParamF[1];
@@ -100,18 +100,17 @@ int esp03::setup(tagEFF_PARAM *pParam) {
             f32 y1 = capVu0Sin(Adjust_theta(ang1)) * radius[i];
             f32 radius0 = capVu0Cos(Adjust_theta(ang0)) * radius[i];
             f32 radius1 = capVu0Cos(Adjust_theta(ang1)) * radius[i];
-            f32 shift = (j & 1) * 0.5f;
-            for (int k = 0; k < BALL_DIV_NUM; k++) {
-                f32 angle0 = (k + 0.0f + shift) / div * (PI * 2.0f) - PI;
+            for (int k = 0; k < div; k++) {
+                f32 angle0 = (k + 0.0f + (j & 1) * 0.5f) / div * (PI * 2.0f) - PI;
                 f32 sin0 = capVu0Sin(Adjust_theta(angle0));
                 f32 cos0 = capVu0Cos(Adjust_theta(angle0));
-                f32 angle1 = (k + 0.5f + shift) / div * (PI * 2.0f) - PI;
+                f32 angle1 = (k + 0.5f + (j & 1) * 0.5f) / div * (PI * 2.0f) - PI;
                 f32 sin1 = capVu0Sin(Adjust_theta(angle1));
                 f32 cos1 = capVu0Cos(Adjust_theta(angle1));
-                f32 angle2 = (k + 1.0f + shift) / div * (PI * 2.0f) - PI;
+                f32 angle2 = (k + 1.0f + (j & 1) * 0.5f) / div * (PI * 2.0f) - PI;
                 f32 sin2 = capVu0Sin(Adjust_theta(angle2));
                 f32 cos2 = capVu0Cos(Adjust_theta(angle2));
-                f32 angle3 = (k + 1.5f + shift) / div * (PI * 2.0f) - PI;
+                f32 angle3 = (k + 1.5f + (j & 1) * 0.5f) / div * (PI * 2.0f) - PI;
                 f32 sin3 = capVu0Sin(Adjust_theta(angle3));
                 f32 cos3 = capVu0Cos(Adjust_theta(angle3));
                 m_pBallShape[no++] = cVec(sin0 * radius1, y1, cos0 * radius1);
@@ -119,6 +118,7 @@ int esp03::setup(tagEFF_PARAM *pParam) {
                 m_pBallShape[no++] = cVec(sin2 * radius1, y1, cos2 * radius1);
                 m_pBallShape[no++] = cVec(sin3 * radius0, y0, cos3 * radius0);
             }
+            int half = div / 2; /* FAKE: not used, keeps the end of the loop apart from its first test */
         }
     }
     return 1;

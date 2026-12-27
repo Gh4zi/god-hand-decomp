@@ -3,6 +3,9 @@
    Excluded: first as int or u32, its declaration, `first + j`, counting in the head of the loop or before `no += 3`, a pointer to g_EspCornerQ, `no` and `j` in other orders.
    permute.py: `pos = m_pPoint[first + 9]` two statements earlier puts both registers right and costs one lwc1 (98.51%, 875): only a hint.
    With SCE_GS_XYZ2 written before the data only at [no + 1].side[1] two rows more are right. Next idea: the four corners written by a macro or another order of st and xyz.
+   Cause (dump -dL): %hi(g_EspCornerQ) goes out of the loop over i in ours (`regno 1001 (life 6), savings 2 moved`: 1 of its own and 5 of the use with [0]) and is made again in front of the loop over j, where the
+   game has the pair `lui $v0; addiu $s5, $v0`. That makes the life of the address 8 instructions shorter. Needed: the use with [0] one step shorter, a longer body of the loop over i, or a [0] that does not count.
+   Excluded: st written by an inline function (f32 by value or reference, pointer: 87 to 91%; the number of the corner: 96.45%), a pointer or reference to the first corner, its st or the point, both products in one statement, t in front of s.
    Include: cCamera.h, display.h, mtx.h, texture.h. */
 void esp37::Trans() {
     if (m_Flag & FLAG_HIDE) {
