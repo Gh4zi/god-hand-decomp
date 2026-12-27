@@ -105,3 +105,5 @@
 - Two tests with different limits joined from `c.lt.s` on (`lui 16; b; lui 6.25; c.lt.s`) -> two `if` with the same body, one in each arm, each with its own braces and no `else if`.
 - **The tree of a small `switch` begins with another case, the operations are the same**: with an `int` and only cases from 0 to 127 the compiler weighs them like letters (0x38 counts more than 0x3C);
   the middle one of three first = the value is an `enum`, or a case lies above 127. Seen in `pl00::checkDamage` (`getNo46()`).
+- Each arm of a `switch` loads its own arguments (`$a0` again in each) and one shared `jal` with a `nop` follows -> the arms hold the call **and the whole `if` behind it**, not `x = f(18);` with a test afterwards.
+- `li 1; sltu; movn` for a value cut off to 0 at 1 or less, not `sltiu 2; movz` -> one variable: `u32 num = get(); if (num <= 1) num = 0;`.
