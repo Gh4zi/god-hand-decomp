@@ -751,6 +751,6 @@ INCLUDE_ASM(restartWorkAnim__7cIDBaseP7cIDWorkUs);
 
 INCLUDE_ASM(func_002ACBE8);
 
-INCLUDE_ASM(func_002ACC28);
+INCLUDE_ASM(setFlag__13cMessDrawFontii);
 
 INCLUDE_ASM(func_002ACC50);

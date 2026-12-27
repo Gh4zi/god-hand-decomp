@@ -1,15 +1,28 @@
+#include "bit.h"
 #include "cFont.h"
+#include "cIDManager.h"
 #include "cMessage.h"
 #include "cSnd.h"
+#include "gp.h"
 #include "include_asm.h"
 #include "messScript.h"
 #include "stageData.h"
 #include "Sys.h"
 
 enum { MESS_DIGITS = 4 }; /* the message with the letters 0 to 9 */
+enum { MESS_LETTER_TIME = 30 }; /* GUESS: the name; the time until the next letter */
+
+/* GUESS: the names of all these */
+extern u16 MessWaitTime;         /* frames, code 0x8700 sets it for the codes 0xA900 */
+extern u32 MessFontColor[10][5]; /* one row for each kind of text */
+extern MESS_WINDOW_PART MessWindowPart[10];
+extern u32 MessWindowColor;
+extern MESS_WINDOW MessWindow;
+extern MessScript MessScriptEmpty;
 
 int isIcon(const u16 *code);
-f32 getIconSize(); /* GUESS: the names of these two */
+f32 getIconSize();
+void drawIcon(const u16 *code, f32 x, f32 y, f32 scale); /* GUESS: the names of these three */
 
 void cMessage::systemInit() {
     getMessage()->m_pData[DATA_SYSTEM] = (MESS_DATA *)SearchData(Sys.m_pSysData, "MSD", 0);
@@ -27,7 +40,10 @@ const u16 *cMessage::getMessageAddr(u16 no) const {
 
 INCLUDE_ASM(getRubyAddr__C8cMessageUs);
 
-INCLUDE_ASM(getMessNo__8cMessageUsUs);
+int cMessage::getMessNo(u16 kind, u16 no) {
+    u16 messNo = m_pData[DATA_ROOM]->m_RoomTop + no;
+    return messNo | (DATA_ROOM << 12);
+}
 
 int cMessage::create(u32 no, cObj *obj, u8 group, s16 priority) {
     closeGroup(group);
@@ -208,7 +224,33 @@ int cMessCommon::getCodeSize(u16 code) {
     return 1;
 }
 
-INCLUDE_ASM(getCodeTime__11cMessCommonPCUs);
+u16 cMessCommon::getCodeTime(const u16 *code) {
+    if ((*code >> 15) != 0) {
+        switch (*code & 0xFF00) {
+        case 0xA400:
+            return code[1] * 900;
+        case 0xA900:
+            return MessWaitTime * 900;
+        case 0x8000:
+        case 0xA000:
+        case 0xA300:
+        case 0xA500:
+            return 0;
+        case 0xA100:
+            return 0;
+        default:
+            return 0;
+        case 0x9300:
+            return getDigitNum(getMessage()->m_Number[code[1]]) * MESS_LETTER_TIME;
+        case 0x9400:
+            return getLetterNum(getMessage()->m_ScrollMessNo) * MESS_LETTER_TIME;
+        case 0x8700:
+            MessWaitTime = code[1];
+            return 0;
+        }
+    }
+    return MESS_LETTER_TIME;
+}
 
 int cMessCommon::getDigitNum(int no) {
     int num = 1;
@@ -346,13 +388,171 @@ void cMessDrawFont::setZ(f32 z) {
     m_Z = z;
 }
 
-INCLUDE_ASM(draw__13cMessDrawFontPfT1);
+void cMessDrawFont::draw(f32 *pW, f32 *pH) {
+    MESS_FONT_ENV env;
+    f32 lineScale;
 
-INCLUDE_ASM(drawLetter__13cMessDrawFontP13MESS_FONT_ENV);
+    getTextSize(m_pStart, &m_Width, &m_Height);
+    if (m_Attr & 1) {
+        m_LineX = m_PosX - m_Width * 0.5f;
+    } else {
+        m_LineX = m_PosX;
+    }
+    m_pCode = m_pStart;
+    m_pRubyCode = (m_Flag & FLAG_RUBY) ? m_pRubyStart : 0;
+    m_Time = m_From;
+    f32 startY = m_PosY;
+    if (m_Attr & 2) {
+        startY -= m_Height * 0.5f;
+    }
+    m_Y = m_StartY = startY;
+    m_X = m_LineX;
+    initEnv(&env);
+    int isLineTop = 1;
+    int isShifted = 0;
+    getFont()->setParam(0x80808080, cFont::ALIGN_LEFT | cFont::ALIGN_BOTTOM, 1.0f, 1.0f, 1.0f, OT_TYPE_6, 0xFFFFFFFF);
+    getFont()->startPacket();
+    getFont()->m_Align = cFont::ALIGN_LEFT | cFont::ALIGN_TOP;
+    getFont()->m_ScaleX = getScaleX(&env);
+    getFont()->m_ScaleY = getScaleY(&env);
+    getFont()->setColor(env.m_Color);
+    getFont()->setOtType((eOtType)m_OtType);
+    getFont()->setOtNo(m_OtNo);
+    getLineScale(m_pCode, &env, &lineScale);
+    f32 y = m_Y;
+    while (m_Time <= m_To && (!m_pEnd || m_pCode <= m_pEnd) && (*m_pCode & 0xFF00) != 0x8000) {
+        if (isLineTop) {
+            MESS_FONT_ENV lineEnv = env;
+            getLineSize(m_pCode, &lineEnv, &m_LineWidth, &m_LineHeight);
+            getLineScale(m_pCode, &env, &lineScale);
+            isLineTop = 0;
+        }
+        if ((*m_pCode >> 15) != 0) {
+            if (!setEnvCode(m_pCode, &env)) {
+                drawCode(&env);
+            }
+            if (cMessCommon::isSpaceCode(*m_pCode)) {
+                isLineTop = 1;
+                m_X = m_LineX;
+                y = m_Y = y + m_LineHeight + m_SpaceY * m_ScaleY;
+            }
+        } else {
+            f32 scale = getScaleY(&env);
+            if (scale != lineScale) {
+                m_Y = y;
+                if (Sys.m_Language == cSys::LANGUAGE_JP) {
+                    m_Y += lineScale * 26.0f - scale * 26.0f;
+                } else {
+                    m_Y += lineScale * 32.0f - scale * 32.0f;
+                }
+                isShifted = 1;
+            } else if (isShifted == 1) {
+                m_Y = y;
+                isShifted = 0;
+            }
+            m_pRubyCode = drawLetter(&env);
+        }
+        f32 width = getCodeWidth(m_pCode, &env);
+        if (width != 0.0f) {
+            if (!isIcon(m_pCode)) {
+                if ((m_Flag >> 2) & 1) {
+                    if (isDigit(m_pCode)) {
+                        m_X += getScaleX(&env) * 16.0f;
+                    } else if (Sys.m_Language == cSys::LANGUAGE_JP) {
+                        m_X += getScaleX(&env) * 26.0f;
+                    } else {
+                        m_X += getScaleX(&env) * 32.0f;
+                    }
+                } else {
+                    m_X += width + m_SpaceX * m_ScaleX;
+                }
+            } else {
+                if (Sys.m_Language == cSys::LANGUAGE_JP) {
+                    m_X += getScaleY(&env) * 26.0f;
+                } else {
+                    m_X += getScaleY(&env) * 32.0f;
+                }
+            }
+        }
+        m_Time += cMessCommon::getCodeTime(m_pCode);
+        m_pCode += cMessCommon::getCodeSize(*m_pCode);
+    }
+    getFont()->endPacket();
+    if (pW) {
+        *pW = m_Width;
+    }
+    if (pH) {
+        *pH = m_Height;
+    }
+}
 
-INCLUDE_ASM(drawLetter__13cMessDrawFontPCUsN21P13MESS_FONT_ENViff);
+const u16 *cMessDrawFont::drawLetter(MESS_FONT_ENV *env) {
+    return drawLetter(m_X, m_Y, m_pText, m_pCode, m_pRubyCode, env, m_To - m_Time);
+}
 
-INCLUDE_ASM(drawMessage__13cMessDrawFontUsP13MESS_FONT_ENViff);
+const u16 *cMessDrawFont::drawLetter(f32 x, f32 y, const u16 *text, const u16 *code, const u16 *ruby, MESS_FONT_ENV *env, int time) {
+    const u16 *next;
+
+    if (ruby && code == &text[ruby[0]]) {
+        next = 0;
+        ruby += ruby[2] + 3;
+        if (*ruby != 0xFFFF) {
+            next = ruby;
+        }
+    } else {
+        next = ruby;
+    }
+    if (m_Flag & FLAG_RUBY) {
+        y += (m_RubySpaceY + 12.0f) * m_ScaleY;
+    }
+    if ((m_Flag >> 1) & 1) {
+        getFont()->setColor(0xFF000000);
+        getFont()->m_ScaleX = getScaleX(env);
+        getFont()->m_ScaleY = getScaleY(env);
+        if (!isIcon(code)) {
+            getFont()->draw(*code, x + 2.0f, y + 2.0f, 65535.0f);
+        }
+    } else {
+        getFont()->setColor(env->m_Color);
+        getFont()->m_ScaleX = getScaleX(env);
+        getFont()->m_ScaleY = getScaleY(env);
+        if (isIcon(code)) {
+            if (m_FontKind != 3) {
+                drawIcon(code, x, y, getScaleY(env));
+            }
+        } else {
+            getFont()->draw(*code, x, y, 65535.0f);
+            if (env->m_Flag & MESS_FONT_ENV::FLAG_BOLD) {
+                getFont()->draw(*code, x + 1.0f, y + 1.0f, 65535.0f);
+                getFont()->draw(*code, x + 1.0f, y - 1.0f, 65535.0f);
+            }
+        }
+    }
+    return next;
+}
+
+void cMessDrawFont::drawMessage(u16 no, MESS_FONT_ENV *env, f32 x, f32 y, int time) {
+    const u16 *code = getMessage()->getMessageAddr(no);
+    const u16 *ruby = getMessage()->getRubyAddr(no);
+    const u16 *text = code;
+    int now = 0;
+
+    while (now <= time) {
+        if ((*code >> 15) != 0) {
+            if ((*code & 0xFF00) == 0x8000) {
+                break;
+            }
+        } else {
+            ruby = drawLetter(x, y, text, code, ruby, env, time - now);
+        }
+        f32 width = getCodeWidth(code, env);
+        if (width != 0.0f) {
+            x += width + m_SpaceX * m_ScaleX;
+        }
+        now += cMessCommon::getCodeTime(code);
+        code += cMessCommon::getCodeSize(*code);
+    }
+}
 
 void cMessDrawFont::drawCode(MESS_FONT_ENV *env) {
     switch (*m_pCode & 0xFF00) {
@@ -368,24 +568,184 @@ void cMessDrawFont::drawCode(MESS_FONT_ENV *env) {
     }
 }
 
-INCLUDE_ASM(drawSelect__13cMessDrawFont);
+void cMessDrawFont::drawSelect() {
+    if (m_pCode[1] == m_Select) {
+        f32 x = m_X;
+        f32 y = m_Y;
+        if (m_Flag & FLAG_RUBY) {
+            y += (m_RubySpaceY + 12.0f) * m_ScaleY;
+        }
+        if (Sys.m_Language == cSys::LANGUAGE_JP) {
+            x += 8.0f;
+        } else {
+            x += 4.0f;
+            y += 4.0f;
+        }
+        f32 cy = y + 13.0f;
+        GP_INFO info;
+        info.m_Flag = GP_INFO::UV_RECT;
+        info.m_Uv[0] = 0.0f;
+        info.m_Uv[1] = 1.0f;
+        info.m_Uv[2] = 1.0f;
+        info.m_Uv[3] = 0.0f;
+        f32 pos[4][4];
+        pos[0][0] = x;
+        pos[0][1] = cy + 17.0f;
+        pos[0][2] = 65535.0f;
+        pos[0][3] = 1.0f;
+        pos[2][0] = x;
+        pos[2][1] = cy - 17.0f;
+        pos[2][2] = 65535.0f;
+        pos[2][3] = 1.0f;
+        pos[1][0] = x + 34.0f;
+        pos[1][1] = cy + 17.0f;
+        pos[1][2] = 65535.0f;
+        pos[1][3] = 1.0f;
+        pos[3][0] = x + 34.0f;
+        pos[3][1] = cy - 17.0f;
+        pos[3][2] = 65535.0f;
+        pos[3][3] = 1.0f;
+        Gp_draw_polyFT4(pos, 0x80808080, 1, IDManager->getCommonTexAddr(47), cFont::TEXTURE_ADDR, 0x1CF0, &info, OT_TYPE_6, 2);
+    }
+}
 
-INCLUDE_ASM(drawNumber__13cMessDrawFontP13MESS_FONT_ENV);
+void cMessDrawFont::drawNumber(MESS_FONT_ENV *env) {
+    f32 x = m_X;
+    int time = m_Time;
+    f32 y = m_Y;
+    int no = getNumber(m_pCode);
+    int digitNum = cMessCommon::getDigitNum(no);
+    int unit = 1;
+
+    for (u32 i = 1; i < digitNum; i++) {
+        unit *= 10;
+    }
+    if (m_Flag & FLAG_RUBY) {
+        y += (m_RubySpaceY + 12.0f) * m_ScaleY;
+    }
+    while (unit) {
+        int digit = no / unit;
+        time += MESS_LETTER_TIME;
+        u16 code = getMessage()->getMessageAddr(MESS_DIGITS)[digit];
+        getFont()->m_ScaleX = getScaleX(env);
+        getFont()->m_ScaleY = getScaleY(env);
+        getFont()->setColor(env->m_Color);
+        getFont()->draw(code, x, y, 65535.0f);
+        x += getFont()->getWidth(code) * getScaleX(env) + m_SpaceX * m_ScaleX;
+        no -= digit * unit;
+        if (time > m_To) {
+            break;
+        }
+        unit /= 10;
+    }
+}
 
 void cMessDrawFont::drawScrollMess(MESS_FONT_ENV *env) {
     int time = m_To - m_Time;
-    drawMessage(getScrollMessNo(), env, time, m_X, m_Y);
+    drawMessage(getScrollMessNo(), env, m_X, m_Y, time);
 }
 
-INCLUDE_ASM(func_002B0480);
+void cMessDrawFont::initEnv(MESS_FONT_ENV *env) {
+    env->m_Scale = 1.0f;
+    env->m_Color = MessFontColor[m_FontKind][m_Palette];
+    env->m_Flag = 0;
+}
 
-INCLUDE_ASM(func_002B04C0);
+int cMessDrawFont::setEnvCode(const u16 *code, MESS_FONT_ENV *env) {
+    if ((*code >> 15) == 0) {
+        return 0;
+    }
+    switch (*code & 0xFF00) {
+    case 0xB000:
+        env->m_Scale = code[1] / 100.0f;
+        return 1;
+    case 0xB200:
+        env->m_Color = (code[1] << 16) | code[2];
+        return 1;
+    case 0xB300:
+        env->m_Color = MessFontColor[m_FontKind][m_Palette];
+        return 1;
+    case 0xB600:
+        env->m_Color = MessFontColor[m_FontKind][code[1]];
+        return 1;
+    case 0xB700:
+        env->m_Flag |= MESS_FONT_ENV::FLAG_BOLD;
+        return 1;
+    case 0xB800:
+        env->m_Flag &= ~MESS_FONT_ENV::FLAG_BOLD;
+        return 1;
+    }
+    return 0;
+}
 
-INCLUDE_ASM(func_002B0610);
+void cMessDrawFont::getTextSize(const u16 *code, f32 *pW, f32 *pH) {
+    MESS_FONT_ENV env;
+    f32 width;
+    f32 height;
 
-INCLUDE_ASM(func_002B0700);
+    *pW = 0.0f;
+    *pH = 0.0f;
+    initEnv(&env);
+    while (1) {
+        code = getLineSize(code, &env, &width, &height);
+        if (*pW < width) {
+            *pW = width;
+        }
+        *pH += height;
+        if (cMessCommon::isPageEndCode(*code)) {
+            break;
+        }
+        *pH += m_SpaceY * m_ScaleY;
+        code += cMessCommon::getCodeSize(*code);
+    }
+}
 
-INCLUDE_ASM(func_002B0830);
+const u16 *cMessDrawFont::getLineSize(const u16 *code, MESS_FONT_ENV *env, f32 *pW, f32 *pH) {
+    *pW = 0.0f;
+    *pH = 0.0f;
+    while (1) {
+        if ((*code >> 15) != 0) {
+            setEnvCode(code, env);
+            if (cMessCommon::isSpaceCode(*code)) {
+                break;
+            }
+        } else {
+            *pW += m_SpaceX * m_ScaleX;
+        }
+        f32 width = getCodeWidth(code, env);
+        f32 height = getCodeHeight(code, env);
+        if (width != 0.0f) {
+            *pW += width;
+        }
+        if (*pH < height) {
+            *pH = height;
+        }
+        code += cMessCommon::getCodeSize(*code);
+    }
+    *pW -= m_SpaceX * m_ScaleX;
+    return code;
+}
+
+const u16 *cMessDrawFont::getLineScale(const u16 *code, MESS_FONT_ENV *env, f32 *pScale) {
+    f32 max = 0.0f;
+
+    *pScale = 0.0f;
+    while (1) {
+        if ((*code >> 15) != 0) {
+            setEnvCode(code, env);
+            if (cMessCommon::isSpaceCode(*code)) {
+                break;
+            }
+        }
+        f32 height = getCodeLetterHeight(code, env);
+        if (max < height) {
+            max = height;
+            *pScale = getScaleY(env);
+        }
+        code += cMessCommon::getCodeSize(*code);
+    }
+    return code;
+}
 
 f32 cMessDrawFont::getCodeWidth(const u16 *code, MESS_FONT_ENV *env) {
     f32 width;
@@ -612,33 +972,351 @@ f32 getIconSize() {
     return 32.0f;
 }
 
-INCLUDE_ASM(func_002B1300);
+void drawIcon(const u16 *code, f32 x, f32 y, f32 scale) {
+    GP_INFO info;
+    u32 *tex = IDManager->getCommonTexAddr(24);
 
-INCLUDE_ASM(draw__10MessScript);
+    if (Sys.m_Language != cSys::LANGUAGE_JP) {
+        y += 3.0f;
+    }
+    switch (*code) {
+    case 0:
+        info.m_Uv[0] = 0.0f;
+        info.m_Uv[1] = 0.0f;
+        info.m_Uv[2] = 0.25f;
+        info.m_Uv[3] = 0.25f;
+        break;
+    case 1:
+        info.m_Uv[0] = 0.25f;
+        info.m_Uv[1] = 0.0f;
+        info.m_Uv[2] = 0.5f;
+        info.m_Uv[3] = 0.25f;
+        break;
+    case 2:
+        info.m_Uv[0] = 0.5f;
+        info.m_Uv[1] = 0.0f;
+        info.m_Uv[2] = 0.75f;
+        info.m_Uv[3] = 0.25f;
+        break;
+    case 3:
+        info.m_Uv[0] = 0.75f;
+        info.m_Uv[1] = 0.0f;
+        info.m_Uv[2] = 1.0f;
+        info.m_Uv[3] = 0.25f;
+        break;
+    case 4:
+        info.m_Uv[0] = 0.5f;
+        info.m_Uv[1] = 0.25f;
+        info.m_Uv[2] = 0.75f;
+        info.m_Uv[3] = 0.5f;
+        break;
+    case 5:
+        info.m_Uv[0] = 0.0f;
+        info.m_Uv[1] = 0.25f;
+        info.m_Uv[2] = 0.25f;
+        info.m_Uv[3] = 0.5f;
+        break;
+    case 6:
+        info.m_Uv[0] = 0.75f;
+        info.m_Uv[1] = 0.25f;
+        info.m_Uv[2] = 1.0f;
+        info.m_Uv[3] = 0.5f;
+        break;
+    case 7:
+        info.m_Uv[0] = 0.25f;
+        info.m_Uv[1] = 0.25f;
+        info.m_Uv[2] = 0.5f;
+        info.m_Uv[3] = 0.5f;
+        break;
+    case 8:
+        info.m_Uv[0] = 0.25f;
+        info.m_Uv[1] = 0.5f;
+        info.m_Uv[2] = 0.5f;
+        info.m_Uv[3] = 0.75f;
+        break;
+    case 9:
+        info.m_Uv[0] = 0.0f;
+        info.m_Uv[1] = 0.5f;
+        info.m_Uv[2] = 0.25f;
+        info.m_Uv[3] = 0.75f;
+        break;
+    case 10:
+        info.m_Uv[0] = 0.75f;
+        info.m_Uv[1] = 0.5f;
+        info.m_Uv[2] = 1.0f;
+        info.m_Uv[3] = 0.75f;
+        break;
+    case 11:
+        info.m_Uv[0] = 0.5f;
+        info.m_Uv[1] = 0.5f;
+        info.m_Uv[2] = 0.75f;
+        info.m_Uv[3] = 0.75f;
+        break;
+    case 12:
+        info.m_Uv[0] = 0.25f;
+        info.m_Uv[1] = 0.75f;
+        info.m_Uv[2] = 0.5f;
+        info.m_Uv[3] = 1.0f;
+        break;
+    case 13:
+        info.m_Uv[0] = 0.0f;
+        info.m_Uv[1] = 0.75f;
+        info.m_Uv[2] = 0.25f;
+        info.m_Uv[3] = 1.0f;
+        break;
+    default:
+        return;
+    }
+    info.m_Flag = GP_INFO::UV_RECT;
+    cVec pos[4];
+    cVec min;
+    cVec max;
+    min = cVec(-1.0f, -1.0f, 0.0f);
+    max = cVec(513.0f, 448.0f, 0.0f);
+    f32 size = scale * 26.0f;
+    pos[0].set(x, y, 65535.0f, 1.0f);
+    pos[1].set(x + size, y, 65535.0f, 1.0f);
+    pos[2].set(x, y + size, 65535.0f, 1.0f);
+    pos[3].set(x + size, y + size, 65535.0f, 1.0f);
+    Gp_draw_polyFT4((const f32 (*)[4])pos, 0x80808080, 1, tex, cFont::TEXTURE_ADDR, 0x1CF0, &info, OT_TYPE_6, 5);
+}
 
-INCLUDE_ASM(func_002B17A8);
+void MessScript::draw() {
+    if (flagTest(Sys.m_Flag58c, 33)) {
+        return;
+    }
+    if (bitCk(Sys.m_Flag5e4, 27)) {
+        return;
+    }
+    switch (m_Kind) {
+    case KIND_NORMAL:
+        drawNormal();
+        break;
+    case 1:
+        break;
+    case KIND_FREE:
+        drawFree();
+        break;
+    case KIND_BALLOON:
+        drawBalloon();
+        break;
+    case KIND_HIGH:
+        drawHigh();
+        break;
+    case KIND_HIGHER:
+        drawHigher();
+        break;
+    }
+}
 
-INCLUDE_ASM(func_002B17F8);
+void MessScript::drawNormal() {
+    m_Width = 480;
+    m_Height = 136;
+    m_PosX = 256;
+    m_PosY = 386;
+    m_TextX = 256;
+    m_TextY = 386;
+    drawText();
+}
 
-INCLUDE_ASM(func_002B1830);
+void MessScript::drawFree() {
+    m_TextX = m_PosX;
+    m_TextY = m_PosY;
+    drawText();
+}
 
-INCLUDE_ASM(func_002B1890);
+void MessScript::drawBalloon() {
+    m_TextX = m_PosX;
+    m_TextY = m_PosY;
+    setFontScale(1.0f, 1.0f);
+    setSpace(1, -20);
+    drawText();
+    drawWindow();
+}
 
-INCLUDE_ASM(func_002B1BE8);
+void MessScript::drawWindow() {
+    if (!flagTest(m_Flag, 3)) {
+        return;
+    }
+    f32 width = MessDrawFont.m_Width + m_ScaleX * 24.0f;
+    f32 x = m_PosX - 12.0f;
+    f32 y = m_PosY - 12.0f;
+    f32 height = MessDrawFont.m_Height + m_ScaleY * 24.0f;
+    MESS_WINDOW *window = &MessWindow;
+    window->m_pPart = MessWindowPart;
+    window->drawPart(0, MessWindowColor, x, y, 21.0f, 21.0f);
+    window->drawPart(1, MessWindowColor, x + 21.0f, y, width - 42.0f, 21.0f);
+    window->drawPart(2, MessWindowColor, x + width - 21.0f, y, 21.0f, 21.0f);
+    window->drawPart(3, MessWindowColor, x, y + 21.0f, 21.0f, height - 42.0f);
+    window->drawPart(4, MessWindowColor, x + 21.0f, y + 21.0f, width - 42.0f, height - 42.0f);
+    window->drawPart(5, MessWindowColor, x + width - 21.0f, y + 21.0f, 21.0f, height - 42.0f);
+    window->drawPart(6, MessWindowColor, x, y + height - 21.0f, 21.0f, 21.0f);
+    window->drawPart(7, MessWindowColor, x + 21.0f, y + height - 21.0f, width - 42.0f, 21.0f);
+    window->drawPart(8, MessWindowColor, x + width - 21.0f, y + height - 21.0f, 21.0f, 21.0f);
+    switch (m_Arrow) {
+    case ARROW_LEFT_TOP:
+        window->drawPart(9, MessWindowColor, x - 42.0f, y + 21.0f, m_ScaleX * 42.0f, m_ScaleY * 42.0f);
+        break;
+    case ARROW_RIGHT_TOP:
+        window->drawPart(9, MessWindowColor, x + width + 42.0f, y + 21.0f, m_ScaleX * -42.0f, m_ScaleY * 42.0f);
+        break;
+    case ARROW_LEFT_BOTTOM:
+        window->drawPart(9, MessWindowColor, x - 42.0f, y + height - 21.0f, m_ScaleX * 42.0f, m_ScaleY * -42.0f);
+        break;
+    case ARROW_RIGHT_BOTTOM:
+        window->drawPart(9, MessWindowColor, x + width + 42.0f, y + height - 21.0f, m_ScaleX * -42.0f, m_ScaleY * -42.0f);
+        break;
+    }
+}
 
-INCLUDE_ASM(func_002B1C30);
+void MessScript::drawHigh() {
+    m_Width = 480;
+    m_Height = 120;
+    m_PosX = 256;
+    m_PosY = 368;
+    m_TextX = 256;
+    m_TextY = 368;
+    drawText();
+}
 
-INCLUDE_ASM(func_002B1C80);
+void MessScript::drawHigher() {
+    m_Width = 480;
+    m_Height = 120;
+    m_PosX = 256;
+    m_PosY = 324;
+    m_TextX = 256;
+    m_TextY = 324;
+    drawText();
+}
 
-INCLUDE_ASM(func_002B1F80);
+void MessScript::drawText() {
+    if (!flagTest(m_Flag, 4)) {
+        return;
+    }
+    m_pPageRuby = m_pRuby;
+    while (m_pPageRuby) {
+        if (*m_pPageRuby == 0xFFFF) {
+            m_pPageRuby = 0;
+        } else if (m_pText + *m_pPageRuby < m_pPage) {
+            m_pPageRuby += m_pPageRuby[2] + 3;
+        } else {
+            break;
+        }
+    }
+    MessDrawFont.setEnvInit();
+    MessDrawFont.setBodyData(m_pText, m_pPage, m_pScript);
+    MessDrawFont.setRubyData(m_pRuby, m_pPageRuby);
+    MessDrawFont.setDrawCounter(m_PageTime, m_Time);
+    MessDrawFont.setFlag(cMessDrawFont::FLAG_FIXED_WIDTH, 0);
+    if (m_Kind == KIND_FREE) {
+        MessDrawFont.setDrawPos(m_TextX, m_TextY, MESS_DRAW_FONT_LEFT);
+        MessDrawFont.setScale(m_FontScaleX, m_FontScaleY);
+        MessDrawFont.setSpace(m_SpaceX, m_SpaceY);
+        MessDrawFont.setFont(m_FontKind, 0);
+    } else if (m_Kind == KIND_BALLOON) {
+        MessDrawFont.setDrawPos(m_TextX, m_TextY, MESS_DRAW_FONT_LEFT);
+        MessDrawFont.setScale(m_FontScaleX, m_FontScaleY);
+        MessDrawFont.setSpace(m_SpaceX, m_SpaceY);
+        MessDrawFont.setFont(4, 0);
+    } else {
+        MessDrawFont.setDrawPos(m_TextX, m_TextY, MESS_DRAW_FONT_CENTER);
+        MessDrawFont.setFont(4, 0);
+        if (Sys.m_Language == cSys::LANGUAGE_JP) {
+            MessDrawFont.setScale(0.9f, 1.0f);
+        } else {
+            MessDrawFont.setScale(0.9f, 1.1f);
+        }
+    }
+    MessDrawFont.setRuby(true);
+    MessDrawFont.setShadow(false);
+    if (flagTest(m_Flag, 5)) {
+        MessDrawFont.setSelect(m_Select);
+    }
+    MessDrawFont.draw(0, 0);
+    if (m_Kind != KIND_FREE) {
+        MessDrawFont.setShadow(true);
+        MessDrawFont.draw(0, 0);
+        MessDrawFont.setShadow(false);
+    }
+}
 
-INCLUDE_ASM(func_002B2058);
+void MESS_WINDOW::drawRect(int no, u32 color, f32 left, f32 top, f32 right, f32 bottom) {
+    const MESS_WINDOW_PART *part = &m_pPart[no];
+    int tex = part->m_Tex;
+    if (tex == -1) {
+        tex = m_Tex;
+    }
+    u32 *pTex = (u32 *)(Sys.m_pTex[tex] + (u32)Sys.m_pTex);
+    GP_INFO info;
+    f32 pos[2][4];
+    info.m_Flag = GP_INFO::UV_RECT;
+    info.m_Uv[0] = part->m_Uv[0];
+    info.m_Uv[1] = part->m_Uv[1];
+    info.m_Uv[2] = part->m_Uv[2];
+    info.m_Uv[3] = part->m_Uv[3];
+    pos[0][0] = left;
+    pos[0][1] = top;
+    pos[0][2] = 65535.0f;
+    pos[0][3] = 1.0f;
+    pos[1][0] = right;
+    pos[1][1] = bottom;
+    pos[1][2] = 65535.0f;
+    pos[1][3] = 1.0f;
+    Gp_draw_spriteFT4(pos, color, 1, pTex, cFont::TEXTURE_ADDR, 0x1CF0, &info, OT_TYPE_6, 2);
+}
 
-INCLUDE_ASM(clear__10MessScript);
+void MESS_WINDOW::drawPart(int no, u32 color, f32 x, f32 y, f32 width, f32 height) {
+    drawRect(no, color, x, y, x + width, y + height);
+}
 
-INCLUDE_ASM(init__10MessScriptUsUcP4cObj);
+void MessScript::clear() {
+    *this = MessScriptEmpty;
+}
 
-INCLUDE_ASM(setMessage__10MessScriptUs);
+void MessScript::init(u16 no, u8 group, cObj *obj) {
+    m_Flag |= FLAG_USED;
+    setObj(obj);
+    m_Group = group;
+    m_pVoiceData = 0;
+    field_0x2d = 0;
+    m_WaitCount = 0;
+    m_Wait = 0;
+    m_StartCut = 0;
+    m_EndCut = 0;
+    m_EndFrame = 0;
+    m_Page = m_VoiceId = -1;
+    setMessage(no);
+    m_State = STATE_START;
+    m_Step = 0;
+    m_StepSub = 0;
+    m_StateSub = 0;
+}
+
+void MessScript::setMessage(u16 no) {
+    const u16 *text = getMessage()->getMessageAddr(no);
+    const u16 *ruby = getMessage()->getRubyAddr(no);
+
+    m_Select = 0;
+    field_0x88 = 0xFFFF;
+    m_Flag |= FLAG_SPEAK;
+    field_0x70 = 0;
+    m_Kind = KIND_NORMAL;
+    m_KeyMode = 0;
+    for (u32 i = 0; i < VOICE_NUM; i++) {
+        m_VoiceQueue[i] = 0xFFFF;
+    }
+    m_No = no;
+    m_pText = m_pPage = m_pScript = text;
+    m_Speed = 1.0f;
+    m_Page = -1;
+    m_Time = 0;
+    m_ScriptTime = 0;
+    m_PageTime = 0;
+    m_pRuby = ruby;
+    field_0x38 = 0;
+    m_pPageRuby = ruby;
+    field_0x3c = 0;
+}
 
 void MessScript::setObj(cObj *obj) {
     m_pObj = obj;

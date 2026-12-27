@@ -190,9 +190,9 @@ int MessScript::startPos() {
     m_pObj = NULL;
     field_0x3c = 0;
     if (m_pScript[1] != 0xFFFF) {
-        field_0x62 = m_pScript[1];
+        m_Arrow = m_pScript[1];
     } else {
-        field_0x62 = 0;
+        m_Arrow = 0;
     }
     if (m_pScript[2] != 0xFFFF) {
         m_PosX = m_pScript[2];
@@ -702,7 +702,7 @@ void MessScript::playSe(int blk, s16 no, cObj *obj) {
     }
 }
 
-void MessScript::nextCode(int *time, u16 **script) {
+void MessScript::nextCode(int *time, const u16 **script) {
     *time += cMessCommon::getCodeTime(*script);
     *script += cMessCommon::getCodeSize(**script);
 }

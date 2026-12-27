@@ -14,7 +14,7 @@ public:
     static int isSpaceCode(u16 code);
     static int isPageEndCode(u16 code);
     static int getCodeSize(u16 code);        /* words, with the arguments */
-    static int getCodeTime(const u16 *code); /* GUESS: the name; how much later the text goes on behind it */
+    static u16 getCodeTime(const u16 *code); /* GUESS: the name; how much later the text goes on behind it */
     static int getDigitNum(int no);          /* GUESS: the name */
     static int getLetterNum(u16 no);         /* GUESS: the name; the letters of a message */
 };
@@ -90,7 +90,7 @@ struct MESS_FONT_ENV {
 
     f32 m_Scale; /* 0x0 */
     u32 m_Color; /* 0x4 */
-    int m_Flag;  /* 0x8 */
+    u32 m_Flag;  /* 0x8 */
 };
 
 /* Draws a text without a message for it, with the small letters (ruby) above it. */
@@ -120,15 +120,21 @@ public:
     void setSelect(int no);
     void setOt(int type, u32 no);
     void setZ(f32 z);
+    void setFlag(int flag, int on);
     void draw(f32 *pW, f32 *pH);
 
     const u16 *drawLetter(MESS_FONT_ENV *env);
-    const u16 *drawLetter(const u16 *text, const u16 *code, const u16 *ruby, MESS_FONT_ENV *env, int time, f32 x, f32 y);
-    void drawMessage(u16 no, MESS_FONT_ENV *env, int time, f32 x, f32 y);
+    const u16 *drawLetter(f32 x, f32 y, const u16 *text, const u16 *code, const u16 *ruby, MESS_FONT_ENV *env, int time);
+    void drawMessage(u16 no, MESS_FONT_ENV *env, f32 x, f32 y, int time);
     void drawCode(MESS_FONT_ENV *env);
     void drawSelect();
     void drawNumber(MESS_FONT_ENV *env);
     void drawScrollMess(MESS_FONT_ENV *env);
+    void initEnv(MESS_FONT_ENV *env);
+    int setEnvCode(const u16 *code, MESS_FONT_ENV *env); /* 0: the code changes nothing of the look */
+    void getTextSize(const u16 *code, f32 *pW, f32 *pH);
+    const u16 *getLineSize(const u16 *code, MESS_FONT_ENV *env, f32 *pW, f32 *pH); /* the code that ends the line */
+    const u16 *getLineScale(const u16 *code, MESS_FONT_ENV *env, f32 *pScale); /* the one of the highest letter */
     f32 getCodeWidth(const u16 *code, MESS_FONT_ENV *env);
     f32 getCodeHeight(const u16 *code, MESS_FONT_ENV *env);
     f32 getCodeLetterHeight(const u16 *code, MESS_FONT_ENV *env);
@@ -184,6 +190,20 @@ public:
 };
 
 extern cMessDrawFont MessDrawFont;
+
+/* GUESS: the names of these two; the window behind a text, nine parts and the arrow to the speaker */
+struct MESS_WINDOW_PART {
+    int m_Tex;    /* 0x00 -1: the one of the window */
+    f32 m_Uv[4];  /* 0x04 left, top, right, bottom */
+};
+
+struct MESS_WINDOW {
+    void drawRect(int no, u32 color, f32 left, f32 top, f32 right, f32 bottom);
+    void drawPart(int no, u32 color, f32 x, f32 y, f32 width, f32 height);
+
+    int m_Tex;                       /* 0x0 */
+    const MESS_WINDOW_PART *m_pPart; /* 0x4 */
+};
 
 extern cMessage *Message;
 inline cMessage *&getMessage() { return Message; }

@@ -45,6 +45,23 @@ struct MessScript {
         FLAG_WAIT = 0x8000        /* m_WaitTime counts */
     };
 
+    /* how it is drawn. GUESS: the names */
+    enum {
+        KIND_NORMAL = 0,  /* at the lower edge of the screen */
+        KIND_FREE = 2,    /* at m_PosX, m_PosY */
+        KIND_BALLOON = 3, /* the same with a window */
+        KIND_HIGH = 4,
+        KIND_HIGHER = 5
+    };
+
+    /* GUESS: the corner of the window at which the arrow to the speaker stands */
+    enum {
+        ARROW_LEFT_TOP = 1,
+        ARROW_RIGHT_TOP = 2,
+        ARROW_LEFT_BOTTOM = 3,
+        ARROW_RIGHT_BOTTOM = 4
+    };
+
     enum {
         VOICE_NUM = 3,
         OPEN_FRAMES = 6
@@ -127,7 +144,7 @@ struct MessScript {
     int isCodeAhead(const u16 *script, u16 code); /* in this message */
     cObj *getSpeaker(const char *name);
     void playSe(int blk, s16 no, cObj *obj);
-    void nextCode(int *time, u16 **script);
+    void nextCode(int *time, const u16 **script);
     int codeWaitCutFrame();
 
     void setMessage(u16 no);
@@ -135,6 +152,14 @@ struct MessScript {
     void init(u16 no, u8 group, cObj *obj);
     void clear();
     void draw();
+    /* GUESS: the names of these seven */
+    void drawNormal();
+    void drawFree();
+    void drawBalloon();
+    void drawWindow();
+    void drawHigh();
+    void drawHigher();
+    void drawText();
     void link(MessScript *prev, MessScript *next, s16 priority, u16 id);
     MessScript *unlink(); /* the one behind it */
     void end();
@@ -180,7 +205,7 @@ struct MessScript {
     u8 m_Group;             /* 0x2C GUESS */
     u8 field_0x2d;          /* 0x2D */
     u16 m_Wait;             /* 0x2E frames until a button counts */
-    u8 m_Page;              /* 0x30 */
+    s8 m_Page;              /* 0x30 */
     u8 field_0x31;          /* 0x31 */
     u8 field_0x32[0x2];     /* 0x32 */
     int m_KeyMode;          /* 0x34 1: the text goes on by itself */
@@ -199,20 +224,23 @@ struct MessScript {
     f32 m_FontScaleY;       /* 0x58 */
     s16 m_SpaceX;           /* 0x5C between the letters */
     s16 m_SpaceY;           /* 0x5E between the lines */
-    u8 field_0x60[0x2];     /* 0x60 */
-    s16 field_0x62;         /* 0x62 */
+    s8 m_FontKind;          /* 0x60 */
+    u8 field_0x61;          /* 0x61 */
+    u16 m_Arrow;            /* 0x62 ARROW_... */
     u16 m_No;               /* 0x64 the number of the message */
     u8 field_0x66[0x2];     /* 0x66 */
     int m_Time;             /* 0x68 */
     f32 m_Speed;            /* 0x6C factor for cMessage::m_Speed */
     u8 field_0x70;          /* 0x70 0: the speaker makes the sound of the voice */
-    u8 field_0x71[0xB];     /* 0x71 */
-    u16 *m_pPage;           /* 0x7C where the page begins */
-    u8 field_0x80[0x4];     /* 0x80 */
+    u8 field_0x71[0x3];     /* 0x71 */
+    const u16 *m_pText;     /* 0x74 */
+    const u16 *m_pRuby;     /* 0x78 */
+    const u16 *m_pPage;     /* 0x7C where the page begins */
+    const u16 *m_pPageRuby; /* 0x80 the first of this page */
     int m_PageTime;         /* 0x84 */
     u16 field_0x88;         /* 0x88 */
     u8 field_0x8a[0x2];     /* 0x8A */
-    u16 *m_pScript;         /* 0x8C the word that is next; the arguments of a code follow it */
+    const u16 *m_pScript;         /* 0x8C the word that is next; the arguments of a code follow it */
     int m_ScriptTime;       /* 0x90 when it is reached */
     s16 m_Select;           /* 0x94 */
     s16 m_SelectNum;        /* 0x96 */
@@ -223,7 +251,10 @@ struct MessScript {
     u8 field_0xa5;          /* 0xA5 */
     s16 m_PosX;             /* 0xA6 */
     s16 m_PosY;             /* 0xA8 */
-    u8 field_0xaa[0x8];     /* 0xAA */
+    s16 m_Width;            /* 0xAA GUESS */
+    s16 m_Height;           /* 0xAC GUESS */
+    s16 m_TextX;            /* 0xAE */
+    s16 m_TextY;            /* 0xB0 */
     u8 m_WaitCount;         /* 0xB2 */
     u8 field_0xb3;          /* 0xB3 */
     int m_CamKind;          /* 0xB4 1: a camera of its own */

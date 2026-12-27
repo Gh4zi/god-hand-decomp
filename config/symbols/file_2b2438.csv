@@ -76,7 +76,7 @@ main,0x2b45f0,func_002B45F0__10MessScript,ours
 main,0x2b45f8,isCodeAhead__10MessScriptPCUsUs,ours
 main,0x2b4690,getSpeaker__10MessScriptPCc,ours
 main,0x2b46f0,playSe__10MessScriptisP4cObj,ours
-main,0x2b4768,nextCode__10MessScriptPiPPUs,ours
+main,0x2b4768,nextCode__10MessScriptPiPPCUs,ours
 main,0x2b47c8,codeWaitCutFrame__10MessScript,ours
 main,0x2b4850,__static_initialization_and_destruction_0$file_2b2438,static
 main,0x2b4880,_GLOBAL_$I$src_file_2b2438.cpp,static

@@ -30,5 +30,6 @@ main,0x2ac650,getKeyValue__7cIDBasesiP6cIDKey,ours
 main,0x2ac6e0,getPosCurve__7cIDBasePfT1P7cIDWorkf,ours
 main,0x2ac878,getPosLine__7cIDBasePfT1P7cIDWorkf,ours
 main,0x2ac9b8,restartWorkAnim__7cIDBaseP7cIDWorkUs,ours
+main,0x2acc28,setFlag__13cMessDrawFontii,ours
 main,0x5cb020,DefaultParam,ours
 main,0x5cb300,DefaultWork,ours

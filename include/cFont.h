@@ -105,5 +105,6 @@ public:
 };
 
 extern cFont *Font;
+inline cFont *&getFont() { return Font; }
 
 #endif
