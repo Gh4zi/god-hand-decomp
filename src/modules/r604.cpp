@@ -32,10 +32,10 @@ public:
     cSceAtUnit m_Mess; /* 0x4 a message where the last enemy died */
 };
 
-/* the flags of the room */
+/* the flags of the room, see cRoomSave::ckFlag */
 enum {
-    ROOM_FLAG_OPEN = 0x80000000, /* the way is open */
-    ROOM_FLAG_CAM = 0x40000000   /* the view of the room was shown */
+    ROOM_FLAG_OPEN = 0, /* the way is open */
+    ROOM_FLAG_CAM = 1   /* the view of the room was shown */
 };
 /* the bits of Sys.m_Flag5ec */
 enum {
@@ -82,7 +82,7 @@ static void taskLastEm();
 static void taskAddEm();
 static void taskCam();
 static void taskOpen();
-extern "C" void func_000010E0(void);
+static void taskLever();
 static void setArm(int mode);
 static int getArmState();
 static int isArmActive();
@@ -119,7 +119,7 @@ void R604End() {
 }
 
 static void initRoom() {
-    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_OPEN)) {
+    if (!g_RoomSave.ckFlag(ROOM_FLAG_OPEN)) {
         r6xx_setLever("Lever01", R6XX_OBJ_CLOSE_FIX, PI / 3.0f, -PI / 3.0f);
         r6xx_setLever("Lever02", R6XX_OBJ_CLOSE_FIX, -PI / 2.0f, 0.0f);
         r6xx_setLever("Lever01", R6XX_OBJ_UNLOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
@@ -138,7 +138,7 @@ static void initRoom() {
         bitOff(Sys.m_Flag5ec, BIT_ARM_OPEN);
         bitOff(Sys.m_Flag5ec, BIT_ARM_CLOSE);
         Sce()->taskExec(taskOpen, -1);
-        Sce()->taskExec(func_000010E0, -1);
+        Sce()->taskExec(taskLever, -1);
         Sce()->taskExec(taskEm, -1);
         Sce()->taskExec(taskAddEm, -1);
     } else {
@@ -158,7 +158,7 @@ static void initRoom() {
         }
         Sce()->taskExec(taskLastEm, -1);
     }
-    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_CAM)) {
+    if (!g_RoomSave.ckFlag(ROOM_FLAG_CAM)) {
         Sce()->taskExec(taskCam, -1);
     }
 }
@@ -280,7 +280,7 @@ static void taskCam() {
     Sce()->setCam("A03");
     Sce()->waitCam();
     Sce()->endSoftEvent();
-    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_CAM;
+    g_RoomSave.onFlag(ROOM_FLAG_CAM);
     Sce()->exit();
 }
 
@@ -313,7 +313,7 @@ static void taskOpen() {
     Sce()->waitCam();
     Sce()->endSoftEvent();
     setArm(ARM_FIRE_END);
-    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_OPEN;
+    g_RoomSave.onFlag(ROOM_FLAG_OPEN);
     cVec pos(0.46f, -7.73f, -107.01f);
     cVec ang(0.0f, 3.11f, 0.0f);
     SaveManager()->setCheckPoint(false, &pos, &ang);
@@ -327,7 +327,64 @@ static void taskOpen() {
     Sce()->exit();
 }
 
-INCLUDE_ASM(func_000010E0);
+inline bool isArmState(int state) { return getArmState() == state; }
+
+/* each lever turns the arm to its side and lets the other one go back */
+static void taskLever() {
+    while (1) {
+        if (!bitCk(&Sys.m_Flag5ec, BIT_FIRE) && isFireStart()) {
+            bitOn(Sys.m_Flag5ec, BIT_FIRE);
+            Sce()->waitEventStartOk();
+            showArm(ARM_CAM_FIRE);
+        }
+        if (isArmActive()) {
+            r6xx_setLever("Lever01", R6XX_OBJ_LOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+            r6xx_setLever("Lever02", R6XX_OBJ_LOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+            Sce()->sleep(1);
+            continue;
+        }
+        if (!bitCk(&Sys.m_Flag5ec, BIT_ARM_OPEN)) {
+            r6xx_setLever("Lever01", R6XX_OBJ_UNLOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+        }
+        if (!bitCk(&Sys.m_Flag5ec, BIT_ARM_CLOSE)) {
+            r6xx_setLever("Lever02", R6XX_OBJ_UNLOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+        }
+        if (!bitCk(&Sys.m_Flag5ec, BIT_ARM_OPEN) && !isArmState(cOl2b::STATE_OPEN) && r6xx_isOpenLever("Lever01")) {
+            bitOn(Sys.m_Flag5ec, BIT_ARM_OPEN);
+            r6xx_setLever("Lever01", R6XX_OBJ_LOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+            r6xx_setLever("Lever02", R6XX_OBJ_UNLOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+            r6xx_setLever("Lever02", R6XX_OBJ_CLOSE, R6XX_ROT_NONE, R6XX_ROT_NONE);
+            Sce()->waitEventStartOk();
+            setArm(ARM_OPEN);
+            showArm(ARM_CAM_OPEN);
+            bitOff(Sys.m_Flag5ec, BIT_ARM_CLOSE);
+            Sce()->sleep(30);
+            continue;
+        }
+        if (!bitCk(&Sys.m_Flag5ec, BIT_ARM_CLOSE) && !isArmState(cOl2b::STATE_CLOSE) && r6xx_isOpenLever("Lever02")) {
+            bitOn(Sys.m_Flag5ec, BIT_ARM_CLOSE);
+            r6xx_setLever("Lever02", R6XX_OBJ_LOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+            r6xx_setLever("Lever01", R6XX_OBJ_UNLOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+            r6xx_setLever("Lever01", R6XX_OBJ_CLOSE, R6XX_ROT_NONE, R6XX_ROT_NONE);
+            Sce()->waitEventStartOk();
+            setArm(ARM_CLOSE);
+            showArm(ARM_CAM_CLOSE);
+            bitOff(Sys.m_Flag5ec, BIT_ARM_OPEN);
+            Sce()->sleep(30);
+            continue;
+        }
+        if (bitCk(&Sys.m_Flag5ec, BIT_ARM_FIRE) && getArmState() == cOl2b::STATE_CLOSE) {
+            break;
+        }
+        if (g_RoomSave.ckFlag(ROOM_FLAG_OPEN)) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    r6xx_setLever("Lever01", R6XX_OBJ_LOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+    r6xx_setLever("Lever02", R6XX_OBJ_LOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+    Sce()->exit();
+}
 
 static void setArm(int mode) {
     cOl2b *arm = (cOl2b *)objbaseArray.SearchOM("arm");

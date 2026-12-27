@@ -22,6 +22,8 @@ Classes `flow`, `code`, `regs` and `order`, when the difference is in or right i
 - `return x;` out of a loop that does the same as the code behind it -> `break;`.
 - `p->next` : `while (p) { if (..) { p = p->next; continue; } ..; p = p->next; }` against `for (; p; p = p->next)`: the same code, but more uses count for the registers.
   Counted on in the slots of all branches = `p++` in both arms.
+- "Draw a number, again if it is taken" inside a counted loop, and two pointers to the same element run side by side -> no inner loop: `while (1) { ..; if (same) { continue; } ..; i++; if (i == N) break; }`
+  (`continue` gives no loop of its own to `loop.c`, a `do { } while (same)` does; r700 `R700Init`).
 - An outer loop without the alignment `nop` at its label -> it was `next: ... if (p) goto next;` (FAKE).
 - A copy of the loop's tests stands in front of it and the game jumps from there into the middle -> a pointer set before the loop too (`INFO *info = NULL;`) is one variable in both places.
 - `li v1,2; beqz v1,end` at the top of an outer loop -> the count of the inner one is a variable declared in front of the outer loop.

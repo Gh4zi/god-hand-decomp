@@ -1,6 +1,7 @@
 image,addr,name,from
 r600,0x1e8,initRoom__Fv,static
 r600,0x658,taskStartEm__Fv,static
+r600,0x7f8,taskBattle1__Fv,static
 r600,0xc40,taskCheckBattle2__Fv,static
 r600,0xd18,taskBattle2__Fv,static
 r600,0x1060,taskStartLeader__Fv,static

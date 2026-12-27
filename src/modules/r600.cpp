@@ -33,12 +33,12 @@ public:
     cOm53 *m_pLift;           /* 0x14C */
 };
 
-/* the flags of the room */
+/* the flags of the room, see cRoomSave::ckFlag */
 enum {
-    ROOM_FLAG_BATTLE_2 = 0x80000000, /* the second fight has begun */
-    ROOM_FLAG_END = 0x40000000,      /* the player is behind the gate */
-    ROOM_FLAG_DOOR = 0x20000000,     /* the door is open */
-    ROOM_FLAG_REEL = 0x10000000      /* the player has got the technique */
+    ROOM_FLAG_BATTLE_2 = 0, /* the second fight has begun */
+    ROOM_FLAG_END = 1,      /* the player is behind the gate */
+    ROOM_FLAG_DOOR = 2,     /* the door is open */
+    ROOM_FLAG_REEL = 3      /* the player has got the technique */
 };
 /* the bits of Sys.m_Flag5ec */
 enum {
@@ -82,7 +82,7 @@ inline cR600 *&Room() { return pRoom; }
 
 static void initRoom();
 static void taskStartEm();
-extern "C" void func_000007F8(void); /* the first fight */
+static void taskBattle1(); /* the first fight */
 static void taskCheckBattle2();
 static void taskBattle2();
 static void taskStartLeader();
@@ -105,15 +105,15 @@ void R600Init() {
 }
 
 static void initRoom() {
-    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_REEL) && !CoreSave.ckGodReel(COMMAND_REEL)) {
+    if (!g_RoomSave.ckFlag(ROOM_FLAG_REEL) && !CoreSave.ckGodReel(COMMAND_REEL)) {
         getCockpit()->m_Scroll.OnScroll(COMMAND_REEL, 0);
         CoreSave.setGodReel(COMMAND_REEL);
-        g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_REEL;
+        g_RoomSave.onFlag(ROOM_FLAG_REEL);
         SaveManager()->setCheckPoint(false, 0, 0);
     }
-    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_BATTLE_2)) {
+    if (!g_RoomSave.ckFlag(ROOM_FLAG_BATTLE_2)) {
         Sce()->taskExec(taskStartEm, -1);
-        Sce()->taskExec(func_000007F8, -1);
+        Sce()->taskExec(taskBattle1, -1);
         Sce()->taskExec(taskCheckBattle2, -1);
         Sce()->taskExec(taskCheckEnd, -1);
         setGate(GATE_CLOSE_FIX);
@@ -122,7 +122,7 @@ static void initRoom() {
         for (u32 i = 0; i < 8; i++) {
             ems[i].release();
         }
-        if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_END)) {
+        if (!g_RoomSave.ckFlag(ROOM_FLAG_END)) {
             Sce()->taskExec(taskBattle2, -1);
             Sce()->taskExec(taskCheckEnd, -1);
             setGate(GATE_CLOSE_FIX);
@@ -142,7 +142,7 @@ static void initRoom() {
     cOmBase *door = objbaseArray.SearchOM("door01");
     Room()->m_pDoor = (cOmDoor2 *)door;
     if (Room()->m_pDoor) {
-        if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_DOOR) {
+        if (g_RoomSave.ckFlag(ROOM_FLAG_DOOR)) {
             ReleaseObj(Room()->m_pDoor);
         } else {
             Room()->m_pDoor->setCloseFix();
@@ -192,14 +192,94 @@ static void taskStartEm() {
     Sce()->exit();
 }
 
-INCLUDE_ASM(func_000007F8);
+static void taskBattle1() {
+    while (!g_SceAt.isHit(AT_BATTLE_1, SCE_HIT_0)) {
+        Sce()->sleep(1);
+    }
+    g_SceAt.SetDisable(AT_BATTLE_1);
+    cEmWrap first[] = {0, 1};
+    cEmWrap second[] = {2, 3};
+    cEmWrap others[] = {4, 6, 15, 16};
+    for (int i = 0; i < 2; i++) {
+        if (!first[i].CkActive()) {
+            first[i].StartAction();
+            first[i].setGoto(first[i].getPos(), EM00_GOTO_2, 0, 999999.9f);
+        }
+    }
+    while (1) {
+        int num = 0;
+        for (int i = 0; i < 2; i++) {
+            if (first[i].isDead()) {
+                num++;
+            }
+        }
+        if (num >= 2 || g_SceAt.isHit(AT_DOOR, SCE_HIT_0)) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    if (g_RoomSave.ckFlag(ROOM_FLAG_BATTLE_2)) {
+        Sce()->exit();
+    }
+    Sce()->waitEventStartOk();
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    Snd.SeCall(SE_BLK_2, 50, -1, -1, 0, 0);
+    Room()->m_pDoor->setOpen();
+    g_RoomSave.onFlag(ROOM_FLAG_DOOR);
+    for (u32 i = 0; i < 2; i++) {
+        second[i].setSuspend(false);
+        g_EmSet.setEm(second[i].getNo());
+        second[i].setGoto(second[i].getPos(), EM00_GOTO_2, 0, 999999.9f);
+    }
+    for (u32 i = 0; i < 4; i++) {
+        others[i].setSuspend(false);
+    }
+    Sce()->setCam("A01");
+    Sce()->waitCam();
+    Sce()->endSoftEvent();
+    ReleaseObj(Room()->m_pDoor);
+    cEmWrap ems[] = {0, 1, 2, 3, 4, 6};
+    while (1) {
+        u32 num = 0;
+        for (u32 i = 0; i < 6; i++) {
+            if (ems[i].isDead() || g_SceAt.AtHitCheckNo(ems[i].getPos(), AT_BATTLE_2_EM)) {
+                num++;
+            }
+        }
+        if (num >= 6) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    cEmWrap human0(15);
+    cEmWrap human1(16);
+    if (!human0.isDead()) {
+        human0.SetEscPos(human0.getPos());
+        human0.StartEscape();
+        Room()->m_Mess[0].m_MessNo = 0x1004;
+        Room()->m_Mess[0].m_EmNo = 15;
+        setHmMess(&Room()->m_Mess[0]);
+    }
+    if (!human1.isDead()) {
+        human1.SetEscPos(human1.getPos());
+        human1.StartEscape();
+        if (!human0.isDead()) {
+            Room()->m_Mess[1].m_MessNo = 0x1005;
+        } else {
+            Room()->m_Mess[1].m_MessNo = 0x1004;
+        }
+        Room()->m_Mess[1].m_EmNo = 16;
+        setHmMess(&Room()->m_Mess[1]);
+    }
+    Sce()->exit();
+}
 
 static void taskCheckBattle2() {
     while (!g_SceAt.isHit(AT_BATTLE_2, SCE_HIT_0)) {
         Sce()->sleep(1);
     }
     g_SceAt.SetDisable(AT_BATTLE_2);
-    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_BATTLE_2;
+    g_RoomSave.onFlag(ROOM_FLAG_BATTLE_2);
     SaveManager()->setCheckPoint(false, 0, 0);
     Sce()->taskExec(taskBattle2, -1);
     Sce()->exit();
@@ -334,7 +414,7 @@ static void taskCheckEnd() {
         Sce()->sleep(1);
     }
     g_SceAt.SetDisable(AT_END);
-    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_END;
+    g_RoomSave.onFlag(ROOM_FLAG_END);
     SaveManager()->setCheckPoint(false, 0, 0);
     Sce()->exit();
 }

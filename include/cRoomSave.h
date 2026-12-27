@@ -3,6 +3,7 @@
 #define CROOMSAVE_H
 
 #include "types.h"
+#include "bit.h"
 #include "vec.h"
 #include "cIDBase.h"
 
@@ -103,6 +104,24 @@ public:
     int setEmDeadFlag(u32 no);
     int clearEmDeadFlag(u32 no);
     int &getFree(u32 no); /* 16 and more: m_Free of m_Local */
+
+    /* GUESS: the names; the flags of the room, counted from the highest one */
+    bool ckFlag(int no) {
+        if (no < 32) {
+            return bitCkTop(&m_pSave->m_Flag, no);
+        }
+        return false;
+    }
+    void onFlag(int no) {
+        if (no < 32) {
+            bitOnTop(&m_pSave->m_Flag, no);
+        }
+    }
+    void offFlag(int no) {
+        if (no < 32) {
+            bitOffTop(&m_pSave->m_Flag, no);
+        }
+    }
 
     ROOM_SAVE *m_pSave; /* 0x0000 that of this room */
     ROOM_SAVE m_Local;  /* 0x0008 for a room that is not remembered */
