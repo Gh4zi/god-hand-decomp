@@ -2388,6 +2388,7 @@ main,0x39fe78,_sceMpegSliceA0,library
 main,0x3a0e28,_sceMpegNextHeader,library
 main,0x3a1ae8,tanf,library
 main,0x3a1b78,asinf,ours
+main,0x3a1c78,expf,ours
 main,0x3a1df0,logf,library
 main,0x3a2558,__ieee754_asinf,library
 main,0x3a2bb0,__ieee754_logf,library

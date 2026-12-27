@@ -1,0 +1,9 @@
+image,addr,name,from
+main,0x2e8038,calcWeight__5esp06f,ours
+main,0x2e8168,calcOffset__5esp06f,ours
+main,0x2e83d8,blur__5esp06iUiUiii,ours
+main,0x2e8b38,copyScreen__5esp067eOtTypei,ours
+main,0x2e8ee8,drawGlow__5esp067eOtTypeii,ours
+main,0x2e9808,clearBuffer__5esp067eOtTypeii,ours
+main,0x61b540,s_Offset,ours
+main,0x61b5c0,s_Weight,ours

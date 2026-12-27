@@ -178,6 +178,7 @@ enum {
 
 enum {
     SCE_GIF_PACKED = 0,
+    SCE_GIF_REGLIST = 1, /* values without numbers; the registers stand in the second half of the tag */
     SCE_GIF_IMAGE = 2, /* only data for the memory of the GS follows */
     SCE_GIF_PACKED_AD = 0x0E /* a value and the number of its register */
 };

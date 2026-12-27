@@ -24,6 +24,7 @@ extern f32 DISPLAY_SCALE_Y; /* GUESS: the name; the height of the picture agains
 
 /* the same variables for code that reads them again behind a store. GUESS: the names */
 inline int &DisplayW() { return DISPLAY_W; }
+inline int &DisplayH() { return DISPLAY_H; }
 inline int &DisplayTexTw() { return DISPLAY_TEX_TW; }
 inline u32 &FilterAddr() { return FILTER_ADDR; }
 

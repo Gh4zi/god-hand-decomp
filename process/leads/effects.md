@@ -69,4 +69,7 @@
 - `espBase::init`: 96.4%, equal length, `process/parked/espEmitter/init__7espBase...UiUs.cpp`, its head says what is left. `espBase::m_Flag` is an `int` (proved by `li -0x1001`); the setters `setCameraRot(int on)`.. of `espBase` stand in the header.
   Still to do for the leftovers behind `__tf7espBase`: nine setters give `sw 0x11C`, seven inline tests `sltu`, one `slti` (`FLAG_CAMERA_ROT`); run `tools/deadstrip.py --notes` after a build and fit them.
 - `espSys.cpp` is written; the open functions are in `process/parked/espSys/`, each head says what is stuck. Two `return 0` that the game does not join: early returns with the value in a local (`EMD_FILE::get`), or one result variable (`releaseSlot`).
-- Not begun: `esp06`, `esp19`, `esp37` (headers are there); drafts: `process/tools/draft.py --unit X`. `esp06`: its draft stops because `eOtType` is not known in the header, include `cOtManager.h` there.
+- Not begun: `esp19`, `esp37` (headers are there); drafts: `process/tools/draft.py --unit X`.
+- `esp06` (glow: the small copy of the screen, blurred to the sides and up and down): all but `blur` (parked). A packet written with `*p++` in the text: macros, not inline functions (`p` by reference changes the first pass:
+  84% for 56%). `p` that has an address on the stack shows the text: `*p = v; p++;` loads `p` again after each store, `*p++ = v` does not. The pointer to the quad is one variable of the function for all quads. `(x - DisplayW() / 2) * 16` in an
+  inline function, else the constants are joined. Next to it: `cOm46`, `cOm47`, `cCollisionScroll` have the same quad (`A26A`).
