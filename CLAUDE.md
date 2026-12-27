@@ -110,4 +110,6 @@ without being asked. No questions about small technical matters.
 
 ## 9. Temporary rules from the user
 
-(none; write them here with the date and how long they hold, remove them when they end)
+- 27 December 2026: work on until the decompilation stands at 80 to 85%, then wrap up with the handoff of `process/playbook.md` §7 and end;
+  the user goes on in a new chat later. Remove this rule in that handoff.
+

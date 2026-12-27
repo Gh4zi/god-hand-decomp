@@ -19,12 +19,25 @@ Written by the main session. A part is `open`, or `lane N` while an agent works 
 | 11 | Effects (`effects.md`): `esp06`, `esp19`, `esp37`, `esp21`, `esp36`, `esp08`, `esp18`, `esp07` (drafted only); `espBase::init` (96.4%); 11 parked of `espSys` (`addFile`, `removeFile` with early returns); the setters of `espEmitter` |
 | 12 | `cOmSetParam`, `cOmItem::R0_wait` (6,736), `cObjBase::KageDraw`, `cOmTrump::Initialize`, `cOmWeapon::R1_boomerang`; then `cOmSub` (10 parked, 14 KB, one form of `addPos` / `addAng` decides them: `cOmSub.md`) |
 
-## Reserve, in this order
+## Reserve, in this order (27 December 2026: untouched files, from `progress.py --units`)
 
-1. **Rooms** (bytes): r409 10,640; r700 11,404; r100 11,876; r040 12,292; r020 14,020; r301 17,040; r501 22,068; r103, r003, r500, r508 small.
-2. `cArea` (19 open), `sde_dir` (4,820), `cScenario` (6), `cCoreSave` (5), `cEmSetParam` (6).
-3. In one step, when no lane has open work on it: the names of the motion members of `cObjBase` (list in `Quaternion.md`, 56 users).
-4. Leftovers, by cause: `cEm00` `Move` (99.42%), 0x21fd50 (99.55%), 0x214de0 (99.8%), `ckSeePlayer`, 0x249960, `ckJumpUp`; `DogRace` `moveRace` (99.8%), `checkGoal`, `moveBet`, `init`, `moveDoor`; `cSubScrWaza` `trans` (99.5%), `move` (95.8%); `cSubScrShopMain` (4); `cCockPlBar::move` (99.53%), `cCockMiddleBoss::move`, `removeDead`, `reset`, `moveSelect`, `moveColiseum`;
+| part | files (open bytes) |
+| --- | --- |
+| U1 | `CustomIDWork` 15,580, `cIDBase` 11,772 |
+| U2 | `r501` 22,068 |
+| U3 | `r100` 11,876, `r700` 11,404 |
+| U4 | `r020` 14,020, `r040` 8,112 |
+| U5 | `r301` 6,908, `r301CannonGame` 7,004, `r301CannonGameId` 1,968, `r301CannonBall` 1,160, `r003`, `ev_hand3`, 4, 5, `ev_tu06` |
+| U6 | `cSeData` 10,768, `cObjSimple` 8,880, `cSkillList` 2,612 |
+| U7 | `cEma6` 11,224, `cOmb0` 4,156, `cOm60` 3,536, `cOm4f` 3,384, `cOmea` 2,572 |
+| U8 | `cScrSpriteDraw` 10,484, `emCloth` 8,496, `HideModelMgr` 5,244 |
+| U9 | `esp03` 11,908, `espStrip` 14,304 |
+| U10 | `cOm51` 3,296, `cOm5c` 2,908, `cOm53` 2,144, `cOm52` 2,132, `cOm5e` 2,008, `PetitDevilId` 4,180, `effEvent`, 0x2cd638, `dbClass`, 0x30eee8 |
+| U11 | `PokerId` 10,476, what is left of `Poker` |
+
+1. `r409` 10,640; `cArea` (19 open), `sde_dir` (4,820), `cScenario` (6), `cCoreSave` (5), `cEmSetParam` (3).
+2. In one step, when no lane has open work on it: the names of the motion members of `cObjBase` (list in `Quaternion.md`, 56 users).
+3. Leftovers, by cause: `cEm00` `Move` (99.42%), 0x21fd50 (99.55%), 0x214de0 (99.8%), `ckSeePlayer`, 0x249960, `ckJumpUp`; `DogRace` `moveRace` (99.8%), `checkGoal`, `moveBet`, `init`, `moveDoor`; `cSubScrWaza` `trans` (99.5%), `move` (95.8%); `cSubScrShopMain` (4); `cCockPlBar::move` (99.53%), `cCockMiddleBoss::move`, `removeDead`, `reset`, `moveSelect`, `moveColiseum`;
    `pl00` `moveGodReel` (94.6%), 0x1158e8, `R1_jump`; 11 of `Quaternion`; 7 of `espEmitter`; `cMcSave`, `cMcSys`, `cMcBoot` (6); single functions of finished rooms and objects.
 
 `SetEffectPos` returns `int` (since 9d7628b): parked functions that call it are worth another try.
