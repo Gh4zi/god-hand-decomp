@@ -1,7 +1,9 @@
 #include "cWorldTime.h"
 #include "include_asm.h"
 
-INCLUDE_ASM(gameInit__10cWorldTime);
+void cWorldTime::gameInit() {
+    m_GlobalTime = 0;
+}
 
 void cWorldTime::roomInit() {
 }
