@@ -781,7 +781,8 @@ INCLUDE_ASM(vanish__7espBasei);
 
 INCLUDE_ASM(setEndFrame__7espBaseii);
 
-INCLUDE_ASM(vfunc_08__7espBase);
+void espBase::vfunc_08() {
+}
 
 INCLUDE_ASM(draw__7espBase);
 

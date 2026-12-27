@@ -51,7 +51,20 @@ cOm59::~cOm59() {
 
 INCLUDE_ASM(Initialize__5cOm59);
 
-INCLUDE_ASM(getLockOnPos__5cOm59);
+cVec *cOm59::getLockOnPos() {
+    if (m_pDamageTake) {
+        cCollisionUnit *pUnit = m_pDamageTake->getCollUnit(m_TakeCollNo);
+        if (pUnit && pUnit->isActive()) {
+            m_LockOnPos = pUnit->m_pShape->getCenter();
+            m_LockOnPos.y -= 2.0f;
+            if (m_LockOnPos.y < Getplayer()->getPos()->y + 0.5f) {
+                m_LockOnPos.y = Getplayer()->getPos()->y + 0.5f;
+            }
+            return &m_LockOnPos;
+        }
+    }
+    return getPos();
+}
 
 void cOm59::Move() {
     if (moveBegin()) {
