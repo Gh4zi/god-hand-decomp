@@ -34,7 +34,8 @@ public:
     enum {
         BAR_WORK_ROOT = 0,
         BAR_WORK_RATE = 1,
-        BAR_WORK_DAMAGE = 2 /* what was lost just now, behind the bar */
+        BAR_WORK_DAMAGE = 2, /* what was lost just now, behind the bar */
+        BAR_WORK_NUM = 3
     };
     enum {
         DAMAGE_WAIT = 30, /* frames until BAR_WORK_DAMAGE follows the bar */
@@ -72,7 +73,7 @@ public:
     f32 m_Alpha[BAR_NUM];      /* 0x2C0 */
     f32 m_DamageRate[BAR_NUM]; /* 0x2D4 the length of BAR_WORK_DAMAGE */
     f32 m_Rate[BAR_NUM];       /* 0x2E8 the length of the bar */
-    s16 m_DamageWait[BAR_NUM]; /* 0x2FC */
+    u16 m_DamageWait[BAR_NUM]; /* 0x2FC */
     TEX_RECT m_BarTex[BAR_NUM]; /* 0x308 the picture of the bar in the texture */
     u8 m_EmNum;                /* 0x358 */
     cIDBase *m_pDispID[BAR_NUM]; /* 0x35C in the order in which they are drawn */

@@ -22,6 +22,7 @@ place = (13258 + register number + constant) mod size, size = (instructions in f
 1. `gcse.py SRC FUNC` prints instructions, size and order. Work out which size or which register number gives the game's order.
 2. Turn the size: small inline getters (+1 instruction each), a getter returning `(flag & x) != 0` (+1) against `flag & x` (+0), a local for a value
    used twice (-1), a value read and never used (a few); measure each with the tool. `gcse.py SRC FUNC --variants v.cpp` lists many harmless forms at once.
+   `isFlag(p->m_Flag, BIT)` of `bit.h` in place of `p->m_Flag & BIT` at only two of the tests was enough in `cCockPlBar::move` (try one member at a time, all 32 combinations in one run).
 3. Turn the numbers: locals of loops declared at the top of the function instead of in their block (each one shifts the numbers behind it),
    the order of the declarations, an unused variable. A value read through a chain of getters takes about 10 numbers.
 4. Compile only the forms whose calculated order is right.
@@ -35,3 +36,4 @@ place = (13258 + register number + constant) mod size, size = (instructions in f
   later ones share one: packets.md.
 - Addresses kept over a loop lie on the stack or in `$s7` / `$fp` in a rotated order (the last one first) -> `gcse` numbers them by hash modulo (instructions / 2) | 1: calculate the size that gives the
   game's order, then look for that many more instructions that vanish later, such as a body of its own for each equal `case` of a `switch` (+3 each).
+- Three pointers from calls lie at 0, 4, 8($sp) and are loaded again at each use -> no register is missing: they are a local array (`cIDWork *pWork[3]`), and with it all other registers fall into place (`cCockMiddleBoss::move`, 49 to 99%).

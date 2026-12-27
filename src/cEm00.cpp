@@ -3807,10 +3807,14 @@ int cEm00::setup(const SET_EM_DATA *pSet, cEmBase *pParent)
         Cockpit->m_BossBar.m_pEm = this;
         m_IsBoss = 1;
         break;
-    case OBJ_ID_EM6A:
-        Cockpit->m_LastBossBar.setEm(this);
+    case OBJ_ID_EM6A: {
+        cCockLastBossBar *pBar = &Cockpit->m_LastBossBar;
+        pBar->m_pEm = this;
+        pBar->m_Flag &= ~1;
+        pBar->clearState();
         m_IsBoss = 1;
         break;
+    }
     }
     m_pDamageTake = g_DmgManage.CreateDamageTake(this, DMG_KIND_1);
     if (m_pDamageTake) {

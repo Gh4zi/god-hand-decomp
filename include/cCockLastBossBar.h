@@ -38,14 +38,6 @@ public:
         field_0x7b = 0;
         field_0x7c = 0;
     }
-    void setEm(cEmBase *pEm) { /* GUESS: the name */
-        field_0x7c = 0;
-        m_pEm = pEm;
-        m_State = 0;
-        field_0x7a = 0;
-        field_0x7b = 0;
-        m_Flag &= ~1;
-    }
     /* GUESS: the names of these four */
     void show() { m_Flag |= FLAG_SHOW; }
     void start() { m_Flag |= FLAG_START; }
