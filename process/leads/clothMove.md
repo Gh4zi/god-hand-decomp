@@ -1,6 +1,6 @@
 # `clothMove` (0x1038e0 to 0x107e40, called file_1038e0 before)
 
-The movement of hair and cloth that `emCloth.h` declares; `pl01`, the small enemies and `EmClothInit` / `EmClothMove` call it. All match but `ClothMove`, which stands in `process/parked/clothMove/` with its notes (87.4%, equal length).
+The movement of hair and cloth that `emCloth.h` declares; `pl01`, the small enemies and `EmClothInit` / `EmClothMove` call it. All match but `ClothMove`, which stands in `process/parked/clothMove/` with its notes (98.99%, equal length, two places left).
 
 - `ClothInit` (0x1038e0), `ClothMove` (0x104010, 8,700 bytes), `ClothReset` (0x107c68, parked at 88%). The other five are called by `ClothMove` only.
 - 0x106218 `(cObj *body, CLOTH_COLLISION *data, u32 num)`: returns the list D_00461600 or 0. The list: `u32 num; ptr` to the entries at +8 (the code sets `ptr` = list + 8 again), entries of 0xC0:
@@ -12,8 +12,9 @@ The movement of hair and cloth that `emCloth.h` declares; `pl01`, the small enem
 - `for` over the entries with the pointer and `i < num`, `num` read again in each round. `sqrtf` stands with the test for a negative number: `sqrtf(capVu0LengthSq(..))`, not `fpuSqrt`.
 - 0x107de0 and 0x107e20 are written by the compiler: one static vector {0, 0, 0, 1} at 0x4615f0, the same as in `pl01` (0x101e98), so it comes from a header.
 - `PEN_INFO`: 0x60, 0x70 and the bytes 0x90, 0x91 are set by `ClothInit`; 0x78 is its last argument (`radius`), 0x60 `length` for the last joint of a chain.
-- **Next step:** `ClothMove` only; read the head of its parked file first.
+- **Next step:** `ClothMove` only; read the head of its parked file first. `EmClothMove` has the same picture: take its loops from there (one `ang`, one `rate`, `p` once or twice).
 - Causes found here: an unused result of `getParts` keeps its range test only when one variable takes several of them; `nop; nop; div.s` inside an argument: numerator and denominator are locals of their own;
   `while (num--)` with `hit++` first for the lists; an empty `if` that compares the two places leaves one `c.eq.s`.
 - What decided the others: variables declared once at the top (`i`, `no`, `p`, `ang`) for all loops and arms; sums written `x = a; x += b; x += c;` (`ClothHitLink`); a test of a member that was just set to 0
   (`push.y == 0.0f`) leaves no code but ends the block for `cse`; `setPos(m * v)` in place of `=`; `.v` / `.m` as arguments keep an address of a local out of the loop.
+- `ClothReset`: without the doubled `p = &pen[*parts];` it falls from a match to 64 to 72% (four forms tried): it stays FAKE.

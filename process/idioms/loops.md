@@ -79,3 +79,5 @@ Do not leave senseless code (`size++; size--;`, results nobody reads) as the ans
 - `slti` whose result nobody reads, and a value made twice around it -> an `if` whose two ways end in the same code.
 - The address of a local (`addiu a0,sp,0x50`) is made anew in the loop, ours takes it out into a saved register -> the call into the vector library stands in an inline function that takes the vector as `f32 (&)[4]`, or a `cVec` by value: `MtxApply`, `VecDiv`, `MtxRotX` of `mtx.h` (`Draw_Line2`, `drawCircleLine`).
 - A loop counts 8 to 1 with `bnel`, ours 7 to 0 with `bgezl` -> a second counter that runs down: `int num = 8; for (int i = 0; num != 0; i++, num--)`.
+- An address of a local is moved out in ours and made anew in the game, or the other way round, by one or two in `life` (`loops.py`): the notes of inline functions count. `a += b` of `cVec` has life 5, `vu0AddVectorXYZ(a.v, b.v)` 3; a copy through one more inline function has one more.
+- `li v0,160` made anew in the body (`&pen[no]`), ours keeps it for the loop -> one of the places that use it stands there once too often (or too seldom): each one adds to `savings`.

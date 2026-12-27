@@ -1,9 +1,11 @@
-/* 87.4%, 2,175 for 2,175 instructions, the flow is right but for the last test (the game joins the two calls of ClothHitJoint; both need the same registers first).
-   Proven: one variable for the whole function for p, pParent (also the linked joint), no, pParts, pOther, i, parts; `no` is set in front of or inside the test; p is worked out in the
-   else arm and once more behind the if (as in ClothReset, else the number is loaded in other places); from = to = ..; pOwn in front of pParts.
-   Stuck: in the second loop the game does not move the address of dir (0x90($sp)) out of the loop (life 5 -> at most 4, tools/loops.py), it has &Wind in $s7 and &wind in $fp;
-   the length has $f21 in the game and $f20 in ours at all five places. With one variable for each length 84.8%, so it is shared, perhaps with a further value.
-   Next idea: the way p->m_Pos += dir is written; then compare the registers again (scratch forms: vu0AddVectorXYZ(p->m_Pos.v, dir.v) gives 87.9%).
+/* 98.99%, 2,175 for 2,175 instructions. Two places are left, 26 rows; everything else, all saved registers and all places on the stack are right.
+   1. Loop 2, the floor (0x8a0 to 0x9a8): pUpper gets $v0, needs $v1; the rows behind it only follow from that (the reload registers go round $v0, $v1, $a0, $a1).
+      Excluded: pParent in its place ($s2, and then &cloth->m_Wind has no $s2), pen[no] written out, a reference, a cVec *, set in both arms, first value 0, an inline function.
+   2. Loop 3, MtxInitRotAxis (0xe34): the game has %hi(V0001) moved out of the loop and made again (`lui $v0`). The second run of the loop pass needs a life of 5 for it (61 * 5 >= 280), ours has 4:
+      one more instruction between the `lui` and the use, which vanishes later: something in the fourth argument. With the whole sum as the argument the `lui` is right, but the sum then stands behind the call.
+   Proven: one `ang` for the whole function (the wind, the push of the player, both angles: $f22), one `rate` (limit of the angle, damping: $f20), one `length` ($f21); isHit tested in each of the four arms at the end;
+   in the last loop p is worked out once, in loops 1 to 4 twice (else 160 is taken out of the loop or not); vu0AddVectorXYZ for `dir` (life 3; += has 5 and is moved);
+   the copy of m_Dir to diff through an inline function (one block note more: life 7, moved). permute.py found nothing in 6 minutes.
    Needs pl00.h, string.h, rnd.h, cCollisionScroll.h, fpu.h, and in the head: static f32 WindAngSpeed = 1.2f; (0x3bc7c8, only read here). */
 /* the head, the types and the static vector: src/clothMove.cpp */
 /* the joint is lifted to the floor */
@@ -15,6 +17,10 @@ static inline void onFloor(PEN_INFO *p, PEN_INFO *pParent, f32 floor) {
             p->m_Pos.z += fRand1_1();
         }
     }
+}
+
+static inline void getDir(cVec &dir, PEN_INFO *p) {
+    dir = p->m_Dir;
 }
 
 static inline void fixPos(PEN_INFO *p) {
@@ -39,6 +45,8 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
     u8 no;
     const u8 *parts;
     f32 length;
+    f32 ang;
+    f32 rate;
     if (!cloth->m_Num) {
         return;
     }
@@ -107,7 +115,7 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
                 p = &pen[*parts];
             }
             p = &pen[*parts];
-            p->m_Pos += dir;
+            vu0AddVectorXYZ(p->m_Pos.v, dir.v);
             p->m_PosOld = p->m_Pos;
             if (cloth->m_pGravity) {
                 p->m_Speed.y -= cloth->m_pGravity[i];
@@ -116,25 +124,25 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
             }
             p->m_Pos += p->m_Speed;
             if (!(cloth->m_Flag & CLOTH_INFO::NO_WIND) && cloth->m_pWindScale) {
-                f32 rate = 0.0f;
+                ang = 0.0f;
                 if (cloth->m_pWindPhase) {
-                    rate = capVu0Sin(Adjust_theta(cloth->m_WindAng + cloth->m_pWindPhase[i])) + 1.0f;
-                    wind = Wind * rate;
+                    ang = capVu0Sin(Adjust_theta(cloth->m_WindAng + cloth->m_pWindPhase[i])) + 1.0f;
+                    wind = Wind * ang;
                 }
                 if (cloth->m_pWindScale) {
-                    wind = Wind * rate;
+                    wind = Wind * ang;
                     wind *= cloth->m_pWindScale[i];
                 }
                 p->m_Pos += wind;
             }
             if (cloth->m_Flag & CLOTH_INFO::OWN_WIND) {
-                f32 rate = 0.0f;
+                ang = 0.0f;
                 if (cloth->m_pWindPhase) {
-                    rate = capVu0Sin(Adjust_theta(cloth->m_WindAng + cloth->m_pWindPhase[i])) + 1.0f;
-                    wind = cloth->m_Wind * rate;
+                    ang = capVu0Sin(Adjust_theta(cloth->m_WindAng + cloth->m_pWindPhase[i])) + 1.0f;
+                    wind = cloth->m_Wind * ang;
                 }
                 if (cloth->m_pWindScale) {
-                    wind = cloth->m_Wind * rate;
+                    wind = cloth->m_Wind * ang;
                     wind *= cloth->m_pWindScale[i];
                 }
                 p->m_Pos += wind;
@@ -146,7 +154,8 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
                 away = away.normalize();
                 away *= blow;
                 if (cloth->m_pWindPhase) {
-                    away *= capVu0Sin(Adjust_theta(cloth->m_WindAng + cloth->m_pWindPhase[i])) + 0.8f;
+                    ang = capVu0Sin(Adjust_theta(cloth->m_WindAng + cloth->m_pWindPhase[i])) + 0.8f;
+                    away *= ang;
                 }
                 p->m_Pos += away;
             }
@@ -161,8 +170,8 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
                         } else {
                             obj->getParts(no);
                         }
-                        pParent = &pen[no];
-                        if (p->m_Pos.x == pParent->m_Pos.x && p->m_Pos.z == pParent->m_Pos.z) {
+                        PEN_INFO *pUpper = &pen[no];
+                        if (p->m_Pos.x == pUpper->m_Pos.x && p->m_Pos.z == pUpper->m_Pos.z) {
                             p->m_Pos.x += fRand1_1();
                             p->m_Pos.z += fRand1_1();
                         }
@@ -211,12 +220,12 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
             } else {
                 now = now.normalize();
             }
-            f32 ang = capVu0Acos(sceVu0InnerProduct(dir, now));
-            f32 limit = cloth->m_pAngleLimit[i];
-            if (limit < ang && ang < 3.1315928f) {
-                ang = ang * 0.2f + limit * 0.8f;
+            ang = capVu0Acos(sceVu0InnerProduct(dir, now));
+            rate = cloth->m_pAngleLimit[i];
+            if (rate < ang && ang < 3.1315928f) {
+                rate = ang * 0.2f + rate * 0.8f;
                 sceVu0OuterProduct(diff, dir, now);
-                MtxInitRotAxis(mtx, diff, *(cVec *)V0001, ang);
+                MtxInitRotAxis(mtx, diff, *(cVec *)V0001, rate);
                 capVu0ApplyMatrixXYZ(p->m_Pos, mtx, dir);
                 p->m_Pos *= length;
                 p->m_Pos += *pParts->m_pPos;
@@ -364,7 +373,6 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
         } else {
             cParts *pOwn = obj->getParts(*parts);
             pParts = pOwn;
-            p = &pen[*parts];
         }
         p = &pen[*parts];
         pParent = 0;
@@ -381,45 +389,48 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
         if (!(cloth->m_Flag & CLOTH_INFO::NO_LENGTH_FIX)) {
             diff = p->m_Pos - *pParts->m_pPos;
             if (diff.x == 0.0f && diff.y == 0.0f && diff.z == 0.0f) {
-                diff = p->m_Dir;
+                getDir(diff, p);
             } else {
                 diff = diff.normalize();
             }
             diff *= p->m_Length[0] * scale;
             p->m_Pos = *pParts->m_pPos + diff;
         }
-        int isHit;
         if (pParent) {
             if (cloth->m_Flag & CLOTH_INFO::COLLISION_LINE) {
-                isHit = ClothHitLine(&p->m_Pos, &pParent->m_Pos, list);
+                if (ClothHitLine(&p->m_Pos, &pParent->m_Pos, list)) {
+                    p->m_IsHit |= 1;
+                }
             } else {
-                isHit = ClothHitJoint(&p->m_Pos, &pParent->m_Pos, list);
+                if (ClothHitJoint(&p->m_Pos, &pParent->m_Pos, list)) {
+                    p->m_IsHit |= 1;
+                }
             }
         } else {
             if (cloth->m_Flag & CLOTH_INFO::COLLISION_LINE) {
-                isHit = ClothHitLine(&p->m_Pos, pParts->m_pPos, list);
+                if (ClothHitLine(&p->m_Pos, pParts->m_pPos, list)) {
+                    p->m_IsHit |= 1;
+                }
             } else {
-                isHit = ClothHitJoint(&p->m_Pos, pParts->m_pPos, list);
+                if (ClothHitJoint(&p->m_Pos, pParts->m_pPos, list)) {
+                    p->m_IsHit |= 1;
+                }
             }
-        }
-        if (isHit) {
-            p->m_IsHit |= 1;
         }
         if (!(cloth->m_Flag & CLOTH_INFO::NO_FLOOR)) {
             onFloor(p, pParent, floor + p->m_Radius * scale);
         }
         fixPos(p);
-        f32 damping;
         if (cloth->m_pDamping) {
-            damping = cloth->m_pDamping[i];
+            rate = cloth->m_pDamping[i];
         } else {
-            damping = cloth->m_Damping;
+            rate = cloth->m_Damping;
         }
         if (p->m_IsHit & 1) {
-            damping *= 0.3f;
+            rate *= 0.3f;
         }
         p->m_Speed = p->m_Pos - p->m_PosOld;
-        p->m_Speed *= damping;
+        p->m_Speed *= rate;
         capVu0ApplyMatrixXYZ(dir, pParts->m_Mtx, p->m_Dir);
         dir = dir.normalize();
         now = p->m_Pos - *pParts->m_pPos;
@@ -429,7 +440,7 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
             now = now.normalize();
         }
         diff = *pParts->m_pPos;
-        f32 ang = capVu0Acos(sceVu0InnerProduct(dir, now));
+        ang = capVu0Acos(sceVu0InnerProduct(dir, now));
         if (ang > 0.01f && ang < 3.1315928f) {
             sceVu0OuterProduct(dir, dir, now);
             MtxInitRotAxis(mtx, dir, *(cVec *)V0001, ang);

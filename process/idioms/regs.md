@@ -111,4 +111,7 @@ So ask for each wrong register: does the value live in one block or in the whole
   (`x == 0 && y == 0 && z == 0` right behind `y = 0`): the label with two jumps ends the block of `cse` (`ClothHitLink`).
 - Sum of products whose partial sums are not in the register of the result, all float registers shifted by one -> `dot = a * b; dot += c * d; dot += e * f;` (87% -> 96%, `ClothHitLink`).
 - Loads and stores through a pointer are not reordered (`lwc1; mul; swc1; lwc1; ..`), ours loads all first -> the pointer variable is one for several loops (set twice: the compiler no longer knows its base).
+- All reloads of spilled variables go round other scratch registers (`lw a1,0x100(sp)` in the game, ours only `$v0`, `$v1`, `$a0`) -> one single insn in the whole function needed one more register:
+  look for the block where the game holds three values in `$v0`, `$v1`, `$a0` and loads a spilled one. That block is wrong in the source, not the 100 places (`ClothMove`: 87% -> 98%).
+- A float has a saved register though no call lies in its life, and the frame is one float too small -> one variable for all angles and rates of the function (`ang`), a second one for limits.
 - Two address registers exchanged around `+=`, `*=`, `+` of `cVec`, everything else equal: `process/leads/vu0_target.md` (waits for the main session), not a third form of the source.
