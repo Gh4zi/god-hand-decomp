@@ -1,0 +1,13 @@
+image,addr,name,from
+r000,0x22b0,checkShop__Fv,static
+r000,0x2468,taskColiseumClosed__Fv,static
+r000,0x24b0,taskColiseum__Fv,static
+r000,0x25a8,taskTalk__Fv,static
+r000,0x2b28,taskEmSelect__Fv,static
+r000,0x2d00,taskWarmUp__Fv,static
+r000,0x2fc0,taskLeaveWarmUp__Fv,static
+r000,0x30a8,taskAskWarmUpEnd__Fv,static
+r000,0x31e8,taskBonus__Fv,static
+r000,0x32d8,taskJukeBox__Fv,static
+r000,0x33a8,taskCostume__Fv,static
+r000,0x3548,createSign__Fv,static

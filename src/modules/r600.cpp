@@ -1,0 +1,496 @@
+#include <new>
+
+#include "bit.h"
+#include "cCockpit.h"
+#include "cCoreSave.h"
+#include "cEm00.h"
+#include "cEmManage.h"
+#include "cEmSetParam.h"
+#include "cEmWrap.h"
+#include "cObjBaseArray.h"
+#include "cOl29.h"
+#include "cOm53.h"
+#include "cOmDoor.h"
+#include "cOmDoor2.h"
+#include "cRoomSave.h"
+#include "cSaveManager.h"
+#include "cScenario.h"
+#include "cSceAtManager.h"
+#include "cSnd.h"
+#include "dbObj.h"
+#include "include_asm.h"
+#include "pl00.h"
+#include "r6xx.h"
+#include "types.h"
+#include "vec.h"
+
+/* The first room of stage 6: two fights, a gate that the last enemy opens, and a third fight with a lift for the one who
+   goes to the sliding door. */
+class cR600 {
+public:
+    _R600_MESS_HIT m_Mess[2]; /* 0x000 what the two that run away say */
+    cOmDoor2 *m_pDoor;        /* 0x148 opens in the first fight */
+    cOm53 *m_pLift;           /* 0x14C */
+};
+
+/* the flags of the room */
+enum {
+    ROOM_FLAG_BATTLE_2 = 0x80000000, /* the second fight has begun */
+    ROOM_FLAG_END = 0x40000000,      /* the player is behind the gate */
+    ROOM_FLAG_DOOR = 0x20000000,     /* the door is open */
+    ROOM_FLAG_REEL = 0x10000000      /* the player has got the technique */
+};
+/* the bits of Sys.m_Flag5ec */
+enum {
+    BIT_BATTLE_2_END = 31,
+    BIT_LIFT_BEGIN = 30, /* the fight with the lift */
+    BIT_LIFT_END = 29
+};
+
+enum {
+    AT_BATTLE_1 = 0,
+    AT_BATTLE_2 = 2,
+    AT_LEADER = 3,
+    AT_BATTLE_2_EM = 4, /* where an enemy of the first fight stays for the second */
+    AT_DOOR = 5,
+    AT_START_0 = 6,
+    AT_START_1 = 7,
+    AT_END = 8,
+    AT_SLIDE = 9,
+    AT_CLIFF = 11
+};
+
+/* setGate */
+enum {
+    GATE_OPEN,
+    GATE_CLOSE_FIX,
+    GATE_OPEN_FIX /* does nothing here */
+};
+
+/* setSlide */
+enum {
+    SLIDE_OPEN,
+    SLIDE_CLOSE,
+    SLIDE_OPEN_FIX, /* ..._FIX: at once */
+    SLIDE_CLOSE_FIX
+};
+
+#define COMMAND_REEL ((eCommandNo)28)
+
+static cR600 *pRoom;
+inline cR600 *&Room() { return pRoom; }
+
+static void initRoom();
+static void taskStartEm();
+extern "C" void func_000007F8(void); /* the first fight */
+static void taskCheckBattle2();
+static void taskBattle2();
+static void taskStartLeader();
+static void taskLastEm();
+static void taskCheckEnd();
+static void taskLiftBattle();
+static void taskSlide();
+static void setGate(int mode);
+static int isSlideOpen();
+static void setSlide(int mode);
+static void taskLookCliff();
+static void taskCliffButton();
+
+void R600End();
+
+void R600Init() {
+    Room() = new cR600;
+    initRoom();
+    Sce()->SetRoomExitFunc((void *)R600End, 0);
+}
+
+static void initRoom() {
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_REEL) && !CoreSave.ckGodReel(COMMAND_REEL)) {
+        getCockpit()->m_Scroll.OnScroll(COMMAND_REEL, 0);
+        CoreSave.setGodReel(COMMAND_REEL);
+        g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_REEL;
+        SaveManager()->setCheckPoint(false, 0, 0);
+    }
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_BATTLE_2)) {
+        Sce()->taskExec(taskStartEm, -1);
+        Sce()->taskExec(func_000007F8, -1);
+        Sce()->taskExec(taskCheckBattle2, -1);
+        Sce()->taskExec(taskCheckEnd, -1);
+        setGate(GATE_CLOSE_FIX);
+    } else {
+        cEmWrap ems[] = {0, 1, 2, 3, 4, 6, 15, 16};
+        for (u32 i = 0; i < 8; i++) {
+            ems[i].release();
+        }
+        if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_END)) {
+            Sce()->taskExec(taskBattle2, -1);
+            Sce()->taskExec(taskCheckEnd, -1);
+            setGate(GATE_CLOSE_FIX);
+        } else {
+            setGate(GATE_OPEN_FIX);
+        }
+    }
+    bitOff(Sys.m_Flag5ec, BIT_LIFT_BEGIN);
+    bitOff(Sys.m_Flag5ec, BIT_LIFT_END);
+    g_SceAt.AtDataSet_exec(AT_SLIDE, -1, (void *)taskSlide, 0, AREA_TRG_NONE);
+    g_SceAt.AtDataSet_exec(AT_CLIFF, -1, (void *)taskLookCliff, 0, AREA_TRG_NONE);
+    Sce()->taskExec(taskCliffButton, -1);
+    cOmBase *pan = objbaseArray.SearchOM("pan001");
+    if (pan) {
+        pan->m_DropItem = (eObjId)0xA50;
+    }
+    cOmBase *door = objbaseArray.SearchOM("door01");
+    Room()->m_pDoor = (cOmDoor2 *)door;
+    if (Room()->m_pDoor) {
+        if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_DOOR) {
+            ReleaseObj(Room()->m_pDoor);
+        } else {
+            Room()->m_pDoor->setCloseFix();
+        }
+    }
+    cObj *lift = CreateObj(OBJ_ID_OM53, OBJ_ID_NONE);
+    Room()->m_pLift = (cOm53 *)lift;
+    if (Room()->m_pLift) {
+        Room()->m_pLift->Initialize();
+        Room()->m_pLift->setDownPos(-56.5f);
+        Room()->m_pLift->m_pPos->set(5.25f, -45.39f, 70.77f);
+        Room()->m_pLift->m_Rot.set(0.0f, -2.47f, 0.0f);
+        Room()->m_pLift->setRiseWaitTime(60);
+    }
+}
+
+void R600Move() {
+}
+
+void R600End() {
+}
+
+/* the enemies on the way, one after the other */
+static void taskStartEm() {
+    while (1) {
+        if (g_SceAt.isHit(AT_START_0, SCE_HIT_0)) {
+            cEmWrap em(61);
+            em.StartAction();
+            cEm00 *obj = EmManage().GetEm(em.getNo());
+            Snd.SeCall(SE_BLK_2, 105, *obj, 0, 0, 0, 0);
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    while (1) {
+        if (g_SceAt.isHit(AT_START_1, SCE_HIT_0)) {
+            cEmWrap ems[] = {59, 60, 62, 63};
+            for (int i = 0; i < 4; i++) {
+                ems[i].StartAction();
+            }
+            cEm00 *obj = EmManage().GetEm(ems[1].getNo());
+            Snd.SeCall(SE_BLK_2, 106, *obj, 0, 0, 0, 0);
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    Sce()->exit();
+}
+
+INCLUDE_ASM(func_000007F8);
+
+static void taskCheckBattle2() {
+    while (!g_SceAt.isHit(AT_BATTLE_2, SCE_HIT_0)) {
+        Sce()->sleep(1);
+    }
+    g_SceAt.SetDisable(AT_BATTLE_2);
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_BATTLE_2;
+    SaveManager()->setCheckPoint(false, 0, 0);
+    Sce()->taskExec(taskBattle2, -1);
+    Sce()->exit();
+}
+
+static void taskBattle2() {
+    cEmWrap old[] = {0, 1, 2, 3, 4, 6, 15, 16};
+    for (u32 i = 0; i < 8; i++) {
+        if (!g_SceAt.AtHitCheckNo(old[i].getPos(), AT_BATTLE_2_EM)) {
+            old[i].release();
+        }
+    }
+    cEmWrap ems[] = {7, 8, 11, 12, 17};
+    for (u32 i = 0; i < 5; i++) {
+        g_EmSet.setEm(ems[i].getNo());
+        ems[i].setSuspend(false);
+        if (i != 4) {
+            ems[i].setLockOff(true);
+        }
+    }
+    bitOff(Sys.m_Flag5ec, BIT_BATTLE_2_END);
+    Sce()->taskExec(taskStartLeader, -1);
+    Sce()->taskExec(taskLastEm, -1);
+    Sce()->sleep(60);
+    /* they come one by one, as soon as less than two fight */
+    int timer = 0;
+    int i = 0;
+    while (1) {
+        while (1) {
+            u32 num = 0;
+            for (int j = 0; j < 4; j++) {
+                if (ems[j].CkActive()) {
+                    num++;
+                }
+            }
+            timer--;
+            if ((num == 0 && timer < 300) || (num < 2 && timer < 0)) {
+                break;
+            }
+            Sce()->sleep(1);
+        }
+        if (!ems[i].CkActive() && !ems[i].isDead()) {
+            ems[i].setGoto(ems[i].getPos(), EM00_GOTO_2, 0, 999999.9f);
+            ems[i].setLockOff(false);
+        }
+        switch (CoreSave.getGameLevel()) {
+        case 1:
+            timer = 390;
+            break;
+        case 2:
+            timer = 390;
+            break;
+        case 3:
+            timer = 390;
+            break;
+        case 4:
+            timer = 390;
+            break;
+        case 5:
+            timer = 390;
+            break;
+        default:
+            timer = 390;
+            break;
+        }
+        i++;
+        if (i >= 4) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    while (1) {
+        u32 num = 0;
+        for (int i = 0; i < 4; i++) {
+            if (ems[i].isDead()) {
+                num++;
+            }
+        }
+        if (num >= 4) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    bitOn(Sys.m_Flag5ec, BIT_BATTLE_2_END);
+    Sce()->exit();
+}
+
+static void taskStartLeader() {
+    Sce()->sleep(1);
+    cEmWrap em(17);
+    while (1) {
+        if (em.CkActive() || bitCk(&Sys.m_Flag5ec, BIT_BATTLE_2_END) || g_SceAt.isHit(AT_LEADER, SCE_HIT_0)) {
+            if (!em.CkActive()) {
+                em.StartAction();
+                em.setGoto(*Getplayer()->m_pPos, EM00_GOTO_2, 0, 999999.9f);
+            }
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    Sce()->exit();
+}
+
+/* when the second fight is over, one more enemy comes; after it the gate opens */
+static void taskLastEm() {
+    cEmWrap ems[] = {7, 8, 11, 12, 17};
+    waitEmDead(ems, 5);
+    int se = Snd.SeCall(SE_BLK_2, 190, -1, -1, 0, 0);
+    while (!Snd.SeEndCk((eSndId)se)) {
+        Sce()->sleep(1);
+    }
+    cEmWrap last(18);
+    g_EmSet.setEm(last.getNo());
+    last.setDropItem(OBJ_ID_ITEM_GOLD_1000);
+    Snd.SeCall(SE_BLK_2, 192, -1, -1, 0, 0);
+    Snd.SeCall(SE_BLK_2, 193, -1, -1, 0, 0);
+    Sce()->waitEventStartOk();
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    last.setSuspend(false);
+    Sce()->setCam("A00");
+    Sce()->waitCam();
+    Sce()->endSoftEvent();
+    while (!last.isDead()) {
+        Sce()->sleep(1);
+    }
+    setGate(GATE_OPEN);
+    Sce()->exit();
+}
+
+static void taskCheckEnd() {
+    while (!g_SceAt.isHit(AT_END, SCE_HIT_0)) {
+        Sce()->sleep(1);
+    }
+    g_SceAt.SetDisable(AT_END);
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_END;
+    SaveManager()->setCheckPoint(false, 0, 0);
+    Sce()->exit();
+}
+
+static void taskLiftBattle() {
+    {
+        cEmWrap ems[] = {20, 21, 22, 23, 24, 25};
+        Sce()->waitEventStartOk();
+        Sce()->startSoftEvent(SOFT_EVENT_0);
+        Snd.SeCall(SE_BLK_2, 52, -1, -1, 0, 0);
+        for (u32 i = 0; i < 6; i++) {
+            g_EmSet.setEm(ems[i].getNo());
+            ems[i].setSuspend(false);
+            ems[i].setGoto(ems[i].getPos(), EM00_GOTO_2, 0, 999999.9f);
+        }
+        Sce()->setCam("A02");
+        Sce()->waitCam();
+        Sce()->endSoftEvent();
+        while (1) {
+            int num = 0;
+            for (u32 i = 0; i < 6; i++) {
+                if (ems[i].isDead()) {
+                    num++;
+                }
+            }
+            if (num >= 4) {
+                break;
+            }
+            Sce()->sleep(1);
+        }
+    }
+    {
+        cEmWrap ems[] = {27, 28, 29, 30};
+        Sce()->waitEventStartOk();
+        Sce()->startSoftEvent(SOFT_EVENT_0);
+        for (u32 i = 0; i < 4; i++) {
+            Room()->m_pLift->setGetOnEm(27);
+            Room()->m_pLift->setGetOnEm(28);
+            Room()->m_pLift->setGetOnEm(29);
+            Room()->m_pLift->setGetOnEm(30);
+            Room()->m_pLift->setGetOffEm(4);
+        }
+        Sce()->setCam("A03");
+        Sce()->waitCam();
+        Sce()->endSoftEvent();
+    }
+    cEmWrap all[] = {20, 21, 22, 23, 24, 25, 27, 28, 29, 30};
+    waitEmDead(all, 10);
+    bitOn(Sys.m_Flag5ec, BIT_LIFT_END);
+    Sce()->exit();
+}
+
+/* the player is at the sliding door: the first time the fight with the lift begins, after it he gets something */
+static void taskSlide() {
+    setSlide(SLIDE_OPEN);
+    g_SceAt.SetDisable(AT_SLIDE);
+    while (!isSlideOpen()) {
+        Sce()->sleep(1);
+    }
+    if (!bitCk(&Sys.m_Flag5ec, BIT_LIFT_END)) {
+        if (!bitCk(&Sys.m_Flag5ec, BIT_LIFT_BEGIN)) {
+            Sce()->execUpCut(0x1000, (const char *)0, false, 0, 1);
+            Sce()->taskExec(taskLiftBattle, -1);
+            bitOn(Sys.m_Flag5ec, BIT_LIFT_BEGIN);
+        } else {
+            Sce()->execUpCut(0x1001, (const char *)0, false, 0, 1);
+        }
+        setSlide(SLIDE_CLOSE);
+        while (isSlideOpen()) {
+            Sce()->sleep(1);
+        }
+    } else {
+        Sce()->execUpCut(0x1002, (const char *)0, false, 0, 1);
+        setSlide(SLIDE_CLOSE);
+        while (isSlideOpen()) {
+            Sce()->sleep(1);
+        }
+    }
+    g_SceAt.SetEnable(AT_SLIDE);
+    if (!bitCk(&Sys.m_Flag5ec, BIT_LIFT_END)) {
+        Sce()->exit();
+    }
+    Snd.SeCall(SE_BLK_2, 20, -1, -1, 0, 0);
+    Sce()->execUpCut(0x1003, (const char *)0, false, 0, 1);
+    g_SceAt.AtDataReset(AT_SLIDE);
+    Sce()->exit();
+}
+
+static void setGate(int mode) {
+    cOmDoor *doorL = (cOmDoor *)objbaseArray.SearchOM("gate02");
+    cOmDoor *doorR = (cOmDoor *)objbaseArray.SearchOM("gate01");
+    if (doorL && doorR) {
+        switch (mode) {
+        case GATE_OPEN:
+            Snd.SeCall(SE_BLK_2, 185, -1, -1, 0, 0);
+            doorL->setLock(false);
+            doorR->setLock(false);
+            doorL->setOpen(DOOR_OPEN_PLUS, false);
+            doorR->setOpen(DOOR_OPEN_MINUS, false);
+            doorL->setLock(true);
+            doorR->setLock(true);
+            break;
+        case GATE_CLOSE_FIX:
+            doorL->setClose(true);
+            doorR->setClose(true);
+            doorL->setLock(true);
+            doorR->setLock(true);
+            break;
+        case GATE_OPEN_FIX:
+            break;
+        }
+    }
+}
+
+static int isSlideOpen() {
+    cOl29 *slide = (cOl29 *)objbaseArray.SearchOM("slide01");
+    if (!slide) {
+        return 1;
+    }
+    return slide->isOpen();
+}
+
+static void setSlide(int mode) {
+    cOl29 *slide = (cOl29 *)objbaseArray.SearchOM("slide01");
+    if (slide) {
+        switch (mode) {
+        case SLIDE_OPEN:
+            slide->setOpen();
+            break;
+        case SLIDE_OPEN_FIX:
+            slide->setOpenFix();
+            break;
+        case SLIDE_CLOSE:
+            slide->setClose();
+            break;
+        case SLIDE_CLOSE_FIX:
+            slide->setCloseFix();
+            break;
+        }
+    }
+}
+
+static void taskLookCliff() {
+    cVec pos(4.59f, -56.53f, 39.73f);
+    ((pl00 *)Getplayer())->lookCliff(pos, -3.06f);
+    Sce()->exit();
+}
+
+/* the player can look down the cliff only when the action button is free */
+static void taskCliffButton() {
+    while (1) {
+        if (((pl00 *)Getplayer())->ckAtkActBtnEnable()) {
+            g_SceAt.SetEnable(AT_CLIFF);
+        } else {
+            g_SceAt.SetDisable(AT_CLIFF);
+        }
+        Sce()->sleep(1);
+    }
+}

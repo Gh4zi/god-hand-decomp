@@ -61,6 +61,8 @@ struct CORE_SAVE {
     enum eFlag {
         FLAG_R806_OPENING = 0x10000, /* the first scene of r806 was shown */
         FLAG_COLISEUM_LAST = 0x800000, /* GUESS: the last battle of the arena is in its list */
+        FLAG_WARM_UP_MESS = 0x1000000,  /* GUESS: the names; r000 has shown its text for the room to try blows */
+        FLAG_COLISEUM_MESS = 0x2000000, /* and the one for the battles of the arena */
         FLAG_COLISEUM = 0x4000000,    /* GUESS: a battle of the arena is on */
         FLAG_CASINO_TICKET = 0x8000000 /* the first ticket was won, its text was shown */
     };

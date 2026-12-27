@@ -249,3 +249,14 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - Methods of a room that are tasks are `static` (r409: `this` is never loaded).
 - `if (diff.magnitudeSq() <= square(radius + 0.1f))`: the sum once, after the call, through an inline; `diff` a named local, else its test becomes a `bool` (r409 `setBomb`).
 - Two members with an inline constructor (`cOmSub m_CageMove0, m_CageMove1`): written twice in the constructor; an array gives a loop.
+
+## r600, r000 (each lacks one function), r022, r100 (files with `INCLUDE_ASM` lines, not begun)
+
+- Parked: r600 0x7F8 (98.5%, two places on the stack are swapped), r000 0x2358 (a copy of the address of `g_Sce`).
+- What follows a wait stands inside the loop when the game jumps back from `sleep` to the test and the constants of the next piece are loaded in front of the loop:
+  `while (1) { if (isHit(..)) { ...; break; } sleep(1); }` (r600 `taskStartEm`, both waits; `taskStartLeader`).
+- A `switch` whose jump table leads to one place only: every `case` and the `default` have the same statement (r600 `taskBattle2`). An array of `cEmWrap` used behind a wait is declared behind it.
+- `SeCall(.., *EmManage().GetEm(no), ..)`: the enemy goes into a local first. A counter of frames that goes down: `int timer = time;` behind the message, `while (timer) { ...; timer--; sleep(1); }` (r000 `waitTalk`).
+- A test of bit 0 with `lwu`: `flagTest(word, 0)`.
+- r022 is the result of the whole game, r021 is its model (move_Continue, move_Dead_man, setEventJump, setRoomJump, setInnEventJump, move_Save, CuntGold are near-copies): `process/parked/r022/r022.cpp` has the class; write the file from `src/modules/r021.cpp`.
+  States: 0 adds the time of the stage, 1 to 6 are the lines, 7 fades out (state 9), 9 gives what the end of the game opens (bits 53 to 63 from `Sys.m_Flag584` on: 63 always, 61 all papers, 53 normal, 60 hard, all of them after 99 times), 10 saves, 11 stops the music (state 8), 8 waits.
