@@ -4,12 +4,22 @@
 #include "cHeap.h"
 #include "cModel.h"
 #include "cObjBase.h"
+#include "bit.h"
 #include "capVu0.h"
+#include "cCollisionScroll.h"
+#include "cSubScr.h"
 #include "display.h"
 #include "libvu0.h"
+#include "fpu.h"
 #include "math.h"
+#include "motion.h"
+#include "mtx.h"
 #include "mesh.h"
+#include "objId.h"
 #include "packet.h"
+#include "Quaternion.h"
+#include "range.h"
+#include "Sys.h"
 #include "tim2.h"
 
 /* A piece of code for the vector unit, with the commands that load it. GUESS: the names */
@@ -27,11 +37,142 @@ extern VU_PRG VuPrgTbl[36]; /* two for each program: the code and its start */
 /* the tag that sends one */
 #define VU_PRG_TAG(no) ((DMA_TAG_REF | VuPrgTbl[no].m_Num) | DMA_ADDR(VuPrgTbl[no].m_Addr))
 
-INCLUDE_ASM(setMotion__2IKP8cObjBaseP11MOTION_DATA);
+void bendTwoParts(cParts *pFirst, cParts *pSecond, cParts *pEnd);
+void placeHand(cObjBase *pObj, cParts *pHand, const cVec &pos);
+
+/* the parts that the motion steers, from its first tracks: MOTION_TRACK::m_Axis */
+void IK::setMotion(cObjBase *obj, MOTION_DATA *motion) {
+    MOTION_TRACK *pTrack = motion->m_Track;
+    field_0x00 = 1.0f;
+    obj->m_ModelFlag &= ~cModel::MODEL_BLEND_WORLD;
+    for (int i = 0; i < obj->getPartsNum(); i++) {
+        cParts *pParts = obj->getParts(i);
+        pParts->m_Length = 0.0f;
+        pParts->m_PartsFlag &= ~0x4FE008; /* all that belongs to IK, and PARTS_NO_CALC_LOCAL */
+    }
+    for (int i = 0; i < obj->getPartsNum(); i++) {
+        cParts *pFirst = obj->getParts(i);
+        cParts *pSecond = NULL;
+        if (pFirst) {
+            pSecond = pFirst->m_pNext;
+        }
+        cParts *pEnd = NULL;
+        if (pSecond) {
+            pEnd = pSecond->m_pNext;
+        }
+        MOTION_TRACK *p = pTrack;
+        while (p->m_PartsNo != 0x7F) {
+            if (p->m_PartsNo == i) {
+                break;
+            }
+            p++;
+        }
+        if (p->m_Axis != 0 && pFirst != NULL && pSecond != NULL && pEnd != NULL) {
+            obj->m_ModelFlag |= cModel::MODEL_BLEND_WORLD;
+            pFirst->m_PartsFlag |= (1 << cParts::PARTS_IK) | (1 << cParts::PARTS_IK_PLACE);
+            pEnd->m_PartsFlag |= 1 << cParts::PARTS_KEEP_ROT;
+            cVec line = pSecond->m_InvBasePos - pFirst->m_InvBasePos;
+            VecMul(line, line, obj->m_Scale);
+            pFirst->m_Length = sqrtf(line.magnitudeSq());
+            cVec axis(*(const cVec *)V0011);
+            switch (p->m_Axis) {
+            case 1:
+                axis.x = 0.0f;
+                axis.y = 0.0f;
+                axis.z = 1.0f;
+                break;
+            case 2:
+                axis.x = 0.0f;
+                axis.y = 0.0f;
+                axis.z = -1.0f;
+                break;
+            case 5:
+                axis.x = 0.0f;
+                axis.y = 1.0f;
+                axis.z = 0.0f;
+                break;
+            case 6:
+                axis.x = 0.0f;
+                axis.y = -1.0f;
+                axis.z = 0.0f;
+                break;
+            case 4:
+                axis.x = 1.0f;
+                axis.y = 0.0f;
+                axis.z = 0.0f;
+                break;
+            case 3:
+                axis.x = -1.0f;
+                axis.y = 0.0f;
+                axis.z = 0.0f;
+                break;
+            }
+            if (line.y == 0.0f && line.z == 0.0f) {
+                pFirst->m_PartsFlag |= cParts::PARTS_LINE_X;
+            } else if (line.x == 0.0f && line.z == 0.0f) {
+                pFirst->m_PartsFlag |= cParts::PARTS_LINE_Y;
+            } else if (line.x == 0.0f && line.y == 0.0f) {
+                pFirst->m_PartsFlag |= cParts::PARTS_LINE_Z;
+            } else {
+                pFirst->m_PartsFlag &= ~cParts::PARTS_LINE_MASK;
+            }
+            line = pEnd->m_InvBasePos - pSecond->m_InvBasePos;
+            VecMul(line, line, obj->m_Scale);
+            pSecond->m_Length = sqrtf(line.magnitudeSq());
+            cVec dir = (pFirst->m_InvBasePos - pEnd->m_InvBasePos).normalize();
+            Quaternion rot;
+            rot.SetCoordinateRotationZ(dir, axis);
+            rot.Inverse();
+            pFirst->m_BoneRot = rot;
+            pFirst->m_JointAxis = rot.Rotate(cVec(V1001));
+        }
+    }
+}
 
 INCLUDE_ASM(InverseKinematics__2IKP8cObjBase);
 
-INCLUDE_ASM(bendTwoParts__FP6cPartsN20);
+/* turns both parts so that the end of the second one lies at the place of pEnd. GUESS: the name */
+void bendTwoParts(cParts *pFirst, cParts *pSecond, cParts *pEnd) {
+    f32 dist = sqrtf((*pFirst->m_pPos - *pEnd->m_pPos).magnitudeSq());
+    f32 length = dist;
+    if (bitCk(Sys.m_Flag58c, 0)) {
+        length = -(Sys.m_Pad[1].m_RawLy - 128.0f) / 128.0f * dist + dist;
+    }
+    f32 angFirst = 0.0f;
+    f32 angSecond = 0.0f;
+    if (length < pFirst->m_Length + pSecond->m_Length) {
+        f32 cosFirst = (pFirst->m_Length * pFirst->m_Length + length * length - pSecond->m_Length * pSecond->m_Length) / (2.0f * pFirst->m_Length * length);
+        f32 cosSecond = (length * length + pSecond->m_Length * pSecond->m_Length - pFirst->m_Length * pFirst->m_Length) / (2.0f * length * pSecond->m_Length);
+        angFirst = capVu0Acos(limit2(cosFirst, -1.0f, 1.0f));
+        angSecond = capVu0Acos(limit2(cosSecond, -1.0f, 1.0f));
+    }
+    cVec axis = pFirst->m_BoneRot.Rotate(cVec(V1001));
+    Quaternion rot;
+    {
+        cVec dir;
+        capVu0ApplyMatrixXYZ(dir, pFirst->m_Mtx, axis);
+        dir = dir.normalize();
+        cVec to = (*pEnd->m_pPos - *pFirst->m_pPos).normalize();
+        if (bitCk(Sys.m_Flag58c, 0)) {
+            Circle_line2(*pFirst->m_pPos, 0.2f, 0x808CE6F0, true, 1);
+            Circle_line2(*pSecond->m_pPos, 0.2f, 0x80998877, true, 1);
+            Circle_line2(*pEnd->m_pPos, 0.2f, 0x80FACE87, true, 1);
+        }
+        rot.SetCoordinateRotationXZ(dir, to);
+        if (bitCk(Sys.m_Flag58c, 0)) {
+            drawArrow(*pFirst->m_pPos, *pFirst->m_pPos + dir, 0x807FFF00);
+            drawArrow(*pFirst->m_pPos, *pFirst->m_pPos + to, 0x807FFF00);
+        }
+    }
+    rot = rot * pFirst->m_BoneRot;
+    Quaternion turn(axis, -angFirst);
+    cVec pos(*pFirst->m_pPos);
+    MtxInitRotQuaternion(pFirst->m_Mtx, rot * turn);
+    *pFirst->m_pPos = pos;
+    turn.SetRotationAxis(axis, angSecond);
+    MtxInitRotQuaternion(pSecond->m_Mtx, rot * turn);
+    sceVu0ApplyMatrix(*pSecond->m_pPos, pFirst->m_Mtx, *pSecond->m_pLocalPos);
+}
 
 /* the hand at the end of a chain comes to pos. GUESS: the name */
 void placeHand(cObjBase *pObj, cParts *pHand, const cVec &pos) {

@@ -12,7 +12,8 @@ struct MOTION_TRACK {
     u32 m_No : 4;       /* which number of the part */
     u32 m_Type : 4;     /* how the number is kept, see MotionTrackFunc */
     u16 m_KeyNum;       /* 0x2 */
-    u32 field_0x4;      /* 0x4 */
+    u8 m_Axis;          /* 0x4 for IK: 1 to 6, the axis of the joint is z, -z, -x, x, y or -y; 0: none. GUESS: the name */
+    u8 field_0x5[0x3];  /* 0x5 */
     union {
         f32 m_Value;    /* 0x8 for a number that never changes */
         u32 m_Offset;   /* 0x8 the keys, from the head of the motion */

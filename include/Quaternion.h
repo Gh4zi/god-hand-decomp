@@ -47,6 +47,14 @@ public:
         Quaternion r = *this;
         return Quaternion(-r.x, -r.y, -r.z, r.w);
     }
+    void Inverse() {
+        f32 sq = x * x + y * y + z * z + w * w;
+        f32 rate = 1.0f / sq;
+        x = -x * rate;
+        y = -y * rate;
+        z = -z * rate;
+        w *= rate;
+    }
     Quaternion operator*(const Quaternion &o) const {
         return Quaternion(y * o.z - z * o.y + x * o.w + w * o.x, z * o.x - x * o.z + y * o.w + w * o.y,
                           x * o.y - y * o.x + z * o.w + w * o.z, w * o.w - x * o.x - y * o.y - z * o.z);

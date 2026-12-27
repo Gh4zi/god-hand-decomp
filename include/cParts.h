@@ -2,6 +2,7 @@
 #define CPARTS_H
 
 #include "types.h"
+#include "Quaternion.h"
 #include "vec.h"
 
 /* An angle that changes with the time: the two keys around the present frame. GUESS: the names of this type and of its members */
@@ -31,9 +32,22 @@ public:
         PARTS_NO_MOTION_POS = 9,
         PARTS_NO_MOTION_SCALE = 10,
         PARTS_TURN_Y = 11,       /* m_Mtx is turned by m_TurnY around the vertical axis */
+        PARTS_IK_OFF = 12,       /* IK leaves the chain out. GUESS: the names of all with IK */
+        PARTS_IK = 13,           /* the first part of a chain that IK bends */
+        PARTS_IK_PLACE = 14,     /* the chain ends in a hand with a turn of its own */
         PARTS_KEEP_ROT = 15,     /* without a number in the motion m_Rot stays, else it is 0 */
+        PARTS_IK_LOCAL = 21,     /* IK: the place counts from the model */
+        PARTS_IK_ON = 22,        /* IK works in this frame */
         PARTS_NO_BLEND = 20,     /* m_BlendMtx does not count */
         PARTS_NO_MIRROR = 23     /* m_pLinked is not used for a mirrored motion */
+    };
+
+    /* values of m_PartsFlag: the axis that the bone lies on. GUESS: the names */
+    enum {
+        PARTS_LINE_X = 0x30000,
+        PARTS_LINE_Y = 0x50000,
+        PARTS_LINE_Z = 0x90000,
+        PARTS_LINE_MASK = 0xF0000
     };
 
     cParts();
@@ -64,10 +78,12 @@ public:
     cParts *m_pLinked;     /* 0x14C: GUESS: the name; another part of the same model, may be 0. An effect with tagEFF_PARAM::FLAG_LINKED_PARTS goes to it */
     f32 m_TurnY;           /* 0x150: PARTS_TURN_Y */
     u32 m_PartsFlag;       /* 0x154 */
-    int field_0x158;       /* 0x158 */
-    u8 field_0x15c[0x44];  /* 0x15C */
-    cVec field_0x1a0;      /* 0x1A0 */
-    int field_0x1b0;       /* 0x1B0 */
+    /* for IK. GUESS: the names of these */
+    f32 m_Length;          /* 0x158: to the next part */
+    Quaternion m_BoneRot;  /* 0x160: from the direction of the bone back to that of the part */
+    u8 field_0x170[0x30];  /* 0x170 */
+    cVec m_JointAxis;      /* 0x1A0: the joint turns around it */
+    f32 m_FootLift;        /* 0x1B0: how far the ground lifts the foot */
     MOTION_CURVE m_RotCurve[3]; /* 0x1B4: for m_Rot */
     /* 0x214: virtual table */
     /* size 0x220 */

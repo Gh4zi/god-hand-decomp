@@ -27,5 +27,8 @@
 - `Gp_draw_polyFT4` is done; the fan (90.68%) and the three sprites (94.22 to 98.53%) are parked, each with all of its instructions. What they need, and what brought polyFT4: head and end of the packet are written member by member
   (`pPacket->head.dma = ..`, no method: that keeps an address of its own), the other registers with `set()`; `case TEX_FILE_NONE: return NULL;` last; the new s and t of `CUT_END` are worked out both, then stored.
   In `spriteFT4` and `spriteTim2` a `no` stands that nobody reads. The types of the packets of the sprites and the fan are in `Quaternion_2.cpp` already.
-- cPlCamera: `calcFixedAngle` parked (94.46%), `calcNormal` (3,468 bytes) not begun: its first third and its end are the statements of `calcFixedAngle`; its `static f32` stand from 0x3bd530, those of `calcFixedAngle` are 0x3bd6d8 (0.3f) and 0x3bd6dc.
+- `cPlCamera` and `motion_math` are complete, but for `unpackF16`, `unpackF16x4`, `RoundFloat` (written in assembly, see `mtx.md`).
+- The four parked `Gp_draw_..` were not touched on 27 December: begin with `spriteTim2` (98.5%). `resetMotionPose` rose by itself to 95.1% (from 60.7%) with new headers: `tools/retry_parked.py` over `process/parked/Quaternion` first.
+- A local for the value in front of a sum (`f32 dist = sqrtf(..); f32 length = dist; .. length = x * dist + dist;`) turns the operands of `add.s` round (`bendTwoParts`).
+- `min()` of `range.h` (arguments by reference) in place of `?:` keeps an address on the stack in a register of its own (`LengthPositionToGivenLine`).
 - A value that is loaded again although it was just stored, and a `b` between two constants that would be one conditional: the whole piece stood in both arms of the `if` (`lookSubjective`).
