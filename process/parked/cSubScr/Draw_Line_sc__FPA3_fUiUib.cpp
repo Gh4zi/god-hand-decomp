@@ -1,5 +1,6 @@
 /* 99.16%: only the order of two addresses in front of the loop: "lui $fp, %hi(DISPLAY_TOP)" stands before "addiu $s4, $sp, 0x50" (&v), ours after it.
-   Excluded: cVec for v (91%), order of the four stores, locals for x and y, i against a moved pointer, types of out. Next: where &v is first needed. */
+   tools/loops.py: &v (life 2) is moved out in the first pass, DISPLAY_TOP (life 1) only in the second; in the game &v has to go in the second pass too, or DISPLAY_TOP in the first.
+   Excluded: cVec for v, set() and constructors, VecDiv() of mtx.h (82%, though Draw_Line2 needs it), inline functions for x, y or DISPLAY_TOP, order of the operands and of the stores. */
 void Draw_Line_sc(f32 (*pos)[4], u32 num, u32 color, bool zTest) {
     if (bitCkTop(Sys.m_Flag58c, 1)) {
         return;

@@ -13,8 +13,8 @@
 - `else if (a && b) {X} else if (c && d) {X}` with X written twice, not `||`: `m_Push` is loaded again in front of each test.
 - `cSubScrGodReel.cpp` begins with the table `SubScrItemScale` (`extern const`), which `cSubScrShopMain` and `cSubScrWaza` read; once with the indexes the wrong way round (0x16bf50: row 5, column language).
 - cIDBase.h, cIDParam.h, cIDManager.h got members and names from here (`cIDWork::HIDE`, `releaseIDData`, `initialize`, `release`, `resetAnim`, `setPackedMessData`).
-- `cSubScr.cpp`: 26 functions written; not begun: 0x15ec60, 0x15eee0, `Draw_Line2`; parked: `Draw_Line_sc`, `drawCircleLine`, `moveMovie` (`process/parked/cSubScr/`). Bits of `Sys` are asked for with `bitCkTop()`, bits 3 and 6 of a word with `flagTest()`.
-- `cSubScrMenu`: 8 of 10 functions; parked: `move`, `transParts` (registers only). What was read before writing:
+- `cSubScr.cpp`: only `Draw_Line_sc` is open (parked). Bits of `Sys` are asked for with `bitCkTop()`, bits 3 and 6 of a word with `flagTest()`.
+- `cSubScrMenu`: parked: `move` (registers only). What was read before writing:
   then moveParts 0x1661a0 (move of 0x100, 0x180, 0x230), transParts 0x1661d8 (ring of the level at 0x230, 33 points, `Gp_draw_fan`, `getCommonTexAddr(0x21)`), loadPhoto(char *) 0x166540, type function.
   Members: works `m_pWork[31]` at 0x80, 10 at 0x158 (group 0x100), 19 at 0x1D0 (group 0x180), 6 at 0x280 (group 0x230); 0x220 f32 rate of the level; 0x298 the picture, 0x29C its eDvdId;
   s8 0x2A0 photo that is chosen, 0x2A1 photo that is shown, u8 0x2A2 flags (1: changes, 2: loads), 0x2A3 frames until it is loaded, 0x2A4 number of photos. `m_Cursor`: the line, `m_Cursor2`: step of the change (0 to 5).
@@ -27,7 +27,7 @@
 ## `cSubScrShopMain` and `cSubScrWaza`
 
 - `cSubScrShopMain`: 12 of 16 functions; `move`, `moveSkill`, `moveCommand`, `moveItem` stand complete in `process/parked/cSubScrShopMain/` (their flow is right). The names of places, steps and lines are enums of the header.
-- `cSubScrWaza`: `control` stands; `move` (95.8%) and `trans` (99.5%) in `process/parked/cSubScrWaza/`.
+- `cSubScrWaza`: only `move` (95.8%) is open, in `process/parked/cSubScrWaza/`.
 - What brought `cSubScrWaza` from 78 to 96%, for the `move...` of the shop, too: `SkillListManager.getNum()` (inline, u32) for every use of `m_Num`: with the member the compiler narrows `m_Num - 8` to a halfword;
   one `SKILL_DATA *pData` and one `u32 j` for the whole function or block, not one for each loop; `CoreSave.getComboMax(0) <= m_Select` with the call first; `m_Line >= getNum()` right after `m_Line = 7`
   (`sltu 7, num`), not `getNum() < 8`; a loop constant that is not taken out: `bitOn(flag, 27)` instead of `hide()` (`tools/loops.py` shows it).

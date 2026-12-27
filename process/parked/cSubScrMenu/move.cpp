@@ -1,6 +1,7 @@
-/* 96.4%: only registers. The game passes the CoreSave of ckMenuFlag from $s2, where the two ckClearStage have it, ours makes it again from $s6; so commandNum gets $s1, needs $s5, and i gets $s2, needs $s3.
-   Without effect: one condition, continue, an inline around ckMenuFlag, a pointer to CoreSave, one i for both loops.
-   Next idea: the loop over the photos is an inline function or uses a pointer into the table */
+/* 95.3%, the same length, only registers left. `cCoreSave &save = CoreSave` as the first line of the loop over the photos gives all three calls the same saved address, as in the game
+   (without it 96.4%, but the third call makes it anew). Now save gets $s3, needs $s2; i gets $s2, needs $s3: tools/lreg.py gives i 9 uses (198.5) against 7 of save (179.5), so i has one use too many
+   in the loop; the same step swaps the 1 of the loop ($s6, needs $s7) with the upper half of CoreSave.
+   Excluded: a pointer or reference to the entry of PhotoTable, a running pointer, while, a local for the stage, int i. Next: another way to pass i to ckMenuFlag, or to count the photos */
 void cSubScrMenu::move() {
     m_pWork[WORK_CURSOR]->m_Y = CursorY[m_Cursor];
     for (u16 i = 0; i < ITEM_NUM; i++) {
@@ -45,10 +46,11 @@ void cSubScrMenu::move() {
     m_pWork[WORK_PHOTO_GROUP]->show();
     m_pWork[WORK_PHOTO_NEW]->hide();
     for (u32 i = 0; i < PHOTO_NUM; i++) {
-        if (CoreSave.ckClearStage(PhotoTable[i].stage - 1) || PhotoTable[i].stage == 1) {
-            if (CoreSave.ckClearStage(PhotoTable[i].stage) || minute >= PhotoTable[i].minute || hour) {
+        cCoreSave &save = CoreSave;
+        if (save.ckClearStage(PhotoTable[i].stage - 1) || PhotoTable[i].stage == 1) {
+            if (save.ckClearStage(PhotoTable[i].stage) || minute >= PhotoTable[i].minute || hour) {
                 m_PhotoNum++;
-                if (!CoreSave.ckMenuFlag(i)) {
+                if (!save.ckMenuFlag(i)) {
                     m_pWork[WORK_PHOTO_NEW]->show();
                 }
             }
