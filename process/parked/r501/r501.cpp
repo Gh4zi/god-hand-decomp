@@ -1,9 +1,13 @@
-/* The whole room as a draft: 18 of 35 functions match. Compile it with `tools/try.py process/parked/r501/r501.cpp --all --image r501`.
-   Stuck at present:
+/* The whole room as a draft. Compile it with `tools/try.py process/parked/r501/r501.cpp --all --image r501`.
+   What matches of the room's own functions and does not need the fraction is in src/modules/r501.cpp.
+   EmControlTask (94.6%): the start of the loop over the groups gets one constant 0xFF too few in front of it ($t2 in the game, a second one beside $t4), `no` gets $s4, needs $s2;
+   `no << 2` is computed inside of the loop that waits for the camera, the game does it in front of it ($fp).
+   Excluded for the loop over the groups: for, do, while (1), a comparison by value; `no` declared later.
+   func_00002C50 is the constructor of the five static vectors here (69 instructions, the game 68): the zeros are `sw $zero` in the game, here one register for all five; the three vectors of CannonGame come behind.
+   EventTask, BossControlTask: flagCk is a call in the game: the call must stand in an inline function that is defined before flagCk. VillagerTask 89%.
+   Not written: StateNeutral, result (their meaning can be read from the states in the lead).
    MoveScroll (95.5%, 199 of 199 instructions): only two registers differ, the 550 gets $f2 and needs $f3, m_ScrollZ gets $f1 and needs $f2.
-   Not written: StateNeutral, result (their meaning can be read from the states in the lead), the constructor, EmControlTask.
-   Excluded for MoveScroll: a local for the scroll or for the quotient, an inline function for the remainder.
-   EventTask, BossControlTask: flagCk is a call in the game: the call must stand in an inline function that is defined before flagCk. */
+   Excluded for MoveScroll: a local for the scroll or for the quotient, an inline function for the remainder. */
 #include <new>
 #include <stl_algobase.h>
 #include "bit.h"
@@ -360,17 +364,21 @@ public:
                 m_Speed = frand(0.12f, 0.16f);
             }
         }
-        /* it comes to the ship of the player */
-        void goToPlayer(f32 z, f32 speed, f32 alpha) {
+        /* beside the ship of the player */
+        void setStartPos() {
             m_Target = m_Start;
             m_Pos = m_Start;
+        }
+        /* it comes to the ship of the player */
+        void goToPlayer(f32 z, f32 speed, f32 alpha) {
             m_Pos.z = z;
-            m_Rot.x = m_Rot.y = m_Rot.z = 0.0f;
+            m_Rot.set(0.0f, 0.0f, 0.0f);
             m_Speed = speed;
             m_State = STATE_TO_PLAYER;
-            m_Scale = 1.0f;
             m_Alpha = alpha;
+            m_Scale = 1.0f;
         }
+        bool isLost() const { return m_IsLost; }
         bool isHit(const cVec &pos) {
             if (m_Alpha <= 0.2f) {
                 return false;
@@ -445,6 +453,23 @@ public:
             m_pParts[i]->m_Scale.set(m_Ship.m_Scale, m_Ship.m_Scale, m_Ship.m_Scale);
             m_pParts[i]->calcParts();
         }
+    }
+    /* the cannon did not sink it */
+    void leave() {
+        m_Ship.setStartPos();
+        m_Ship.goToPlayer(110.0f, 0.9f, 0.0f);
+        m_Ship.m_IsLeaving = 1;
+    }
+    /* the picture of the fight begins */
+    void arrive() {
+        m_Ship.setStartPos();
+        m_Ship.goToPlayer(20.0f, 0.09f, 1.0f);
+    }
+    /* it lies beside the ship of the player */
+    void stop() {
+        m_Ship.m_Pos = m_Ship.m_Target;
+        m_Ship.m_State = STATE_END;
+        m_Ship.m_IsSunk = 1;
     }
     static void StartWait(Ship &ship) { ship.m_Alpha = 0.0f; }
     static void GameStartWait(Ship &ship) {
@@ -796,9 +821,8 @@ public:
             game();
             Snd.SetBgmState(BGM_STATE_0);
             result();
-            if (!m_pShip->m_Ship.m_IsLost) {
-                m_pShip->m_Ship.goToPlayer(110.0f, 0.9f, 0.0f);
-                m_pShip->m_Ship.m_IsLeaving = 1;
+            if (!m_pShip->m_Ship.isLost()) {
+                m_pShip->leave();
             }
         }
     }
@@ -811,7 +835,7 @@ public:
     }
     void moveSite() {
         cVec pos(getHitPos(m_Cannon.getShellSpeed(), m_pShip->m_Ship.WorldPosition().z));
-        sceVu0ApplyMatrix(pos, CamWork()->m_ScreenMtx, pos);
+        pos *= CamWork()->m_ScreenMtx;
         pos *= 1.0f / pos.w;
         pos.x = pos.x - 2048.0f + DISPLAY_W / 2;
         pos.y = pos.y - 2048.0f + DISPLAY_H / 2;
@@ -965,13 +989,13 @@ public:
 };
 
 void (*const CannonGame::StateFunctions[])(CannonGame::Cannon &) = {StateNeutral, StateFire};
-const f32 CannonGame::CannonInitialPitch = -0.05235988f;
-const f32 CannonGame::CannonPitchSpeed = 0.0012217305f;
-const f32 CannonGame::CannonYawSpeed = 0.0013962634f;
+const f32 CannonGame::CannonInitialPitch = -3.0f * (PI / 180.0f);
+const f32 CannonGame::CannonPitchSpeed = 0.07f * (PI / 180.0f);
+const f32 CannonGame::CannonYawSpeed = 0.08f * (PI / 180.0f);
 const f32 CannonGame::CannonPitchSpeedFriction = 0.8f;
 const f32 CannonGame::CannonYawSpeedFriction = 0.8f;
-const f32 CannonGame::CannonPitchSpeed5 = 0.00087266462f;
-const f32 CannonGame::CannonYawSpeed5 = 0.0010471976f;
+const f32 CannonGame::CannonPitchSpeed5 = 0.05f * (PI / 180.0f);
+const f32 CannonGame::CannonYawSpeed5 = 0.06f * (PI / 180.0f);
 const f32 CannonGame::CannonPitchSpeedFriction5 = 0.92f;
 const f32 CannonGame::CannonYawSpeedFriction5 = 0.92f;
 const cVec CannonGame::CameraTranslation(0.0f, 5.33f, 24.32f);
@@ -986,12 +1010,18 @@ public:
         SKY_NUM = 10,
         BOSS_SHIP_NUM = 4
     };
+    enum {
+        ID_DATA_CANNON = 24 /* eIdData of the file */
+    };
     enum eState {
         STATE_GAME,
         STATE_JUMP, /* the ship is empty: the room begins again for the bosses */
         STATE_JUMP_WAIT,
         STATE_BOSS
     };
+
+    /* in the table of the enemies */
+    enum { NO_END = 0xFE, NO_GROUP_END = 0xFF };
 
     cR501();
     /* the ones that are static are tasks */
@@ -1019,6 +1049,8 @@ public:
             MoveScroll();
         }
     }
+
+    enum { ROOM_FLAG_BOSS = 0x40000000 };
 
     static const f32 ShipSpeed;
     static const f32 ShipPitch1;
@@ -1050,9 +1082,6 @@ const f32 cR501::ShipPitch1 = 0.9f;
 const f32 cR501::ShipPitch2 = 0.3f;
 const f32 cR501::ShipPitchSpeed = 0.002f;
 
-/* the flags of the room */
-enum { ROOM_FLAG_BOSS = 0x40000000 };
-
 static cR501 *pRoom;
 
 
@@ -1067,7 +1096,112 @@ void R501Move() {
     }
 }
 
-INCLUDE_ASM(__5cR501);
+cR501::cR501() {
+    if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_BOSS) {
+        m_State = STATE_BOSS;
+    } else {
+        m_State = STATE_GAME;
+    }
+    field_0x2e0 = 0xFFFF;
+    memset(m_pLayer, 0, sizeof(m_pLayer));
+    memset(m_pSky, 0, sizeof(m_pSky));
+    memset(m_pBossShip, 0, sizeof(m_pBossShip));
+    m_Pitch = 0.0f;
+    for (int i = 0; i < SHELL_NUM; i++) {
+        m_pShell[i] = (cOmBase *)CreateObj(OBJ_ID_OMB2, OBJ_ID_NONE);
+        if (m_pShell[i]) {
+            m_pShell[i]->Initialize();
+            m_pShell[i]->setPos(cVec(*(const cVec *)V0001));
+            m_pShell[i]->m_FadeFar = 5000;
+        }
+    }
+    m_pUFOModel = (cOmBase *)CreateObj(OBJ_ID_OL27, OBJ_ID_NONE);
+    if (m_pUFOModel) {
+        m_pUFOModel->Initialize();
+        m_pUFOModel->setPos(cVec(*(const cVec *)V0001));
+        m_pUFOModel->m_FadeFar = 5000;
+        m_pUFOModel->m_ModelFlag |= 2;
+    }
+    m_pShip = 0;
+    m_IsCannonEnd = 0;
+    m_ScrollZ = 0.0f;
+    bitOn(Sys.m_Flag5ec, 31);
+    bitOn(Sys.m_Flag5ec, 30);
+    {
+        char path[64];
+        void *pFile;
+        getIDManager()->getLocalFileName(path, "idSt5Cannon", -1);
+        Dvd.CheckWait(Dvd.ReadAlloc(path, &pFile, RoomHeap, DVD_ID_NONE, 0, 0, 0));
+        IDSys->pManager->setIDData((eIdData)ID_DATA_CANNON, (u32 *)pFile);
+    }
+    m_Id.initialize((eIdData)ID_DATA_CANNON, (eIdNo)0);
+    m_Id.restartAnim();
+    for (int i = 0; i < LAYER_NUM; i++) {
+        int num = 0;
+        for (cObj **p = scrArray.m_pList->begin(); p < scrArray.m_pList->end(); p++) {
+            if ((*p)->field_0x2fd == i + 1) {
+                cObj *piece = *p;
+                piece->m_FadeFar = 3500;
+                piece->m_FadeWidth = 250;
+                m_pLayer[i][num++] = piece;
+                m_LayerZ[i] = ((objScroll *)piece)->m_pInfo->m_Pos[2];
+                if (num == LAYER_PIECE_NUM) {
+                    break;
+                }
+            }
+        }
+    }
+    {
+        int num = 0;
+        for (cObj **p = scrArray.m_pList->begin(); p < scrArray.m_pList->end(); p++) {
+            if ((*p)->field_0x2fd == 15) {
+                m_pSky[num++] = *p;
+                if (num == SKY_NUM) {
+                    break;
+                }
+            }
+        }
+    }
+    {
+        int num = 0;
+        for (cObj **p = scrArray.m_pList->begin(); p < scrArray.m_pList->end(); p++) {
+            if ((*p)->field_0x2fd == 65) {
+                m_pBossShip[num++] = *p;
+                if (num == BOSS_SHIP_NUM) {
+                    break;
+                }
+            }
+        }
+    }
+    displayScrollLayer(65, false);
+    displayScrollLayer(20, false);
+    g_CollScr.SetCollEnable("High_WAL", false);
+    Sce()->taskExec((void *)CannonTask, this, -1);
+    g_CollScr.SetCollEnable("EmShWAL2", false);
+    cObj *cannon = scrArray.SearchScroll("Cannon");
+    cObj *base = scrArray.SearchScroll("dai");
+    cannon->setRotationOrder(4);
+    base->m_Rot.y = 0.0f;
+    cannon->m_Rot.y = 0.0f;
+    cannon->m_Rot.x = CannonGame::CannonInitialPitch;
+    base->calcParts();
+    cannon->calcParts();
+    if (m_State == STATE_BOSS) {
+        MakeBoss1();
+        MakeBoss2();
+        Sce()->taskExec(BossControlTask, -1);
+    } else {
+        int no = Sce()->taskExec((void *)EmControlTask, this, -1);
+        Sce()->setTaskNoStop(no);
+        no = Sce()->taskExec((void *)UFOTask, this, -1);
+        Sce()->setTaskNoStop(no);
+        no = Sce()->taskExec((void *)EnemyShipTask, this, -1);
+        Sce()->setTaskNoStop(no);
+        m_IsVillager = 1;
+        Sce()->taskExec((void *)VillagerTask, this, -1);
+    }
+    m_IsFadeOut = 0;
+}
 
 void cR501::EnemyShipTask(cR501 *room) {
     EnemyShip ship(room->m_pUFO);
@@ -1192,7 +1326,138 @@ void cR501::MakeBoss2() {
     displayScrollLayer(80, false);
 }
 
-INCLUDE_ASM(EmControlTask__5cR501P5cR501);
+/* GUESS: the name */
+inline bool isNotSame(const int &a, const int &b) { return a != b; }
+
+void cR501::EmControlTask(cR501 *room) {
+    /* the enemies that come one group after the other; the better the hits, the later it begins */
+    static const int EmNo[] = {1, 2, 0, NO_GROUP_END, 4, 5, 3, NO_GROUP_END, 7, 8, 6, NO_GROUP_END,
+                               10, 11, 9, NO_GROUP_END, 13, 14, 12, NO_GROUP_END, NO_END};
+
+    while (1) {
+        if (room->m_pShip && room->m_IsCannonEnd == 1) {
+            EnemyShip::Ship &ship = room->m_pShip->m_Ship;
+            if (ship.m_IsLeaving) {
+                break;
+            }
+            if (ship.m_IsSunk) {
+                break;
+            }
+        }
+        Sce()->sleep(1);
+    }
+    room->m_IsVillager = 0;
+    if (!room->m_pShip->m_Ship.m_IsLost) {
+        Snd.SetBgmState(BGM_STATE_2);
+        Sce()->startSoftEvent(SOFT_EVENT_0);
+        Sce()->setCam("A01");
+        if (room->m_pShip) {
+            SetEffectParts((eEffDataType)1, (eEffId)1, room->m_pShip->m_pParts[0], -2, -room->m_pShip->m_Ship.m_Start.x,
+                           -room->m_pShip->m_Ship.m_Start.y, -room->m_pShip->m_Ship.m_Start.z, 1.0f, -1);
+        }
+        Snd.SeCall(SE_BLK_2, 50, -1, -1, 0, 0);
+        Sce()->sleep(30);
+        Sce()->waitCam();
+        Sce()->endSoftEvent();
+        int no = 0;
+        int group = 0;
+        int rest = 0;
+        int damage = room->m_pShip->m_Ship.m_Damage;
+        if (damage >= 15) {
+            group = 5;
+            rest = damage - 15;
+        } else if (damage >= 12) {
+            group = 4;
+            rest = damage - 12;
+        } else if (damage >= 9) {
+            group = 3;
+            rest = damage - 9;
+        } else if (damage >= 6) {
+            group = 2;
+            rest = damage - 6;
+        } else if (damage >= 3) {
+            group = 1;
+            rest = damage - 3;
+        } else if (damage > 0) {
+            group = 0;
+            rest = damage;
+        }
+        for (int i = 0; i < group; i++) {
+            while (isNotSame(EmNo[no], NO_GROUP_END)) {
+                no++;
+            }
+            no++;
+        }
+        no += rest;
+        room->m_pShip->arrive();
+        Sce()->startSoftEvent(SOFT_EVENT_0);
+        cVec pos[3];
+        for (int i = 0; isNotSame(EmNo[no + i], NO_GROUP_END); i++) {
+            cEmWrap em(EmNo[no + i]);
+            g_EmSet.setEm(em.m_No);
+            pos[i] = em.getPos();
+        }
+        Sce()->setCam("A02");
+        if (room->m_pShip) {
+            KillEffect((eEffDataType)1, (eEffId)1, (eEspEraseMode)2);
+        }
+        while (!Sce()->isCamEnd()) {
+            for (int i = 0; isNotSame(EmNo[no + i], NO_GROUP_END); i++) {
+                cEmWrap wrap(EmNo[no + i]);
+                cEmBase *em = g_EmManage.GetEm(wrap.m_No);
+                cVec place(pos[i]);
+                place.z += room->m_pShip->m_Ship.m_Pos.z;
+                if (em) {
+                    *em->m_pPos = place;
+                }
+            }
+            Sce()->sleep(1);
+        }
+        Sce()->endSoftEvent();
+        for (int i = 0; isNotSame(EmNo[no + i], NO_GROUP_END); i++) {
+            cEmWrap em(EmNo[no + i]);
+            g_EmSet.setEm(em.m_No);
+            em.release();
+        }
+        if (room->m_pShip) {
+            room->m_pShip->stop();
+        }
+        while (EmNo[no] != NO_END) {
+            Sce()->waitEventStartOk();
+            g_CollScr.SetCollEnable("EmShWAL2", false);
+            Sce()->startSoftEvent(SOFT_EVENT_0);
+            for (int i = 0; isNotSame(EmNo[no + i], NO_GROUP_END); i++) {
+                cEmWrap em(EmNo[no + i]);
+                g_EmSet.setEm(em.m_No);
+                em.setGoto(cVec(0.0f, 1.5f, 0.0f), EM00_GOTO_2, 0, 999999.9f);
+            }
+            Sce()->setCam("A00");
+            Sce()->waitCam();
+            Sce()->endSoftEvent();
+            for (; isNotSame(EmNo[no], NO_GROUP_END); no++) {
+                cEmWrap em(EmNo[no]);
+                em.setGoto(*Getplayer()->m_pPos, EM00_GOTO_2, 0, 999999.9f);
+            }
+            g_CollScr.SetCollEnable("EmShWAL2", true);
+            no++;
+            int num;
+            while ((num = NumberEm()) > 0) {
+                Sce()->debugPrint("EmCtrl:wait em(%d)", num);
+                Sce()->sleep(1);
+            }
+        }
+        Sce()->sleep(30);
+    }
+    if (NumberNpc() > 0) {
+        CoreSave.m_pSave->m_Flag &= ~0x20000000;
+    } else {
+        CoreSave.m_pSave->m_Flag |= 0x20000000;
+    }
+    room->m_State = STATE_JUMP;
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_BOSS;
+    SaveManager()->setCheckPoint(true, &BossRoomPos, &BossRoomAng);
+    Sce()->exit();
+}
 
 void cR501::BossControlTask() {
     cR501 *room = pRoom;

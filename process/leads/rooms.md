@@ -262,6 +262,9 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
   `MakeBoss2` matches, but its string stands before that of `MakeBoss1` as long as the constructor is not written.
 - A method that is called although it stands in the class (`WorldPosition` in `UFOTask`, `SetView`, `flagCk`): the caller is an inline function that is defined before it.
 - `result` is a `switch` over 20 steps, a fade of a number with `(a * rate + b * (max - rate)) / max` (inline, `max` as a parameter: the division has its test for 0). `StateNeutral`: the stick turns the cannon, a button makes a shell (0x30 bytes).
+- In since then: the constructor (it needs `getIDManager()`, the form with a reference), `MakeBoss2`, the small states of the ship; the draft has all the rest. Next: `EmControlTask` (94.6%), `CannonTask`, `StateWait`, then `result`, `game`. No function with the fraction is complete yet.
+- A loop `for (..; T[no + i] != 0xFF; ..)` whose first test is `xori; beqz` and whose last one is `bne` with a saved register: an inline comparison with the constant as `const int &` (`isNotSame(T[no + i], 0xFF)`); by value it is `xori` in both places. 1,300 other forms do not give it.
+- A constant of a call that is loaded only behind the branches of the statements before it: these statements stand in another function (`setStartPos(); goToPlayer(20.0f, 0.09f, 1.0f);`), not in one with the constants as parameters.
 - Not begun: r700.
 ## r600, r000 (each lacks one function), r100 (whole)
 
