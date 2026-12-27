@@ -82,7 +82,7 @@ enum eObjId {
     OBJ_ID_EM2A = 0x22A,
     OBJ_ID_EM2B = 0x22B,
     OBJ_ID_EM2C = 0x22C,
-    OBJ_ID_EM2D = 0x22D,
+    OBJ_ID_EM2D = 0x22D, /* GUESS: the name */
     OBJ_ID_EM2E = 0x22E,
     OBJ_ID_EM2F = 0x22F,
     OBJ_ID_EM30 = 0x230,
@@ -140,7 +140,7 @@ enum eObjId {
     OBJ_ID_EM64 = 0x264,
     OBJ_ID_EM65 = 0x265,
     OBJ_ID_EM66 = 0x266,
-    OBJ_ID_EM6A = 0x26A,
+    OBJ_ID_EM6A = 0x26A, /* GUESS: the name */
     OBJ_ID_EM6B = 0x26B,
     OBJ_ID_EM6C = 0x26C,
     OBJ_ID_EM67 = 0x267,
@@ -160,7 +160,7 @@ enum eObjId {
     OBJ_ID_EM78 = 0x278,
     OBJ_ID_EM79 = 0x279,
     OBJ_ID_EM7A = 0x27A,
-    OBJ_ID_EM7E = 0x27E,
+    OBJ_ID_EM7E = 0x27E, /* GUESS: the name */
     OBJ_ID_EM7F = 0x27F,
     OBJ_ID_EMA0 = 0x2A0,
     OBJ_ID_EM7B = 0x27B,

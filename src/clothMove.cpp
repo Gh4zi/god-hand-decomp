@@ -25,16 +25,111 @@ struct CLOTH_HIT_LIST {
     CLOTH_HIT *m_pHit; /* 0x04 */
 };
 
-extern "C" void func_0015AF30(cMatrix &mtx, const cVec &axis, const f32 *pos, f32 ang);
-/* GUESS: the names of these two; the game only shows their code */
+/* GUESS: the names of these four; the game only shows their code */
 CLOTH_HIT_LIST *ClothMakeHitList(cObj *obj, CLOTH_COLLISION *collision, u32 num);
+int ClothHitLine(cVec *pos, cVec *parent, CLOTH_HIT_LIST *list); /* the same for the whole joint from parent to pos */
+void ClothHitLink(cVec *posA, cVec *posB, CLOTH_HIT_LIST *list); /* pushes both ends of a line out of all shapes */
 int ClothHitJoint(cVec *pos, cVec *parent, CLOTH_HIT_LIST *list); /* pushes pos out of the balls; 1: it touched one */
 
 extern u8 D_00461600[]; /* the list and its shapes behind it */
 
 static cVec Wind = cVec(0.0f, 0.0f, 0.0f); /* of the rooms: none */
 
-INCLUDE_ASM(ClothInit__FP4cObjP10CLOTH_INFOP8PEN_INFOff);
+void ClothInit(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen, f32 length, f32 radius) {
+    cVec ofs;
+    u32 i;
+    u8 no;
+    cParts *pParts;
+    cParts *pOther;
+    PEN_INFO *p;
+    if (!cloth->m_Num) {
+        return;
+    }
+    for (i = 0; i < cloth->m_Num; i++) {
+        no = cloth->m_pParts[i];
+        if (no == 0xFF) {
+            continue;
+        }
+        pParts = obj->getParts(no);
+        p = &pen[no];
+        p->m_LinkLength[0] = 0.0f;
+        p->m_LinkLength[1] = 0.0f;
+        p->m_LinkLength[2] = 0.0f;
+        p->m_LinkLength[3] = 0.0f;
+        p->m_Length[0] = 0.0f;
+        p->m_Length[1] = 0.0f;
+        p->m_Length[2] = 0.0f;
+        p->m_Length[3] = 0.0f;
+        p->m_Length[4] = 0.0f;
+        p->m_Length[5] = 0.0f;
+        p->m_Radius = radius;
+        p->m_IsHit = 0;
+        p->m_Fix = 0;
+        no = cloth->m_pChild[i];
+        if (no == 0xFF) {
+            no = cloth->m_pParent[i];
+            if (no == 0xFF) {
+                p->m_Length[0] = length;
+                p->m_Ofs.set(0.0f, -length, 0.0f);
+                p->m_Dir.set(0.0f, -1.0f, 0.0f);
+                p->setPos(pParts->m_Mtx * p->m_Ofs);
+            } else {
+                pOther = obj->getParts(no);
+                PEN_INFO *pPenParent = &pen[no];
+                p->m_Length[0] = pPenParent->m_Length[0];
+                p->m_Ofs = pPenParent->m_Ofs;
+                p->m_Dir = pPenParent->m_Dir;
+                p->m_Pos = *pParts->m_pPos;
+                capVu0ApplyMatrixXYZ(ofs, obj->m_Mtx, p->m_Ofs);
+                p->m_Pos += ofs;
+            }
+        } else {
+            cParts *pChild = obj->getParts(no);
+            pOther = pChild;
+            p->m_Pos = *pOther->m_pPos;
+            p->m_Length[0] = sqrtf((*pParts->m_pPos - *pOther->m_pPos).magnitudeSq());
+            p->m_Ofs = *pOther->m_pPos - *pParts->m_pPos;
+            p->m_Dir = p->m_Ofs.normalize();
+        }
+        p->m_Speed.set(0.0f, 0.0f, 0.0f);
+    }
+    for (i = 0; i < cloth->m_Num; i++) {
+        no = cloth->m_pParts[i];
+        if (no == 0xFF) {
+            continue;
+        }
+        obj->getParts(no);
+        p = &pen[no];
+        if (cloth->m_pLink[0]) {
+            no = cloth->m_pLink[0][i];
+            if (no < 0xFF) {
+                pOther = obj->getParts(no);
+                p->m_LinkLength[0] = sqrtf((p->m_Pos - pen[no].m_Pos).magnitudeSq()) * 0.5f;
+            }
+        }
+        if (cloth->m_pLink[1]) {
+            no = cloth->m_pLink[1][i];
+            if (no < 0xFF) {
+                pOther = obj->getParts(no);
+                p->m_LinkLength[1] = sqrtf((p->m_Pos - pen[no].m_Pos).magnitudeSq()) * 0.5f;
+            }
+        }
+        if (cloth->m_pLink[2]) {
+            no = cloth->m_pLink[2][i];
+            if (no < 0xFF) {
+                pOther = obj->getParts(no);
+                p->m_LinkLength[2] = sqrtf((p->m_Pos - pen[no].m_Pos).magnitudeSq()) * 0.5f;
+            }
+        }
+        if (cloth->m_pLink[3]) {
+            no = cloth->m_pLink[3][i];
+            if (no < 0xFF) {
+                pOther = obj->getParts(no);
+                p->m_LinkLength[3] = sqrtf((p->m_Pos - pen[no].m_Pos).magnitudeSq()) * 0.5f;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM(ClothMove__FP4cObjP10CLOTH_INFOP8PEN_INFO);
 
@@ -146,7 +241,7 @@ int ClothHitJoint(cVec *pos, cVec *parent, CLOTH_HIT_LIST *list) {
                 side.y = pos->y - parent->y;
                 side.z = pos->z - parent->z;
                 sceVu0OuterProduct(axis, dir, side);
-                func_0015AF30(mtx, axis, V0001, ang);
+                MtxInitRotAxis(mtx, axis, *(cVec *)V0001, ang);
                 dir = dir.normalize();
                 dir *= length;
                 sceVu0ApplyMatrix(dir, mtx, dir);
@@ -166,8 +261,250 @@ int ClothHitJoint(cVec *pos, cVec *parent, CLOTH_HIT_LIST *list) {
     return isHit;
 }
 
-INCLUDE_ASM(func_00106BF8);
+int ClothHitLine(cVec *pos, cVec *parent, CLOTH_HIT_LIST *list) {
+    cMatrix mtx;
+    cVec line;
+    cVec toHit;
+    cVec dir;
+    cVec axis;
+    f32 ang;
+    if (!list) {
+        return 0;
+    }
+    line = *pos - *parent;
+    f32 lengthSq = line.x * line.x + line.y * line.y + line.z * line.z;
+    if (lengthSq == 0.0f) {
+        return 0;
+    }
+    f32 lengthSqInv = 1.0f / lengthSq;
+    f32 length = fpuSqrt(lengthSq);
+    int isHit = 0;
+    CLOTH_HIT *hit = list->m_pHit - 1;
+    u32 num = list->m_Num;
+    while (num--) {
+        hit++;
+        if (hit->m_Type != CLOTH_COLLISION::BALL) {
+            continue;
+        }
+        dir.x = pos->x - hit->m_Pos[0];
+        dir.y = pos->y - hit->m_Pos[1];
+        dir.z = pos->z - hit->m_Pos[2];
+        line.x = pos->x - parent->x;
+        line.y = pos->y - parent->y;
+        line.z = pos->z - parent->z;
+        toHit.x = hit->m_Pos[0] - parent->x;
+        toHit.y = hit->m_Pos[1] - parent->y;
+        toHit.z = hit->m_Pos[2] - parent->z;
+        f32 distanceSq = dir.x * dir.x + dir.y * dir.y + dir.z * dir.z;
+        if (toHit.x == 0.0f && toHit.y == 0.0f && toHit.z == 0.0f) {
+            toHit.y = 1.0f;
+        }
+        f32 toHitSq = toHit.x * toHit.x + toHit.y * toHit.y + toHit.z * toHit.z;
+        if (toHitSq < hit->m_Radius * hit->m_Radius) {
+            continue;
+        }
+        if (distanceSq > hit->m_Radius * hit->m_Radius) {
+            if (toHitSq > (length + hit->m_Radius) * (length + hit->m_Radius)) {
+                continue;
+            }
+            dir.x = hit->m_Pos[0] - parent->x;
+            dir.y = hit->m_Pos[1] - parent->y;
+            dir.z = hit->m_Pos[2] - parent->z;
+            f32 rate = dir.x * line.x + dir.y * line.y + dir.z * line.z;
+            rate *= lengthSqInv;
+            if (rate < 0.0f || rate > 1.0f) {
+                continue;
+            }
+            dir.x = line.x * rate + parent->x - hit->m_Pos[0];
+            dir.y = line.y * rate + parent->y - hit->m_Pos[1];
+            dir.z = line.z * rate + parent->z - hit->m_Pos[2];
+            if (dir.x * dir.x + dir.y * dir.y + dir.z * dir.z > hit->m_Radius * hit->m_Radius) {
+                continue;
+            }
+        }
+        if (toHitSq - hit->m_Radius * hit->m_Radius > lengthSq) {
+            cVec side;
+            dir.x = hit->m_Pos[0] - parent->x;
+            dir.y = hit->m_Pos[1] - parent->y;
+            dir.z = hit->m_Pos[2] - parent->z;
+            f32 radius = hit->m_Radius + 0.0001f;
+            f32 distance = fpuSqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
+            f32 num = radius * radius - length * length - distance * distance;
+            f32 den = length * -2.0f * distance;
+            ang = capVu0Acos(num / den);
+            if (ang > 0.01f && ang < 3.1315928f) {
+                side.x = pos->x - parent->x;
+                side.y = pos->y - parent->y;
+                side.z = pos->z - parent->z;
+                sceVu0OuterProduct(axis, dir, side);
+                MtxInitRotAxis(mtx, axis, *(cVec *)V0001, ang);
+                dir = dir.normalize();
+                dir.x *= length;
+                dir.y *= length;
+                dir.z *= length;
+                sceVu0ApplyMatrix(dir, mtx, dir);
+                pos->x = parent->x + dir.x;
+                pos->y = parent->y + dir.y;
+                pos->z = parent->z + dir.z;
+            } else {
+                dir = dir.normalize();
+                dir.x *= radius;
+                dir.y *= radius;
+                dir.z *= radius;
+                pos->x = hit->m_Pos[0] + dir.x;
+                pos->y = hit->m_Pos[1] + dir.y;
+                pos->z = hit->m_Pos[2] + dir.z;
+            }
+        } else {
+            cVec end;
+            toHitSq = fpuSqrt(toHitSq);
+            ang = asinf(hit->m_Radius / toHitSq) + 0.0001f;
+            sceVu0OuterProduct(axis, toHit, line);
+            MtxInitRotAxis(mtx, axis, *(cVec *)V0001, ang);
+            dir = toHit.normalize();
+            dir.x *= length;
+            dir.y *= length;
+            dir.z *= length;
+            capVu0ApplyMatrixXYZ(dir.v, mtx.m, dir.v);
+            end.x = parent->x + dir.x;
+            end.y = parent->y + dir.y;
+            end.z = parent->z + dir.z;
+            *pos = end;
+        }
+        isHit = 1;
+    }
+    return isHit;
+}
 
-INCLUDE_ASM(func_00107360);
+void ClothHitLink(cVec *posA, cVec *posB, CLOTH_HIT_LIST *list) {
+    cVec from;
+    cVec to;
+    cVec line;
+    cVec dir;
+    f32 distanceSq;
+    if (!list) {
+        return;
+    }
+    from = *posB;
+    to = *posA;
+    line = to - from;
+    line.x = to.x - from.x;
+    line.y = to.y - from.y;
+    line.z = to.z - from.z;
+    if (line.x == 0.0f && line.y == 0.0f && line.z == 0.0f) {
+        line.y = 1.0f;
+    }
+    dir = line.normalize();
+    f32 lengthSq = line.x * line.x + line.y * line.y + line.z * line.z;
+    f32 length = fpuSqrt(lengthSq);
+    if (length == 0.0f) {
+        return;
+    }
+    f32 lengthSqInv = 1.0f / lengthSq;
+    CLOTH_HIT *hit = list->m_pHit - 1;
+    u32 num = list->m_Num;
+    while (num--) {
+        hit++;
+        if (hit->m_Type == CLOTH_COLLISION::BALL) {
+            cVec push;
+            f32 radiusSq = hit->m_Radius * hit->m_Radius;
+            f32 dot = (hit->m_Pos[0] - from.x) * line.x;
+            dot += (hit->m_Pos[1] - from.y) * line.y;
+            dot += (hit->m_Pos[2] - from.z) * line.z;
+            f32 rate = dot * lengthSqInv;
+            push.x = dir.x * rate + from.x - hit->m_Pos[0];
+            push.y = dir.y * rate + from.y - hit->m_Pos[1];
+            push.z = dir.z * rate + from.z - hit->m_Pos[2];
+            distanceSq = push.x * push.x + push.y * push.y + push.z * push.z;
+            if (distanceSq >= radiusSq) {
+                continue;
+            }
+            f32 fromSq = (hit->m_Pos[0] - from.x) * (hit->m_Pos[0] - from.x);
+            fromSq += (hit->m_Pos[1] - from.y) * (hit->m_Pos[1] - from.y);
+            fromSq += (hit->m_Pos[2] - from.z) * (hit->m_Pos[2] - from.z);
+            f32 toSq = (hit->m_Pos[0] - to.x) * (hit->m_Pos[0] - to.x);
+            toSq += (hit->m_Pos[1] - to.y) * (hit->m_Pos[1] - to.y);
+            toSq += (hit->m_Pos[2] - to.z) * (hit->m_Pos[2] - to.z);
+            if (fromSq > radiusSq && toSq > radiusSq) {
+                if (dot < 0.0f || dot >= lengthSq) {
+                    continue;
+                }
+            }
+            distanceSq = hit->m_Radius - fpuSqrt(distanceSq);
+            if (push.x == 0.0f && push.y == 0.0f && push.z == 0.0f) {
+                push.y = 1.0f;
+            }
+            push = push.normalize();
+            push.x *= distanceSq;
+            push.y *= distanceSq;
+            push.z *= distanceSq;
+            from.x += push.x;
+            from.y += push.y;
+            from.z += push.z;
+            to.x += push.x;
+            to.y += push.y;
+            to.z += push.z;
+        } else {
+            cVec localFrom;
+            cVec localTo;
+            cVec flat;
+            cVec localDir;
+            cVec push;
+            localFrom = *(cMatrix *)hit->m_MtxInv * from;
+            localTo = *(cMatrix *)hit->m_MtxInv * to;
+            flat.x = localTo.x - localFrom.x;
+            flat.y = 0.0f;
+            flat.z = localTo.z - localFrom.z;
+            localDir.x = localTo.x - localFrom.x;
+            localDir.y = localTo.y - localFrom.y;
+            localDir.z = localTo.z - localFrom.z;
+            f32 radiusSq = hit->m_Radius * hit->m_Radius;
+            f32 dot = -localFrom.x * flat.x;
+            dot += -localFrom.z * flat.z;
+            f32 flatSq = flat.x * flat.x + flat.z * flat.z;
+            f32 fromSq = localFrom.x * localFrom.x + localFrom.z * localFrom.z;
+            f32 toSq = localTo.x * localTo.x + localTo.z * localTo.z;
+            if (fromSq > radiusSq && toSq > radiusSq) {
+                if (dot < 0.0f || dot >= flatSq) {
+                    continue;
+                }
+            }
+            f32 rate = dot / flatSq;
+            if (flat.x == 0.0f && flat.z == 0.0f) {
+                flat.x = 1.0f;
+            }
+            localDir = localDir.normalize();
+            push.x = localDir.x * rate + localFrom.x;
+            push.y = localDir.y * rate + localFrom.y;
+            push.z = localDir.z * rate + localFrom.z;
+            if (push.y < 0.0f || push.y > hit->m_Length) {
+                continue;
+            }
+            push.y = 0.0f;
+            distanceSq = push.x * push.x + push.z * push.z;
+            if (distanceSq >= hit->m_Radius * hit->m_Radius) {
+                continue;
+            }
+            distanceSq = hit->m_Radius - fpuSqrt(distanceSq);
+            if (push.x == 0.0f && push.y == 0.0f && push.z == 0.0f) {
+                continue;
+            }
+            push = push.normalize();
+            push.x *= distanceSq;
+            push.y *= distanceSq;
+            push.z *= distanceSq;
+            localFrom.x += push.x;
+            localFrom.y += push.y;
+            localFrom.z += push.z;
+            localTo.x += push.x;
+            localTo.y += push.y;
+            localTo.z += push.z;
+            from = *(cMatrix *)hit->m_Mtx * localFrom;
+            to = *(cMatrix *)hit->m_Mtx * localTo;
+        }
+    }
+    *posB = from;
+    *posA = to;
+}
 
 INCLUDE_ASM(ClothReset__FP4cObjP10CLOTH_INFOP8PEN_INFO);

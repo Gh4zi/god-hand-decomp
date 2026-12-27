@@ -84,6 +84,8 @@ struct PEN_INFO {
     cVec m_FixPos;       /* 0x80 */
     u8 m_IsHit;          /* 0x90: 1: touches the body */
     u8 m_Fix;            /* 0x91 */
+
+    void setPos(const cVec &pos) { m_Pos = pos; } /* GUESS: the name */
 };
 
 void ClothInit(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen, f32 length, f32 radius);

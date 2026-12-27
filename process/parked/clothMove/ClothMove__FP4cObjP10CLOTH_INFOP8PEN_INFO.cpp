@@ -210,7 +210,7 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
                     if (cloth->m_pLink[2] && cloth->m_pLink[2][i] < 0xFF) {
                         pOther = getClothParts(obj, cloth, cloth->m_pLink[2][i]);
                         PEN_INFO *pLink = &pen[cloth->m_pLink[2][i]];
-                        func_00107360(&p->m_Pos, &pLink->m_Pos, list);
+                        ClothHitLink(&p->m_Pos, &pLink->m_Pos, list);
                         if (!(cloth->m_Flag & CLOTH_INFO::NO_FLOOR)) {
                             onFloor(p, pLink, floor + p->m_Radius * scale);
                             if (pLink->m_Pos.y < floor) {
@@ -223,7 +223,7 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
                     if (cloth->m_pLink[3] && cloth->m_pLink[3][i] < 0xFF) {
                         pOther = getClothParts(obj, cloth, cloth->m_pLink[3][i]);
                         PEN_INFO *pLink = &pen[cloth->m_pLink[3][i]];
-                        func_00107360(&p->m_Pos, &pLink->m_Pos, list);
+                        ClothHitLink(&p->m_Pos, &pLink->m_Pos, list);
                         if (!(cloth->m_Flag & CLOTH_INFO::NO_FLOOR)) {
                             onFloor(p, pLink, floor + p->m_Radius * scale);
                             if (pLink->m_Pos.y < floor) {
@@ -236,7 +236,7 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
                     if (cloth->m_pLink[0] && cloth->m_pLink[0][i] < 0xFF) {
                         pOther = getClothParts(obj, cloth, cloth->m_pLink[0][i]);
                         PEN_INFO *pLink = &pen[cloth->m_pLink[0][i]];
-                        func_00107360(&p->m_Pos, &pLink->m_Pos, list);
+                        ClothHitLink(&p->m_Pos, &pLink->m_Pos, list);
                         diff = pLink->m_Pos - p->m_Pos;
                         length = fpuSqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
                         diff *= (length * 0.5f - p->m_LinkLength[0] * scale) * cloth->m_LengthRate / length;
@@ -254,7 +254,7 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
                     if (cloth->m_pLink[1] && cloth->m_pLink[1][i] < 0xFF) {
                         pOther = getClothParts(obj, cloth, cloth->m_pLink[1][i]);
                         PEN_INFO *pLink = &pen[cloth->m_pLink[1][i]];
-                        func_00107360(&p->m_Pos, &pLink->m_Pos, list);
+                        ClothHitLink(&p->m_Pos, &pLink->m_Pos, list);
                         diff = pLink->m_Pos - p->m_Pos;
                         length = fpuSqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
                         diff *= (length * 0.5f - p->m_LinkLength[1] * scale) * cloth->m_LengthRate / length;
@@ -273,7 +273,7 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
                 if (cloth->m_pParent[i] < 0xFF) {
                     pOther = getClothParts(obj, cloth, cloth->m_pParent[i]);
                     PEN_INFO *pParent = &pen[cloth->m_pParent[i]];
-                    func_00107360(&p->m_Pos, &pParent->m_Pos, list);
+                    ClothHitLink(&p->m_Pos, &pParent->m_Pos, list);
                     diff = pParent->m_Pos - p->m_Pos;
                     length = fpuSqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
                     diff *= (length - p->m_Length[0] * scale) * 0.5f * cloth->m_LengthRate / length;
@@ -290,7 +290,7 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
                 } else {
                     int isHit;
                     if (cloth->m_Flag & CLOTH_INFO::COLLISION_LINE) {
-                        isHit = func_00106BF8(&p->m_Pos, pParts->m_pPos, list);
+                        isHit = ClothHitLine(&p->m_Pos, pParts->m_pPos, list);
                     } else {
                         isHit = ClothHitJoint(&p->m_Pos, pParts->m_pPos, list);
                     }
@@ -331,13 +331,13 @@ void ClothMove(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
         int isHit;
         if (pParent) {
             if (cloth->m_Flag & CLOTH_INFO::COLLISION_LINE) {
-                isHit = func_00106BF8(&p->m_Pos, &pParent->m_Pos, list);
+                isHit = ClothHitLine(&p->m_Pos, &pParent->m_Pos, list);
             } else {
                 isHit = ClothHitJoint(&p->m_Pos, &pParent->m_Pos, list);
             }
         } else {
             if (cloth->m_Flag & CLOTH_INFO::COLLISION_LINE) {
-                isHit = func_00106BF8(&p->m_Pos, pParts->m_pPos, list);
+                isHit = ClothHitLine(&p->m_Pos, pParts->m_pPos, list);
             } else {
                 isHit = ClothHitJoint(&p->m_Pos, pParts->m_pPos, list);
             }
