@@ -36,6 +36,9 @@ instruction (the longest chain behind it), then its place in the source. `cc.py`
 - A sum for a call and a store in front of the same branch are exchanged -> the variable of the sum is local to its `case`.
 - The address of an object (`addiu a0,Mgr`) is made behind `x < num ? p : NULL` -> the choice goes into a local first, not into the argument.
 
+- **A value set by the call (`andi s3,v0,0xffff`) stands behind an independent load, ours has it directly behind the call** -> the variable is set twice in the function. The scheduler moves the only
+  `set` of a variable up to where its life begins; with a second one (`flag |= 0x40;` as a statement in place of `f(flag | 0x40)`) it does not.
+
 ## Loads and stores
 
 - A global is read again after a store through a pointer, or read after it: the compiler of the build does that by itself (late loads). Look for a local copy

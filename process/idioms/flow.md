@@ -72,6 +72,8 @@
 - The tests for `case 4`, 5, 9, 6 as `beq; slti; slti` -> all values of the enum are written out, one far away.
 - A `switch` behind `u32 r = rnd() % 10` with cases 0 to 4 and 5 to 9 gives `sltiu x,5; beqz; li; li`: no conditional move.
 
+- Two tests of a compare tree share only their last `beq` (`li v0,A; b X; .. li v0,B; X: beq v0`) -> the default body stands first in the source, and a `case` further down has the same body written out again.
+
 ## Shared ends
 
 - Blocks that seem to need `goto`: write the block twice; the compiler joins equal ends. It joins from the last instruction up, in front of a jump from two equal
