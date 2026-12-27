@@ -209,3 +209,13 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - Not begun: r022, r601, r600, r000. `tools/newunit.py modules/r601`, `draft.py --unit modules/r601`, then `draft_tidy.py`. In r601 7 of 13 drafts match untouched.
   For r022, r600 and r000 the draft stops with a syntax error in the line `extern "C" cR022 *D_00003D0C;` (`_R600_MESS_HIT`, `DogRace`): the class is not declared there; write it (or its include) at the top of the source file first.
 - A task that gets `(void *)0` or `(void *)1` takes `void *arg` and copies it to an `int` first (r204 `taskPartBomb`).
+
+## r102 (whole), r201 (lacks `taskMachine`, `process/parked/r201/`), r021 (not begun)
+
+- A loop that is not turned round though its test stands at the top or in the middle: the rest of the body in `if (...) { ...; sleep(1); } else { break; }` (r102 `taskPoison`, `moveThief`), the flag with `bitCk`.
+- What follows a wait may stand inside it: `while (1) { if (ready) { ...; break; } }`; sign: a constant is copied into a second saved register in front of the loop (r201 `taskAddPair`).
+- `xori v0,1; beqz` in the count of the enemies: `isDevil` with a `bool` local for the lower limit (r102 `getEmNum`). `slti v0,0; movn` or `addu` for a flag in bit 31: `if (p) { if (bitCk(&p->flag, 31)) num++; } else { num++; }` (r201 `R201Move`).
+- `daddu v0,s5; addiu s5,1; slti` : `if (timer++ > N)`. Two loops over the same enemies in one function: one `u32 i` at the top (r201 `taskFirst`).
+- Two members of an object set through one pointer: an inline function that takes the object (r201 `setArmEffect`). r201 has `setCheckPointAt` of r206.
+- `Sys.m_Unknown610` is the number of the last item that was taken (r102 waits until it is `OBJ_ID_OMBC`): name it `m_LastItem` or the like. `(eObjId)0x905` (r102, given by the woman) has no name yet.
+- r021: the draft stops at the class; write `cR021` at the top first (methods: `Init`, `move`, `tranc`, `Fin`, `move_Gold`, `CuntGold(int *, int)`...).
