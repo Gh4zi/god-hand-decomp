@@ -1,0 +1,11 @@
+image,addr,name,from
+main,0x1add20,R0_wait__5cOm5c,ours
+main,0x1addd8,R0_die__5cOm5c,ours
+main,0x1addf8,R1_attack__5cOm5c,ours
+main,0x1ae630,isStop__5cOm5c,ours
+main,0x1ae6a0,getTurnSpeed__5cOm5c,ours
+main,0x1ae700,getReach__5cOm5c,ours
+main,0x3bdc50,R0_func,static
+main,0x3bdc60,R1_func,static
+main,0x428000,TurnSpeed,static
+main,0x428018,SweepSpeed,static

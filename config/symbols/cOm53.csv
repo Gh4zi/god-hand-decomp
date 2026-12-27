@@ -1,0 +1,7 @@
+image,addr,name,from
+main,0x1a7940,R0_wait__5cOm53,ours
+main,0x1a7a08,R1_stay__5cOm53,ours
+main,0x1a7a28,R1_ride__5cOm53,ours
+main,0x1a7ea0,R0_die__5cOm53,ours
+main,0x1a7f58,moveEmOff__5cOm53,ours
+main,0x3bdbc0,R0_func,static

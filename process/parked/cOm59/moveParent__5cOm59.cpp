@@ -1,5 +1,6 @@
 /* 98.36%, one instruction: m_Rot.y is loaded again for Adjust_theta (lwc1 $f12, 0x104 in the delay slot), ours has mov.s from the sum. Excluded: v[1], a = a + b.
-   Next idea: an inline function that adds to the angle, with a reference. */
+   Also excluded: an inline function that adds to the angle with a reference (f32 & or const f32 & for the second), a pointer to the angle, a reference to m_Rot.
+   Next idea: what stands between the sum and the call (another store that may touch m_Rot.y). */
 void cOm59::moveParent() {
     if (m_pParent) {
         if (m_ParentPartsNo >= 0) {

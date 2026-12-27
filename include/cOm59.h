@@ -73,6 +73,21 @@ public:
     int isKeepDown(int level);    /* by chance: it stays in the ground */
     int isStrikeAgain(int level); /* by chance: it strikes once more */
 
+    /* GUESS: the names of these; cOm5c tells its arms what to do */
+    bool isReady() { return m_Rno0 == R0_WAIT && m_Rno1 == R1_STAY && m_Wait == 0; }
+    void setStrike(u8 reach) { setRno(this, R0_WAIT, R1_STRIKE, 0, reach); }
+    void setSweep() { setRno(this, R0_WAIT, R1_SWEEP, 0, 0); }
+    void setPullBack() {
+        if (m_Rno0 == R0_WAIT && m_Rno1 != R1_STAY) {
+            setRno(this, R0_WAIT, R1_PULL_BACK, 0, m_Rno3);
+        }
+    }
+    void setSweepEnd() {
+        if (m_Rno0 == R0_WAIT && m_Rno1 == R1_SWEEP) {
+            setRno(this, R0_WAIT, R1_SWEEP, 3, 0);
+        }
+    }
+
     s16 m_Timer;                        /* 0x600 */
     cDamageTake *m_pDamageTake;         /* 0x604 */
     cDamageGive *m_pDamageGive;         /* 0x608 */

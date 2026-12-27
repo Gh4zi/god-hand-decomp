@@ -1,0 +1,9 @@
+image,addr,name,from
+main,0x1b0540,moveSlide__5cOm5e,ours
+main,0x1b0838,R0_wait__5cOm5e,ours
+main,0x1b0978,R1_stay__5cOm5e,ours
+main,0x1b0980,R1_hit__5cOm5e,ours
+main,0x1b0ae0,R0_stop__5cOm5e,ours
+main,0x1b0ae8,R0_die__5cOm5e,ours
+main,0x3bdc98,R0_func,static
+main,0x3bdcb0,R1_func,static

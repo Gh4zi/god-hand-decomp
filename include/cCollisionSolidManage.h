@@ -13,7 +13,8 @@ class cCollisionSolidManageUnit {
 public:
     /* who gives way when two bodies touch: the lower number, 0 never */
     enum ePRIORITY {
-        PRIORITY_FIXED
+        PRIORITY_FIXED,
+        PRIORITY_1 /* GUESS: the name */
     };
 
     cCollisionSolidManageUnit(cGameObj *pObj, ePRIORITY priority, f32 rate);

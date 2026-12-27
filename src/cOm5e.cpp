@@ -1,26 +1,173 @@
+#include <new>
 #include "cOm5e.h"
-#include "include_asm.h"
+#include "bit.h"
+#include "cCollisionScroll.h"
+#include "cCollisionSolidManage.h"
+#include "cDamageUnit.h"
+#include "cSnd.h"
+#include "espSys.h"
+#include "math.h"
 
-INCLUDE_ASM(__5cOm5e);
+static void (cOm5e::*R0_func[])() = {
+    &cOm5e::R0_wait,
+    &cOm5e::R0_stop,
+    &cOm5e::R0_die
+};
 
-INCLUDE_ASM(_$_5cOm5e);
+static void (cOm5e::*R1_func[])() = {
+    &cOm5e::R1_stay,
+    &cOm5e::R1_hit
+};
 
-INCLUDE_ASM(Initialize__5cOm5e);
+cOm5e::cOm5e() {
+}
 
-INCLUDE_ASM(Move__5cOm5e);
+cOm5e::~cOm5e() {
+    if (m_pDamageTake) {
+        g_DmgManage.ReleaseDamageTake(m_pDamageTake);
+        m_pDamageTake = 0;
+    }
+    if (m_pDamageGive) {
+        g_DmgManage.ReleaseDamageGive(m_pDamageGive);
+        m_pDamageGive = 0;
+    }
+}
 
-INCLUDE_ASM(func_001B0540);
+int cOm5e::Initialize() {
+    cOmBase::Initialize();
+    cVec ofs(0.0f, 0.0f, 0.0f);
+    m_pDamageTake = g_DmgManage.CreateDamageTake(this, DMG_KIND_1);
+    if (m_pDamageTake) {
+        m_pDamageTake->AddDamageCollSphere(getParts(0)->m_Mtx, ofs, 1.5f);
+        m_pDamageTake->m_Flag |= 1;
+    }
+    initHp(this, 1000);
+    g_CollSolidManage.CreateUnit(this, cCollisionSolidManageUnit::PRIORITY_1, 0.3f);
+    g_CollSolidManage.CreateSphere(this, m_Mtx, cVec(0.0f, 1.5f, 0.0f), 1.5f);
+    m_EffTimer = 0;
+    m_IsAir = 0;
+    bitOn(m_OmFlag, OM_FLAG_CALC_ALWAYS);
+    return 1;
+}
 
-INCLUDE_ASM(func_001B0838);
+void cOm5e::Move() {
+    if (moveBegin()) {
+        (this->*R0_func[m_Rno0])();
+        g_CollSolidManage.ChkHit(this);
+        fadeNearCamera(0);
+        moveEnd();
+    }
+}
 
-INCLUDE_ASM(func_001B0978);
+void cOm5e::moveSlide() {
+    cVec speed(m_Speed);
+    speed.y = 0.0f;
+    if (sqrtf(speed.magnitudeSq()) < 0.03f) {
+        m_IsMove = 0;
+    }
+    if (m_IsMove == 1 || m_IsAir == 1) {
+        *m_pPos += m_Speed;
+        f32 rate = 0.7f;
+        if (m_IsAir == 1) {
+            rate = 0.95f;
+        }
+        m_Speed *= rate;
+    }
+    m_Speed.y += -0.02f;
+    {
+        cVec pos;
+        if (ChkCollScrWall(*this, 2.2f, &pos, 0, 0, 0, 0)) {
+            m_pPos->x = pos.x;
+            m_pPos->z = pos.z;
+        }
+    }
+    {
+        cVec pos;
+        if (ChkCollScrGround(*this, 10.0f, &pos, 0, 0)) {
+            if (m_IsAir == 1) {
+                if (m_pPos->y < pos.y) {
+                    m_IsAir = 0;
+                    m_Speed.x *= 0.5f;
+                    m_Speed.z *= 0.5f;
+                    m_EffTimer = 0;
+                    if (m_pDamageTake) {
+                        m_pDamageTake->SetDamageCollActive(true);
+                    }
+                    Snd.SeCall(SE_BLK_2, 145, -1, -1, 0, 0);
+                    Snd.SeCall(SE_BLK_2, 146, -1, -1, 0, 0);
+                }
+            } else {
+                m_pPos->y = pos.y - 0.0f;
+            }
+        }
+    }
+    if (m_IsAir == 0 && m_IsMove == 1) {
+        m_pPos->y += (u32)(Sys.m_FrameNo & 1) * 0.01f; /* it shakes */
+        if (m_EffTimer > 0) {
+            m_EffTimer--;
+        } else {
+            SetEffect(eEffDataType_1, eEffId_1, this, 0, -1, (cObj *)0xFFFFFFFF);
+            m_EffTimer = 10;
+        }
+    }
+}
 
-INCLUDE_ASM(func_001B0980);
+void cOm5e::R0_wait() {
+    if (checkDamage(m_pDamageTake) == 1) {
+        setHp(1000);
+        m_MutekiTime = 5.0f;
+        Snd.SeCall(SE_BLK_2, 45, *this, 0, 0, 0, 0);
+        m_Rno1 = R1_HIT;
+        m_Rno2 = 0;
+        m_Rno3 = 0;
+    }
+    (this->*R1_func[m_Rno1])();
+    moveSlide();
+    setPickUpButton(2.5f);
+}
 
-INCLUDE_ASM(func_001B0AE0);
+void cOm5e::R1_stay() {
+}
 
-INCLUDE_ASM(func_001B0AE8);
+void cOm5e::R1_hit() {
+    switch (m_Rno2) {
+    case 0: {
+        m_Speed = m_BreakSpeed;
+        m_Speed *= 0.08f;
+        bool isAir = bitTest(m_DamageFlag, 2);
+        if (isAir == 1) {
+            m_Speed.y = sqrtf(m_Speed.magnitudeSq()) * 0.1f;
+            m_Speed.x *= 0.1f;
+            m_Speed.z *= 0.1f;
+            m_IsAir = isAir;
+            if (m_pDamageTake) {
+                m_pDamageTake->SetDamageCollActive(false);
+            }
+        }
+        m_EffTimer = 0;
+        m_IsMove = 1;
+        Snd.SeCall(SE_BLK_2, 48, *this, 0, 0, 0, 0);
+        m_Rno2 = 1;
+        m_Rno3 = 0;
+    }
+    case 1:
+        m_Rno1 = R1_STAY;
+        m_Rno2 = 0;
+        m_Rno3 = 0;
+        break;
+    }
+}
 
-INCLUDE_ASM(setStop__5cOm5e);
+void cOm5e::R0_stop() {
+}
 
-INCLUDE_ASM(__tf5cOm5e);
+void cOm5e::R0_die() {
+    dieCommon();
+}
+
+void cOm5e::setStop() {
+    m_Rno0 = R0_STOP;
+    m_Rno1 = 0;
+    m_Rno2 = 0;
+    m_Rno3 = 0;
+}

@@ -65,7 +65,7 @@
 - `cOm1f`, `cOl0e`, `cOm5d` are complete but for `cOm5d::R1_hide` (`process/parked/cOm5d/`). Models: `cOm1f` press that follows the player (range, `cOmSub`), `cOl0e` pillar that falls (`cOl12` with a fade by distance), `cOm5d` comes out of the ground.
   `cOl40`, `cOm5a`: source files with their `INCLUDE_ASM` lines only, no header for `cOl40` yet. Way that worked for `cEma2` and `cOmb3`: `process/tools/draft.py --unit X` once without members,
   read it, write header and whole file by hand from it and from the sister, `tools/try.py --all`: 32 of 44 and 19 of 26 matched at once.
-- `cOm59` (an arm of `cOm5c`, header complete): open are `Initialize`, `moveParent`, `R1_strike` (all parked) and `getLockOnPos`. `R1_strike` waits for a header of `cOm5c`.
+- `cOm59` (an arm of `cOm5c`, header complete): open are `Initialize`, `moveParent`, `R1_strike` (see the end of this file).
 - Drafts for an object: `process/tools/em_draft.py --class cOm59 0x1aa478 ...` works for `cOm..` and `cOl..` too; write a header with the members first, then run it. `python3 tools/funcasm.py` prints one function whole into `build/last/funcasm.txt` only when it is cut.
 - `Move`: `m_MotionSpeed = g_EmManage.GetSpeedRate() * Sys.m_SpeedRate;`. A part that is given to `SeCall` stands in a local before it (`cParts *pParts = getParts(5);`).
 - A table of states of its own class as `static void (cX::*R0_func[])()` at the top of the file is in `.data`; a local `OM_FUNC` table is copied from `.rodata`: the code tells which.
@@ -82,8 +82,7 @@
   (parked at 73.8%, `process/parked/cObjBase/`).
   What decided: a loop over `m_Sub[i]` and a table of angles takes no pointer to the `cOmSub`, but a `cVec` for the difference; `quarter = PI / 2.0f` and `size` as locals in front of two loops;
   `bool isReverse = (Rnd() & 1) == 0;` for `xori; andi`; `RAD(x)` as `x * (PI / 180.0f)`; `m_SeqEff[i].` written each time in place of a pointer.
-- `cOmThrow` is done; `cOmSub` and `cOmSetParam` are files of their own (`cOmSub.md`). Next, no function written yet (their files with `INCLUDE_ASM` lines are there, about half of the drafts of `process/tools/draft.py --unit X` match untouched):
-  `cOm5c`, `cOm53`, `cOm52`, `cOm5e`; then `objCock`, `objScroll`.
+- `cOmThrow` is done; `cOmSub` and `cOmSetParam` are files of their own (`cOmSub.md`). Next: `objCock`, `objScroll`.
 - `cOm4f` (a lever), `cOmb0` (the ball of r505), `cOmea` (treasure box of the casino) are complete, `cOm60` (a thrown bomb) but for `R0_move` (parked, 97.3%, two registers). What decided:
   temporaries that keep their places on the stack in `ChkLine`: the two vectors are written as arguments of the call (`ChkLine(*m_pPos + cVec(..), *m_pPos - cVec(..), ..)`), not as locals;
   a member that is loaded again right after its store: it is assigned in each branch (`if (..) { m_pObj = CreateObj(a); } else { m_pObj = CreateObj(b); }`), not once behind them;
@@ -92,3 +91,9 @@
   a `switch` that is a table in the game and comparisons here lacks empty cases: count them until range <= 10 * number (the last entry of the table is the highest one);
   `li 1; movz` where the flag forms (`if`, `?:`, inline functions) give `sltu`: the 1 is a local variable in the block (`dispHands`, marked FAKE); in the sister `func_00268DC8` of `cEm00` the same does not help (98.55%);
   a comparison of a member that is returned by value: `m_Piece.getPos().y <= getPos()->y` written directly, no inline function around it. `cScrPiece::setPosRot` (new) lays a piece down.
+- `cOm5c` (a machine with two arms `cOm59`), `cOm53` (a lift), `cOm52` (a band between two posts), `cOm5e` (a statue that slides) are complete. What decided:
+  an angle without its sign as `mov.s; neg.s` with two registers: the number is one variable of the whole function, set again in several places (`ang`, `len`, `rightWidth`), not a local of the block;
+  a `static const f32` that is loaded from memory: it goes through an inline function with `const f32 &` (`addAng(m_Rot.y, SweepSpeed)`); without that its value is put into the code;
+  an index that goes back to 0 (`sltiu; mult`, `sltiu; movz`): `if (no >= MAX) { no = 0; }`; `* (no < MAX)` and `? :` give `sltu; movn`.
+- `getPos()` is virtual: where the code has `lw 0xF0`, write `m_pPos`. The order of `m_pPos` and `Getplayer()->m_pPos` in a call: `m_pPos->v` loads late, `*m_pPos` (a conversion) loads first.
+- `cOm59`: open are `Initialize`, `moveParent` (parked) and `getLockOnPos`. In `R1_strike` the limit of the level stands behind the tables of the function.
