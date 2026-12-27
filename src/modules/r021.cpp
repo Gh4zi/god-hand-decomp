@@ -22,8 +22,6 @@
 #include "types.h"
 #include "vec.h"
 
-#include "include_asm.h"
-
 /* The result of a stage: the time, the continues, the dead and the level of the enemies give gold.
    Then the scene between two stages, or the map for the way to the next one. */
 class cR021 {
@@ -202,6 +200,9 @@ struct MOVE_LINE {
 MOVE_LINE Move_Line;
 
 static cR021 *pRoom;
+
+/* to the next step of a part. GUESS: the name */
+inline void nextStep(s16 &step) { step++; }
 
 s16 TestNo;
 
@@ -441,7 +442,7 @@ void cR021::move_Gold() {
     case STEP_START:
         Snd.SeCall(SE_BLK_0, SE_NO_LINE, -1, -1, 0, 0);
         m_pWork[WORK_GOLD_NUM]->m_Number = 0;
-        m_Step++;
+        nextStep(m_Step);
     case STEP_IN:
         m_Gold = m_ContinueGold - m_DeadManGold + m_EmGold;
         if (m_Gold > 999999) {
@@ -456,13 +457,13 @@ void cR021::move_Gold() {
                 Snd.SeCall(SE_BLK_0, SE_NO_DECIDE, -1, -1, 0, 0);
             }
             m_pWork[WORK_GOLD]->m_X = m_pWork[WORK_GOLD]->m_pParam->m_X;
-            m_Step++;
+            nextStep(m_Step);
         }
         break;
     case STEP_COUNT:
         if (CuntGold(&m_pWork[WORK_GOLD_NUM]->m_Number, m_Gold)) {
             m_pWork[WORK_GOLD_NUM]->m_Number = m_Gold;
-            m_Step++;
+            nextStep(m_Step);
         }
         break;
     case STEP_COUNT_GOLD:
@@ -471,7 +472,7 @@ void cR021::move_Gold() {
             m_pWork[WORK_GOLD_NUM]->m_Number = m_Gold;
             CoreSave.addGold(m_Gold, true);
             m_pWork[WORK_GOLD_ALL]->m_Number = CoreSave.getGold();
-            m_Step++;
+            nextStep(m_Step);
         }
         break;
     case STEP_END:
@@ -493,12 +494,12 @@ void cR021::move_ClearTime() {
         m_pWork[WORK_SECOND]->m_Number = 0;
         m_pWork[WORK_MINUTE]->m_Number = 0;
         m_pWork[WORK_HOUR]->m_Number = 0;
-        m_Step++;
+        nextStep(m_Step);
     case STEP_IN:
         m_pWork[WORK_TIME]->m_X -= 80.0f;
         if (m_pWork[WORK_TIME]->m_X < m_pWork[WORK_TIME]->m_pParam->m_X) {
             m_pWork[WORK_TIME]->m_X = m_pWork[WORK_TIME]->m_pParam->m_X;
-            m_Step++;
+            nextStep(m_Step);
         }
         break;
     case STEP_COUNT:
@@ -526,11 +527,11 @@ void cR021::move_ClearTime() {
                 }
             }
             CoreSave.addAllStageTime(WorldTime.m_StageTime);
-            m_Step++;
+            nextStep(m_Step);
         }
         break;
     case STEP_COUNT_GOLD:
-        m_Step++;
+        nextStep(m_Step);
         break;
     case STEP_END:
         m_Step = 0;
@@ -554,7 +555,79 @@ void cR021::move_ClearTime() {
     }
 }
 
-INCLUDE_ASM(move_EM_LV__5cR021);
+void cR021::move_EM_LV() {
+    static int gold = 0;
+
+    switch (m_Step) {
+    case STEP_START:
+        Snd.SeCall(SE_BLK_0, SE_NO_LINE, -1, -1, 0, 0);
+        m_pWork[WORK_EM_NUM]->m_Number = 0;
+        m_pWork[WORK_EM_NUM + 1]->m_Number = 0;
+        m_pWork[WORK_EM_NUM + 2]->m_Number = 0;
+        m_pWork[WORK_EM_NUM + 3]->m_Number = 0;
+        m_pWork[WORK_EM_GOLD]->m_Number = 0;
+        m_pWork[WORK_EM_RATE]->m_Number = m_GoldRate * 100;
+        m_pWork[WORK_EM_RATE + 1]->m_Number = m_GoldRate * 150;
+        m_pWork[WORK_EM_RATE + 2]->m_Number = m_GoldRate * 200;
+        m_pWork[WORK_EM_RATE + 3]->m_Number = m_GoldRate * 300;
+        gold = 0;
+        nextStep(m_Step);
+    case STEP_IN:
+        m_pWork[WORK_EM_LV]->m_X -= 80.0f;
+        if (m_pWork[WORK_EM_LV]->m_X < m_pWork[WORK_EM_LV]->m_pParam->m_X) {
+            m_pWork[WORK_EM_LV]->m_X = m_pWork[WORK_EM_LV]->m_pParam->m_X;
+            nextStep(m_Step);
+        }
+        break;
+    case STEP_COUNT:
+        m_pWork[WORK_EM_NUM]->m_Number += 5;
+        if (m_pWork[WORK_EM_NUM]->m_Number > CoreSave.getKillEmNum(1)) {
+            m_pWork[WORK_EM_NUM]->m_Number = CoreSave.getKillEmNum(1);
+        }
+        m_pWork[WORK_EM_NUM + 1]->m_Number += 5;
+        if (m_pWork[WORK_EM_NUM + 1]->m_Number > CoreSave.getKillEmNum(2)) {
+            m_pWork[WORK_EM_NUM + 1]->m_Number = CoreSave.getKillEmNum(2);
+        }
+        m_pWork[WORK_EM_NUM + 2]->m_Number += 5;
+        if (m_pWork[WORK_EM_NUM + 2]->m_Number > CoreSave.getKillEmNum(3)) {
+            m_pWork[WORK_EM_NUM + 2]->m_Number = CoreSave.getKillEmNum(3);
+        }
+        m_pWork[WORK_EM_NUM + 3]->m_Number += 5;
+        if (m_pWork[WORK_EM_NUM + 3]->m_Number > CoreSave.getKillEmNum(5)) {
+            m_pWork[WORK_EM_NUM + 3]->m_Number = CoreSave.getKillEmNum(5);
+        }
+        if (m_pWork[WORK_EM_NUM]->m_Number == CoreSave.getKillEmNum(1) && m_pWork[WORK_EM_NUM + 1]->m_Number == CoreSave.getKillEmNum(2) &&
+            m_pWork[WORK_EM_NUM + 2]->m_Number == CoreSave.getKillEmNum(3) && m_pWork[WORK_EM_NUM + 3]->m_Number == CoreSave.getKillEmNum(5)) {
+            gold = CoreSave.getKillEmNum(1) * 100 * m_GoldRate + CoreSave.getKillEmNum(2) * 150 * m_GoldRate + CoreSave.getKillEmNum(3) * 200 * m_GoldRate + CoreSave.getKillEmNum(5) * 300 * m_GoldRate;
+            m_EmGold = gold;
+            nextStep(m_Step);
+        }
+        break;
+    case STEP_COUNT_GOLD:
+        if (CuntGold(&m_pWork[WORK_EM_GOLD]->m_Number, m_EmGold) || (Sys.m_Key.m_Push & KEY_MENU_DECIDE)) {
+            m_pWork[WORK_EM_GOLD]->m_Number = m_EmGold;
+            nextStep(m_Step);
+        }
+        break;
+    case STEP_END:
+        m_Step = 0;
+        m_State++;
+        break;
+    }
+    if ((Sys.m_Key.m_Push & KEY_MENU_DECIDE) && m_Step < STEP_END && m_Step != STEP_START) {
+        Snd.SeCall(SE_BLK_0, SE_NO_DECIDE, -1, -1, 0, 0);
+        m_pWork[WORK_EM_LV]->m_X = m_pWork[WORK_EM_LV]->m_pParam->m_X;
+        gold = CoreSave.getKillEmNum(1) * 100 * m_GoldRate + CoreSave.getKillEmNum(2) * 150 * m_GoldRate + CoreSave.getKillEmNum(3) * 200 * m_GoldRate + CoreSave.getKillEmNum(5) * 300 * m_GoldRate;
+        m_EmGold = gold;
+        m_pWork[WORK_EM_NUM]->m_Number = CoreSave.getKillEmNum(1);
+        m_pWork[WORK_EM_NUM + 1]->m_Number = CoreSave.getKillEmNum(2);
+        m_pWork[WORK_EM_NUM + 2]->m_Number = CoreSave.getKillEmNum(3);
+        m_pWork[WORK_EM_NUM + 3]->m_Number = CoreSave.getKillEmNum(5);
+        m_pWork[WORK_EM_GOLD]->m_Number = m_EmGold;
+        m_Step = 0;
+        m_State++;
+    }
+}
 
 void cR021::move_Result_Out() {
     switch (m_Step) {
@@ -562,11 +635,11 @@ void cR021::move_Result_Out() {
         m_pWork[WORK_ALL]->m_X -= 80.0f;
         if (m_pWork[WORK_ALL]->m_X < -774.0f) {
             m_pWork[WORK_ALL]->m_X = -774.0f;
-            m_Step++;
+            nextStep(m_Step);
         }
         break;
     case 1:
-        m_Step++;
+        nextStep(m_Step);
         break;
     case 2:
         m_Step = 0;
@@ -581,12 +654,12 @@ void cR021::move_Continue() {
         Snd.SeCall(SE_BLK_0, SE_NO_LINE, -1, -1, 0, 0);
         m_pWork[WORK_CONTINUE_NUM]->m_Number = 0;
         m_pWork[WORK_CONTINUE_GOLD]->m_Number = 0;
-        m_Step++;
+        nextStep(m_Step);
     case STEP_IN:
         m_pWork[WORK_CONTINUE]->m_X -= 80.0f;
         if (m_pWork[WORK_CONTINUE]->m_X < m_pWork[WORK_CONTINUE]->m_pParam->m_X) {
             m_pWork[WORK_CONTINUE]->m_X = m_pWork[WORK_CONTINUE]->m_pParam->m_X;
-            m_Step++;
+            nextStep(m_Step);
         }
         break;
     case STEP_COUNT:
@@ -599,13 +672,13 @@ void cR021::move_Continue() {
                     break;
                 }
             }
-            m_Step++;
+            nextStep(m_Step);
         }
         break;
     case STEP_COUNT_GOLD:
         if (CuntGold(&m_pWork[WORK_CONTINUE_GOLD]->m_Number, m_ContinueGold)) {
             m_pWork[WORK_CONTINUE_GOLD]->m_Number = m_ContinueGold;
-            m_Step++;
+            nextStep(m_Step);
         }
         break;
     case STEP_END:
@@ -635,12 +708,12 @@ void cR021::move_Dead_man() {
         Snd.SeCall(SE_BLK_0, SE_NO_LINE, -1, -1, 0, 0);
         m_pWork[WORK_DEAD_MAN_NUM]->m_Number = 0;
         m_pWork[WORK_DEAD_MAN_GOLD]->m_Number = 0;
-        m_Step++;
+        nextStep(m_Step);
     case STEP_IN:
         m_pWork[WORK_DEAD_MAN]->m_X -= 80.0f;
         if (m_pWork[WORK_DEAD_MAN]->m_X < m_pWork[WORK_DEAD_MAN]->m_pParam->m_X) {
             m_pWork[WORK_DEAD_MAN]->m_X = m_pWork[WORK_DEAD_MAN]->m_pParam->m_X;
-            m_Step++;
+            nextStep(m_Step);
         }
         break;
     case STEP_COUNT:
@@ -648,13 +721,13 @@ void cR021::move_Dead_man() {
         if (m_pWork[WORK_DEAD_MAN_NUM]->m_Number > CoreSave.getKillNpcNum()) {
             m_pWork[WORK_DEAD_MAN_NUM]->m_Number = CoreSave.getKillNpcNum();
             m_DeadManGold = CoreSave.getKillNpcNum() * StageGold[Sys.m_LastStage].m_DeadMan;
-            m_Step++;
+            nextStep(m_Step);
         }
         break;
     case STEP_COUNT_GOLD:
         if (CuntGold(&m_pWork[WORK_DEAD_MAN_GOLD]->m_Number, m_DeadManGold)) {
             m_pWork[WORK_DEAD_MAN_GOLD]->m_Number = -m_DeadManGold;
-            m_Step++;
+            nextStep(m_Step);
         }
         break;
     case STEP_END:
@@ -678,22 +751,22 @@ void cR021::move_Get() {
     case 0:
         Snd.SeCall(SE_BLK_0, SE_NO_LINE, -1, -1, 0, 0);
         m_pWork[WORK_GET_MESS]->m_MessageNo = 0x1000;
-        m_Step++;
+        nextStep(m_Step);
     case 1:
         m_pWork[WORK_GET]->m_X -= 80.0f;
         if (m_pWork[WORK_GET]->m_X < m_pWork[WORK_GET]->m_pParam->m_X) {
             m_pWork[WORK_GET]->m_X = m_pWork[WORK_GET]->m_pParam->m_X;
-            m_Step++;
+            nextStep(m_Step);
         }
         break;
     case 2:
         if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
             Snd.SeCall(SE_BLK_0, SE_NO_DECIDE, -1, -1, 0, 0);
-            m_Step++;
+            nextStep(m_Step);
         }
         break;
     case 3:
-        m_Step++;
+        nextStep(m_Step);
         break;
     case 4:
         m_Step = 0;
@@ -840,7 +913,7 @@ int cR021::move_Save() {
     switch (m_Step) {
     case 0:
         SaveLoad->openSave(SAVE_POINT_0);
-        m_Step++;
+        nextStep(m_Step);
     case 1:
         if (bitCk(Sys.m_Flag5e4, 62)) {
             return 0;

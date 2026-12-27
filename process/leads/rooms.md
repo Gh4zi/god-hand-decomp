@@ -241,7 +241,7 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - A getter of a flag that returns `s64` (`cR301CannonBall::IsFlag`): four instructions fewer in the loop pass than `bool`, no `andi 0xff` and no `dsll32`.
 - r003, ev_hand3, ev_hand4, ev_hand5, ev_tu06 have their source files with `INCLUDE_ASM` lines; not begun. r003: the draft in `process/parked/r003/r003.cpp` has 10 of 12 functions that match.
 
-## r409 (whole), r021 (lacks `move_EM_LV`, `process/parked/r021/`), r501 (file there, not begun)
+## r409 (whole), r021 (whole), r501 (file there, not begun)
 
 - `cEvent::setReserveEvent` takes the place by value (`cVec pos`): r021 `setEventJump`, `setInnEventJump`; r205 and r105 match with it as well. r022 `setEventJump` (0x1730) and 0x19d0 are the same text as in r021, also 0x1668, 0x1cd8: copy them.
 - r021 has the result of a stage with a table of gold per stage (`StageGold`); r022 0x3c0 (`Init`) is like its `Init`.
@@ -257,7 +257,7 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - A method that is called although it stands in the class (`WorldPosition` in `UFOTask`, `SetView`, `flagCk`): the caller is an inline function that is defined before it.
 - `result` is a `switch` over 20 steps, a fade of a number with `(a * rate + b * (max - rate)) / max` (inline, `max` as a parameter: the division has its test for 0). `StateNeutral`: the stick turns the cannon, a button makes a shell (0x30 bytes).
 - Not begun: r700.
-## r600, r000 (each lacks one function), r022, r100 (files with `INCLUDE_ASM` lines, not begun)
+## r600, r000 (each lacks one function), r100 (file with `INCLUDE_ASM` lines, not begun)
 
 - Parked: r600 0x7F8 (98.5%, two places on the stack are swapped), r000 0x2358 (a copy of the address of `g_Sce`).
 - What follows a wait stands inside the loop when the game jumps back from `sleep` to the test and the constants of the next piece are loaded in front of the loop:
@@ -265,5 +265,6 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - A `switch` whose jump table leads to one place only: every `case` and the `default` have the same statement (r600 `taskBattle2`). An array of `cEmWrap` used behind a wait is declared behind it.
 - `SeCall(.., *EmManage().GetEm(no), ..)`: the enemy goes into a local first. A counter of frames that goes down: `int timer = time;` behind the message, `while (timer) { ...; timer--; sleep(1); }` (r000 `waitTalk`).
 - A test of bit 0 with `lwu`: `flagTest(word, 0)`.
-- r022 is the result of the whole game, r021 is its model (move_Continue, move_Dead_man, setEventJump, setRoomJump, setInnEventJump, move_Save, CuntGold are near-copies): `process/parked/r022/r022.cpp` has the class; write the file from `src/modules/r021.cpp`.
-  States: 0 adds the time of the stage, 1 to 6 are the lines, 7 fades out (state 9), 9 gives what the end of the game opens (bits 53 to 63 from `Sys.m_Flag584` on: 63 always, 61 all papers, 53 normal, 60 hard, all of them after 99 times), 10 saves, 11 stops the music (state 8), 8 waits.
+- r021 and r022 are whole. `cCoreSave::getAllKillEmNum`, `getAllKillNpcNum`, `getAllContinueNum`, `getClearNum` return `u16`, `getKillEmNum`, `getKillNpcNum` `s16` (sign: `u16 sum = f(1) + f(2) + f(3)` has the later operand first, `addu s1,s1,s2; addu v0,v0,s1`).
+  `f() * 100 * m_GoldRate` without brackets gives `f() * (rate * 100)` in a sum. `step++` through an inline with `s16 &` stays behind the stores in front of it and joins the same end of another `case` (r021 `move_EM_LV`).
+  A room whose variables begin where the table of sections has `.sbss`: the column was wrong, they are `.bss` (r021, r022, r000): `NOT LANDED ... .bss of the file has 0x18 bytes, 0x0 in the game`.
