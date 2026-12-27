@@ -131,6 +131,7 @@ void ClothInit(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen, f32 length, f32 radi
     }
 }
 
+
 INCLUDE_ASM(ClothMove__FP4cObjP10CLOTH_INFOP8PEN_INFO);
 
 CLOTH_HIT_LIST *ClothMakeHitList(cObj *obj, CLOTH_COLLISION *collision, u32 num) {
@@ -376,6 +377,7 @@ int ClothHitLine(cVec *pos, cVec *parent, CLOTH_HIT_LIST *list) {
     return isHit;
 }
 
+
 void ClothHitLink(cVec *posA, cVec *posB, CLOTH_HIT_LIST *list) {
     cVec from;
     cVec to;
@@ -507,4 +509,21 @@ void ClothHitLink(cVec *posA, cVec *posB, CLOTH_HIT_LIST *list) {
     *posA = to;
 }
 
-INCLUDE_ASM(ClothReset__FP4cObjP10CLOTH_INFOP8PEN_INFO);
+
+void ClothReset(cObj *obj, CLOTH_INFO *cloth, PEN_INFO *pen) {
+    const u8 *parts = cloth->m_pParts;
+    for (u32 i = 0; i < cloth->m_Num; i++, parts++) {
+        cParts *pParts;
+        PEN_INFO *p;
+        if (cloth->m_ppParts) {
+            pParts = cloth->m_ppParts[*parts];
+        } else {
+            pParts = obj->getParts(*parts);
+            p = &pen[*parts]; /* FAKE: the same once more behind the if */
+        }
+        p = &pen[*parts];
+        p->m_Pos = pParts->m_Mtx * p->m_Ofs;
+        p->m_PosOld = p->m_Pos;
+        p->m_Speed.set(0.0f, 0.0f, 0.0f);
+    }
+}
