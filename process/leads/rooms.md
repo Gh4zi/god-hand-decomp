@@ -257,7 +257,7 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - A method that is called although it stands in the class (`WorldPosition` in `UFOTask`, `SetView`, `flagCk`): the caller is an inline function that is defined before it.
 - `result` is a `switch` over 20 steps, a fade of a number with `(a * rate + b * (max - rate)) / max` (inline, `max` as a parameter: the division has its test for 0). `StateNeutral`: the stick turns the cannon, a button makes a shell (0x30 bytes).
 - Not begun: r700.
-## r600, r000 (each lacks one function), r100 (file with `INCLUDE_ASM` lines, not begun)
+## r600, r000 (each lacks one function), r100 (whole)
 
 - Parked: r600 0x7F8 (98.5%, two places on the stack are swapped), r000 0x2358 (a copy of the address of `g_Sce`).
 - What follows a wait stands inside the loop when the game jumps back from `sleep` to the test and the constants of the next piece are loaded in front of the loop:
@@ -268,3 +268,5 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - r021 and r022 are whole. `cCoreSave::getAllKillEmNum`, `getAllKillNpcNum`, `getAllContinueNum`, `getClearNum` return `u16`, `getKillEmNum`, `getKillNpcNum` `s16` (sign: `u16 sum = f(1) + f(2) + f(3)` has the later operand first, `addu s1,s1,s2; addu v0,v0,s1`).
   `f() * 100 * m_GoldRate` without brackets gives `f() * (rate * 100)` in a sum. `step++` through an inline with `s16 &` stays behind the stores in front of it and joins the same end of another `case` (r021 `move_EM_LV`).
   A room whose variables begin where the table of sections has `.sbss`: the column was wrong, they are `.bss` (r021, r022, r000): `NOT LANDED ... .bss of the file has 0x18 bytes, 0x0 in the game`.
+- r100 is whole: 13 of 21 functions at the first compile from the tidied draft. A wait that ends by a flag or by a longer test: one `if (flag || (a && b && c)) break;`, two `if`s are turned round (`taskGate`).
+  Three `cEmWrap`s whose places on the stack are used again behind them stand in a block of their own (`taskEscape`). `!CoreSave.isHard()` gives `xori; beqz` (`R100Init`).

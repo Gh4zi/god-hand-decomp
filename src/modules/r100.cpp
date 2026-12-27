@@ -1,43 +1,793 @@
-#include "include_asm.h"
+#include <new>
+#include <stl_algobase.h>
 
-INCLUDE_ASM(R100PreInit__Fv);
+#include "bit.h"
+#include "cCockpit.h"
+#include "cCollisionScroll.h"
+#include "cCoreSave.h"
+#include "cEm00.h"
+#include "cEma2.h"
+#include "cEmBase.h"
+#include "cEmManage.h"
+#include "cEmSetParam.h"
+#include "cEmWrap.h"
+#include "cEvent.h"
+#include "cHeap.h"
+#include "cDataManager.h"
+#include "cObjBaseArray.h"
+#include "cOmDoor.h"
+#include "cOmeb.h"
+#include "cRoomSave.h"
+#include "cSaveManager.h"
+#include "cScenario.h"
+#include "cSceAtManager.h"
+#include "cSnd.h"
+#include "dbObj.h"
+#include "espSys.h"
+#include "math.h"
+#include "pl00.h"
+#include "setScrollFlagScrollLayer.h"
+#include "Sys.h"
+#include "turn.h"
+#include "types.h"
+#include "vec.h"
 
-INCLUDE_ASM(R100Init__Fv);
+/* The first room of stage 1: a village full of enemies. When enough of them are dead, more come through the big gate. */
+class cR100 {
+public:
+    int m_EmNum;    /* 0x0 how many enemies the room has had so far */
+    s8 field_0x4;   /* 0x4 */
+    u8 m_HasDevil;  /* 0x5 one of the living enemies is a devil */
+    int field_0x8;  /* 0x8 */
+};
 
-INCLUDE_ASM(R100Move__Fv);
+/* the flags of the room */
+enum {
+    ROOM_FLAG_GATE = 0x80000000,      /* the enemies come through the gate */
+    ROOM_FLAG_GATE_OPEN = 0x40000000, /* the gate is open */
+    ROOM_FLAG_AMBUSH = 0x20000000,    /* the scenes with the enemies of the room were shown */
+    ROOM_FLAG_HOUSE = 0x10000000,
+    ROOM_FLAG_ESCAPE = 0x08000000,
+    ROOM_FLAG_DEVIL = 0x02000000, /* the first devil appeared */
+    ROOM_FLAG_START = 0x01000000, /* the first scene was shown */
+    ROOM_FLAG_ROOF = 0x00800000,  /* two came through the roof */
+    ROOM_FLAG_EXIT = 0x00400000   /* the scene at the way out was shown */
+};
+/* the bits of Sys.m_Flag5ec */
+enum {
+    BIT_GUARD = 31,     /* the enemy at the gate may begin */
+    BIT_GUARD_CAM = 30, /* the camera shows him */
+    BIT_DEVIL = 29      /* a devil appears */
+};
+/* the bits from Sys.m_Flag58c on */
+enum {
+    NO58C_NEXT_ROOM = 53,
+    NO58C_BACK = 75 /* the player comes here a second time */
+};
+/* the free words of the room */
+enum {
+    FREE_DEAD_NUM = 0 /* how many enemies are dead */
+};
 
-INCLUDE_ASM(func_00000748);
+/* the two that come through the roof */
+enum {
+    EM_ROOF_0 = 33,
+    EM_ROOF_1 = 34
+};
 
-INCLUDE_ASM(func_000009B0);
+static cR100 *pRoom;
 
-INCLUDE_ASM(func_00000A38);
+inline cR100 *&Room() { return pRoom; }
 
-INCLUDE_ASM(func_00000BC0);
+static void setTutorial();
+static void taskStart();
+static void taskExit();
+static void startBattle();
+static int getEmNum();
+static void taskCountDead();
+static void taskRoof();
+static void taskGuard();
+static void taskEscape();
+static void taskGate();
+static void taskRunner();
+static void taskPair();
+static void taskAddEm();
+static void taskHouse();
+static void taskAmbush();
+static cEm00 *getDevil();
+static void taskDevil();
+static void taskRoofColl();
 
-INCLUDE_ASM(func_00001028);
+void R100PreInit() {
+    if (!bitCk(Sys.m_Flag58c, NO58C_NEXT_ROOM) && !(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_START) && !bitCk(Sys.m_Flag58c, NO58C_BACK)) {
+        g_EmSet.stopEmSet1Time();
+    }
+}
 
-INCLUDE_ASM(func_000010F8);
+void R100Init() {
+    Room() = new cR100;
+    if (!bitCk(Sys.m_Flag58c, NO58C_BACK)) {
+        g_SceAt.SetEnable(g_SceAt.getJumpPointAt(0));
+        g_SceAt.SetDisable(g_SceAt.getJumpPointAt(3));
+        displayScrollLayer(1, false);
+    } else {
+        g_SceAt.SetDisable(g_SceAt.getJumpPointAt(0));
+        g_SceAt.SetEnable(g_SceAt.getJumpPointAt(3));
+        displayScrollLayer(1, true);
+    }
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_EXIT)) {
+        g_SceAt.AtDataSet_exec(g_SceAt.getJumpPointAt(0), -1, (void *)taskExit, 0, AREA_TRG_NONE);
+    }
+    cOmBase *roof0 = objbaseArray.SearchOM("rofF00");
+    cOmBase *roof1 = objbaseArray.SearchOM("rofF01");
+    if (roof0) {
+        CollScr().SetCollEnable("H03_Jfl2", false);
+    }
+    if (roof1) {
+        CollScr().SetCollEnable("H03_Jfl3", false);
+    }
+    if (roof0 || roof1) {
+        Sce()->taskExec(taskRoofColl, -1);
+    }
+    cOmBase *wall = objbaseArray.SearchOM("nosa000");
+    if (wall) {
+        wall->m_BreakEffType = eEffDataType_1;
+        wall->m_BreakEffId = eEffId_1;
+    }
+    wall = objbaseArray.SearchOM("nosa200");
+    if (wall) {
+        wall->m_BreakEffType = eEffDataType_1;
+        wall->m_BreakEffId = eEffId_2;
+    }
+    wall = objbaseArray.SearchOM("nosa100");
+    if (wall) {
+        wall->m_BreakEffType = eEffDataType_1;
+        wall->m_BreakEffId = eEffId_3;
+    }
+    wall = objbaseArray.SearchOM("nosa001");
+    if (wall) {
+        wall->m_BreakEffType = eEffDataType_1;
+        wall->m_BreakEffId = eEffId_4;
+    }
+    wall = objbaseArray.SearchOM("nosa300");
+    if (wall) {
+        wall->m_BreakEffType = eEffDataType_1;
+        wall->m_BreakEffId = eEffId_5;
+    }
+    Room()->field_0x4 = 0;
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_START) && !bitCk(Sys.m_Flag58c, NO58C_BACK)) {
+        Sce()->taskExec(taskStart, -1);
+    } else {
+        startBattle();
+        Sce()->taskExec(taskCountDead, -1);
+    }
+    if (CoreSave.getClearNum() == 0 && !CoreSave.isHard()) {
+        setTutorial();
+    }
+}
 
-INCLUDE_ASM(func_000011B0);
+void R100Move() {
+}
 
-INCLUDE_ASM(func_000015B0);
+/* the four signs with a text */
+static void setTutorial() {
+    getCockpit()->m_Tutorial.roomInit();
+    g_DataManager.loadWait(OBJ_ID_OMEB, RoomHeap, true);
+    cOmeb *sign = (cOmeb *)CreateObj(OBJ_ID_OMEB, OBJ_ID_NONE);
+    if (sign) {
+        sign->Initialize();
+        sign->setPos(cVec(-3.39f, 1.4f, 17.73f));
+        sign->m_TutorialNo = 0;
+    }
+    sign = (cOmeb *)CreateObj(OBJ_ID_OMEB, OBJ_ID_NONE);
+    if (sign) {
+        sign->Initialize();
+        sign->setPos(cVec(-15.06f, 1.4f, -7.58f));
+        sign->m_TutorialNo = 1;
+    }
+    sign = (cOmeb *)CreateObj(OBJ_ID_OMEB, OBJ_ID_NONE);
+    if (sign) {
+        sign->Initialize();
+        sign->setPos(cVec(-1.16f, 2.12f, -36.18f));
+        sign->m_TutorialNo = 2;
+    }
+    sign = (cOmeb *)CreateObj(OBJ_ID_OMEB, OBJ_ID_NONE);
+    if (sign) {
+        sign->Initialize();
+        sign->setPos(cVec(8.81f, 1.4f, -25.95f));
+        sign->m_TutorialNo = 3;
+    }
+}
 
-INCLUDE_ASM(func_00001780);
+static void taskStart() {
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_START;
+    Event.playStartWait(1);
+    SaveManager()->setCheckPoint(false, 0, 0);
+    Sce()->taskExec(taskCountDead, -1);
+    startBattle();
+    Sce()->exit();
+}
 
-INCLUDE_ASM(func_00001BD0);
+/* the way out: a scene is played in another room */
+static void taskExit() {
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_EXIT;
+    Event.setReserveEvent(2, 0x105, cVec(-4.23f, -2.94f, 77.2f), -2.26f);
+    Event.setReserveEventSaveEnable();
+    Event.beginReserveEventJump(3, 2);
+    Sce()->exit();
+}
 
-INCLUDE_ASM(func_00002198);
+static void startBattle() {
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_AMBUSH)) {
+        Sce()->taskExec(taskAmbush, -1);
+    }
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_HOUSE)) {
+        Sce()->taskExec(taskHouse, -1);
+    }
+    Sce()->taskExec(taskAddEm, -1);
+    Sce()->taskExec(taskPair, -1);
+    Sce()->taskExec(taskRunner, -1);
+    Sce()->taskExec(taskGuard, -1);
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_DEVIL)) {
+        Sce()->taskExec(taskDevil, -1);
+    } else if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_ROOF)) {
+        Sce()->taskExec(taskRoof, -1);
+    }
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_GATE_OPEN)) {
+        Sce()->taskExec(taskGate, -1);
+    } else if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_ESCAPE)) {
+        Sce()->taskExec(taskEscape, -1);
+    }
+    cEma2 *em0 = (cEma2 *)EmManage().GetEm(6);
+    cEma2 *em1 = (cEma2 *)EmManage().GetEm(14);
+    cVec pos0(8.13f, 0.13f, 19.06f);
+    if (em0) {
+        em0->SetEscPos(pos0);
+    }
+    cVec pos1(14.02f, 0.46f, -56.16f);
+    if (em1) {
+        em1->SetEscPos(pos1);
+    }
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_GATE_OPEN)) {
+        cOmDoor *gate = (cOmDoor *)objbaseArray.SearchOM("gate00");
+        if (gate) {
+            gate->setLock(true);
+            gate->releaseObjCollision();
+        }
+        gate = (cOmDoor *)objbaseArray.SearchOM("gate01");
+        if (gate) {
+            gate->setLock(true);
+            gate->releaseObjCollision();
+        }
+    } else {
+        CollScr().SetCollEnable("H03_gt", false);
+        cOmDoor *gate = (cOmDoor *)objbaseArray.SearchOM("gate00");
+        if (gate) {
+            gate->setOpen(DOOR_OPEN_MINUS, true);
+            gate->setLock(true);
+            gate->releaseObjCollision();
+        }
+        gate = (cOmDoor *)objbaseArray.SearchOM("gate01");
+        if (gate) {
+            gate->setOpen(DOOR_OPEN_PLUS, true);
+            gate->setLock(true);
+            gate->releaseObjCollision();
+        }
+    }
+}
 
-INCLUDE_ASM(func_00002288);
+/* how many enemies live; the devil is one of them */
+static int getEmNum() {
+    int num = 0;
 
-INCLUDE_ASM(func_00002490);
+    for (EM_NODE *p = g_EmManage.m_List.m_pTop; p; p = p->m_pNext) {
+        cEmBase *em = p->m_pEm;
+        if (em && isIdInRange(em->m_Id, OBJ_ID_EM, OBJ_ID_OM) && !isIdInRange(em->m_Id, OBJ_ID_DEVIL, OBJ_ID_OM) && em->checkDeadFlag() != true) {
+            num++;
+            if (em->m_HpBarType == 1) {
+                Room()->m_HasDevil = 1;
+            }
+        }
+    }
+    return num;
+}
 
-INCLUDE_ASM(func_00002650);
+/* keeps the number of the dead enemies in the saved words of the room */
+static void taskCountDead() {
+    Sce()->sleep(1);
+    Room()->m_EmNum = getEmNum() + g_RoomSave.getFree(FREE_DEAD_NUM);
+    while (1) {
+        Room()->m_HasDevil = 0;
+        g_RoomSave.getFree(FREE_DEAD_NUM) = Room()->m_EmNum - getEmNum();
+        Sce()->sleep(1);
+    }
+}
 
-INCLUDE_ASM(func_00002920);
+/* two enemies come through the roof of a house */
+static void taskRoof() {
+    Sce()->sleep(1);
+    cEmWrap old0(10);
+    cEmWrap old1(11);
+    while (1) {
+        if (g_SceAt.isHit(22, SCE_HIT_0) == true && !Room()->m_HasDevil && old0.isDead() == true && old1.isDead() == true &&
+            Sce()->isEventStartOk() == true) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_ROOF;
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    Sce()->setCam("A07");
+    cEmWrap em0(EM_ROOF_0);
+    cEmWrap em1(EM_ROOF_1);
+    g_EmSet.setEm(em0.m_No);
+    Room()->m_EmNum++;
+    g_EmSet.setEm(em1.m_No);
+    Room()->m_EmNum++;
+    em0.StartAction();
+    em1.StartAction();
+    em0.setSuspend(false);
+    em1.setSuspend(false);
+    Sce()->sleep(25);
+    cOmBase *roof0 = objbaseArray.SearchOM("rofF00");
+    cOmBase *roof1 = objbaseArray.SearchOM("rofF01");
+    if (!Sce()->isOmBreak(roof0)) {
+        roof0->setBreak();
+        SetEffect(eEffDataType_1, eEffId_6, 0, 0, -1, (cObj *)0xFFFFFFFF);
+    }
+    if (!Sce()->isOmBreak(roof1)) {
+        roof1->setBreak();
+        SetEffect(eEffDataType_1, eEffId_7, 0, 0, -1, (cObj *)0xFFFFFFFF);
+    }
+    if (!Sce()->isOmBreak(roof0) || !Sce()->isOmBreak(roof1)) {
+        Snd.SeCall(SE_BLK_2, 12, -1, -1, 0, 0);
+    }
+    Sce()->waitCam();
+    g_EmSet.updateSetDataPos(EM_ROOF_0, em0.getPos());
+    g_EmSet.updateSetDataPos(EM_ROOF_1, em1.getPos());
+    g_EmSet.updateSetDataAppPattern(EM_ROOF_0, 0);
+    g_EmSet.updateSetDataAppPattern(EM_ROOF_1, 0);
+    Sce()->endSoftEvent();
+    SetEffect(eEffDataType_1, eEffId_8, 0, 0, -1, (cObj *)0xFFFFFFFF);
+    Sce()->exit();
+}
 
-INCLUDE_ASM(func_00002CB0);
+/* the enemy that waits until the player comes near */
+static void taskGuard() {
+    Sce()->sleep(1);
+    while (1) {
+        cEmWrap em(18);
+        if (em.isDead() == true || em.CkActive() == true) {
+            break;
+        }
+        if (g_SceAt.isHit(20, SCE_HIT_0) == true) {
+            if (bitCk(&Sys.m_Flag5ec, BIT_GUARD)) {
+                em.StartAction();
+                Sce()->startSoftEvent(SOFT_EVENT_5);
+                bitOn(Sys.m_Flag5ec, BIT_GUARD_CAM);
+                Sce()->setCam("A04");
+                while (Sce()->isCamEnd() != true && ((pl00 *)Getplayer())->ckMotionCam() != true) {
+                    if (bitCk(&Sys.m_Flag5ec, BIT_DEVIL)) {
+                        break;
+                    }
+                    cEm00 *devil = getDevil();
+                    if (devil && devil->CkDevilEvent() == true) {
+                        break;
+                    }
+                    Sce()->sleep(1);
+                }
+                Sce()->resetCam();
+                bitOff(Sys.m_Flag5ec, BIT_GUARD_CAM);
+                Sce()->endSoftEvent();
+            }
+            break;
+        }
+        if (g_SceAt.isHit(23, SCE_HIT_0) == true) {
+            em.clearNoMove();
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    Sce()->exit();
+}
 
-INCLUDE_ASM(func_00002D68);
+/* one enemy runs away, three others come */
+static void taskEscape() {
+    int isActive = 0;
+    Sce()->sleep(1);
+    cVec escPos(14.02f, 0.46f, -56.16f);
+    cEmWrap runner(14);
+    runner.SetEscPos(escPos);
+    cEmWrap em(13);
+    while (g_SceAt.isHit(11, SCE_HIT_0) != true) {
+        if (em.CkActive() == true) {
+            isActive = 1;
+        }
+        Sce()->sleep(1);
+    }
+    Sce()->waitEventStartOk();
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_ESCAPE;
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    if (!isActive && !em.isDead()) {
+        Sce()->setCam("A05");
+        Snd.SeCall(SE_BLK_2, 53, -1, -1, 0, 0);
+        em.StartAction();
+        em.setSuspend(false);
+        runner.setSuspend(false);
+        Sce()->sleep(60);
+        runner.StartEscape();
+        Sce()->waitCam();
+        runner.setSuspend(true);
+        em.setSuspend(true);
+    } else {
+        runner.StartEscape();
+    }
+    Sce()->setCam("A06");
+    Snd.SeCall(SE_BLK_2, 54, -1, -1, 0, 0);
+    {
+        cEmWrap em0(23);
+        cEmWrap em1(24);
+        cEmWrap em2(25);
+        g_EmSet.setEm(em0.m_No);
+        Room()->m_EmNum++;
+        g_EmSet.setEm(em1.m_No);
+        Room()->m_EmNum++;
+        g_EmSet.setEm(em2.m_No);
+        Room()->m_EmNum++;
+        {
+            cVec pos;
+            g_SceAt.getCenterPos(12, pos);
+            em0.StartAction();
+            em0.setGoto(pos, EM00_GOTO_2, 0, 999999.9f);
+            em0.setSuspend(false);
+        }
+        {
+            cVec pos;
+            g_SceAt.getCenterPos(14, pos);
+            em1.StartAction();
+            em1.setGoto(pos, EM00_GOTO_2, 0, 999999.9f);
+            em1.setSuspend(false);
+        }
+        {
+            cVec pos;
+            g_SceAt.getCenterPos(13, pos);
+            em2.StartAction();
+            em2.setGoto(pos, EM00_GOTO_2, 0, 999999.9f);
+            em2.setSuspend(false);
+        }
+        Sce()->waitCam();
+        Sce()->endSoftEvent();
+    }
+    cVec pos(2.86f, 0.0f, -62.92f);
+    Getplayer()->setPosAng(pos, -3.0f);
+    Sce()->exit();
+}
 
-INCLUDE_ASM(func_00002F30);
+/* the gate opens when enough enemies are dead */
+static void taskGate() {
+    u32 num = bitCk(Sys.m_Flag58c, NO58C_BACK) ? 9 : 12;
+    while (1) {
+        if ((g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_GATE) || ((g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_DEVIL) && !Room()->m_HasDevil && Sce()->isEventStartOk() == true &&
+            g_SceAt.isHit(10, SCE_HIT_0) == true && g_RoomSave.getFree(FREE_DEAD_NUM) >= num)) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_GATE;
+    SaveManager()->setCheckPoint(false, 0, 0);
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_GATE_OPEN;
+    cEmWrap em0(26);
+    cEmWrap em1(27);
+    cEmWrap em2(28);
+    cEmWrap em3(2);
+    cEmWrap em4(13);
+    cEmWrap em5(16);
+    cEmWrap em6(17);
+    cEmWrap em7(14);
+    g_EmSet.setEm(em0.m_No);
+    Room()->m_EmNum++;
+    g_EmSet.setEm(em1.m_No);
+    Room()->m_EmNum++;
+    g_EmSet.setEm(em2.m_No);
+    Room()->m_EmNum++;
+    g_EmSet.setEm(em3.m_No);
+    Room()->m_EmNum++;
+    g_EmSet.setEm(em4.m_No);
+    Room()->m_EmNum++;
+    g_EmSet.setEm(em5.m_No);
+    Room()->m_EmNum++;
+    g_EmSet.setEm(em6.m_No);
+    Room()->m_EmNum++;
+    g_EmSet.setEm(em7.m_No);
+    cOmDoor *gate = (cOmDoor *)objbaseArray.SearchOM("gate00");
+    if (gate) {
+        gate->setLock(false);
+        gate->setOpen(DOOR_OPEN_MINUS, false);
+        gate->setLock(true);
+        gate->setObjCollision();
+    }
+    gate = (cOmDoor *)objbaseArray.SearchOM("gate01");
+    if (gate) {
+        gate->setLock(false);
+        gate->setOpen(DOOR_OPEN_PLUS, false);
+        gate->setLock(true);
+        gate->setObjCollision();
+    }
+    Snd.SeCall(SE_BLK_2, 13, -1, -1, 0, 0);
+    CollScr().SetCollEnable("H03_gt", false);
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    cVec pos;
+    g_SceAt.getCenterPos(17, pos);
+    em0.setSuspend(false);
+    em0.StartAction();
+    em0.setGoto(pos, EM00_GOTO_0, 0, 999999.9f);
+    em1.setSuspend(false);
+    em1.StartAction();
+    em1.setGoto(pos, EM00_GOTO_0, 0, 999999.9f);
+    em2.setSuspend(false);
+    em2.StartAction();
+    em2.setGoto(pos, EM00_GOTO_0, 0, 999999.9f);
+    Sce()->setCam("A01");
+    Sce()->waitCam();
+    Sce()->endSoftEvent();
+    gate = (cOmDoor *)objbaseArray.SearchOM("gate00");
+    if (gate) {
+        gate->releaseObjCollision();
+    }
+    gate = (cOmDoor *)objbaseArray.SearchOM("gate01");
+    if (gate) {
+        gate->releaseObjCollision();
+    }
+    Sce()->taskExec(taskEscape, -1);
+    Sce()->exit();
+}
+
+/* an enemy runs to the player */
+static void taskRunner() {
+    Sce()->sleep(1);
+    while (1) {
+        if (Sce()->isEventStartOk() == true && (g_SceAt.isHit(8, SCE_HIT_0) == true || g_SceAt.isHit(9, SCE_HIT_0) == true)) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    cEmWrap em(8);
+    em.StartAction();
+    em.setGoto(*Getplayer()->m_pPos, EM00_GOTO_3, 0, 999999.9f);
+    Sce()->exit();
+}
+
+/* two enemies that stand together see the player */
+static void taskPair() {
+    Sce()->sleep(1);
+    while (1) {
+        if (Sce()->isEventStartOk() == true && (g_SceAt.isHit(7, SCE_HIT_0) == true || g_SceAt.isHit(9, SCE_HIT_0) == true)) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    cEmWrap em0(10);
+    cEmWrap em1(11);
+    if (em0.isDead() == true) {
+        Sce()->exit();
+    }
+    if (em1.isDead() == true) {
+        Sce()->exit();
+    }
+    if (!em0.CkActive() && !em1.CkActive()) {
+        Sce()->startSoftEvent(SOFT_EVENT_0);
+        Sce()->setCam("A02");
+        Snd.SeCall(SE_BLK_2, 52, -1, -1, 0, 0);
+        cVec pos;
+        g_SceAt.getCenterPos(15, pos);
+        em0.setSuspend(false);
+        em1.setSuspend(false);
+        em1.StartAction();
+        em1.setGoto(pos, EM00_GOTO_1, 0, 999999.9f);
+        Sce()->sleep(15);
+        em0.StartAction();
+        em0.setGoto(pos, EM00_GOTO_1, 0, 999999.9f);
+        Sce()->waitCam();
+        Sce()->endSoftEvent();
+    }
+    Sce()->exit();
+}
+
+/* two more enemies when five are dead */
+static void taskAddEm() {
+    Sce()->sleep(1);
+    while (g_SceAt.isHit(3, SCE_HIT_0) != true || g_RoomSave.getFree(FREE_DEAD_NUM) < 5) {
+        Sce()->sleep(1);
+    }
+    cEmWrap em0(31);
+    cEmWrap em1(32);
+    g_EmSet.setEm(em0.m_No);
+    Room()->m_EmNum++;
+    g_EmSet.setEm(em1.m_No);
+    Room()->m_EmNum++;
+    {
+        cVec pos;
+        g_SceAt.getCenterPos(5, pos);
+        em0.StartAction();
+        em0.setGoto(pos, EM00_GOTO_0, 0, 999999.9f);
+        em0.setSuspend(false);
+    }
+    {
+        cVec pos;
+        g_SceAt.getCenterPos(6, pos);
+        em1.StartAction();
+        em1.setGoto(pos, EM00_GOTO_0, 0, 999999.9f);
+        em1.setSuspend(false);
+    }
+    Sce()->exit();
+}
+
+/* two enemies come when at most one of the three at the house lives */
+static void taskHouse() {
+    cEmWrap old0(3);
+    cEmWrap old1(4);
+    cEmWrap old2(5);
+    Sce()->sleep(1);
+    while (1) {
+        u32 num = 0;
+        if (!old0.isDead()) {
+            num++;
+        }
+        if (!old1.isDead()) {
+            num++;
+        }
+        if (!old2.isDead()) {
+            num++;
+        }
+        if (g_SceAt.isHit(2, SCE_HIT_0) == true && num < 2 && Sce()->isEventStartOk() == true) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_HOUSE;
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    Snd.SeCall(SE_BLK_2, 51, -1, -1, 0, 0);
+    Sce()->setCam("A03");
+    cEmWrap em0(29);
+    cEmWrap em1(30);
+    g_EmSet.setEm(em0.m_No);
+    Room()->m_EmNum++;
+    g_EmSet.setEm(em1.m_No);
+    Room()->m_EmNum++;
+    cVec pos;
+    g_SceAt.getCenterPos(16, pos);
+    em0.setSuspend(false);
+    em0.StartAction();
+    em0.setGoto(pos, EM00_GOTO_0, 0, 999999.9f);
+    em0.SetKeepPos(pos);
+    em1.setSuspend(false);
+    em1.StartAction();
+    em1.setGoto(pos, EM00_GOTO_0, 0, 999999.9f);
+    em1.SetKeepPos(pos);
+    Sce()->waitCam();
+    em0.setGoto(*Getplayer()->m_pPos, EM00_GOTO_2, 0, 999999.9f);
+    em1.setGoto(*Getplayer()->m_pPos, EM00_GOTO_2, 0, 999999.9f);
+    Sce()->endSoftEvent();
+    Sce()->exit();
+}
+
+/* an enemy comes out of a door when the player cannot see it */
+static void taskAmbush() {
+    Sce()->sleep(1);
+    cEmWrap old0(19);
+    cEmWrap old1(20);
+    cEmWrap em(0);
+    while (1) {
+        int num = 0;
+        if (!old0.isDead()) {
+            num++;
+        }
+        if (!old1.isDead()) {
+            num++;
+        }
+        if (g_SceAt.isHit(1, SCE_HIT_0) == true && num == 0 && Sce()->isEventStartOk() == true) {
+            cVec emPos = em.getPos();
+            cVec plPos = *Getplayer()->getPos();
+            emPos.y += 1.0f;
+            plPos.y += 1.0f;
+            if (!Dest_ck(plPos.v, Getplayer()->getRot()->y, emPos.v, PI / 4.0f) || ChkLine(emPos, plPos, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, true)) {
+                break;
+            }
+        }
+        Sce()->sleep(1);
+    }
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_AMBUSH;
+        if (!em.CkActive() && !em.isDead()) {
+            Sce()->startSoftEvent(SOFT_EVENT_0);
+            Sce()->setCam("A00");
+            Snd.SeCall(SE_BLK_2, 50, -1, -1, 0, 0);
+            em.setSuspend(false);
+            em.setPos(cVec(6.86f, 0.36f, 3.79f), -1.58f);
+            cVec pos;
+            g_SceAt.getCenterPos(4, pos);
+            em.setGoto(pos, EM00_GOTO_9, 1, 999999.9f);
+            cOmBase *door = objbaseArray.SearchOM("dor003");
+            if (door) {
+                bitOn(door->m_OmFlag, 1);
+            }
+            Sce()->waitCam();
+            if (door) {
+                bitOff(door->m_OmFlag, 1);
+            }
+            Sce()->endSoftEvent();
+        }
+    Sce()->exit();
+}
+
+/* the devil that lives, 0: there is none */
+static cEm00 *getDevil() {
+    for (EM_NODE *p = g_EmManage.m_List.m_pTop; p; p = p->m_pNext) {
+        cEmBase *em = p->m_pEm;
+        if (em && isIdInRange(em->m_Id, OBJ_ID_EM, OBJ_ID_OM) && !isIdInRange(em->m_Id, OBJ_ID_DEVIL, OBJ_ID_OM) && em->checkDeadFlag() != true &&
+            em->m_HpBarType == 1) {
+            return (cEm00 *)em;
+        }
+    }
+    return 0;
+}
+
+/* a dead enemy comes back as a devil: the first time all others wait */
+static void taskDevil() {
+    cEm00 *devil;
+
+    Sce()->sleep(1);
+    cEmWrap em(8);
+    if (em.isDead() == true) {
+        Sce()->exit();
+    }
+    while (1) {
+        devil = getDevil();
+        if (devil && devil->CkDevilEvent() == true) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_DEVIL;
+    bitOn(Sys.m_Flag5ec, BIT_DEVIL);
+    while (bitCk(&Sys.m_Flag5ec, BIT_GUARD_CAM)) {
+        Sce()->sleep(1);
+    }
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    em.setSuspend(false);
+    devil = getDevil();
+    if (devil) {
+        devil->setSuspend(false);
+    }
+    while (1) {
+        devil = getDevil();
+        if (!devil || !devil->CkDevilEvent()) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    Sce()->endSoftEvent();
+    bitOff(Sys.m_Flag5ec, BIT_DEVIL);
+    Sce()->taskExec(taskRoof, -1);
+    Sce()->exit();
+}
+
+/* the floor below a part of the roof exists when that part is broken */
+static void taskRoofColl() {
+    int isBreak0 = 0;
+    int isBreak1 = 0;
+    while (1) {
+        if (Sce()->isOmBreak("rofF00") == true && !isBreak0) {
+            CollScr().SetCollEnable("H03_Jfl2", true);
+            isBreak0 = 1;
+        }
+        if (Sce()->isOmBreak("rofF01") == true && !isBreak1) {
+            CollScr().SetCollEnable("H03_Jfl3", true);
+            isBreak1 = 1;
+        }
+        if (isBreak0 == true && isBreak1 == true) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    Sce()->exit();
+}
