@@ -65,10 +65,21 @@ struct PACKET_TAG {
     u64 dma;    /* 0x0 */
     u32 vif[2]; /* 0x8 */
 
+    void set(u64 tag, u32 vif0, u32 vif1) {
+        dma = tag;
+        vif[0] = vif0;
+        vif[1] = vif1;
+    }
     /* qwc quadwords behind it go straight to the GIF; flush: VIF1_FLUSH, or VIF1_NOP */
     void setDirect(u32 qwc, u32 flush) {
         dma = DMA_TAG_CNT | qwc;
         vif[0] = flush;
+        vif[1] = VIF1_DIRECT | qwc;
+    }
+    /* the same with quadwords from another place; the next tag stands behind this one */
+    void setRef(const void *pData, u32 qwc) {
+        dma = DMA_TAG_REF | qwc | (u64)((u32)pData & 0xFFFFFFF) << 32;
+        vif[0] = VIF1_NOP;
         vif[1] = VIF1_DIRECT | qwc;
     }
 };

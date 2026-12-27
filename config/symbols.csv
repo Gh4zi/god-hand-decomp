@@ -2081,6 +2081,8 @@ main,0x342f40,mwPlyCalcWorkCompo,library
 main,0x342f98,mwPlyCalcWorkCprmSfd,library
 main,0x342ff8,MWSFCRE_SetSupplySj,library
 main,0x343bd0,MWSFCRE_DestroySfd,library
+main,0x343e28,mwPlyCreateSofdec,ours
+main,0x3443c8,mwPlyDestroy,ours
 main,0x344520,mwPlySetMallocFn,library
 main,0x344bf0,mwl_convBufFmtFromSFD,library
 main,0x344c30,mwl_convPtypeFromSFD,library
@@ -2090,10 +2092,14 @@ main,0x3452d8,mwPlyInitSfdFx,library
 main,0x345598,MWSFD_GetUsePicUsr,library
 main,0x3455b8,MWSFD_GetPauseBdr,library
 main,0x345750,MWSFLIB_SetErrCode,library
+main,0x345ec8,mwPlyStop,ours
+main,0x345f48,mwPlyPause,ours
 main,0x3462d8,MWRSC_SaveRsc,library
 main,0x346368,MWRSC_RestoreRsc,library
 main,0x346410,MWSFD_ExecSetSprCbFn,library
 main,0x346660,MWDMA_WaitEnd,library
+main,0x346848,mwPlyGetStat,ours
+main,0x346a48,mwPlySetOutVol,ours
 main,0x346b78,mwPlySetTimerCh,library
 main,0x346bb8,MWSFSFX_Init,library
 main,0x3472e8,MWSFTAG_IsUseAinfSj,library
@@ -2386,6 +2392,7 @@ main,0x39eb90,_sceMpegPeepBit,library
 main,0x39ec20,_sceMpegFlushBuf,library
 main,0x39fe78,_sceMpegSliceA0,library
 main,0x3a0e28,_sceMpegNextHeader,library
+main,0x3a12b8,sceSdRemote,ours
 main,0x3a1ae8,tanf,library
 main,0x3a1b78,asinf,ours
 main,0x3a1c78,expf,ours
@@ -2475,6 +2482,7 @@ main,0x3afb30,ChangeThreadPriority,ours
 main,0x3afbc0,SleepThread,ours
 main,0x3afbd0,WakeupThread,ours
 main,0x3aff50,iFlushCache,ours
+main,0x3b0040,sceSifDmaStat,ours
 main,0x3b0130,VSync,library
 main,0x3b01c0,VSync2,library
 main,0x3b0268,write,library
@@ -2482,9 +2490,11 @@ main,0x3b02e8,read,library
 main,0x3b0398,sbrk,library
 main,0x3b0468,_sceSDC,library
 main,0x3b0598,_sceIDC,library
+main,0x3b0640,InvalidDCache,ours
 main,0x3b0950,InitThread,library
 main,0x3b0a40,iWakeupThread,library
 main,0x3b1ee0,sceSnprintf,library
+main,0x3b2148,sceSifSetDma,ours
 main,0x3b2450,sceSifExitCmd,library
 main,0x3b2488,sceSifAddCmdHandler,library
 main,0x3b2500,sceSifRemoveCmdHandler,library
@@ -2500,6 +2510,7 @@ main,0x3b4d98,sceIoctl,library
 main,0x3b58e0,sceSifInitIopHeap,library
 main,0x3b5968,sceSifAllocIopHeap,library
 main,0x3b59d8,sceSifFreeSysMemory,library
+main,0x3b5a50,sceSifFreeIopHeap,ours
 main,0x3b5c10,sceSifLoadFileReset,library
 main,0x3b60a0,sceSifLoadModule,library
 main,0x3b60e8,sceSifResetIop,library

@@ -1,58 +1,45 @@
 #include "cSpline.h"
-#include "include_asm.h"
+#include "libvu0.h"
 
-INCLUDE_ASM(func_002D3200);
+/* from four points to the numbers of the curve */
+static f32 SplineMtx[4][4] __attribute__((aligned(16))) = {
+    {1.0f, -11.0f / 6.0f, 1.0f, -1.0f / 6.0f},
+    {0.0f, 3.0f, -2.5f, 0.5f},
+    {0.0f, -1.5f, 2.0f, -0.5f},
+    {0.0f, 1.0f / 3.0f, -0.5f, 1.0f / 6.0f}};
 
-INCLUDE_ASM(func_002D3210);
+cSpline Spline;
 
-INCLUDE_ASM(func_002D3220);
+void cSpline::setBasePoint(cVec *pPoint) {
+    cVec v;
+    v.set(pPoint[0].x, pPoint[1].x, pPoint[2].x, pPoint[3].x);
+    sceVu0ApplyMatrix(v, SplineMtx, v);
+    m_Coef[0].x = v.x;
+    m_Coef[1].x = v.y;
+    m_Coef[2].x = v.z;
+    m_Coef[3].x = v.w;
+    v.set(pPoint[0].y, pPoint[1].y, pPoint[2].y, pPoint[3].y);
+    sceVu0ApplyMatrix(v, SplineMtx, v);
+    m_Coef[0].y = v.x;
+    m_Coef[1].y = v.y;
+    m_Coef[2].y = v.z;
+    m_Coef[3].y = v.w;
+    v.set(pPoint[0].z, pPoint[1].z, pPoint[2].z, pPoint[3].z);
+    sceVu0ApplyMatrix(v, SplineMtx, v);
+    m_Coef[0].z = v.x;
+    m_Coef[1].z = v.y;
+    m_Coef[2].z = v.z;
+    m_Coef[3].z = v.w;
+}
 
-INCLUDE_ASM(func_002D3240);
-
-INCLUDE_ASM(func_002D3278);
-
-INCLUDE_ASM(func_002D3388);
-
-INCLUDE_ASM(func_002D34A8);
-
-INCLUDE_ASM(__12cMoviePlayer);
-
-INCLUDE_ASM(Release__12cMoviePlayer);
-
-INCLUDE_ASM(Move__12cMoviePlayer);
-
-INCLUDE_ASM(Start__12cMoviePlayerPC9MOVIE_SET);
-
-INCLUDE_ASM(Setup__12cMoviePlayerPC9MOVIE_SET);
-
-INCLUDE_ASM(func_002D3D88);
-
-INCLUDE_ASM(Free__12cMoviePlayer);
-
-INCLUDE_ASM(GetStat__12cMoviePlayer);
-
-INCLUDE_ASM(func_002D4248);
-
-INCLUDE_ASM(func_002D42B0);
-
-INCLUDE_ASM(Stop__12cMoviePlayer);
-
-INCLUDE_ASM(PauseOff__12cMoviePlayer);
-
-INCLUDE_ASM(func_002D4340);
-
-INCLUDE_ASM(func_002D45B0);
-
-INCLUDE_ASM(func_002D4B08);
-
-INCLUDE_ASM(func_002D4C20);
-
-INCLUDE_ASM(func_002D4DA0);
-
-INCLUDE_ASM(setBasePoint__7cSplineP4cVec);
-
-INCLUDE_ASM(getPoint__7cSplineR4cVecf);
-
-INCLUDE_ASM(func_002D4FC0);
-
-INCLUDE_ASM(func_002D5000);
+void cSpline::getPoint(cVec &out, f32 rate) {
+    cVec v;
+    out = m_Coef[3];
+    sceVu0ScaleVectorXYZ(v, out, rate);
+    sceVu0AddVector(out, v, m_Coef[2]);
+    sceVu0ScaleVectorXYZ(v, out, rate);
+    sceVu0AddVector(out, v, m_Coef[1]);
+    sceVu0ScaleVectorXYZ(v, out, rate);
+    sceVu0AddVector(out, v, m_Coef[0]);
+    out.w = 1.0f;
+}

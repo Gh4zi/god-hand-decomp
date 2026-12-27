@@ -1,5 +1,6 @@
 #include "IK.h"
 #include "include_asm.h"
+#include "mesh.h"
 
 INCLUDE_ASM(setMotion__2IKP8cObjBaseP11MOTION_DATA);
 
@@ -47,7 +48,9 @@ INCLUDE_ASM(func_00155C68);
 
 INCLUDE_ASM(setMeshTestReg__FP4MESHUli);
 
-INCLUDE_ASM(setMeshAlphaReg__FP4MESHUli);
+void setMeshAlphaReg(MESH *pMesh, unsigned long alpha, int context) {
+    pMesh->m_Gs[context].alpha = alpha;
+}
 
 INCLUDE_ASM(func_00155DC8);
 

@@ -1,0 +1,8 @@
+image,addr,name,from
+main,0x2d3200,init__12cSndTransfer,ours
+main,0x2d3210,isUse__12cSndTransfer,ours
+main,0x2d3220,clear__12cSndTransfer,ours
+main,0x2d3240,start__12cSndTransferiPUcUiUii,ours
+main,0x2d3278,sendToIop__12cSndTransferi,ours
+main,0x2d3388,startSpu__12cSndTransfer,ours
+main,0x2d34a8,move__12cSndTransfer,ours

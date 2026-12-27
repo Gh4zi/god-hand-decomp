@@ -44,6 +44,7 @@ int SleepThread();
 int WakeupThread(int thread);
 
 void SyncDCache(void *begin, void *end); /* writes this part of the data cache back and takes it out */
+void InvalidDCache(void *begin, void *end); /* takes this part out of the data cache without writing it back */
 
 long GetTimerSystemTime(); /* in clocks of the bus */
 void TimerBusClock2USec(unsigned long clock, int *sec, int *usec);
