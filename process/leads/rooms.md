@@ -210,6 +210,15 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
   For r022, r600 and r000 the draft stops with a syntax error in the line `extern "C" cR022 *D_00003D0C;` (`_R600_MESS_HIT`, `DogRace`): the class is not declared there; write it (or its include) at the top of the source file first.
 - A task that gets `(void *)0` or `(void *)1` takes `void *arg` and copies it to an `int` first (r204 `taskPartBomb`).
 
+## r601 (lacks `taskBattle`, `process/parked/r601/`), r600 (read, not written)
+
+- **`cEmWrap::getNo()`** (new, inline): `g_EmSet.setEm(ems[i].getNo())` in a loop over an array decides two functions of r601. The sign: the loop has a second pointer to the array of its own (`addiu s1,sp,0x10` beside
+  `daddu s0,s5`), or the array's address is not taken out in front of an earlier loop. Try it first in the parked rooms that have `setEm(ems[i].m_No)` (r101 `taskEmAdd`, r204 `taskBattle`, r607 `taskFire`, r604 `taskLastEm`).
+- An address that the game makes anew at the call (`addiu a1,sp,0x40`), ours keeps in a register: here the second argument went through a variable first (`angY = Adjust_theta(..); em.setPos(pos, angY);`, r601 `taskWheel`).
+- `level >= 2 ? 3 : 2` gives `slti; movz` with a free register, `int n = 2; if (level >= 2) n = 3;` a saved one.
+- Drafts of r600 and r022: `newunit.py`, then the class or type must come through an `#include` at the top of the source file (r600: `r6xx.h` and `typedef _R600_MESS_HIT R600_MESS_HIT;`; r022: a scratch `include/r022.h` with
+  `class cR022` and its methods `Init, move, tranc, Fin, move_Gold...` and enough bytes). r600: 7 of 18 drafts match untouched, the text of the others is readable; its class: `_R600_MESS_HIT[2]`, 0x148 the gate `door01` (`cOmDoor2 *`), 0x14C the lift (`cOm53 *`).
+  0x1888 is `setDoor` with a third, empty case (like r601 `setDoor`: `slti v0,mode,2` shows it). r600 0xD18: one `for` over four enemies with an inner loop that counts who fights, and a `switch` over the level 1 to 5 whose cases do nothing. r022: 3 of 20.
 ## r102 (whole), r201 (lacks `taskMachine`, `process/parked/r201/`), r021 (not begun)
 
 - A loop that is not turned round though its test stands at the top or in the middle: the rest of the body in `if (...) { ...; sleep(1); } else { break; }` (r102 `taskPoison`, `moveThief`), the flag with `bitCk`.

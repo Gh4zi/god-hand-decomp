@@ -13,6 +13,7 @@ class cEmWrap {
 public:
     cEmWrap(u8 no) { m_No = no; }
 
+    u8 getNo() const { return m_No; } /* GUESS: the name */
     bool searchEm(); /* sets m_pEm; false: there is no such enemy */
     void setPos(const cVec &pos);
     void setPos(const cVec &pos, f32 angY);
