@@ -220,9 +220,9 @@ void Gp_draw_rect(f32 x, f32 y, f32 z, f32 w, f32 h, u32 color, f32 angle, const
 
 INCLUDE_ASM(Gp_draw_polyG4__FPA3_CfPCUiUi7eOtTypeUi);
 
-INCLUDE_ASM(func_0015D168);
+INCLUDE_ASM(Gp_draw_spriteFT4__FPA3_CfUiUiPUiUiUiPC7GP_INFO7eOtTypeUi);
 
-INCLUDE_ASM(func_0015D6E8);
+INCLUDE_ASM(Gp_draw_spriteTim2__FPA3_CfUiUiPUiUiUiPC7GP_INFO7eOtTypeUi);
 
 INCLUDE_ASM(Gp_draw_sprite__FPA3_CfUiUiPC7GP_INFO7eOtTypeUi);
 

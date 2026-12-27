@@ -99,9 +99,9 @@ void cEmManage::init() {
         m_pEm270[i] = 0;
     }
     m_DarkWorld = 0;
-    scrArray.field_0x04 = 0;
-    scrArray.field_0x08 = 0;
-    scrArray.field_0x0c = 0;
+    scrArray.m_IsDark = 0;
+    scrArray.m_DarkTimeMax = 0;
+    scrArray.m_DarkTime = 0;
     field_0x5b5 = 0;
 }
 

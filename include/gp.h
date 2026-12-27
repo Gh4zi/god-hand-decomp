@@ -44,6 +44,11 @@ GP_POLY4_WORK *Gp_draw_poly4(const f32 (*pos)[4], u32 color, u32 num, const GP_I
 /* returns the packet, 0: there was no room for it */
 void *Gp_draw_polyFT4(const f32 (*pos)[4], u32 color, u32 num, u32 *tex, u32 stencil, u32 uvRate, const GP_INFO *info, eOtType otType, u32 otNo);
 
+/* GUESS: the names. A texture between two corners; the second one: the texture is a file in the TIM2 format. They give the packet, 0: there is no room for one */
+struct GP_FT4_WORK;
+GP_FT4_WORK *Gp_draw_spriteFT4(const f32 (*pos)[4], u32 color, u32 num, u32 *tex, u32 stencil, u32 uvRate, const GP_INFO *info, eOtType otType, u32 otNo);
+GP_FT4_WORK *Gp_draw_spriteTim2(const f32 (*pos)[4], u32 color, u32 num, u32 *tex, u32 stencil, u32 uvRate, const GP_INFO *info, eOtType otType, u32 otNo);
+
 /* GUESS: the name. A picture between two corners */
 void Gp_draw_sprite(const f32 (*pos)[4], u32 color, u32 num, const GP_INFO *info, eOtType otType, u32 otNo);
 

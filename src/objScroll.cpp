@@ -110,15 +110,15 @@ void objScroll::Move() {
     if (bitCkTop(m_ScrollFlag, FLAG_STOP)) {
         return;
     }
-    if (scrArray.field_0x08 > 0) {
-        f32 rate = (f32)scrArray.field_0x0c / scrArray.field_0x08;
+    if (scrArray.m_DarkTimeMax > 0) {
+        f32 rate = (f32)scrArray.m_DarkTime / scrArray.m_DarkTimeMax;
         m_Color = m_BaseColor * (1.0f - m_pInfo->m_DarkRate / 255.0f * rate);
         if (bitCkTop(&m_pInfo->m_Flag, MESH_INFO::SCR_HIDE_LIGHT)) {
-            m_Color.setW(m_BaseColor.w * ((f32)scrArray.field_0x0c / scrArray.field_0x08));
+            m_Color.setW(m_BaseColor.w * ((f32)scrArray.m_DarkTime / scrArray.m_DarkTimeMax));
         } else {
             m_Color.setW(m_BaseColor.w);
         }
-    } else if (scrArray.field_0x04) {
+    } else if (scrArray.m_IsDark) {
         m_Color = m_BaseColor * (1.0f - m_pInfo->m_DarkRate / 255.0f);
         m_Color.setW(m_BaseColor.w);
     } else {
@@ -236,12 +236,12 @@ bool objScroll::isClip() const {
     if (bitCkTop(Sys.m_Flag58c, 16)) {
         return false;
     }
-    if (scrArray.field_0x04) {
-        if (scrArray.field_0x08 <= 0 && bitCkTop(&m_pInfo->m_Flag, MESH_INFO::SCR_HIDE_DARK)) {
+    if (scrArray.m_IsDark) {
+        if (scrArray.m_DarkTimeMax <= 0 && bitCkTop(&m_pInfo->m_Flag, MESH_INFO::SCR_HIDE_DARK)) {
             return true;
         }
     } else {
-        if (scrArray.field_0x08 <= 0 && bitCkTop(&m_pInfo->m_Flag, MESH_INFO::SCR_HIDE_LIGHT)) {
+        if (scrArray.m_DarkTimeMax <= 0 && bitCkTop(&m_pInfo->m_Flag, MESH_INFO::SCR_HIDE_LIGHT)) {
             return true;
         }
     }

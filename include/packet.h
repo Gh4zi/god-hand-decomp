@@ -105,6 +105,14 @@ struct GP_FT4_WORK {
     PACKET_REG test;       /* 0x1A0 */
 };
 
+/* the packet of Gp_draw_polyG4, as far as others change it */
+struct GP_G4_WORK {
+    PACKET_HEAD head;    /* 0x00 */
+    PACKET_REG texFlush; /* 0x20 */
+    PACKET_REG alpha;    /* 0x30 */
+    PACKET_REG test;     /* 0x40 */
+};
+
 /* the packet of Gp_draw_fan, as far as others change it */
 struct GP_FAN_WORK {
     u8 field_0x000[0x160]; /* 0x000 */
