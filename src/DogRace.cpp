@@ -178,7 +178,110 @@ void DogRace::move() {
     moveDoor();
 }
 
-INCLUDE_ASM(moveBet__7DogRace);
+void DogRace::moveBet() {
+    switch (m_SubStep) {
+    case BET_INIT:
+        m_Select = 0;
+        for (int i = 0; i < DOG_NUM; i++) {
+            m_Dog[i].setPos(BetDogPos);
+            m_Dog[i].setRot(BetDogRot);
+            m_Dog[i].setMotionWait();
+            if (i == m_Select) {
+                m_Dog[i].setDisp(true);
+            } else {
+                m_Dog[i].setDisp(false);
+            }
+            m_Dog[i].setStat2();
+            bitOn(m_Dog[i].m_pObj->m_Stat, cOm71::STAT_NO_SPEED);
+        }
+        Fade.start(0, 10, 0, 0xFF000000, 0, 15);
+        m_SubStep++;
+        break;
+    case BET_FADE:
+        if (Fade.isEnd()) {
+            m_SubStep++;
+        }
+        break;
+    case BET_SELECT:
+        moveTestKey();
+        bitCkTop(Sys.m_Flag58c, 0); /* FAKE: the game takes the address of this flag here; what it asked for is gone */
+        if (Sys.m_Key.m_Onon & (KEY_LIST_UP | KEY_LIST_DOWN)) {
+            if (Sys.m_Key.m_Onon & KEY_LIST_UP) {
+                m_Select--;
+                if (m_Select < 0) {
+                    m_Select = DOG_NUM - 1;
+                }
+            } else if (Sys.m_Key.m_Onon & KEY_LIST_DOWN) {
+                m_Select++;
+                if (m_Select >= DOG_NUM) {
+                    m_Select = 0;
+                }
+            }
+            for (int i = 0; i < DOG_NUM; i++) {
+                m_Dog[i].setDisp(i == m_Select);
+            }
+            m_BetId.setSelect(m_Select);
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+        } else if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+            m_BetId.setPage(DogRaceBetId::PAGE_BET);
+            Snd.SeCall(SE_BLK_0, SE_NO_DECIDE, -1, -1, 0, 0);
+            m_SubStep += 2;
+        } else if (Sys.m_Key.m_Push & KEY_MENU_CANCEL) {
+            Fade.start(0, 10, 0, 0, 0xFF000000, 15);
+            Snd.SeCall(SE_BLK_0, SE_NO_CANCEL, -1, -1, 0, 0);
+            m_SubStep++;
+        }
+        break;
+    case BET_CANCEL:
+        if (Fade.isEnd()) {
+            setStep(STEP_END);
+        }
+        break;
+    case BET_GOLD:
+        if (Sys.m_Key.m_Onon & KEY_LIST_UP) {
+            if (m_Bet < m_BetMax && CoreSave.getGold() >= BET_UNIT) {
+                CoreSave.subGold(BET_UNIT);
+                m_Bet += BET_UNIT;
+                m_BetId.setBet(m_Bet);
+                m_BetId.setGold(CoreSave.getGold());
+                Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            }
+        } else if (Sys.m_Key.m_Onon & KEY_LIST_DOWN) {
+            if (m_Bet > 0) {
+                CoreSave.addGold(BET_UNIT, false);
+                m_Bet -= BET_UNIT;
+                m_BetId.setBet(m_Bet);
+                m_BetId.setGold(CoreSave.getGold());
+                Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            }
+        } else if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+            if (m_Bet > 0) {
+                Snd.BattleBgmAllPause(20.0f);
+                Snd.SeCall(SE_BLK_0, SE_NO_DECIDE, -1, -1, 0, 0);
+                Fade.start(0, 10, 0, 0, 0xFF000000, 15);
+                m_SubStep++;
+            } else {
+                Snd.SeCall(SE_BLK_0, SE_NO_CANCEL, -1, -1, 0, 0);
+            }
+        } else if (Sys.m_Key.m_Push & KEY_MENU_CANCEL) {
+            CoreSave.addGold(m_Bet, false);
+            m_Bet = 0;
+            m_BetId.setBet(0);
+            m_BetId.setGold(CoreSave.getGold());
+            Snd.SeCall(SE_BLK_0, SE_NO_CANCEL, -1, -1, 0, 0);
+            m_BetId.setPage(DogRaceBetId::PAGE_SELECT);
+            m_SubStep -= 2;
+        }
+        break;
+    case BET_END:
+        if (Fade.isEnd()) {
+            setStep(STEP_RACE);
+        }
+        break;
+    }
+    m_BetId.move();
+    m_BetId.trans();
+}
 
 INCLUDE_ASM(moveRace__7DogRace);
 
@@ -427,7 +530,56 @@ void DogRace::closeDoor(u16 no, bool isMove) {
     }
 }
 
-INCLUDE_ASM(moveDoor__7DogRace);
+void DogRace::moveDoor() {
+    f32 speed = PI / 10.0f;
+    f32 angle = PI / 2.0f;
+    for (int i = 0; i < DOG_NUM; i++) {
+        int right = i * 2;
+        int left = i * 2 + 1;
+        u32 open = i + FLAG_DOOR_OPEN;
+        u32 move = i + FLAG_DOOR_MOVE;
+        if (ckFlag(move) && m_pDoor[right] && m_pDoor[left]) {
+            if (!ckFlag(open)) {
+                u8 endNum = 0;
+                m_pDoor[right]->m_Rot.y += speed;
+                if (m_pDoor[right]->m_Rot.y >= angle) {
+                    m_pDoor[right]->m_Rot.y = angle;
+                    endNum++;
+                }
+                m_pDoor[right]->calcParts();
+                m_pDoor[left]->m_Rot.y -= speed;
+                if (m_pDoor[left]->m_Rot.y <= -angle) {
+                    m_pDoor[left]->m_Rot.y = -angle;
+                    endNum++;
+                }
+                m_pDoor[left]->calcParts();
+                if (endNum == 2) {
+                    setFlag(open);
+                    clearFlag(move);
+                    Snd.SeCall(SE_BLK_2, 0, m_pDoor[right]->m_Rot.v, 0, 0);
+                }
+            } else {
+                u8 endNum = 0;
+                m_pDoor[right]->m_Rot.y -= speed;
+                if (m_pDoor[right]->m_Rot.y <= 0.0f) {
+                    m_pDoor[right]->m_Rot.y = 0.0f;
+                    endNum++;
+                }
+                m_pDoor[right]->calcParts();
+                m_pDoor[left]->m_Rot.y += speed;
+                if (m_pDoor[left]->m_Rot.y >= 0.0f) {
+                    m_pDoor[left]->m_Rot.y = 0.0f;
+                    endNum++;
+                }
+                m_pDoor[left]->calcParts();
+                if (endNum == 2) {
+                    clearFlag(open);
+                    clearFlag(move);
+                }
+            }
+        }
+    }
+}
 
 DogRaceDog *DogRace::getRank(u8 rank) {
     if (rank >= DOG_NUM) {
@@ -452,7 +604,49 @@ DogRaceDog *DogRace::getRank(u8 rank) {
     return pDog[rank];
 }
 
-INCLUDE_ASM(checkGoal__7DogRace);
+void DogRace::checkGoal() {
+    DogRaceDog *pDog[DOG_NUM];
+    for (int i = 0; i < DOG_NUM; i++) {
+        pDog[i] = NULL;
+    }
+    DogRaceDog **ppGoal = m_pGoal;
+    int num = 0;
+    for (int i = 0; i < DOG_NUM; i++) {
+        DogRaceDog *pNow = &m_Dog[i];
+        if (!bitTest(pNow->m_Flag, DogRaceDog::FLAG_GOAL)) {
+            cVec pos;
+            pNow->getPos(pos);
+            if (pos.z <= GoalZ + 0.2f) {
+                pDog[num++] = pNow;
+                bitOn(pNow->m_Flag, DogRaceDog::FLAG_GOAL);
+                bitOn(pNow->m_Flag, DogRaceDog::FLAG_NO_FALL);
+            }
+        }
+    }
+    for (int i = 0; i < num - 1; i++) {
+        for (int j = i + 1; j < num; j++) {
+            if (pDog[i] && pDog[j]) {
+                cVec pos[2];
+                f32 dist[2];
+                pDog[i]->getPos(pos[0]);
+                pDog[j]->getPos(pos[1]);
+                dist[0] = fpuAbs(GoalZ - pos[0].z);
+                dist[1] = fpuAbs(GoalZ - pos[1].z);
+                if (dist[0] > dist[1]) {
+                    DogRaceDog *pTemp = pDog[i];
+                    pDog[i] = pDog[j];
+                    pDog[j] = pTemp;
+                }
+            }
+        }
+    }
+    int no = 0;
+    for (int i = 0; i < DOG_NUM; i++) {
+        if (ppGoal[i] == NULL) {
+            ppGoal[i] = pDog[no++];
+        }
+    }
+}
 
 void DogRace::checkSpurtSe() {
     if (!bitTest(m_Flag, FLAG_SPURT_SE)) {

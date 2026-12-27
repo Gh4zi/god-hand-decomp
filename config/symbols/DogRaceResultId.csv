@@ -1,0 +1,13 @@
+image,addr,name,from
+main,0x1ede38,__15DogRaceResultId,ours
+main,0x1edea8,initialize__15DogRaceResultId,ours
+main,0x1edf60,release__15DogRaceResultId,ours
+main,0x1edf80,move__15DogRaceResultId,ours
+main,0x1edfd8,trans__15DogRaceResultId,ours
+main,0x1ee1c0,setDisp__15DogRaceResultIdib,ours
+main,0x1ee2a8,setWinGold__15DogRaceResultIdi,ours
+main,0x1ee2c8,setGold__15DogRaceResultIdi,ours
+main,0x1ee2e8,setResult__15DogRaceResultIdbT1,ours
+main,0x1ee5f0,setRank__15DogRaceResultIdUcUci,ours
+main,0x1ee6c8,setCursor__15DogRaceResultIdUs,ours
+main,0x1ee730,setCursorMove__15DogRaceResultIdb,ours

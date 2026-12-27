@@ -1,8 +1,11 @@
+#include <new>
+
 #include "BlackJack.h"
 #include "cDvd.h"
 #include "cIDManager.h"
-#include "include_asm.h"
+#include "gp.h"
 #include "memory.h"
+#include "packet.h"
 
 BlackJackId::BlackJackId() : field_0x0000(0) {
 }
@@ -42,7 +45,29 @@ void BlackJackId::Move() {
     m_Id.move();
 }
 
-INCLUDE_ASM(Trans__11BlackJackId);
+void BlackJackId::Trans() {
+    GP_INFO info;
+    info.m_Flag = GP_INFO::UV_RECT;
+    cVec pos[4];
+    cVec from;
+    cVec to;
+    from = cVec(-1.0f, -1.0f, 0.0f);
+    to = cVec(513.0f, 448.0f, 0.0f);
+    u32 *pTex = getIDManager()->getTexAddr((eIdData)ID_DATA_NO, 1);
+    pos[0].set(from.x, from.y, 0.0f, 1.0f);
+    pos[1].set(to.x, from.y, 0.0f, 1.0f);
+    pos[2].set(from.x, to.y, 0.0f, 1.0f);
+    pos[3].set(to.x, to.y, 0.0f, 1.0f);
+    info.m_Uv[0] = 0.0f;
+    info.m_Uv[1] = 0.0f;
+    info.m_Uv[2] = 1.0f;
+    info.m_Uv[3] = 0.875f;
+    GP_FT4_WORK *p = (GP_FT4_WORK *)Gp_draw_polyFT4((const f32 (*)[4])pos, ID_COLOR_DEFAULT, 1, pTex, getStencilCockpitAddr(), 0x1CF0, &info, (eOtType)0, 5);
+    if (p) {
+        p->test.data = SCE_GS_SET_TEST(1, 6, 1, 0, 0, 0, 1, 1);
+    }
+    m_Id.trans();
+}
 
 void BlackJackId::SetDisp(int no, bool isDisp) {
     if (isDisp) {

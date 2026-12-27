@@ -69,8 +69,6 @@ extern u8 g_GpWork[2][GP_WORK_SIZE]; /* GUESS: the names of both */
 extern u8 *g_pGpWork; /* the next free place */
 
 extern u32 STENCIL_COCKPIT_ADDR; /* where the texture of the cockpit lies in the memory of the GS */
-
-/* the picture that masks what the cockpit draws */
-extern u32 STENCIL_COCKPIT_ADDR;
+inline u32 &getStencilCockpitAddr() { return STENCIL_COCKPIT_ADDR; }
 
 #endif
