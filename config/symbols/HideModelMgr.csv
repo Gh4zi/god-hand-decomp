@@ -1,2 +1,9 @@
 image,addr,name,from
 main,0x307a60,roomInit__12HideModelMgr,ours
+main,0x307b28,move__12HideModelMgr,ours
+main,0x3089f0,add__12HideModelMgrP4cObj,ours
+main,0x308bc0,showListed__12HideModelMgr,ours
+main,0x308d68,isHidden__12HideModelMgrP4cObj,ours
+main,0x308da8,isHitHidden__12HideModelMgrRC4cVecT1,ours
+main,0x308ee8,__static_initialization_and_destruction_0$HideModelMgr,static
+main,0x308ef8,_GLOBAL_$I$src_HideModelMgr.cpp,static

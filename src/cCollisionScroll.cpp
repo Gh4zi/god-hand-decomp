@@ -64,9 +64,9 @@ cCollisionScrollBoard::cCollisionScrollBoard(cObj *obj, const cMatrix *mtx, cons
     m_Width = getAbs(width);
     m_Height = getAbs(height);
     m_Attr = attr;
-    m_Attr.field_0x8 = 0xFFFF;
-    m_Attr.field_0xb = 0;
-    m_Attr.field_0xa = 0;
+    m_Attr.m_HideNo = 0xFFFF;
+    m_Attr.m_HideObjNum = 0;
+    m_Attr.m_HideScrNum = 0;
     bitOn(m_Flag, FLAG_ACTIVE);
     bitOn(m_Flag, FLAG_MTX);
 }
@@ -280,29 +280,29 @@ cCollisionScrollBox::cCollisionScrollBox(cObj *obj, const cMatrix *mtx, const cV
     m_Size.y = getAbs(size.y);
     m_Size.z = getAbs(size.z);
     m_Attr[0] = attr0;
-    m_Attr[0].field_0x8 = 0xFFFF;
-    m_Attr[0].field_0xb = 0;
-    m_Attr[0].field_0xa = 0;
+    m_Attr[0].m_HideNo = 0xFFFF;
+    m_Attr[0].m_HideObjNum = 0;
+    m_Attr[0].m_HideScrNum = 0;
     m_Attr[1] = attr1;
-    m_Attr[1].field_0x8 = 0xFFFF;
-    m_Attr[1].field_0xb = 0;
-    m_Attr[1].field_0xa = 0;
+    m_Attr[1].m_HideNo = 0xFFFF;
+    m_Attr[1].m_HideObjNum = 0;
+    m_Attr[1].m_HideScrNum = 0;
     m_Attr[2] = attr2;
-    m_Attr[2].field_0x8 = 0xFFFF;
-    m_Attr[2].field_0xb = 0;
-    m_Attr[2].field_0xa = 0;
+    m_Attr[2].m_HideNo = 0xFFFF;
+    m_Attr[2].m_HideObjNum = 0;
+    m_Attr[2].m_HideScrNum = 0;
     m_Attr[3] = attr3;
-    m_Attr[3].field_0x8 = 0xFFFF;
-    m_Attr[3].field_0xb = 0;
-    m_Attr[3].field_0xa = 0;
+    m_Attr[3].m_HideNo = 0xFFFF;
+    m_Attr[3].m_HideObjNum = 0;
+    m_Attr[3].m_HideScrNum = 0;
     m_Attr[4] = attr4;
-    m_Attr[4].field_0x8 = 0xFFFF;
-    m_Attr[4].field_0xb = 0;
-    m_Attr[4].field_0xa = 0;
+    m_Attr[4].m_HideNo = 0xFFFF;
+    m_Attr[4].m_HideObjNum = 0;
+    m_Attr[4].m_HideScrNum = 0;
     m_Attr[5] = attr5;
-    m_Attr[5].field_0x8 = 0xFFFF;
-    m_Attr[5].field_0xb = 0;
-    m_Attr[5].field_0xa = 0;
+    m_Attr[5].m_HideNo = 0xFFFF;
+    m_Attr[5].m_HideObjNum = 0;
+    m_Attr[5].m_HideScrNum = 0;
     bitOn(m_Flag, FLAG_ACTIVE);
     bitOn(m_Flag, FLAG_MTX);
 }
@@ -538,7 +538,7 @@ void cCollisionScroll::setData() {
     m_pData->m_pFace = (AKG_FACE *)((u32)m_pData + (u32)m_pData->m_pFace);
     m_pData->m_pCell = (AKG_CELL *)((u32)m_pData + (u32)m_pData->m_pCell);
     m_pData->m_pFaceList = (u16 *)((u32)m_pData + (u32)m_pData->m_pFaceList);
-    m_pData->m_pUnknown = (u64 *)((u32)m_pData + (u32)m_pData->m_pUnknown);
+    m_pData->m_pHideModel = (AKG_HIDE_MODEL *)((u32)m_pData + (u32)m_pData->m_pHideModel);
     m_pGroup = m_pData->m_pGroup;
     m_pAttr = m_pData->m_pAttr;
     m_pVtx = m_pData->m_pVtx;
@@ -546,7 +546,7 @@ void cCollisionScroll::setData() {
     m_pFace = m_pData->m_pFace;
     m_pCell = m_pData->m_pCell;
     m_pFaceList = m_pData->m_pFaceList;
-    m_pUnknown = m_pData->m_pUnknown;
+    m_pHideModel = m_pData->m_pHideModel;
     m_CellNumX = m_pData->m_CellNumX;
     m_CellNumY = m_pData->m_CellNumY;
     m_CellNumZ = m_pData->m_CellNumZ;
@@ -571,7 +571,7 @@ void cCollisionScroll::clearData() {
     m_pFace = 0;
     m_pCell = 0;
     m_pFaceList = 0;
-    m_pUnknown = 0;
+    m_pHideModel = 0;
     releaseAll();
 }
 
@@ -957,8 +957,8 @@ void cCollisionScroll::SetLayerCollEnable(u8 layer, bool enable) {
     }
 }
 
-u64 *cCollisionScroll::getUnknown(u16 no) {
-    return &m_pUnknown[no];
+AKG_HIDE_MODEL *cCollisionScroll::getHideModel(u16 no) {
+    return &m_pHideModel[no];
 }
 
 int cCollisionScroll::isOverlap(const cVec &minA, const cVec &maxA, const cVec &minB, const cVec &maxB) {

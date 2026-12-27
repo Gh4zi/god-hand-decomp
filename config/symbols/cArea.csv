@@ -9,3 +9,4 @@ main,0x1f8a88,set__12cBoundingBoxffffff,ours
 main,0x1f8ad8,isInView__C12cBoundingBoxRC7cMatrix,ours
 main,0x1f9070,isNearBox__FRC12cBoundingBoxRC7cMatrixRC4cVecfff,ours
 main,0x1f91d0,add__12cBoundingBoxRC12cBoundingBox,ours
+main,0x1f92c0,isHitLine__C12cBoundingBoxRC7cMatrixPC4cVeci,ours

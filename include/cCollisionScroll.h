@@ -38,9 +38,9 @@ struct AK_HIT_INFO {
     u16 m_Material; /* 0x0 eMaterial */
     u16 m_Kind;     /* 0x2 eKind */
     u32 m_Flag;     /* 0x4 eFlag */
-    u16 field_0x8;  /* 0x8: 0xFFFF in a shape */
-    u8 field_0xa;   /* 0xA */
-    u8 field_0xb;   /* 0xB */
+    u16 m_HideNo;   /* 0x8: the first AKG_HIDE_MODEL; 0xFFFF in a shape */
+    u8 m_HideScrNum; /* 0xA: so many pieces of the scenery */
+    u8 m_HideObjNum; /* 0xB: and so many objects behind them */
     u8 field_0xc;   /* 0xC */
     u8 m_Layer;     /* 0xD */
     u16 field_0xe;  /* 0xE */
@@ -168,6 +168,15 @@ struct AKG_VEC {
     f32 x, y, z;
 };
 
+/* a model that is not shown while its part of the scenery stands in the way (HideModelMgr) */
+union AKG_HIDE_MODEL {
+    u64 m_Name; /* eight characters */
+    struct {
+        u32 m_NameLow; /* 0x0 0: the model was found */
+        cObj *m_pObj;  /* 0x4 */
+    };
+};
+
 /* faces that are switched on and off together */
 struct AKG_GROUP {
     u8 field_0x0[8]; /* 0x00 */
@@ -214,11 +223,12 @@ struct AKG_HEADER {
     AKG_FACE *m_pFace;    /* 0x10 */
     AKG_CELL *m_pCell;    /* 0x14 */
     u16 *m_pFaceList;     /* 0x18 */
-    u64 *m_pUnknown;      /* 0x1C eight bytes for each face? */
+    AKG_HIDE_MODEL *m_pHideModel; /* 0x1C */
     u16 m_GroupNum;       /* 0x20 */
     u16 field_0x22[3];    /* 0x22 */
     u16 m_FaceNum;        /* 0x28 */
-    u16 field_0x2a[3];    /* 0x2A */
+    u16 m_HideModelNum;   /* 0x2A */
+    u16 field_0x2c[2];    /* 0x2C */
     f32 m_Min[3];         /* 0x30 */
     f32 m_Max[3];         /* 0x3C */
     f32 m_CellSize[3];    /* 0x48 */
@@ -270,7 +280,7 @@ public:
     void SetCollEnable(u64 name, bool enable); /* the part of the scenery with this name, eight characters */
     void SetCollEnable(const char *name, bool enable);
     void SetLayerCollEnable(u8 layer, bool enable);
-    u64 *getUnknown(u16 no);
+    AKG_HIDE_MODEL *getHideModel(u16 no);
     int isOverlap(const cVec &minA, const cVec &maxA, const cVec &minB, const cVec &maxB);
     void sortMinMax(cVec &min, cVec &max); /* each number of the smaller one into min */
 
@@ -282,7 +292,7 @@ public:
     AKG_FACE *m_pFace;                 /* 0x014 */
     AKG_CELL *m_pCell;                 /* 0x018 */
     u16 *m_pFaceList;                  /* 0x01C */
-    u64 *m_pUnknown;                   /* 0x020 */
+    AKG_HIDE_MODEL *m_pHideModel;      /* 0x020 */
     cVec m_Min;                        /* 0x030 around everything */
     cVec m_Max;                        /* 0x040 */
     cVec m_CellSize;                   /* 0x050 */

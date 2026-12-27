@@ -199,4 +199,4 @@ INCLUDE_ASM(isNearBox__FRC12cBoundingBoxRC7cMatrixRC4cVecfff);
 
 INCLUDE_ASM(add__12cBoundingBoxRC12cBoundingBox);
 
-INCLUDE_ASM(func_001F92C0);
+INCLUDE_ASM(isHitLine__C12cBoundingBoxRC7cMatrixPC4cVeci);
