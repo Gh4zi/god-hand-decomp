@@ -17,8 +17,11 @@
   0x400 0x2a1bf8, 0x4000 0x2a39a8; with 0x1000 most of them are off. `m_Flag`: 1 0x2a0c60, 2 0x2a10e8, 4 0x2a1640.
 - 0x2a2ed0 (`CLUT_COLOR_SET_WORK *`, `u32 *pClut`, mode, colour) makes a palette from the points, `sortPoint` first; the places are raised to a power when mode is 1.
 - Parked: see `process/parked/classCFILTER_TAG/`. The pattern for the others: 0x29e2c0, 0x29ce70 in the source.
-- Not begun: `roomInit`, 0x2a2ed0 (`makeClut`), `Fil_clut_set`, and of the filters 0x299de0 (a depth picture out of the Z buffer; prints the palette with "%02x:%08x"), 0x29ac10 (blur by the small pictures), 0x29e8e0
-  (blur by the distance), 0x29bab8, 0x2a39a8. All five have the start above. Next: `process/tools/draft.py --unit classCFILTER_TAG --raw -f FUNC` shows the registers in order; translate them with the list of macros in this file.
+- Open are 0x29bab8 (95.6%: two constants of one loop), the loop over the 256 colours in 0x29e8e0, 0x2a39a8 and `Fil_clut_set` (one question for all three, their packets are right) and `makeClut`:
+  the heads of the files in `process/parked/classCFILTER_TAG/` say what is stuck. 0x2a48a8 and 0x2a4950 are the initialisers of the data of this file.
+- 0x1ee9a0 was not looked at.
+- Constants of calls stand in registers only when they are written as arguments (`powf(0.95f, 4.0f)`), not behind the parameter of an inline function: then a macro.
+- `f32 q = 1.0f;` can stand at the top of the function (0x29ac10, 0x29bab8).
 - TEX0 fields in the drafts: `(0x800E << 22 | 0x8C00) << 24`: tcc 1, tfx 1, cbp 0x1C04, cld 1; `(0x8100 << 27 | 0xC000) << 20`: tcc 1, tfx 1, csm 1, cld 2; with 0x8000 at the end: tcc 0. ALPHA 0x44: (0, 1, 0, 1), 0x89: (1, 2, 0, 2),
   0x2A: (2, 2, 2, 0), 0x68: (0, 2, 2, 1). FRAME mask `-1 << 40`: 0xFFFFFF00, `0x807F8000 << 17`: 0xFFFF00FF, `0xFF00FFFF << 32`: blue.
 - The palettes of the filters: 0x3c1200 (`m_Flag` 4), 0x3c1b00 (`m_Flag` 1), 0x5a0780 (what 0x2a2ed0 makes for 0x29ce70 and 0x2a1bf8), 0x4a6100, 0x4a6500 (0x299de0).

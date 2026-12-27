@@ -203,6 +203,7 @@ enum {
     SCE_GS_SCISSOR_2 = 0x41,
     SCE_GS_ALPHA_1 = 0x42,
     SCE_GS_ALPHA_2 = 0x43,
+    SCE_GS_COLCLAMP = 0x46,
     SCE_GS_TEST_1 = 0x47,
     SCE_GS_TEST_2 = 0x48,
     SCE_GS_PABE = 0x49,

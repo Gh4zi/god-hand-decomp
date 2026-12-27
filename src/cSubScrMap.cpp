@@ -16,7 +16,6 @@
 #include "range.h"
 #include "Sys.h"
 
-extern "C" f32 powf(f32 x, f32 y);
 
 /* GUESS: the names of the type and of its functions. A curve through a row of points, with the direction at the beginning and at the end of each stretch */
 struct MAP_CURVE {

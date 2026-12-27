@@ -12,6 +12,7 @@ float expf(float x);
 float sinf(float x);
 float sqrtf(float x);
 float tanf(float x);
+float powf(float x, float y);
 float fabsf(float x);
 
 #ifdef __cplusplus

@@ -29,6 +29,8 @@ struct FILTER_WORK {
     f32 field_0x008;                    /* 0x008 */
     f32 field_0x00c;                    /* 0x00C */
     u8 field_0x010;                     /* 0x010 */
+    u8 field_0x011;                     /* 0x011 */
+    u8 field_0x012;                     /* 0x012 */
     CLUT_COLOR_SET_WORK field_0x014;    /* 0x014 */
     CLUT_COLOR_SET_WORK field_0x078[4]; /* 0x078 */
     CLUT_COLOR_SET_WORK field_0x208;    /* 0x208 a scene does not touch it */
@@ -105,13 +107,13 @@ public:
     void loadClut(int addr, u32 *pClut); /* a palette into the memory of the GS */
     void loadClutAlpha(int addr, u32 *pClut, int color); /* the strength is one of the colours: 0 red, 1 green, 2 blue */
 
-    void func_00299DE0();
-    void func_0029AC10();
-    void func_0029BAB8();
-    void func_0029CE70();
-    void func_0029DA70();
-    void func_0029E2C0();
-    void func_0029E8E0();
+    void drawDepthAlpha(); /* the strength of the picture becomes its depth */
+    void drawBlur(); /* over itself, moved to four sides, by field_0x014 */
+    void drawCrossBlur(); /* the bright places run out to four sides */
+    void drawColorClut(); /* red, green and blue by the palette of field_0x078[1] */
+    void drawColorClut2(); /* the same with field_0x078[2] */
+    void drawAlphaClut(); /* the palette of field_0x078[0] */
+    void drawDepthBlur(); /* unsharp by the distance */
     void drawAfterImage();
     /* the small pictures: from one to the other, a bit larger each second time */
     void copySmall(int from, int to);
@@ -126,7 +128,7 @@ public:
     void func_002A1BF8();
     void saveFilter(ROOM_FILTER_DATA *pData, const FILTER_WORK *pWork);
     ROOM_FILTER_DATA *setRoomFilter(int no);
-    void func_002A39A8();
+    void drawDepthBlur2(); /* the same with field_0x26e and field_0x270 */
 
     u8 m_Packet[PACKET_SIZE];                       /* 0x00000 */
     u64 *m_pPacket;                                 /* 0x10000 its end */

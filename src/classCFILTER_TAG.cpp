@@ -4,6 +4,7 @@
 #include "cOtManager.h"
 #include "display.h"
 #include "include_asm.h"
+#include "moji.h"
 #include "packet.h"
 #include "stageData.h"
 #include "Sys.h"
@@ -16,6 +17,11 @@ extern u32 FilClutMade[256] __attribute__((aligned(16))); /* the palette that ma
 extern u32 FilClutFlag1[256]; /* those of the filters of m_Flag */
 extern u32 FilClutFlag2[256];
 extern u32 FilClutFlag4[256];
+extern u32 FilClutDepth[256]; /* the one behind the strength by the distance */
+extern u8 FilClutLevel[256];  /* 0 to 255 without the multiples of 8 */
+extern u8 FilClutWork[256];   /* the place of each number in FilClutLevel */
+extern u32 FilClut[256];      /* the palette that Fil_clut_set fills */
+extern u32 FilClutLow[256];
 
 void makeClut(CLUT_COLOR_SET_WORK *pSet, u32 *pClut, int mode, u32 color);
 
@@ -35,7 +41,165 @@ void classCFILTER_TAG::initialize() {
     m_pPacket2 = (u64 *)((u32)m_Packet2 | 0x20000000) + 2;
 }
 
-INCLUDE_ASM(roomInit__16classCFILTER_TAG);
+void classCFILTER_TAG::roomInit() {
+    FILTER_FILE *pFile = (FILTER_FILE *)SearchData(Sys.m_pRoomData, "FI2", 0);
+
+    field_0x140a8 = 0;
+    field_0x140ac = 0;
+    field_0x140b0 = 0;
+    field_0x140a4 = 0;
+    if (pFile) {
+        m_File = *pFile;
+        setRoomFilter(0);
+        m_Work.field_0x208.m_ColorNum = 4;
+        m_Work.field_0x208.m_Color[0].rgba = 0x10101010;
+        m_Work.field_0x208.m_Color[1].rgba = 0x30303030;
+        m_Work.field_0x208.m_Color[2].rgba = 0x40404040;
+        m_Work.field_0x208.m_Color[3].rgba = 0xA0A0A0A0;
+        m_Work.field_0x208.m_ColorPos[0] = 0;
+        m_Work.field_0x208.m_ColorPos[1] = 80;
+        m_Work.field_0x208.m_ColorPos[2] = 110;
+        m_Work.field_0x208.m_ColorPos[3] = 255;
+        m_Work.field_0x208.m_AlphaNum = 4;
+        m_Work.field_0x208.m_Alpha[0].rgba = 0x80808080;
+        m_Work.field_0x208.m_Alpha[1].rgba = 0x80808080;
+        m_Work.field_0x208.m_Alpha[2].rgba = 0x80808080;
+        m_Work.field_0x208.m_Alpha[3].rgba = 0x80808080;
+        m_Work.field_0x208.m_AlphaPos[0] = 0;
+        m_Work.field_0x208.m_AlphaPos[1] = 20;
+        m_Work.field_0x208.m_AlphaPos[2] = 200;
+        m_Work.field_0x208.m_AlphaPos[3] = 255;
+        return;
+    }
+    m_Flag |= 8;
+    m_Work.field_0x010 = 0x10;
+    m_Work.field_0x011 = 0x20;
+    m_Work.field_0x012 = 0x18;
+    m_Work.field_0x008 = -2100.0f;
+    m_Work.field_0x00c = 3000.0f;
+    m_Work.field_0x014.m_ColorNum = 3;
+    m_Work.field_0x014.m_Color[0].rgba = 0;
+    m_Work.field_0x014.m_Color[1].rgba = 0;
+    m_Work.field_0x014.m_Color[2].rgba = 0x90909090;
+    m_Work.field_0x014.m_ColorPos[0] = 0;
+    m_Work.field_0x014.m_ColorPos[1] = 120;
+    m_Work.field_0x014.m_ColorPos[2] = 255;
+    m_Work.field_0x014.m_AlphaNum = 3;
+    m_Work.field_0x014.m_Alpha[0].rgba = 0;
+    m_Work.field_0x014.m_Alpha[1].rgba = 0;
+    m_Work.field_0x014.m_Alpha[2].rgba = 0x90909090;
+    m_Work.field_0x014.m_AlphaPos[0] = 0;
+    m_Work.field_0x014.m_AlphaPos[1] = 120;
+    m_Work.field_0x014.m_AlphaPos[2] = 255;
+    m_Work.field_0x078[0].m_ColorNum = 3;
+    m_Work.field_0x078[0].m_Color[0].rgba = 0x80808080;
+    m_Work.field_0x078[0].m_Color[1].rgba = 0x80808080;
+    m_Work.field_0x078[0].m_Color[2].rgba = 0x80808080;
+    m_Work.field_0x078[0].m_ColorPos[0] = 0;
+    m_Work.field_0x078[0].m_ColorPos[1] = 100;
+    m_Work.field_0x078[0].m_ColorPos[2] = 255;
+    m_Work.field_0x078[0].m_AlphaNum = 3;
+    m_Work.field_0x078[0].m_Alpha[0].rgba = 0;
+    m_Work.field_0x078[0].m_Alpha[1].rgba = 0;
+    m_Work.field_0x078[0].m_Alpha[2].rgba = 0x60606060;
+    m_Work.field_0x078[0].m_AlphaPos[0] = 0;
+    m_Work.field_0x078[0].m_AlphaPos[1] = 100;
+    m_Work.field_0x078[0].m_AlphaPos[2] = 255;
+    m_Work.field_0x078[1].m_ColorNum = 5;
+    m_Work.field_0x078[1].m_Color[0].rgba = 0x80808080;
+    m_Work.field_0x078[1].m_Color[4].rgba = 0x80808080;
+    m_Work.field_0x078[1].m_Color[2].rgba = 0x8080F080;
+    m_Work.field_0x078[1].m_Color[3].rgba = 0x80808080;
+    m_Work.field_0x078[1].m_Color[1].rgba = 0x808080F0;
+    m_Work.field_0x078[1].m_ColorPos[0] = 0;
+    m_Work.field_0x078[1].m_ColorPos[4] = 100;
+    m_Work.field_0x078[1].m_ColorPos[2] = 150;
+    m_Work.field_0x078[1].m_ColorPos[3] = 200;
+    m_Work.field_0x078[1].m_ColorPos[1] = 255;
+    m_Work.field_0x078[1].m_AlphaNum = 4;
+    m_Work.field_0x078[1].m_Alpha[0].rgba = 0;
+    m_Work.field_0x078[1].m_Alpha[1].rgba = 0xFFFFFFFF;
+    m_Work.field_0x078[1].m_Alpha[2].rgba = 0x80808080;
+    m_Work.field_0x078[1].m_Alpha[3].rgba = 0xC0C0C0C0;
+    m_Work.field_0x078[1].m_AlphaPos[0] = 0;
+    m_Work.field_0x078[1].m_AlphaPos[1] = 50;
+    m_Work.field_0x078[1].m_AlphaPos[2] = 150;
+    m_Work.field_0x078[1].m_AlphaPos[3] = 255;
+    m_Work.field_0x078[2].m_ColorNum = 5;
+    m_Work.field_0x078[2].m_Color[0].rgba = 0x80808080;
+    m_Work.field_0x078[2].m_Color[1].rgba = 0x80808080;
+    m_Work.field_0x078[2].m_Color[2].rgba = 0x8080F080;
+    m_Work.field_0x078[2].m_Color[3].rgba = 0x80808080;
+    m_Work.field_0x078[2].m_Color[4].rgba = 0x80F08000;
+    m_Work.field_0x078[2].m_ColorPos[0] = 0;
+    m_Work.field_0x078[2].m_ColorPos[1] = 100;
+    m_Work.field_0x078[2].m_ColorPos[2] = 150;
+    m_Work.field_0x078[2].m_ColorPos[3] = 200;
+    m_Work.field_0x078[2].m_ColorPos[4] = 255;
+    m_Work.field_0x078[2].m_AlphaNum = 4;
+    m_Work.field_0x078[2].m_Alpha[0].rgba = 0;
+    m_Work.field_0x078[2].m_Alpha[1].rgba = 0xFFFFFFFF;
+    m_Work.field_0x078[2].m_Alpha[2].rgba = 0x80808080;
+    m_Work.field_0x078[2].m_Alpha[3].rgba = 0xC0C0C0C0;
+    m_Work.field_0x078[2].m_AlphaPos[0] = 0;
+    m_Work.field_0x078[2].m_AlphaPos[1] = 50;
+    m_Work.field_0x078[2].m_AlphaPos[2] = 150;
+    m_Work.field_0x078[2].m_AlphaPos[3] = 255;
+    m_Work.field_0x000 |= 0xC00;
+    m_Work.field_0x078[3].m_ColorNum = 4;
+    m_Work.field_0x078[3].m_Color[0].rgba = 0xFFFFFFFF;
+    m_Work.field_0x078[3].m_Color[1].rgba = 0xFFFFFFFF;
+    m_Work.field_0x078[3].m_Color[2].rgba = 0;
+    m_Work.field_0x078[3].m_Color[3].rgba = 0;
+    m_Work.field_0x078[3].m_ColorPos[0] = 0;
+    m_Work.field_0x078[3].m_ColorPos[1] = 7;
+    m_Work.field_0x078[3].m_ColorPos[2] = 25;
+    m_Work.field_0x078[3].m_ColorPos[3] = 255;
+    m_Work.field_0x078[3].m_AlphaNum = 4;
+    m_Work.field_0x078[3].m_Alpha[0].rgba = 0xFFFFFFFF;
+    m_Work.field_0x078[3].m_Alpha[1].rgba = 0xFFFFFFFF;
+    m_Work.field_0x078[3].m_Alpha[2].rgba = 0;
+    m_Work.field_0x078[3].m_Alpha[3].rgba = 0;
+    m_Work.field_0x078[3].m_AlphaPos[0] = 0;
+    m_Work.field_0x078[3].m_AlphaPos[1] = 7;
+    m_Work.field_0x078[3].m_AlphaPos[2] = 25;
+    m_Work.field_0x078[3].m_AlphaPos[3] = 255;
+    m_Work.field_0x208.m_ColorNum = 4;
+    m_Work.field_0x208.m_Color[0].rgba = 0x20202B2B;
+    m_Work.field_0x208.m_Color[1].rgba = 0x30203240;
+    m_Work.field_0x208.m_Color[2].rgba = 0x806080A0;
+    m_Work.field_0x208.m_Color[3].rgba = 0xFF608098;
+    m_Work.field_0x208.m_ColorPos[0] = 0;
+    m_Work.field_0x208.m_ColorPos[1] = 20;
+    m_Work.field_0x208.m_ColorPos[2] = 200;
+    m_Work.field_0x208.m_ColorPos[3] = 255;
+    m_Work.field_0x208.m_AlphaNum = 4;
+    m_Work.field_0x208.m_Alpha[0].rgba = 0x80808080;
+    m_Work.field_0x208.m_Alpha[1].rgba = 0x80808080;
+    m_Work.field_0x208.m_Alpha[2].rgba = 0x80808080;
+    m_Work.field_0x208.m_Alpha[3].rgba = 0x80808080;
+    m_Work.field_0x208.m_AlphaPos[0] = 0;
+    m_Work.field_0x208.m_AlphaPos[1] = 20;
+    m_Work.field_0x208.m_AlphaPos[2] = 200;
+    m_Work.field_0x208.m_AlphaPos[3] = 255;
+    m_Work.field_0x26c = 0x40;
+    m_Work.field_0x26e = 0;
+    m_Work.field_0x270 = 0;
+    m_Work.field_0x26d = 0;
+    m_Work.field_0x272 = 8;
+    m_Work.field_0x274.m_ColorNum = 0;
+    m_Work.field_0x274.m_AlphaNum = 3;
+    m_Work.field_0x274.m_Alpha[0].rgba = 0x00FFFFFF;
+    m_Work.field_0x274.m_Alpha[1].rgba = 0x70FFFFFF;
+    m_Work.field_0x274.m_Alpha[2].rgba = 0xFF000000;
+    m_Work.field_0x274.m_AlphaPos[0] = 0;
+    m_Work.field_0x274.m_AlphaPos[1] = 120;
+    m_Work.field_0x274.m_AlphaPos[2] = 255;
+    for (u8 i = FILTER_FILE::ROOM_FILTER_NUM; i; i--) {
+        saveFilter(&m_File.m_RoomFilter[i - 1], &m_Work);
+    }
+    saveFilter(&m_File.m_DefaultFilter, &m_Work);
+}
 
 void classCFILTER_TAG::func_00299860() {
 }
@@ -119,13 +283,215 @@ void classCFILTER_TAG::loadClut(int addr, u32 *pClut) {
 
 INCLUDE_ASM(loadClutAlpha__16classCFILTER_TAGiPUii);
 
-INCLUDE_ASM(func_00299DE0__16classCFILTER_TAG);
+void classCFILTER_TAG::drawDepthAlpha() {
+    cSys *pSys = &Sys;
+    u32 frame;
+    u32 disp;
 
-INCLUDE_ASM(func_0029AC10__16classCFILTER_TAG);
+    if (pSys->m_FrameNo & 1) {
+        frame = 0xE00;
+        disp = 0;
+    } else {
+        frame = 0xE00;
+        disp = 0;
+    }
+    addReg(SCE_GS_TEXFLUSH, 0xFF);
+    addReg(SCE_GS_COLCLAMP, 1);
+    addReg(SCE_GS_XYOFFSET_2, SCE_GS_SET_XYOFFSET((0x800 - DISPLAY_W / 2) * 16, (0x800 - DISPLAY_H / 2) * 16));
+    addReg(SCE_GS_FRAME_2, SCE_GS_SET_FRAME(FILTER_ADDR / 32, DISPLAY_W / 64, 0, 0));
+    addReg(SCE_GS_TEXA, SCE_GS_SET_TEXA(0, 0, 0x80));
+    addReg(SCE_GS_ALPHA_2, SCE_GS_SET_ALPHA(2, 2, 2, 0, 0));
+    addReg(SCE_GS_ZBUF_2, SCE_GS_SET_ZBUF(0xF8, 0xA, 1));
+    addReg(SCE_GS_TEST_2, SCE_GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, 1));
+    addReg(SCE_GS_CLAMP_2, SCE_GS_SET_CLAMP(2, 2, 0, DISPLAY_W - 1, 0, DISPLAY_H));
+    addReg(SCE_GS_TEX0_2, SCE_GS_SET_TEX0(0x1F00, DISPLAY_W / 64, 0x3A, 9, DISPLAY_TEX_TW, 1, 1, 0, 0, 0, 0, 0));
+    addReg(SCE_GS_TEX1_2, 0);
+    addReg(SCE_GS_PRIM, SCE_GS_PRIM_SPRITE | SCE_GS_PRIM_TME | SCE_GS_PRIM_FST | SCE_GS_PRIM_CTXT2);
+    for (int i = 0; i < DISPLAY_W / 64; i++) {
+        addReg(SCE_GS_SCISSOR_2, SCE_GS_SET_SCISSOR(i * 64, i * 64 + 63, 0, DISPLAY_H - 1));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV(8, 8));
+        addReg(SCE_GS_XYZ3, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2) * 16, DISPLAY_TOP * 16, 0xFFFF));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV(DISPLAY_W * 16 + 9, DISPLAY_H * 16 + 9));
+        addReg(SCE_GS_XYZ2, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2 + DISPLAY_W) * 16, (DISPLAY_TOP + DISPLAY_H) * 16, 0xFFFF));
+    }
+    addReg(SCE_GS_FRAME_2, SCE_GS_SET_FRAME(FILTER_ADDR / 32, DISPLAY_W / 64, 2, 0x3FFF));
+    addReg(SCE_GS_CLAMP_2, SCE_GS_SET_CLAMP(2, 2, 0, DISPLAY_W - 1, 0, DISPLAY_H * 2));
+    addReg(SCE_GS_TEX0_2, SCE_GS_SET_TEX0(FILTER_ADDR, DISPLAY_W / 64, 2, 9, DISPLAY_TEX_TW + 1, 1, 1, 0, 0, 0, 0, 0));
+    for (int i = 0; i < DISPLAY_W / 64; i++) {
+        addReg(SCE_GS_SCISSOR_2, SCE_GS_SET_SCISSOR(i * 64, i * 64 + 63, 0, DISPLAY_H * 2));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV(8, 8));
+        addReg(SCE_GS_XYZ3, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2 + 8) * 16, DISPLAY_TOP * 16, 0xFFFF));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV(DISPLAY_W * 16 + 9, DISPLAY_H * 2 * 16 + 9));
+        addReg(SCE_GS_XYZ2, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2 + DISPLAY_W + 8) * 16, (DISPLAY_TOP + DISPLAY_H + DISPLAY_H) * 16, 0xFFFF));
+    }
+    int num;
+    u32 no;
+    for (no = 0, num = 0; no < 256; no++) {
+        FilClutLevel[num] = no;
+        FilClutWork[no] = num;
+        if (no & 7) {
+            num++;
+        }
+    }
+    for (u32 i = 0; i < 256; i++) {
+        FilClut[i] = FilClutLevel[(~i >> 3) & 0x1F] << 24;
+    }
+    for (int i = 0; i < 256; i++) {
+        printf(8, 8, i / 32 * 0x70 + 0x20, (i % 32 + 5) * 8, 2, 0x80FFFFFF, "%02x:%08x", i, FilClut);
+    }
+    endGif();
+    loadClut(0x1C04, FilClut);
+    beginGif(0, SCE_GIF_PACKED_AD);
+    addReg(SCE_GS_ZBUF_2, SCE_GS_SET_ZBUF(0xF8, 0xA, 1));
+    addReg(SCE_GS_FRAME_2, SCE_GS_SET_FRAME(FILTER_ADDR / 32, DISPLAY_W / 64, 0, 0xFFFFFF));
+    addReg(SCE_GS_TEST_2, SCE_GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, 2));
+    addReg(SCE_GS_CLAMP_2, SCE_GS_SET_CLAMP(2, 2, 0, DISPLAY_W - 1, 0, DISPLAY_H));
+    addReg(SCE_GS_TEX0_2, SCE_GS_SET_TEX0(FILTER_ADDR, DISPLAY_W / 64, 0x1B, 9, DISPLAY_TEX_TW, 1, 1, 0x1C04, 0, 0, 0, 1));
+    for (int i = 0; i < DISPLAY_W / 64; i++) {
+        addReg(SCE_GS_SCISSOR_2, SCE_GS_SET_SCISSOR(i * 64, i * 64 + 63, 0, DISPLAY_H - 1));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV(8, 8));
+        addReg(SCE_GS_XYZ3, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2) * 16, DISPLAY_TOP * 16, 0x1BFF));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV(DISPLAY_W * 16 + 9, DISPLAY_H * 16 + 9));
+        addReg(SCE_GS_XYZ2, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2 + DISPLAY_W) * 16, (DISPLAY_TOP + DISPLAY_H) * 16, 0x1BFF));
+    }
+    for (u32 i = 0; i < 256; i++) {
+        FilClutLow[i] = FilClutLevel[(FilClutWork[i] + 0x20) & 0xFF] << 24;
+    }
+    endGif();
+    loadClut(0x1C04, FilClutLow);
+    beginGif(0, SCE_GIF_PACKED_AD);
+    addReg(SCE_GS_TEX0_2, SCE_GS_SET_TEX0(FILTER_ADDR, DISPLAY_W / 64, 0x1B, 9, DISPLAY_TEX_TW, 1, 1, 0x1C04, 0, 0, 0, 1));
+    for (int j = 1; j < 7; j++) {
+        for (int i = 0; i < DISPLAY_W / 64; i++) {
+            addReg(SCE_GS_SCISSOR_2, SCE_GS_SET_SCISSOR(i * 64, i * 64 + 63, 0, DISPLAY_H - 1));
+            addReg(SCE_GS_UV, SCE_GS_SET_UV(8, 8));
+            addReg(SCE_GS_XYZ3, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2) * 16, DISPLAY_TOP * 16, j * 0x400 - 1));
+            addReg(SCE_GS_UV, SCE_GS_SET_UV(DISPLAY_W * 16 + 9, DISPLAY_H * 16 + 9));
+            addReg(SCE_GS_XYZ2, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2 + DISPLAY_W) * 16, (DISPLAY_TOP + DISPLAY_H) * 16, j * 0x400 - 1));
+        }
+    }
+    addReg(SCE_GS_FRAME_2, SCE_GS_SET_FRAME(disp / 32, DISPLAY_TEX_W / 64, 0, 0xFFFFFF));
+    addReg(SCE_GS_TEST_2, SCE_GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, 1));
+    addReg(SCE_GS_TEX0_2, SCE_GS_SET_TEX0(FILTER_ADDR, DISPLAY_W / 64, 0, 9, DISPLAY_TEX_TW, 1, 1, 0, 0, 0, 0, 1));
+    addReg(SCE_GS_XYOFFSET_2, SCE_GS_SET_XYOFFSET((0x800 - DISPLAY_TEX_W / 2) * 16, (0x800 - DISPLAY_PIC_H / 2) * 16));
+    for (int i = 0; i < DISPLAY_TEX_W / 64; i++) {
+        addReg(SCE_GS_SCISSOR_2, SCE_GS_SET_SCISSOR(i * 64, i * 64 + 63, 0, DISPLAY_PIC_H - 1));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV(8, 8));
+        addReg(SCE_GS_XYZ3, SCE_GS_SET_XYZ((0x800 - DISPLAY_TEX_W / 2) * 16, (0x800 - DISPLAY_PIC_H / 2) * 16, 0x1BFF));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV(DISPLAY_W * 16 + 9, DISPLAY_H * 16 + 9));
+        addReg(SCE_GS_XYZ2, SCE_GS_SET_XYZ((0x800 + DISPLAY_TEX_W / 2) * 16, (0x800 + DISPLAY_PIC_H / 2) * 16, 0x1BFF));
+    }
+    addReg(SCE_GS_XYOFFSET_2, SCE_GS_SET_XYOFFSET((0x800 - DISPLAY_W / 2) * 16, (0x800 - DISPLAY_H / 2) * 16));
+}
 
-INCLUDE_ASM(func_0029BAB8__16classCFILTER_TAG);
+void classCFILTER_TAG::drawBlur() {
+    cSys *pSys = &Sys;
+    u32 frame;
 
-void classCFILTER_TAG::func_0029CE70() {
+    if (pSys->m_FrameNo & 1) {
+        frame = 0xE00;
+    } else {
+        frame = 0xE00;
+    }
+    f32 q = 1.0f;
+    m_IsLarge = 0;
+    addReg(SCE_GS_TEXFLUSH, 0xFF);
+    addReg(SCE_GS_FRAME_2, SCE_GS_SET_FRAME(FILTER_ADDR / 32, DISPLAY_W / 128, 0, 0));
+    addReg(SCE_GS_XYOFFSET_2, SCE_GS_SET_XYOFFSET((0x800 - DISPLAY_W / 2) * 16, (0x800 - DISPLAY_H / 2) * 16));
+    addReg(SCE_GS_ALPHA_2, SCE_GS_SET_ALPHA(2, 2, 2, 0, 0));
+    addReg(SCE_GS_ZBUF_2, SCE_GS_SET_ZBUF(0xF8, 0xA, 1));
+    addReg(SCE_GS_TEST_2, SCE_GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, 1));
+    addReg(SCE_GS_CLAMP_2, SCE_GS_SET_CLAMP(2, 2, 0, DISPLAY_W - 1, 1, DISPLAY_H - 1));
+    addReg(SCE_GS_TEX0_2, SCE_GS_SET_TEX0(frame, DISPLAY_W / 64, 0, 9, DISPLAY_TEX_TW, 1, 1, 0, 0, 1, 0, 2));
+    addReg(SCE_GS_TEX1_2, SCE_GS_SET_TEX1(0, 0, 1, 1, 0, 0, 0));
+    addReg(SCE_GS_RGBAQ, SCE_GS_SET_RGBAQ(0, 0, 0, 0, *(u32 *)&q));
+    addReg(SCE_GS_PRIM, SCE_GS_PRIM_SPRITE | SCE_GS_PRIM_TME | SCE_GS_PRIM_FST | SCE_GS_PRIM_CTXT2);
+    for (int i = 0; i < DISPLAY_W / 64; i++) {
+        addReg(SCE_GS_SCISSOR_2, SCE_GS_SET_SCISSOR(i * 32, i * 32 + 31, 0, FILTER_H - 1));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV((u32)(m_IsLarge * 16), (u32)(m_IsLarge * 16)));
+        addReg(SCE_GS_XYZ3, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2) * 16, DISPLAY_TOP * 16, 0xFFFF));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV((u32)(DISPLAY_W * 16 + m_IsLarge * 18), (u32)(DISPLAY_H * 16 + m_IsLarge * 18)));
+        addReg(SCE_GS_XYZ2, SCE_GS_SET_XYZ(0x800 * 16, (DISPLAY_TOP + DISPLAY_H / 2) * 16, 0xFFFF));
+    }
+    m_IsLarge ^= 1;
+    addReg(SCE_GS_PRIM, SCE_GS_PRIM_SPRITE | SCE_GS_PRIM_TME | SCE_GS_PRIM_FST | SCE_GS_PRIM_CTXT2);
+    addReg(SCE_GS_FRAME_2, SCE_GS_SET_FRAME((FILTER_ADDR + FILTER_SIZE) / 32, DISPLAY_W / 128, 2, 0x3FFF));
+    addReg(SCE_GS_XYOFFSET_2, SCE_GS_SET_XYOFFSET((0x800 - DISPLAY_W / 2) * 16, (0x800 - DISPLAY_H / 2) * 16));
+    addReg(SCE_GS_SCISSOR_2, SCE_GS_SET_SCISSOR(0, 0x1FF, 0, 0x1FE));
+    addReg(SCE_GS_CLAMP_2, SCE_GS_SET_CLAMP(2, 2, 0, DISPLAY_W - 1, 0, DISPLAY_H * 2));
+    addReg(SCE_GS_TEX0_2, SCE_GS_SET_TEX0(FILTER_ADDR, DISPLAY_W / 128, 2, 8, FILTER_TH + 1, 1, 1, 0, 0, 0, 0, 0));
+    addReg(SCE_GS_TEX1_2, 0);
+    for (int i = 0; i < DISPLAY_W / 128; i++) {
+        addReg(SCE_GS_SCISSOR_2, SCE_GS_SET_SCISSOR(i * 64, i * 64 + 63, 0, FILTER_H * 2 - 1));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV(8, 8));
+        addReg(SCE_GS_XYZ3, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2 + 8) * 16, DISPLAY_TOP * 16, 0xFFFF));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV(DISPLAY_W / 2 * 16 + 9, FILTER_H * 2 * 16 + 9));
+        addReg(SCE_GS_XYZ2, SCE_GS_SET_XYZ((0x800 + 8) * 16, (DISPLAY_TOP + FILTER_H + FILTER_H) * 16, 0xFFFF));
+    }
+    makeClut(&m_Work.field_0x014, FilClutMade, 0, 0x80808080);
+    endGif();
+    loadClut(0x1C04, FilClutMade);
+    beginGif(0, SCE_GIF_PACKED_AD);
+    addReg(SCE_GS_PRIM, SCE_GS_PRIM_SPRITE | SCE_GS_PRIM_TME | SCE_GS_PRIM_ABE | SCE_GS_PRIM_FST | SCE_GS_PRIM_CTXT2);
+    addReg(SCE_GS_FRAME_2, SCE_GS_SET_FRAME(FILTER_ADDR / 32, DISPLAY_W / 128, 0, 0));
+    addReg(SCE_GS_SCISSOR_2, SCE_GS_SET_SCISSOR(0, DISPLAY_W / 2 - 1, 0, FILTER_H - 1));
+    addReg(SCE_GS_ALPHA_2, SCE_GS_SET_ALPHA(1, 2, 0, 2, 0));
+    addReg(SCE_GS_CLAMP_2, SCE_GS_SET_CLAMP(2, 2, 0, DISPLAY_W / 2 - 1, 0, DISPLAY_H / 2 - 1));
+    addReg(SCE_GS_TEX0_2, SCE_GS_SET_TEX0(FILTER_ADDR + FILTER_SIZE, DISPLAY_W / 128, 0x1B, 8, FILTER_TH, 1, 1, 0x1C04, 0, 0, 0, 1));
+    addReg(SCE_GS_TEX1_2, SCE_GS_SET_TEX1(0, 0, 1, 1, 0, 0, 0));
+    for (int i = 0; i < DISPLAY_W / 64; i++) {
+        addReg(SCE_GS_SCISSOR_2, SCE_GS_SET_SCISSOR(i * 32, i * 32 + 31, 0, FILTER_H - 1));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV((u32)(m_IsLarge * 16), (u32)(m_IsLarge * 16)));
+        addReg(SCE_GS_XYZ3, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2) * 16, DISPLAY_TOP * 16, 0xFFFF));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV((u32)(DISPLAY_W / 2 * 16 + m_IsLarge * 18), (u32)(DISPLAY_H / 2 * 16 + m_IsLarge * 18)));
+        addReg(SCE_GS_XYZ2, SCE_GS_SET_XYZ(0x800 * 16, (DISPLAY_TOP + DISPLAY_H / 2) * 16, 0xFFFF));
+    }
+    m_IsLarge ^= 1;
+    addReg(SCE_GS_CLAMP_2, SCE_GS_SET_CLAMP(2, 2, 1, DisplayW() / 2 - 1, 1, DisplayH() / 2 - 1));
+    u16 dist = m_Work.field_0x272;
+    copySmall(0, 2);
+    clearSmall(1);
+    copySmall(2, 1, dist, dist);
+    m_IsLarge ^= 1;
+    blendSmall(2, 1, -dist, dist, 0x40);
+    m_IsLarge ^= 1;
+    blendSmall(2, 1, -dist, -dist, 0x30);
+    m_IsLarge ^= 1;
+    blendSmall(2, 1, dist, -dist, 0x20);
+    u32 num = m_Work.field_0x26d;
+    while (num--) {
+        dist *= 2;
+        copySmall(1, 2);
+        clearSmall(1);
+        copySmall(2, 1, dist, dist);
+        m_IsLarge ^= 1;
+        blendSmall(2, 1, -dist, dist, 0x40);
+        m_IsLarge ^= 1;
+        blendSmall(2, 1, -dist, -dist, 0x30);
+        m_IsLarge ^= 1;
+        blendSmall(2, 1, dist, -dist, 0x20);
+    }
+    addReg(SCE_GS_PRIM, SCE_GS_PRIM_SPRITE | SCE_GS_PRIM_TME | SCE_GS_PRIM_ABE | SCE_GS_PRIM_FST | SCE_GS_PRIM_CTXT2);
+    addReg(SCE_GS_TEXFLUSH, 0xFF);
+    addReg(SCE_GS_FRAME_2, SCE_GS_SET_FRAME(frame / 32, DISPLAY_W / 64, 0, 0xFF000000));
+    addReg(SCE_GS_SCISSOR_2, SCE_GS_SET_SCISSOR(0, DISPLAY_W - 1, 0, DISPLAY_H - 1));
+    addReg(SCE_GS_ALPHA_2, SCE_GS_SET_ALPHA(0, 2, 2, 1, 0x80));
+    addReg(SCE_GS_CLAMP_2, SCE_GS_SET_CLAMP(2, 2, 0, DISPLAY_W - 1, 0, DISPLAY_H - 1));
+    addReg(SCE_GS_TEX0_2, SCE_GS_SET_TEX0(FILTER_ADDR + FILTER_SIZE, DISPLAY_W / 128, 0, 8, FILTER_TH, 0, 1, 0, 0, 1, 0, 2));
+    addReg(SCE_GS_TEX1_2, SCE_GS_SET_TEX1(0, 0, 1, 1, 0, 0, 0));
+    for (int i = 0; i < DISPLAY_W / 32; i++) {
+        addReg(SCE_GS_SCISSOR_2, SCE_GS_SET_SCISSOR(i * 32, i * 32 + 31, 0, DISPLAY_H - 1));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV((u32)(m_IsLarge * 16), (u32)(m_IsLarge * 16)));
+        addReg(SCE_GS_XYZ3, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2) * 16, DISPLAY_TOP * 16, 0xFFFF));
+        addReg(SCE_GS_UV, SCE_GS_SET_UV((u32)(DISPLAY_W / 2 * 16 + m_IsLarge * 18), (u32)((DISPLAY_H / 2 - 1) * 16 + m_IsLarge * 18)));
+        addReg(SCE_GS_XYZ2, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2 + DISPLAY_W) * 16, (DISPLAY_TOP + DISPLAY_H) * 16, 0xFFFF));
+    }
+    m_IsLarge ^= 1;
+}
+
+INCLUDE_ASM(drawCrossBlur__16classCFILTER_TAG);
+
+void classCFILTER_TAG::drawColorClut() {
     cSys *pSys = &Sys;
     u32 frame;
 
@@ -205,7 +571,7 @@ void classCFILTER_TAG::func_0029CE70() {
     m_IsLarge ^= 1;
 }
 
-void classCFILTER_TAG::func_0029DA70() {
+void classCFILTER_TAG::drawColorClut2() {
     cSys *pSys = &Sys;
     u32 frame;
     u32 disp;
@@ -269,7 +635,7 @@ void classCFILTER_TAG::func_0029DA70() {
     m_IsLarge ^= 1;
 }
 
-void classCFILTER_TAG::func_0029E2C0() {
+void classCFILTER_TAG::drawAlphaClut() {
     cSys *pSys = &Sys;
     u32 frame;
     u32 disp;
@@ -320,7 +686,7 @@ void classCFILTER_TAG::func_0029E2C0() {
     }
 }
 
-INCLUDE_ASM(func_0029E8E0__16classCFILTER_TAG);
+INCLUDE_ASM(drawDepthBlur__16classCFILTER_TAG);
 
 void classCFILTER_TAG::drawAfterImage() {
     cSys *pSys = &Sys;
@@ -437,31 +803,31 @@ void classCFILTER_TAG::Filter_main() {
     beginGif(0, SCE_GIF_PACKED_AD);
     addReg(SCE_GS_TEXA, SCE_GS_SET_TEXA(0, 0, 0x80));
     if (!(m_Work.field_0x000 & 0x1000) && ((m_Work.field_0x000 & 0x80) || (m_Flag & 2) || (m_Work.field_0x000 & 0x4018))) {
-        func_00299DE0();
+        drawDepthAlpha();
     }
     if (m_Work.field_0x000 & 0x100) {
         drawAfterImage();
     }
     if (m_Work.field_0x000 & 2) {
-        func_0029AC10();
+        drawBlur();
     }
     if (m_Work.field_0x000 & 0x20) {
-        func_0029BAB8();
+        drawCrossBlur();
     }
     if ((m_Work.field_0x000 & 0x40) && !(m_Work.field_0x000 & 0x1000)) {
-        func_0029CE70();
+        drawColorClut();
     }
     if ((m_Work.field_0x000 & 0x80) && !(m_Work.field_0x000 & 0x1000)) {
-        func_0029DA70();
+        drawColorClut2();
     }
     if ((m_Work.field_0x000 & 8) && !(m_Work.field_0x000 & 0x1000)) {
-        func_0029E8E0();
+        drawDepthBlur();
     }
     if ((m_Work.field_0x000 & 0x4000) && !(m_Work.field_0x000 & 0x1000)) {
-        func_002A39A8();
+        drawDepthBlur2();
     }
     if ((m_Work.field_0x000 & 0x10) && !(m_Work.field_0x000 & 0x1000)) {
-        func_0029E2C0();
+        drawAlphaClut();
     }
     if (m_Flag & 1) {
         func_002A0C60();
@@ -811,7 +1177,7 @@ INCLUDE_ASM(ApplyMatrixClip__FPfPA3_CfPCf);
 
 INCLUDE_ASM(ApplyMatrixClipNext__FPfPCf);
 
-INCLUDE_ASM(func_002A39A8__16classCFILTER_TAG);
+INCLUDE_ASM(drawDepthBlur2__16classCFILTER_TAG);
 
 INCLUDE_ASM(func_002A48A8);
 
