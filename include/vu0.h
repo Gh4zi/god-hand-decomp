@@ -21,7 +21,7 @@ inline void vu0AddVectorXYZ(f32 (&d)[4], const f32 *s) {
         "lqc2 $vf5, 0(%1)\n"
         "vadd.xyz $vf4, $vf4, $vf5\n"
         "sqc2 $vf4, %0"
-        : "=m"(d)
+        : "+m"(d)
         : "r"(s));
 }
 
@@ -32,7 +32,7 @@ inline void vu0SubVectorXYZ(f32 (&d)[4], const f32 *s) {
         "lqc2 $vf5, 0(%1)\n"
         "vsub.xyz $vf4, $vf4, $vf5\n"
         "sqc2 $vf4, %0"
-        : "=m"(d)
+        : "+m"(d)
         : "r"(s));
 }
 
@@ -44,7 +44,7 @@ inline void vu0ScaleVectorXYZ(f32 (&d)[4], f32 s) {
         "qmtc2.ni $8, $vf5\n"
         "vmulx.xyz $vf4, $vf4, $vf5x\n"
         "sqc2 $vf4, %0"
-        : "=m"(d)
+        : "+m"(d)
         : "f"(s)
         : "$8");
 }
@@ -57,7 +57,7 @@ inline void vu0AddScalarXYZ(f32 (&d)[4], f32 s) {
         "qmtc2.ni $8, $vf5\n"
         "vaddx.xyz $vf4, $vf4, $vf5x\n"
         "sqc2 $vf4, %0"
-        : "=m"(d)
+        : "+m"(d)
         : "f"(s)
         : "$8");
 }
@@ -70,7 +70,7 @@ inline void vu0SubScalarXYZ(f32 (&d)[4], f32 s) {
         "qmtc2.ni $8, $vf5\n"
         "vsubx.xyz $vf4, $vf4, $vf5x\n"
         "sqc2 $vf4, %0"
-        : "=m"(d)
+        : "+m"(d)
         : "f"(s)
         : "$8");
 }
@@ -82,7 +82,7 @@ inline void vu0MulVectorXYZ(f32 (&d)[4], const f32 *s) {
         "lqc2 $vf5, 0(%1)\n"
         "vmul.xyz $vf4, $vf4, $vf5\n"
         "sqc2 $vf4, %0"
-        : "=m"(d)
+        : "+m"(d)
         : "r"(s));
 }
 
