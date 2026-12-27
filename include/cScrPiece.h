@@ -47,6 +47,18 @@ public:
     void setScale(const cVec &scale) { m_Scale = scale; }
     void setMat(cMatrix *mtx) { m_pMat = mtx; }
     void changeScale(cVec scale) { m_Scale = scale; }
+    cVec getPos() { return m_Pos; }
+    /* puts the piece at a place, without its speed */
+    void setPosRot(const cVec &pos, const cVec &rot) {
+        m_Pos = pos;
+        m_Rot = rot;
+        Adjust_theta_vec(m_Rot);
+        cMatrix mtx;
+        MtxInitRotVec(mtx, m_Rot, 0);
+        MtxSetTrans(mtx, m_Pos);
+        MtxMulScaleVec(mtx, mtx, m_Scale);
+        MtxCopy(*m_pMat, mtx);
+    }
 
     cVec m_Pos;           /* 0x00 */
     cVec m_Rot;           /* 0x10 */

@@ -1,37 +1,55 @@
-/* An object. */
+/* GUESS: a sign. It swings when it is hit, falls down at last and can then be read, once for money or tension. */
 #ifndef COM51_H
 #define COM51_H
 
 #include "types.h"
 #include "cOmBase.h"
+#include "cScrPiece.h"
 #include "vec.h"
 
-class cMatrix;
+class cDamageTake;
 
 class cOm51 : public cOmBase {
 public:
+    /* m_Rno0 */
+    enum {
+        R0_WAIT = 0,
+        R0_DAMAGE = 1,
+        R0_BREAK = 2,
+        R0_DIE = 3
+    };
+    /* m_PieceStep */
+    enum {
+        PIECE_INIT = 0,
+        PIECE_WAIT = 1,
+        PIECE_FALL = 2,
+        PIECE_START = 3,
+        PIECE_LIE = 4, /* on the ground: the player can read it */
+        PIECE_READ = 5
+    };
+
     cOm51();
     virtual ~cOm51();
     virtual int Initialize();
     virtual void Move();
+    /* GUESS: the names of the functions that are not virtual */
+    void R0_wait();
+    void R0_damage();
+    void R0_break();
+    void movePiece();
+    static void actRead(cOm51 *pObj);
+    static void taskRead(cOm51 *pObj);
+    void R0_die();
 
-    u8 field_0x600[0x4];  /* 0x600 */
-    u8 field_0x604;       /* 0x604 */
-    u8 field_0x605;       /* 0x605 ? */
-    u8 field_0x606;       /* 0x606 ? */
-    u8 field_0x607[0x1];  /* 0x607 */
-    int field_0x608;      /* 0x608 */
-    u8 field_0x60c[0x4];  /* 0x60C */
-    cVec field_0x610;      /* 0x610 ? */
-    cVec field_0x620;      /* 0x620 ? */
-    cVec field_0x630;      /* 0x630 ? */
-    cVec field_0x640;      /* 0x640 */
-    cVec field_0x650;      /* 0x650 */
-    cVec field_0x660;      /* 0x660 */
-    cVec field_0x670;      /* 0x670 */
-    cMatrix *field_0x680; /* 0x680 ? */
-    u8 field_0x684[0x4];  /* 0x684 */
-    f32 field_0x688;      /* 0x688 ? */
+    s16 m_SwingTimer;           /* 0x600 */
+    s16 m_SwingCount;           /* 0x602 */
+    u8 m_PieceStep;             /* 0x604: PIECE_.. */
+    u8 m_IsBreak;               /* 0x605: the hit points are used up */
+    u8 m_IsRead;                /* 0x606: the reward was given */
+    cDamageTake *m_pDamageTake; /* 0x608 */
+    cVec m_Speed;               /* 0x610: only written */
+    cVec m_SwingSpeed;          /* 0x620 */
+    cScrPiece m_Piece;          /* 0x630 */
     /* size 0x690 */
 };
 

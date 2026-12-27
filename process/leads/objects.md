@@ -82,8 +82,13 @@
   (parked at 73.8%, `process/parked/cObjBase/`).
   What decided: a loop over `m_Sub[i]` and a table of angles takes no pointer to the `cOmSub`, but a `cVec` for the difference; `quarter = PI / 2.0f` and `size` as locals in front of two loops;
   `bool isReverse = (Rnd() & 1) == 0;` for `xori; andi`; `RAD(x)` as `x * (PI / 180.0f)`; `m_SeqEff[i].` written each time in place of a pointer.
-- `cOmThrow` is done; `cOmSub` and `cOmSetParam` are files of their own (`cOmSub.md`). Next, untouched: `cEma6` (no source file yet; `process/tools/draft.py --unit cEma6` gives 4 of 18 at once, 0x28d500 and 0x28d3d8 at 84%), `cOm51`, `cOm5c`, `cOm53`, `cOm52`, `cOm5e`, `objCock`, `objScroll`.
+- `cOmThrow` is done; `cOmSub` and `cOmSetParam` are files of their own (`cOmSub.md`). Next, no function written yet (their files with `INCLUDE_ASM` lines are there, about half of the drafts of `process/tools/draft.py --unit X` match untouched):
+  `cOm5c`, `cOm53`, `cOm52`, `cOm5e`; then `objCock`, `objScroll`.
 - `cOm4f` (a lever), `cOmb0` (the ball of r505), `cOmea` (treasure box of the casino) are complete, `cOm60` (a thrown bomb) but for `R0_move` (parked, 97.3%, two registers). What decided:
   temporaries that keep their places on the stack in `ChkLine`: the two vectors are written as arguments of the call (`ChkLine(*m_pPos + cVec(..), *m_pPos - cVec(..), ..)`), not as locals;
   a member that is loaded again right after its store: it is assigned in each branch (`if (..) { m_pObj = CreateObj(a); } else { m_pObj = CreateObj(b); }`), not once behind them;
   a matrix written column by column with the shared products in locals first; `Cockpit->` in place of `getCockpit()->` when the pointer is loaded behind the call for the argument.
+- `cEma6` (a figure that looks like an enemy and plays one motion) and `cOm51` (a sign that falls down and can be read) are complete. `cEma6` came from `cEm00` and its parked files by a script, 15 of 19 functions at once. What decided:
+  a `switch` that is a table in the game and comparisons here lacks empty cases: count them until range <= 10 * number (the last entry of the table is the highest one);
+  `li 1; movz` where the flag forms (`if`, `?:`, inline functions) give `sltu`: the 1 is a local variable in the block (`dispHands`, marked FAKE); in the sister `func_00268DC8` of `cEm00` the same does not help (98.55%);
+  a comparison of a member that is returned by value: `m_Piece.getPos().y <= getPos()->y` written directly, no inline function around it. `cScrPiece::setPosRot` (new) lays a piece down.
