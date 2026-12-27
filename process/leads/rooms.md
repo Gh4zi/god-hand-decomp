@@ -210,6 +210,7 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
   For r022, r600 and r000 the draft stops with a syntax error in the line `extern "C" cR022 *D_00003D0C;` (`_R600_MESS_HIT`, `DogRace`): the class is not declared there; write it (or its include) at the top of the source file first.
 - A task that gets `(void *)0` or `(void *)1` takes `void *arg` and copies it to an `int` first (r204 `taskPartBomb`).
 
+## r102 (whole), r201 (lacks `taskMachine`, `process/parked/r201/`)
 ## r601 (lacks `taskBattle`, `process/parked/r601/`), r600 (read, not written)
 
 - **`cEmWrap::getNo()`** (new, inline): `g_EmSet.setEm(ems[i].getNo())` in a loop over an array decides two functions of r601. The sign: the loop has a second pointer to the array of its own (`addiu s1,sp,0x10` beside
@@ -227,4 +228,12 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - `daddu v0,s5; addiu s5,1; slti` : `if (timer++ > N)`. Two loops over the same enemies in one function: one `u32 i` at the top (r201 `taskFirst`).
 - Two members of an object set through one pointer: an inline function that takes the object (r201 `setArmEffect`). r201 has `setCheckPointAt` of r206.
 - `Sys.m_Unknown610` is the number of the last item that was taken (r102 waits until it is `OBJ_ID_OMBC`): name it `m_LastItem` or the like. `(eObjId)0x905` (r102, given by the woman) has no name yet.
-- r021: the draft stops at the class; write `cR021` at the top first (methods: `Init`, `move`, `tranc`, `Fin`, `move_Gold`, `CuntGold(int *, int)`...).
+
+## r409 (whole), r021 (lacks `move_EM_LV`, `process/parked/r021/`), r501 (file there, not begun)
+
+- `cEvent::setReserveEvent` takes the place by value (`cVec pos`): r021 `setEventJump`, `setInnEventJump`; r205 and r105 match with it as well. r022 `setEventJump` (0x1730) and 0x19d0 are the same text as in r021, also 0x1668, 0x1cd8: copy them.
+- r021 has the result of a stage with a table of gold per stage (`StageGold`); r022 0x3c0 (`Init`) is like its `Init`.
+- A room's own pointer is plain (`pRoom->`) where the game stores several members after one load (r021), with `Room()` where it loads again (r409).
+- Methods of a room that are tasks are `static` (r409: `this` is never loaded).
+- `if (diff.magnitudeSq() <= square(radius + 0.1f))`: the sum once, after the call, through an inline; `diff` a named local, else its test becomes a `bool` (r409 `setBomb`).
+- Two members with an inline constructor (`cOmSub m_CageMove0, m_CageMove1`): written twice in the constructor; an array gives a loop.
