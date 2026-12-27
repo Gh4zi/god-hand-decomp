@@ -4,9 +4,14 @@
 
 #include "types.h"
 #include "vec.h"
+#include "mtx.h"
+#include "cGameObj.h"
+#include "objId.h"
 
-class cObj;
-class cParts;
+/* GUESS: the names of these; the game only shows their code */
+inline void vecAdd(const cVec &a, const cVec &b, cVec &dst) { dst = a + b; }
+inline void vecSub(const cVec &a, const cVec &b, cVec &dst) { dst = a - b; }
+inline void vecScale(const cVec &a, f32 rate, cVec &dst) { dst = a * rate; }
 
 class cOmSub {
 public:
@@ -56,6 +61,89 @@ public:
                     break;
                 }
             }
+        }
+    }
+    /* GUESS: the names of these */
+    static cParts *getMovePart(cObj *obj, int parts) { return parts >= 0 ? obj->getParts(parts) : obj; }
+    void setObj(cObj *obj, int parts) {
+        if (obj) {
+            cParts *pParts = getMovePart(obj, parts);
+            if (pParts) {
+                m_pObj = obj;
+                m_pParts = pParts;
+                if (parts >= 0) {
+                    m_pPos = pParts->m_pLocalPos;
+                } else {
+                    m_pPos = pParts->m_pPos;
+                }
+                m_BasePos = *m_pPos;
+                m_BaseAng = pParts->m_Rot;
+            }
+        }
+    }
+    static int isGameObj(cObj *obj) {
+        int id = obj->m_Id;
+        int result = 0;
+        if (isIdInRange(id, OBJ_ID_PL, OBJ_ID_EM - 1) || isIdInRange(id, OBJ_ID_EM, OBJ_ID_OM) || isIdInRange(id, OBJ_ID_OM, OBJ_ID_EF) ||
+            isIdInRange(id, OBJ_ID_EF, OBJ_ID_EL)) {
+            result = 1;
+        }
+        return result;
+    }
+    void addPos(const cVec &move) {
+        if ((m_Flag & FLAG_KEEP_POS) == 0) {
+            if (m_pParts) {
+                vecAdd(*m_pPos, move, *m_pPos);
+                for (u32 i = 0; i < 8; i++) {
+                    int yes = 1; /* FAKE: the 1 of the comparison is a variable that lives over the whole round */
+                    if (m_pChild[i]) {
+                        vecAdd(*m_pChild[i]->m_pPos, move, *m_pChild[i]->m_pPos);
+                        if (isGameObj(m_pChild[i]) == yes) {
+                            ((cGameObj *)m_pChild[i])->setPos(*m_pChild[i]->m_pPos);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    void addAng(const cVec &move) {
+        if ((m_Flag & FLAG_KEEP_ANG) == 0) {
+            if (m_pParts) {
+                cVec ang;
+                cVec rot;
+                rot = m_pParts->m_Rot;
+                vecAdd(rot, move, ang);
+                Adjust_theta_vec(ang);
+                m_pParts->m_Rot = ang;
+                m_pObj->calcParts();
+                cVec trans;
+                MtxGetTrans(trans, m_pParts->m_Mtx);
+                for (u32 i = 0; i < 8; i++) {
+                    cObj *pChild = m_pChild[i];
+                    if (pChild) {
+                        cVec ofs;
+                        vecSub(*pChild->m_pPos, trans, ofs);
+                        *pChild->m_pPos = m_pParts->m_Mtx * ofs;
+                        if (isGameObj(m_pChild[i]) == 1) {
+                            ((cGameObj *)m_pChild[i])->setPos(*m_pChild[i]->m_pPos);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    void movePosTo(const cVec &pos) {
+        if (m_pParts) {
+            cVec move;
+            vecSub(pos, *m_pPos, move);
+            addPos(move);
+        }
+    }
+    void moveAngTo(const cVec &ang) {
+        if (m_pParts) {
+            cVec move;
+            vecSub(ang, m_pParts->m_Rot, move);
+            addAng(move);
         }
     }
     /* one of the three ways to move, and how far it has come. GUESS: the names */

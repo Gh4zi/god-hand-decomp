@@ -1,4 +1,4 @@
-/* move1__6cOmSub, 74%. The five sums are right; what is left comes from addPos / addAng / the last two blocks, see setStartPos. */
+/* move1__6cOmSub, 98.07%, 2014 of 2016. One copy is missing: behind the call of getVibration the game has the address of vibAng ($s0) copied to $t2, and uses $t2 in the three vecAdd(ang, vibAng, ang); the rest are registers that follow from it. Tried: a reference or pointer to vibAng, an array, a struct, the other order of the two. */
 
 int cOmSub::move1() {
     m_Count += g_EmManage.GetSpeedRate();
@@ -7,12 +7,12 @@ int cOmSub::move1() {
     getVibration(vibPos, vibAng);
     switch (m_Step) {
     case STEP_INIT: {
-        f32 sum = m_RateBegin + m_RateEnd;
-        if (sum > 1.0f) {
-            m_RateEnd /= sum;
-            m_RateBegin /= sum;
+        f32 all = m_RateBegin + m_RateEnd;
+        if (all > 1.0f) {
+            m_RateBegin /= all;
+            m_RateEnd /= all;
         }
-        sum = m_RateBegin + m_RateEnd;
+        f32 sum = m_RateBegin + m_RateEnd;
         m_Time1 = m_Time0 * m_RateBegin;
         m_Time3 = m_Time0 * m_RateEnd;
         m_Time2 = m_Time0 - (m_Time1 + m_Time3);
@@ -20,20 +20,20 @@ int cOmSub::move1() {
 
         cVec evenPos;
         cVec allPos;
-        allPos = m_EndPos - m_StartPos;
-        evenPos = allPos * rate;
+        vecSub(m_EndPos, m_StartPos, allPos);
+        vecScale(allPos, rate, evenPos);
         cVec evenAng;
         cVec allAng;
-        allAng = m_EndAng - m_StartAng;
-        evenAng = allAng * rate;
+        vecSub(m_EndAng, m_StartAng, allAng);
+        vecScale(allAng, rate, evenAng);
 
         cVec restPos;
         cVec beginPos;
         cVec endPos;
         if (sum > 0.0f) {
-            restPos = allPos - evenPos;
-            beginPos = restPos * (m_RateBegin / sum);
-            endPos = restPos - beginPos;
+            vecSub(allPos, evenPos, restPos);
+            vecScale(restPos, m_RateBegin / sum, beginPos);
+            vecSub(restPos, beginPos, endPos);
         } else {
             beginPos.set(0.0f, 0.0f, 0.0f);
             endPos.set(0.0f, 0.0f, 0.0f);
@@ -42,34 +42,34 @@ int cOmSub::move1() {
         cVec beginAng;
         cVec endAng;
         if (sum > 0.0f) {
-            restAng = allAng - evenAng;
-            beginAng = restAng * (m_RateBegin / sum);
-            endAng = restAng - beginAng;
+            vecSub(allAng, evenAng, restAng);
+            vecScale(restAng, m_RateBegin / sum, beginAng);
+            vecSub(restAng, beginAng, endAng);
         } else {
             beginAng.set(0.0f, 0.0f, 0.0f);
             endAng.set(0.0f, 0.0f, 0.0f);
         }
 
         if (m_Time1 > 0.0f) {
-            m_AccelPos = beginPos * (2.0f / (m_Time1 * m_Time1));
-            m_AccelAng = beginAng * (2.0f / (m_Time1 * m_Time1));
+            vecScale(beginPos, 2.0f / (m_Time1 * m_Time1), m_AccelPos);
+            vecScale(beginAng, 2.0f / (m_Time1 * m_Time1), m_AccelAng);
         } else {
             m_AccelPos.set(0.0f, 0.0f, 0.0f);
             m_AccelAng.set(0.0f, 0.0f, 0.0f);
         }
         if (m_Time3 > 0.0f) {
-            m_BrakePos = endPos * (-2.0f / (m_Time3 * m_Time3));
-            m_BrakeAng = endAng * (-2.0f / (m_Time3 * m_Time3));
+            vecScale(endPos, -2.0f / (m_Time3 * m_Time3), m_BrakePos);
+            vecScale(endAng, -2.0f / (m_Time3 * m_Time3), m_BrakeAng);
         } else {
             m_BrakePos.set(0.0f, 0.0f, 0.0f);
             m_BrakeAng.set(0.0f, 0.0f, 0.0f);
         }
         if (m_Time2 > 0.0f) {
-            m_SpeedPos = evenPos / m_Time2;
-            m_SpeedAng = evenAng / m_Time2;
+            vecScale(evenPos, 1.0f / m_Time2, m_SpeedPos);
+            vecScale(evenAng, 1.0f / m_Time2, m_SpeedAng);
         } else {
-            m_SpeedPos = m_AccelPos * m_Time1;
-            m_SpeedAng = m_AccelAng * m_Time1;
+            vecScale(m_AccelPos, m_Time1, m_SpeedPos);
+            vecScale(m_AccelAng, m_Time1, m_SpeedAng);
         }
         m_Count = 1.0f;
         m_Step++;
@@ -79,10 +79,10 @@ int cOmSub::move1() {
             cVec pos;
             cVec ang;
             f32 way = m_Count * m_Count * 0.5f;
-            pos = m_AccelPos * way;
-            ang = m_AccelAng * way;
-            pos = pos + vibPos;
-            ang = ang + vibAng;
+            vecScale(m_AccelPos, way, pos);
+            vecScale(m_AccelAng, way, ang);
+            vecAdd(pos, vibPos, pos);
+            vecAdd(ang, vibAng, ang);
             setStartPos();
             addPos(pos);
             addAng(ang);
@@ -96,16 +96,16 @@ int cOmSub::move1() {
             cVec pos;
             cVec ang;
             f32 way = m_Time1 * m_Time1 * 0.5f;
-            pos = m_AccelPos * way;
-            ang = m_AccelAng * way;
+            vecScale(m_AccelPos, way, pos);
+            vecScale(m_AccelAng, way, ang);
             cVec add;
             f32 time = m_Count - m_Time1;
-            add = m_SpeedPos * time;
-            pos = pos + add;
-            add = m_SpeedAng * time;
-            ang = ang + add;
-            pos = pos + vibPos;
-            ang = ang + vibAng;
+            vecScale(m_SpeedPos, time, add);
+            vecAdd(pos, add, pos);
+            vecScale(m_SpeedAng, time, add);
+            vecAdd(ang, add, ang);
+            vecAdd(pos, vibPos, pos);
+            vecAdd(ang, vibAng, ang);
             setStartPos();
             addPos(pos);
             addAng(ang);
@@ -119,25 +119,25 @@ int cOmSub::move1() {
             cVec pos;
             cVec ang;
             f32 way = m_Time1 * m_Time1 * 0.5f;
-            pos = m_AccelPos * way;
-            ang = m_AccelAng * way;
+            vecScale(m_AccelPos, way, pos);
+            vecScale(m_AccelAng, way, ang);
             cVec add;
             cVec even;
             f32 time = m_Count - (m_Time1 + m_Time2);
-            add = m_SpeedPos * m_Time2;
-            pos = pos + add;
-            even = m_SpeedPos * time;
-            add = m_BrakePos * (time * time * 0.5f);
-            pos = pos + even;
-            pos = pos + add;
-            add = m_SpeedAng * m_Time2;
-            ang = ang + add;
-            even = m_SpeedAng * time;
-            add = m_BrakeAng * (time * time * 0.5f);
-            ang = ang + even;
-            ang = ang + add;
-            pos = pos + vibPos;
-            ang = ang + vibAng;
+            vecScale(m_SpeedPos, m_Time2, add);
+            vecAdd(pos, add, pos);
+            vecScale(m_SpeedPos, time, even);
+            vecScale(m_BrakePos, time * time * 0.5f, add);
+            vecAdd(pos, even, pos);
+            vecAdd(pos, add, pos);
+            vecScale(m_SpeedAng, m_Time2, add);
+            vecAdd(ang, add, ang);
+            vecScale(m_SpeedAng, time, even);
+            vecScale(m_BrakeAng, time * time * 0.5f, add);
+            vecAdd(ang, even, ang);
+            vecAdd(ang, add, ang);
+            vecAdd(pos, vibPos, pos);
+            vecAdd(ang, vibAng, ang);
             setStartPos();
             addPos(pos);
             addAng(ang);

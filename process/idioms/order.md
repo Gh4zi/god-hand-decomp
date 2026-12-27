@@ -73,3 +73,5 @@ instruction (the longest chain behind it), then its place in the source. `cc.py`
 - Constants or addresses in front of a loop in another order -> the order of the loop's statements, also over a call; then `loops.py`.
 - In a loop with calls an `addiu` or `lui` of a later block goes up into an earlier one, or stays -> the first scheduler moves over blocks only in loops of at most
   10 blocks and 100 lines of RTL, notes counted. Small inline functions add notes and no code. Probe: a few `{ int x; }` in the loop.
+- `dst = a + b` (also `-`, `* s`) with `cVec`: the game takes the address of `dst` before the calculation, or keeps the test `this != &o` between two local vectors, or stores with `0x10(reg)` of a copied stack address
+  -> `vecAdd(a, b, dst)`, `vecSub`, `vecScale` (`cOmSub.h`), inline functions with `dst` as the last reference. Ours has the address behind the calculation, no test. It took `cOmSub` from 32 and 74% to a match.

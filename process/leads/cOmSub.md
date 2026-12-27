@@ -2,6 +2,7 @@
 
 - A file of its own between `cOmSetParam` and `cOmThrow`: its table of ways to move is at 0x429d80, the `.rodata` of `cOmThrow` begins at 0x429dc0 with "bad_alloc".
 - `m_Type` chooses `move1` (faster, evenly, slower), `move2` (does nothing), `move3` (falls and jumps up again); they return 1 while it moves. Names and members are in the header.
-- Every function has been written; what does not match is in `process/parked/cOmSub/`. Most of it (`move1` 8,064 bytes, `move3` 2,380, `setStartPos` and `setEndPos` 1,224 each)
-  waits for one thing: the right form of the inline functions `addPos`, `addAng`, `moveAngTo` (text and findings in `setStartPos__6cOmSub.cpp`). Begin there; the others follow.
+- All functions match but `move1` (98.07%, one copy of an address) and `setVibration` (waits for the bare conversion pair), both in `process/parked/cOmSub/`.
+- What decided: `vecAdd(a, b, dst)`, `vecSub`, `vecScale` (inline functions of three references, now at the top of `cOmSub.h`) in place of `dst = a + b`: the address of the target is in a register
+  before the calculation, and the test for the same address stays for two local vectors. `(m_Flag & x) == 0` for `bnez`, `!(m_Flag & x)` gives `xori`. `getMovePart()` with `? :` in an inline function of its own.
 - `cOmSetParam` is complete.
