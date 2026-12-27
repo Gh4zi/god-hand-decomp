@@ -205,6 +205,7 @@ enum {
     SCE_GS_ALPHA_2 = 0x43,
     SCE_GS_TEST_1 = 0x47,
     SCE_GS_TEST_2 = 0x48,
+    SCE_GS_PABE = 0x49,
     SCE_GS_FRAME_1 = 0x4C,
     SCE_GS_FRAME_2 = 0x4D,
     SCE_GS_ZBUF_1 = 0x4E,

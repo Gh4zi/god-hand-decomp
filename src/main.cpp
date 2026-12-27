@@ -36,6 +36,7 @@
 #include "libgraph.h"
 #include "memory.h"
 #include "mesh.h"
+#include "packet.h"
 #include "pad.h"
 #include "rnd.h"
 #include "stageData.h"
@@ -48,6 +49,15 @@
 enum {
     ROOM_TITLE = 0x20
 };
+
+enum {
+    DISP_TEX_ADDR = 0xE00 /* where the picture that is drawn lies in the memory of the GS, as a texture */
+};
+
+/* a value and the number of its register, p goes on behind them */
+#define PUT_REG(p, value, no) \
+    *(p)++ = (value); \
+    *(p)++ = (no)
 
 static const PL_FILE_TBL PlFileData[] = {
     {OBJ_ID_OM61, 26},
@@ -98,9 +108,9 @@ const PL_FILE_TBL *PlFileTbl = PlFileData;
 u8 DISPLAY_PAGE = 0;
 u8 DISPLAY_PSM = SCE_GS_PSMCT24;
 u32 FLICKER_RATE = 0x40; /* how much of a line is its own colour, 0x80: all; the rest comes from its neighbours */
-int FLICKER_OFS = 16;    /* the distance of the neighbours in sixteenths of a line */
+u32 FLICKER_OFS = 16;    /* the distance of the neighbours in sixteenths of a line */
 int TimerReset = 0;      /* 1: the interrupt of the picture sets the counter of timer 0 to 0, once */
-int FIELD_OFS = 8;       /* how much lower the second half picture lies, in sixteenths of a line */
+u8 FIELD_OFS = 8;        /* how much lower the second half picture lies, in sixteenths of a line */
 
 static DISP_TEX DispTex[5];
 extern int D_00752D3C; /* only set to 0 */
@@ -195,7 +205,187 @@ void gameInit() {
     NowLoading->init();
 }
 
-INCLUDE_ASM(makeDispPacket__Fi);
+/* isHalf: the game draws half pictures of 224 lines, they are stretched to the whole height */
+void makeDispPacket(int isHalf) {
+    u64 *p = (u64 *)DispPacket;
+
+    if (isHalf == 0) {
+        DISPLAY_W = 512;
+        DISPLAY_WF = 512.0f;
+        DISPLAY_H = 448;
+        DISPLAY_HF = 448.0f;
+        DISPLAY_FULL_H = 448;
+        DISPLAY_TEX_H = 512;
+        DISPLAY_TEX_HF = 512.0f;
+        FILTER_HF = 256.0f;
+        DISPLAY_TOP = 0x800 - 448 / 2;
+        DISPLAY_TOPF = 0x800 - 448 / 2;
+        FILTER_H = 256;
+        DISPLAY_TEX_TW = 9;
+        FILTER_TH = 8;
+        DISPLAY_SCALE_Y = 448.0f / 480.0f;
+        FILTER_SIZE = 0x400;
+        FILTER_ADDR = 0x2800;
+        u32 uncached = 0x30000000; /* the same place, past the cache */
+        if (Sys.m_Field & 1) {
+            sceGsSetHalfOffset((sceGsDrawEnv *)((u32)&Sys.m_DBuff.draw11 | uncached), 0x800, 0x800, 0);
+            sceGsSetHalfOffset2((sceGsDrawEnv *)((u32)&Sys.m_DBuff.draw12 | uncached), 0x800, 0x800, 0);
+        } else {
+            sceGsSetHalfOffset((sceGsDrawEnv *)(uncached | (u32)&Sys.m_DBuff.draw01), 0x800, 0x800, 0);
+            sceGsSetHalfOffset2((sceGsDrawEnv *)(uncached | (u32)&Sys.m_DBuff.draw02), 0x800, 0x800, 0);
+        }
+        int h;
+        int w;
+        int num;
+        if (!Sys.isType578()) {
+            w = DISPLAY_W;
+            num = w / w;
+            h = DISPLAY_H;
+        } else {
+            w = DISPLAY_OUT_W;
+            num = w / w;
+            h = DISPLAY_OUT_H;
+        }
+        DISPLAY_TEX_W = w;
+        DISPLAY_PIC_H = h;
+        u64 *pDma;
+        u64 *pGif;
+        if (!bitCk(Sys.m_StopFlag, 15)) {
+            pDma = p++;
+            *p++ = 0;
+            pGif = p++;
+            *p++ = SCE_GIF_PACKED_AD;
+            PUT_REG(p, SCE_GS_SET_FRAME(DISPLAY_PAGE, w / 64, DISPLAY_PSM, 0), SCE_GS_FRAME_2);
+            PUT_REG(p, 0, SCE_GS_TEXFLUSH);
+            PUT_REG(p, 0, SCE_GS_TEX1_2);
+            PUT_REG(p, 0, SCE_GS_PABE);
+            PUT_REG(p, SCE_GS_SET_ALPHA(1, 2, 2, 0, 0x80), SCE_GS_ALPHA_2);
+            PUT_REG(p, SCE_GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, 1), SCE_GS_TEST_2);
+            PUT_REG(p, SCE_GS_SET_TEX0(DISP_TEX_ADDR, w / 64, SCE_GS_PSMCT32, 9, 9, 1, 0, 0, 0, 0, 0, 0), SCE_GS_TEX0_2);
+            PUT_REG(p, SCE_GS_PRIM_SPRITE | SCE_GS_PRIM_TME | SCE_GS_PRIM_FST | SCE_GS_PRIM_CTXT2, SCE_GS_PRIM);
+            if (!Sys.isType578()) {
+                *p++ = SCE_GS_SET_RGBAQ(FLICKER_RATE, FLICKER_RATE, FLICKER_RATE, 0x80, 0);
+            } else {
+                *p++ = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0);
+            }
+            *p++ = SCE_GS_RGBAQ;
+            PUT_REG(p, SCE_GS_SET_XYOFFSET((0x800 - w / 2) * 16, (0x800 - h / 2) * 16), SCE_GS_XYOFFSET_2);
+            for (int i = 0; i < num; i++) {
+                PUT_REG(p, SCE_GS_SET_SCISSOR(i * w, i * w + w - 1, 0, h - 1), SCE_GS_SCISSOR_2);
+                PUT_REG(p, SCE_GS_SET_UV(i * w * 16 + 8, 8), SCE_GS_UV);
+                PUT_REG(p, SCE_GS_SET_XYZ((0x800 - w / 2 + i * w) * 16, (0x800 - h / 2) * 16, 0x100), SCE_GS_XYZF2);
+                PUT_REG(p, SCE_GS_SET_UV((i + 1) * w * 16 + 8, h * 16 + 8), SCE_GS_UV);
+                PUT_REG(p, SCE_GS_SET_XYZ((0x800 - w / 2 + (i + 1) * w) * 16, (0x800 + h / 2) * 16, 0x100), SCE_GS_XYZF2);
+            }
+            if (!Sys.isType578()) {
+                PUT_REG(p, SCE_GS_PRIM_SPRITE | SCE_GS_PRIM_TME | SCE_GS_PRIM_ABE | SCE_GS_PRIM_FST | SCE_GS_PRIM_CTXT2, SCE_GS_PRIM);
+                PUT_REG(p, SCE_GS_SET_RGBAQ((0x80 - FLICKER_RATE) / 2, (0x80 - FLICKER_RATE) / 2, (0x80 - FLICKER_RATE) / 2, 0x80, 0), SCE_GS_RGBAQ);
+                for (int i = 0; i < num; i++) {
+                    PUT_REG(p, SCE_GS_SET_SCISSOR(i * w, i * w + w - 1, 0, h - 1), SCE_GS_SCISSOR_2);
+                    PUT_REG(p, SCE_GS_SET_UV(i * w * 16 + 8, 8), SCE_GS_UV);
+                    PUT_REG(p, SCE_GS_SET_XYZ((0x800 - w / 2 + i * w) * 16, (0x800 - h / 2) * 16 - FLICKER_OFS, 0x100), SCE_GS_XYZF2);
+                    PUT_REG(p, SCE_GS_SET_UV((i + 1) * w * 16 + 8, DISPLAY_H * 16 + 8), SCE_GS_UV);
+                    PUT_REG(p, SCE_GS_SET_XYZ((0x800 - w / 2 + (i + 1) * w) * 16, (0x800 + h / 2) * 16 - FLICKER_OFS, 0x100), SCE_GS_XYZF2);
+                }
+                for (int i = 0; i < num; i++) {
+                    PUT_REG(p, SCE_GS_SET_SCISSOR(i * w, i * w + w - 1, 0, h - 1), SCE_GS_SCISSOR_2);
+                    PUT_REG(p, SCE_GS_SET_UV(i * w * 16 + 8, 8), SCE_GS_UV);
+                    PUT_REG(p, SCE_GS_SET_XYZ((0x800 - w / 2 + i * w) * 16, (0x800 - h / 2) * 16 + FLICKER_OFS, 0x100), SCE_GS_XYZF2);
+                    PUT_REG(p, SCE_GS_SET_UV((i + 1) * w * 16 + 8, DISPLAY_H * 16 + 8), SCE_GS_UV);
+                    PUT_REG(p, SCE_GS_SET_XYZ((0x800 - w / 2 + (i + 1) * w) * 16, (0x800 + h / 2) * 16 + FLICKER_OFS, 0x100), SCE_GS_XYZF2);
+                }
+            }
+        } else {
+            pDma = p++;
+            *p++ = 0;
+            pGif = p++;
+            *p++ = SCE_GIF_PACKED_AD;
+            PUT_REG(p, SCE_GS_SET_FRAME(DISPLAY_PAGE, w / 64, DISPLAY_PSM, 0), SCE_GS_FRAME_2);
+            PUT_REG(p, 0, SCE_GS_TEXFLUSH);
+            PUT_REG(p, 0, SCE_GS_TEX1_2);
+            PUT_REG(p, 0, SCE_GS_PABE);
+            PUT_REG(p, SCE_GS_SET_ALPHA(1, 2, 2, 0, 0x80), SCE_GS_ALPHA_2);
+            PUT_REG(p, SCE_GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, 1), SCE_GS_TEST_2);
+            PUT_REG(p, SCE_GS_SET_TEX0(DISP_TEX_ADDR, w / 64, SCE_GS_PSMCT32, 9, 9, 1, 0, 0, 0, 0, 0, 0), SCE_GS_TEX0_2);
+            PUT_REG(p, SCE_GS_PRIM_SPRITE | SCE_GS_PRIM_TME | SCE_GS_PRIM_FST | SCE_GS_PRIM_CTXT2, SCE_GS_PRIM);
+            PUT_REG(p, SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0), SCE_GS_RGBAQ);
+            for (int i = 0; i < num; i++) {
+                PUT_REG(p, SCE_GS_SET_SCISSOR(i * w, i * w + w - 1, 0, h - 1), SCE_GS_SCISSOR_2);
+                PUT_REG(p, SCE_GS_SET_UV(i * w * 16 + 8, 8), SCE_GS_UV);
+                PUT_REG(p, SCE_GS_SET_XYZ((0x800 - w / 2 + i * w) * 16, (0x800 - h / 2) * 16, 0x100), SCE_GS_XYZF2);
+                PUT_REG(p, SCE_GS_SET_UV((i + 1) * w * 16 + 8, h * 16 + 8), SCE_GS_UV);
+                PUT_REG(p, SCE_GS_SET_XYZ((0x800 - w / 2 + (i + 1) * w) * 16, (0x800 + h / 2) * 16, 0x100), SCE_GS_XYZF2);
+            }
+        }
+        PUT_REG(p, SCE_GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, 2), SCE_GS_TEST_2);
+        int qwc = ((u32)p - (u32)pDma) / 16;
+        *pDma = DMA_TAG_END | qwc;
+        *pGif = SCE_GIF_SET_TAG(qwc - 1, 1, 0, 0, SCE_GIF_PACKED, 1);
+    } else {
+        DISPLAY_H = 224;
+        DISPLAY_HF = 224.0f;
+        DISPLAY_TEX_H = 256;
+        DISPLAY_TEX_HF = 256.0f;
+        FILTER_HF = 128.0f;
+        DISPLAY_TOP = 0x800 - 224 / 2;
+        DISPLAY_TOPF = 0x800 - 224 / 2;
+        FILTER_H = 128;
+        DISPLAY_TEX_TW = 8;
+        FILTER_TH = 7;
+        DISPLAY_SCALE_Y = 224.0f / 480.0f;
+        FILTER_SIZE = 0x200;
+        FILTER_ADDR = 0x1500;
+        u32 uncached = 0x30000000; /* the same place, past the cache */
+        if (Sys.m_FrameNo & 1) {
+            sceGsSetHalfOffset((sceGsDrawEnv *)((u32)&Sys.m_DBuff.draw11 | uncached), 0x800, 0x800, Sys.m_Field);
+            sceGsSetHalfOffset2((sceGsDrawEnv *)((u32)&Sys.m_DBuff.draw12 | uncached), 0x800, 0x800, Sys.m_Field);
+        } else {
+            sceGsSetHalfOffset((sceGsDrawEnv *)(uncached | (u32)&Sys.m_DBuff.draw01), 0x800, 0x800, Sys.m_Field);
+            sceGsSetHalfOffset2((sceGsDrawEnv *)(uncached | (u32)&Sys.m_DBuff.draw02), 0x800, 0x800, Sys.m_Field);
+        }
+        *p++ = DMA_TAG_END | 0xFD;
+        *p++ = 0;
+        *p++ = SCE_GIF_SET_TAG(0xFC, 1, 0, 0, SCE_GIF_PACKED, 1);
+        *p++ = SCE_GIF_PACKED_AD;
+        PUT_REG(p, SCE_GS_SET_FRAME(DISPLAY_PAGE, DISPLAY_W / 64, DISPLAY_PSM, 0), SCE_GS_FRAME_2);
+        PUT_REG(p, 0, SCE_GS_TEXFLUSH);
+        PUT_REG(p, 0, SCE_GS_TEX1_2);
+        PUT_REG(p, 0, SCE_GS_PABE);
+        PUT_REG(p, SCE_GS_SET_ALPHA(1, 2, 2, 0, 0x80), SCE_GS_ALPHA_2);
+        PUT_REG(p, SCE_GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, 1), SCE_GS_TEST_2);
+        PUT_REG(p, SCE_GS_SET_TEX0(DISP_TEX_ADDR, DISPLAY_W / 64, SCE_GS_PSMCT32, 9, 8, 1, 0, 0, 0, 0, 0, 0), SCE_GS_TEX0_2);
+        PUT_REG(p, SCE_GS_PRIM_SPRITE | SCE_GS_PRIM_TME | SCE_GS_PRIM_FST | SCE_GS_PRIM_CTXT2, SCE_GS_PRIM);
+        PUT_REG(p, SCE_GS_SET_RGBAQ(FLICKER_RATE, FLICKER_RATE, FLICKER_RATE, 0x80, 0), SCE_GS_RGBAQ);
+        u32 field = getSys()->m_Field;
+        for (int i = 0; i < DISPLAY_W; i += 32) {
+            int top = 0x870 - DISPLAY_H / 2;
+            PUT_REG(p, SCE_GS_SET_SCISSOR(i, i + 31, 0, DISPLAY_H - 1), SCE_GS_SCISSOR_2);
+            PUT_REG(p, SCE_GS_SET_UV(8, FIELD_OFS * field + 16), SCE_GS_UV);
+            PUT_REG(p, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2) * 16, top * 16, 0x100), SCE_GS_XYZF2);
+            PUT_REG(p, SCE_GS_SET_UV(DISPLAY_W * 16 | 8, (DISPLAY_H + 1) * 8 + FIELD_OFS * field + 8), SCE_GS_UV);
+            PUT_REG(p, SCE_GS_SET_XYZ((0x800 + DISPLAY_W / 2) * 16, (0x870 + DISPLAY_H / 2) * 16, 0x100), SCE_GS_XYZF2);
+        }
+        PUT_REG(p, SCE_GS_PRIM_SPRITE | SCE_GS_PRIM_TME | SCE_GS_PRIM_ABE | SCE_GS_PRIM_FST | SCE_GS_PRIM_CTXT2, SCE_GS_PRIM);
+        PUT_REG(p, SCE_GS_SET_RGBAQ((0x80 - FLICKER_RATE) / 2, (0x80 - FLICKER_RATE) / 2, (0x80 - FLICKER_RATE) / 2, 0x80, 0), SCE_GS_RGBAQ);
+        for (int i = 0; i < DISPLAY_W; i += 32) {
+            int top = 0x870 - DISPLAY_H / 2;
+            PUT_REG(p, SCE_GS_SET_SCISSOR(i, i + 31, 0, DISPLAY_H - 1), SCE_GS_SCISSOR_2);
+            PUT_REG(p, SCE_GS_SET_UV(8, FIELD_OFS * field + 16), SCE_GS_UV);
+            PUT_REG(p, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2) * 16, top * 16 - FLICKER_OFS, 0x100), SCE_GS_XYZF2);
+            PUT_REG(p, SCE_GS_SET_UV(DISPLAY_W * 16 | 8, (DISPLAY_H + 1) * 8 + FIELD_OFS * field + 8), SCE_GS_UV);
+            PUT_REG(p, SCE_GS_SET_XYZ((0x800 + DISPLAY_W / 2) * 16, (0x870 + DISPLAY_H / 2) * 16 - FLICKER_OFS, 0x100), SCE_GS_XYZF2);
+        }
+        for (int i = 0; i < DISPLAY_W; i += 32) {
+            int top = 0x870 - DISPLAY_H / 2;
+            PUT_REG(p, SCE_GS_SET_SCISSOR(i, i + 31, 0, DISPLAY_H - 1), SCE_GS_SCISSOR_2);
+            PUT_REG(p, SCE_GS_SET_UV(8, FIELD_OFS * field + 16), SCE_GS_UV);
+            PUT_REG(p, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2) * 16, top * 16 + FLICKER_OFS, 0x100), SCE_GS_XYZF2);
+            PUT_REG(p, SCE_GS_SET_UV(DISPLAY_W * 16 | 8, (DISPLAY_H + 1) * 8 + FIELD_OFS * field + 8), SCE_GS_UV);
+            PUT_REG(p, SCE_GS_SET_XYZ((0x800 + DISPLAY_W / 2) * 16, (0x870 + DISPLAY_H / 2) * 16 + FLICKER_OFS, 0x100), SCE_GS_XYZF2);
+        }
+        PUT_REG(p, SCE_GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, 2), SCE_GS_TEST_2);
+    }
+}
 
 void swapDisplay() {
     if (bitCk(&Sys.m_Flag584, 28)) {

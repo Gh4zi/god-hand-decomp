@@ -1,9 +1,13 @@
 # `main` (0x30ac40, 27 functions, 14,664 bytes)
 
-16 functions of the first round stand in `src/main.cpp` with all names, data and variables. Open: seven parked in `process/parked/main/` (each says what is stuck), and
+17 functions stand in `src/main.cpp` with all names, data and variables. Open: eight parked in `process/parked/main/` (each says what is stuck), and
 - `VSyncHandler__Fi`, `TimerHandler__Fi`: plain C++ but for `sync; ei` at the end, see `asm_exit_handler.md`;
-- `makeDispPacket__Fi` (4,652), `drawScaledPicture__Fv` (2,652): packets, not begun. `process/tools/draft.py --unit main` gives a readable text. Pairs (value, register number) through one pointer, the same strips of 32 or 64 points
-  drawn three times: as they are, then moved up and down by `FLICKER_OFS` with the colour `(0x80 - FLICKER_RATE) / 2`. The values are the macros of `libgraph.h`.
+- `drawScaledPicture__Fv` (2,652): parked at 99.25%, its head says what is left (the order of constants in front of three loops).
+
+`makeDispPacket` matched with `PUT_REG(p, value, no)` = `*(p)++ = ..; *(p)++ = ..` and the macros of `libgraph.h`. What it needed: `int i` of its own for each loop; a constant centre in a local
+(`int top = 0x870 - DISPLAY_H / 2;` in the loop) where a plain number was folded into `/ 2`; the order in which `h` and `w` are declared gives their places on the stack; `FLICKER_OFS` u32, `FIELD_OFS` u8.
+A row of plain stores of constants comes out in another order than written: search the order by a script (scores of `try.py --variants`); here the groups "W, H, FULL_H, TEX_H, ..., ADDR last" gave it.
+`draft.py --unit main` without `-f` fails for all functions, because of the declaration of `sceGsSyncVCallback` (a function that returns a function pointer); `-f NAME` works.
 
 What was learned:
 - `getSys()` (`Sys.h`), used for a member, makes the address of `Sys` anew (`lui; addiu` and an offset); `Sys.m_X` takes the address of the member itself (`LoadCoreTask`: 53% to a match).
