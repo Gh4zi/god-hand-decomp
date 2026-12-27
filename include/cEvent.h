@@ -174,7 +174,7 @@ public:
         }
     }
     /* a scene in another room. GUESS: the names of the next four */
-    void setReserveEvent(int no, u16 room, const cVec &pos, f32 angY) {
+    void setReserveEvent(int no, u16 room, cVec pos, f32 angY) {
         clearReserveEventWork();
         m_pReserve->m_EventNo = no;
         m_pReserve->m_RoomNo = room;

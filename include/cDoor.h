@@ -70,5 +70,7 @@ public:
 };
 
 extern cDoor Door;
+extern cVec CasinoPos[2]; /* the places in the casino where the player can come in: cSubScrMap::m_CasinoPos */
+extern f32 CasinoAng[2];
 
 #endif
