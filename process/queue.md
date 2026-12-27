@@ -19,24 +19,25 @@ Written by the main session. A part is `open`, or `lane N` while an agent works 
 | 11 | Effects (`effects.md`): `esp06`, `esp19`, `esp37`, `esp21`, `esp36`, `esp08`, `esp18`, `esp07` (drafted only); `espBase::init` (96.4%); 11 parked of `espSys` (`addFile`, `removeFile` with early returns); the setters of `espEmitter` |
 | 12 | `cOmSetParam`, `cOmItem::R0_wait` (6,736), `cObjBase::KageDraw`, `cOmTrump::Initialize`, `cOmWeapon::R1_boomerang`; then `cOmSub` (10 parked, 14 KB, one form of `addPos` / `addAng` decides them: `cOmSub.md`) |
 
-## Reserve, in this order (27 December 2026: untouched files, from `progress.py --units`)
+## Second round (27 December 2026, when the untouched files are out)
 
 | part | files (open bytes) |
 | --- | --- |
-| U1 | `CustomIDWork` 15,580, `cIDBase` 11,772 |
-| U2 | `r501` 22,068 |
-| U3 | `r100` 11,876, `r700` 11,404 |
-| U4 | `r020` 14,020, `r040` 8,112 |
-| U5 | `r301` 6,908, `r301CannonGame` 7,004, `r301CannonGameId` 1,968, `r301CannonBall` 1,160, `r003`, `ev_hand3`, 4, 5, `ev_tu06` |
-| U6 | `cSeData` 10,768, `cObjSimple` 8,880, `cSkillList` 2,612 |
-| U7 | `cEma6` 11,224, `cOmb0` 4,156, `cOm60` 3,536, `cOm4f` 3,384, `cOmea` 2,572 |
-| U8 | `cScrSpriteDraw` 10,484, `emCloth` 8,496, `HideModelMgr` 5,244 |
-| U9 | `esp03` 11,908, `espStrip` 14,304 |
-| U10 | `cOm51` 3,296, `cOm5c` 2,908, `cOm53` 2,144, `cOm52` 2,132, `cOm5e` 2,008, `PetitDevilId` 4,180, `effEvent`, 0x2cd638, `dbClass`, 0x30eee8 |
-| U11 | `PokerId` 10,476, what is left of `Poker` |
+| V1 | `cModel` 16,616 (19), `cGameObj` 6,252 (14) |
+| V2 | `cCollisionScroll` 12,924 (8), `cArea` 5,444 (19), `obb` 3,416 |
+| V3 | `espEmitter` 12,412 (7), `espWork` 11,340 (15) |
+| V4 | `cOmSub` 14,172 (10; one form of `addPos` / `addAng` decides them), `cOm59` 3,844, `cOl40` 3,500, `cOm60::R0_move` |
+| V5 | `cSnd_2` 11,208 (63), `sde_dir` 4,820, `sde_adx` 8,568 |
+| V6 | `cSubScrShopMain` 8,460 (4), `cSubScrWaza` 6,144 (2), `cSubScr` 3,272 (6), `cSubScrMenu` 2,996 |
+| V7 | `classCFILTER_TAG` 25,240 (14; the row of lane 2 above) |
+| V8 | `emCloth` 8,496 (4), `Cloth` 4,476 (9), `cSescr` 4,372 (9), `HideModelMgr::move` 3,784 |
+| V9 | `DogRace` 6,820 (5), `Slot1` 5,260, `slot_reel` 3,688, `BlackJack::StepDealCard`, the four pictures `Trans`; `cCockPlBar` 4,228, `cCockMiddleBoss` 4,952, `cCockRader` 3,500, `cCockRoulette` 2,816 |
+| V10 | `cGame` 5,316 (10), 0x2b2438 3,208 (10), `cScenario` 2,676, `cSceAtManager` 2,608, `tim2` 3,348, `cCoreSave` 1,740, `cSaveManager` 1,528, `effEvent`, 0x2cd638, `dbClass`, 0x30eee8 |
+| V11 | the parked of `cIDBase` (9), `Quaternion` 9,556 (11) |
 
-1. `r409` 10,640; `cArea` (19 open), `sde_dir` (4,820), `cScenario` (6), `cCoreSave` (5), `cEmSetParam` (3).
+1. `cEmSetParam` (3), `r103` (2), `r204` (4), `r604` (3), `r505`, `r607`.
 2. In one step, when no lane has open work on it: the names of the motion members of `cObjBase` (list in `Quaternion.md`, 56 users).
+4. Assembly to be judged by a second agent, small: `sync; ei` (`asm_exit_handler.md`), `bc0f` (`asm_waitdma.md`).
 3. Leftovers, by cause: `cEm00` `Move` (99.42%), 0x21fd50 (99.55%), 0x214de0 (99.8%), `ckSeePlayer`, 0x249960, `ckJumpUp`; `DogRace` `moveRace` (99.8%), `checkGoal`, `moveBet`, `init`, `moveDoor`; `cSubScrWaza` `trans` (99.5%), `move` (95.8%); `cSubScrShopMain` (4); `cCockPlBar::move` (99.53%), `cCockMiddleBoss::move`, `removeDead`, `reset`, `moveSelect`, `moveColiseum`;
    `pl00` `moveGodReel` (94.6%), 0x1158e8, `R1_jump`; 11 of `Quaternion`; 7 of `espEmitter`; `cMcSave`, `cMcSys`, `cMcBoot` (6); single functions of finished rooms and objects.
 
