@@ -1,9 +1,15 @@
+#include "cFont.h"
 #include "cMessage.h"
 #include "cSnd.h"
 #include "include_asm.h"
 #include "messScript.h"
 #include "stageData.h"
 #include "Sys.h"
+
+enum { MESS_DIGITS = 4 }; /* the message with the letters 0 to 9 */
+
+int isIcon(const u16 *code);
+f32 getIconSize(); /* GUESS: the names of these two */
 
 void cMessage::systemInit() {
     getMessage()->m_pData[DATA_SYSTEM] = (MESS_DATA *)SearchData(Sys.m_pSysData, "MSD", 0);
@@ -204,57 +210,172 @@ int cMessCommon::getCodeSize(u16 code) {
 
 INCLUDE_ASM(getCodeTime__11cMessCommonPCUs);
 
-INCLUDE_ASM(func_002AF348);
+int cMessCommon::getDigitNum(int no) {
+    int num = 1;
 
-INCLUDE_ASM(func_002AF380);
+    for (int limit = 10; no >= limit; limit *= 10) {
+        num++;
+    }
+    return num;
+}
 
-INCLUDE_ASM(setEnvInit__13cMessDrawFont);
+int cMessCommon::getLetterNum(u16 no) {
+    int num = 0;
+    const u16 *code = getMessage()->getMessageAddr(no);
 
-INCLUDE_ASM(setMessage__13cMessDrawFontUs);
+    while (1) {
+        if ((*code >> 15) != 0) {
+            if ((*code & 0xFF00) == 0x8000) {
+                break;
+            }
+        } else {
+            num++;
+        }
+        code += getCodeSize(*code);
+    }
+    return num;
+}
 
-INCLUDE_ASM(setBodyData__13cMessDrawFontPCUsN21);
+void cMessDrawFont::setEnvInit() {
+    m_Flag = 0;
+    setBodyData(0, 0, 0);
+    setRubyData(0, 0);
+    setDrawCounter(0, 0);
+    setDrawPos(0.0f, 0.0f, (eMessDrawFontPosAttr)2);
+    if (Sys.m_Language == cSys::LANGUAGE_JP) {
+        setSpace(2.0f, -10.0f);
+    } else {
+        setSpace(2.0f, -10.0f);
+    }
+    setRubySpace(1.0f, 0.0f);
+    if (Sys.m_Language == cSys::LANGUAGE_JP) {
+        setBaseScale(1.0f, 1.0f);
+        setScale(1.0f, 1.0f);
+    } else {
+        setBaseScale(0.9f, 1.0f);
+        setScale(0.9f, 1.0f);
+    }
+    setFont(3, 0);
+    setRuby(true);
+    setSelect(-1);
+    setOt(6, 0xFFFFFFFF);
+    setZ(65535.0f);
+}
 
-INCLUDE_ASM(setRubyData__13cMessDrawFontPCUsT1);
+void cMessDrawFont::setMessage(u16 no) {
+    const u16 *text = getMessage()->getMessageAddr(no);
+    const u16 *ruby = getMessage()->getRubyAddr(no);
+    setBodyData(text, text, 0);
+    setRubyData(ruby, ruby);
+    setDrawCounter(0, 0xFFFFFFF);
+}
 
-INCLUDE_ASM(setDrawCounter__13cMessDrawFontii);
+void cMessDrawFont::setBodyData(const u16 *text, const u16 *start, const u16 *end) {
+    m_pText = text;
+    m_pStart = start;
+    m_pEnd = end;
+}
 
-INCLUDE_ASM(setDrawPos__13cMessDrawFontff20eMessDrawFontPosAttr);
+void cMessDrawFont::setRubyData(const u16 *ruby, const u16 *start) {
+    m_pRuby = ruby;
+    m_pRubyStart = start;
+}
 
-INCLUDE_ASM(setSpace__13cMessDrawFontff);
+void cMessDrawFont::setDrawCounter(int from, int to) {
+    m_From = from;
+    m_To = to;
+}
 
-INCLUDE_ASM(func_002AF678);
+void cMessDrawFont::setDrawPos(f32 x, f32 y, eMessDrawFontPosAttr attr) {
+    m_PosX = x;
+    m_PosY = y;
+    m_Attr = attr;
+}
 
-INCLUDE_ASM(func_002AF688);
+void cMessDrawFont::setSpace(f32 x, f32 y) {
+    m_SpaceX = x;
+    m_SpaceY = y;
+}
 
-INCLUDE_ASM(setScale__13cMessDrawFontff);
+void cMessDrawFont::setRubySpace(f32 x, f32 y) {
+    m_RubySpaceX = x;
+    m_RubySpaceY = y;
+}
 
-INCLUDE_ASM(setFont__13cMessDrawFontii);
+void cMessDrawFont::setBaseScale(f32 x, f32 y) {
+    m_BaseScaleX = x;
+    m_BaseScaleY = y;
+}
 
-INCLUDE_ASM(func_002AF6B8);
+void cMessDrawFont::setScale(f32 x, f32 y) {
+    m_ScaleX = x;
+    m_ScaleY = y;
+}
 
-INCLUDE_ASM(func_002AF6E0);
+void cMessDrawFont::setFont(int kind, int palette) {
+    m_FontKind = kind;
+    m_Palette = palette;
+}
 
-INCLUDE_ASM(func_002AF708);
+void cMessDrawFont::setRuby(int on) {
+    if (on) {
+        m_Flag |= FLAG_RUBY;
+    } else {
+        m_Flag &= ~FLAG_RUBY;
+    }
+}
 
-INCLUDE_ASM(setOt__13cMessDrawFontii);
+void cMessDrawFont::setShadow(int on) {
+    if (on) {
+        m_Flag |= FLAG_SHADOW;
+    } else {
+        m_Flag &= ~FLAG_SHADOW;
+    }
+}
 
-INCLUDE_ASM(setZ__13cMessDrawFontf);
+void cMessDrawFont::setSelect(int no) {
+    m_Select = no;
+}
+
+void cMessDrawFont::setOt(int type, u32 no) {
+    m_OtType = type;
+    m_OtNo = no;
+}
+
+void cMessDrawFont::setZ(f32 z) {
+    m_Z = z;
+}
 
 INCLUDE_ASM(draw__13cMessDrawFontPfT1);
 
-INCLUDE_ASM(func_002AFC08);
+INCLUDE_ASM(drawLetter__13cMessDrawFontP13MESS_FONT_ENV);
 
-INCLUDE_ASM(func_002AFC48);
+INCLUDE_ASM(drawLetter__13cMessDrawFontPCUsN21P13MESS_FONT_ENViff);
 
-INCLUDE_ASM(func_002AFED0);
+INCLUDE_ASM(drawMessage__13cMessDrawFontUsP13MESS_FONT_ENViff);
 
-INCLUDE_ASM(func_002B0028);
+void cMessDrawFont::drawCode(MESS_FONT_ENV *env) {
+    switch (*m_pCode & 0xFF00) {
+    case 0xA800:
+        drawSelect();
+        break;
+    case 0x9300:
+        drawNumber(env);
+        break;
+    case 0x9400:
+        drawScrollMess(env);
+        break;
+    }
+}
 
-INCLUDE_ASM(func_002B00A0);
+INCLUDE_ASM(drawSelect__13cMessDrawFont);
 
-INCLUDE_ASM(func_002B0208);
+INCLUDE_ASM(drawNumber__13cMessDrawFontP13MESS_FONT_ENV);
 
-INCLUDE_ASM(func_002B0420);
+void cMessDrawFont::drawScrollMess(MESS_FONT_ENV *env) {
+    int time = m_To - m_Time;
+    drawMessage(getScrollMessNo(), env, time, m_X, m_Y);
+}
 
 INCLUDE_ASM(func_002B0480);
 
@@ -266,29 +387,230 @@ INCLUDE_ASM(func_002B0700);
 
 INCLUDE_ASM(func_002B0830);
 
-INCLUDE_ASM(func_002B0908);
+f32 cMessDrawFont::getCodeWidth(const u16 *code, MESS_FONT_ENV *env) {
+    f32 width;
 
-INCLUDE_ASM(func_002B0A58);
+    if ((*code >> 15) != 0) {
+        switch (*code & 0xFF00) {
+        case 0xA800:
+            width = getScaleX(env) * 40.0f;
+            break;
+        case 0x9300:
+            width = getNumberWidth(getNumber(code), env);
+            break;
+        case 0x9400:
+            width = getMessageWidth(getScrollMessNo(), env);
+            break;
+        default:
+            width = 0.0f;
+            break;
+        }
+    } else {
+        if (!isIcon(code)) {
+            width = Font->getWidth(*code) * getScaleX(env);
+        } else {
+            width = getIconSize() * getScaleX(env);
+        }
+    }
+    return width;
+}
 
-INCLUDE_ASM(func_002B0BE0);
+f32 cMessDrawFont::getCodeHeight(const u16 *code, MESS_FONT_ENV *env) {
+    f32 height;
 
-INCLUDE_ASM(func_002B0D68);
+    if ((*code >> 15) != 0) {
+        switch (*code & 0xFF00) {
+        case 0xA800:
+            height = getScaleY(env) * 26.0f;
+            break;
+        case 0x9300:
+            height = getNumberHeight(getNumber(code), env);
+            break;
+        case 0x9400:
+            height = getMessageHeight(getScrollMessNo(), env);
+            break;
+        default:
+            height = 0.0f;
+            break;
+        }
+    } else {
+        if (isIcon(code)) {
+            height = getIconSize() * getScaleY(env);
+            if (m_Flag & FLAG_RUBY) {
+                height += (m_RubySpaceY + 12.0f) * m_ScaleY;
+            }
+        } else {
+            height = Font->getHeight(*code) * getScaleY(env);
+            if (m_Flag & FLAG_RUBY) {
+                height += (m_RubySpaceY + 12.0f) * m_ScaleY;
+            }
+        }
+    }
+    return height;
+}
 
-INCLUDE_ASM(func_002B0EB8);
+f32 cMessDrawFont::getCodeLetterHeight(const u16 *code, MESS_FONT_ENV *env) {
+    f32 height;
 
-INCLUDE_ASM(func_002B0F20);
+    if ((*code >> 15) != 0) {
+        switch (*code & 0xFF00) {
+        case 0xA800:
+            height = getScaleY(env) * 26.0f;
+            break;
+        case 0x9300:
+            height = getNumberHeight(getNumber(code), env);
+            break;
+        case 0x9400:
+            height = getMessageHeight(getScrollMessNo(), env);
+            break;
+        default:
+            height = 0.0f;
+            break;
+        }
+    } else {
+        if (isIcon(code)) {
+            height = getIconSize() * getScaleY(env);
+            if (m_Flag & FLAG_RUBY) {
+                height += (m_RubySpaceY + 12.0f) * m_ScaleY;
+            }
+        } else {
+            height = Font->getLetterHeight(*code) * getScaleY(env);
+            if (m_Flag & FLAG_RUBY) {
+                height += (m_RubySpaceY + 12.0f) * m_ScaleY;
+            }
+        }
+    }
+    return height;
+}
 
-INCLUDE_ASM(func_002B1090);
+f32 cMessDrawFont::getNumberWidth(int no, MESS_FONT_ENV *env) {
+    int digitNum = cMessCommon::getDigitNum(no);
+    f32 width = 0.0f;
+    int unit = 1;
 
-INCLUDE_ASM(func_002B1168);
+    for (u32 i = 1; i < digitNum; i++) {
+        unit *= 10;
+    }
+    while (unit) {
+        int digit = no / unit;
+        u16 code = getMessage()->getMessageAddr(MESS_DIGITS)[digit];
+        width += Font->getWidth(code) * getScaleX(env) + m_SpaceX * m_ScaleX;
+        no -= digit * unit;
+        unit /= 10;
+    }
+    return width - m_SpaceX * m_ScaleX;
+}
 
-INCLUDE_ASM(func_002B1270);
+int cMessDrawFont::isDigit(const u16 *code) {
+    const u16 *digit = getMessage()->getMessageAddr(MESS_DIGITS);
 
-INCLUDE_ASM(func_002B1290);
+    for (u32 i = 0; i < 10; i++, digit++) {
+        if (*code == *digit) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM(func_002B12A0);
+f32 cMessDrawFont::getNumberHeight(int no, MESS_FONT_ENV *env) {
+    int digitNum = cMessCommon::getDigitNum(no);
+    f32 height = 0.0f;
+    int unit = 1;
 
-INCLUDE_ASM(func_002B12D8);
+    for (u32 i = 1; i < digitNum; i++) {
+        unit *= 10;
+    }
+    while (unit) {
+        int digit = no / unit;
+        u16 code = getMessage()->getMessageAddr(MESS_DIGITS)[digit];
+        f32 letter = Font->getHeight(code) * getScaleY(env);
+        if (height < letter) {
+            height = letter;
+        }
+        no -= digit * unit;
+        unit /= 10;
+    }
+    if (m_Flag & FLAG_RUBY) {
+        height += (m_RubySpaceY + 12.0f) * m_ScaleY;
+    }
+    return height;
+}
+
+f32 cMessDrawFont::getMessageWidth(u16 no, MESS_FONT_ENV *env) {
+    f32 width = 0.0f;
+    const u16 *code = getMessage()->getMessageAddr(no);
+
+    while (1) {
+        if ((*code >> 15) != 0) {
+            if ((*code & 0xFF00) == 0x8000) {
+                break;
+            }
+        } else {
+            width += Font->getWidth(*code) * getScaleX(env) + m_SpaceX * m_ScaleX;
+        }
+        code += cMessCommon::getCodeSize(*code);
+    }
+    return width - m_SpaceX * m_ScaleX;
+}
+
+f32 cMessDrawFont::getMessageHeight(u16 no, MESS_FONT_ENV *env) {
+    f32 height = 0.0f;
+    const u16 *code = getMessage()->getMessageAddr(no);
+
+    while (1) {
+        if ((*code >> 15) != 0) {
+            if ((*code & 0xFF00) == 0x8000) {
+                break;
+            }
+        } else {
+            f32 letter = Font->getHeight(*code) * getScaleY(env);
+            if (height < letter) {
+                height = letter;
+            }
+        }
+        code += cMessCommon::getCodeSize(*code);
+    }
+    if (m_Flag & FLAG_RUBY) {
+        height += (m_RubySpaceY + 12.0f) * m_ScaleY;
+    }
+    return height;
+}
+
+int cMessDrawFont::getNumber(const u16 *code) {
+    return getMessage()->m_Number[code[1]];
+}
+
+u16 cMessDrawFont::getScrollMessNo() {
+    return getMessage()->m_ScrollMessNo;
+}
+
+/* the first letters are pictures of the buttons */
+int isIcon(const u16 *code) {
+    switch (*code) {
+    case 0: return 1;
+    case 1: return 1;
+    case 2: return 1;
+    case 3: return 1;
+    case 4: return 1;
+    case 5: return 1;
+    case 6: return 1;
+    case 7: return 1;
+    case 8: return 1;
+    case 9: return 1;
+    case 10: return 1;
+    case 11: return 1;
+    case 12: return 1;
+    case 13: return 1;
+    }
+    return 0;
+}
+
+f32 getIconSize() {
+    if (Sys.m_Language == cSys::LANGUAGE_JP) {
+        return 26.0f;
+    }
+    return 32.0f;
+}
 
 INCLUDE_ASM(func_002B1300);
 

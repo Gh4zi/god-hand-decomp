@@ -15,6 +15,8 @@ public:
     static int isPageEndCode(u16 code);
     static int getCodeSize(u16 code);        /* words, with the arguments */
     static int getCodeTime(const u16 *code); /* GUESS: the name; how much later the text goes on behind it */
+    static int getDigitNum(int no);          /* GUESS: the name */
+    static int getLetterNum(u16 no);         /* GUESS: the name; the letters of a message */
 };
 
 class cMessage {
@@ -70,7 +72,7 @@ public:
     MessScript m_Mess[MESS_NUM];    /* 0x018 */
     u16 m_NextId;                   /* 0xBD8 */
     s16 m_Speed;           /* 0xBDA time that passes in a frame */
-    u8 field_0xbdc[0x10];  /* 0xBDC */
+    int m_Number[4];       /* 0xBDC GUESS: the name; numbers that stand in a text (code 0x9300) */
     s16 m_Answer;          /* 0xBEC: GUESS: what the player chose; 0: yes */
     u16 m_ScrollMessNo;    /* 0xBEE: the line that cCockScroll shows */
     u8 field_0xbf0;        /* 0xBF0 */
@@ -82,25 +84,102 @@ enum eMessDrawFontPosAttr {
     MESS_DRAW_FONT_CENTER = 3
 };
 
-/* Draws a text without a message for it. */
+/* GUESS: the name; how a letter looks, the codes in the text change it */
+struct MESS_FONT_ENV {
+    enum { FLAG_BOLD = 0x1 };
+
+    f32 m_Scale; /* 0x0 */
+    u32 m_Color; /* 0x4 */
+    int m_Flag;  /* 0x8 */
+};
+
+/* Draws a text without a message for it, with the small letters (ruby) above it. */
 class cMessDrawFont {
 public:
+    /* GUESS: the names */
+    enum {
+        FLAG_RUBY = 0x1,
+        FLAG_SHADOW = 0x2,
+        FLAG_FIXED_WIDTH = 0x4
+    };
+
     void setEnvInit();
     void setMessage(u16 no); /* GUESS: the name */
-    void setBodyData(const u16 *text, const u16 *a, const u16 *b);
-    void setRubyData(const u16 *ruby, const u16 *a);
+    void setBodyData(const u16 *text, const u16 *start, const u16 *end);
+    void setRubyData(const u16 *ruby, const u16 *start);
     void setDrawCounter(int from, int to);
     void setDrawPos(f32 x, f32 y, eMessDrawFontPosAttr attr);
-    /* GUESS: the names of these five */
+    /* GUESS: the names from here on */
     void setSpace(f32 x, f32 y);
+    void setRubySpace(f32 x, f32 y);
+    void setBaseScale(f32 x, f32 y);
     void setScale(f32 x, f32 y);
     void setFont(int kind, int palette);
-    void setOt(int type, int no);
+    void setRuby(int on);
+    void setShadow(int on);
+    void setSelect(int no);
+    void setOt(int type, u32 no);
     void setZ(f32 z);
     void draw(f32 *pW, f32 *pH);
 
-    int m_Flag;            /* 0x00 */
-    u8 field_0x04[0x8C];   /* 0x04 */
+    const u16 *drawLetter(MESS_FONT_ENV *env);
+    const u16 *drawLetter(const u16 *text, const u16 *code, const u16 *ruby, MESS_FONT_ENV *env, int time, f32 x, f32 y);
+    void drawMessage(u16 no, MESS_FONT_ENV *env, int time, f32 x, f32 y);
+    void drawCode(MESS_FONT_ENV *env);
+    void drawSelect();
+    void drawNumber(MESS_FONT_ENV *env);
+    void drawScrollMess(MESS_FONT_ENV *env);
+    f32 getCodeWidth(const u16 *code, MESS_FONT_ENV *env);
+    f32 getCodeHeight(const u16 *code, MESS_FONT_ENV *env);
+    f32 getCodeLetterHeight(const u16 *code, MESS_FONT_ENV *env);
+    f32 getNumberWidth(int no, MESS_FONT_ENV *env);
+    int isDigit(const u16 *code);
+    f32 getNumberHeight(int no, MESS_FONT_ENV *env);
+    f32 getMessageWidth(u16 no, MESS_FONT_ENV *env);
+    f32 getMessageHeight(u16 no, MESS_FONT_ENV *env);
+    int getNumber(const u16 *code);
+    u16 getScrollMessNo();
+
+    f32 getScaleX(const MESS_FONT_ENV *env) const { return env->m_Scale * m_BaseScaleX * m_ScaleX; }
+    f32 getScaleY(const MESS_FONT_ENV *env) const { return env->m_Scale * m_BaseScaleY * m_ScaleY; }
+
+    int m_Flag;                  /* 0x00 */
+    const u16 *m_pText;          /* 0x04 */
+    const u16 *m_pRuby;          /* 0x08 */
+    const u16 *m_pStart;         /* 0x0C the text begins to be drawn here */
+    const u16 *m_pEnd;           /* 0x10 0: at its end */
+    const u16 *m_pRubyStart;     /* 0x14 */
+    int m_From;                  /* 0x18 the time of the first letter */
+    int m_To;                    /* 0x1C */
+    f32 m_PosX;                  /* 0x20 */
+    f32 m_PosY;                  /* 0x24 */
+    eMessDrawFontPosAttr m_Attr; /* 0x28 */
+    f32 m_SpaceX;                /* 0x2C between the letters */
+    f32 m_SpaceY;                /* 0x30 between the lines */
+    f32 m_RubySpaceX;            /* 0x34 */
+    f32 m_RubySpaceY;            /* 0x38 */
+    f32 m_BaseScaleX;            /* 0x3C */
+    f32 m_BaseScaleY;            /* 0x40 */
+    f32 m_ScaleX;                /* 0x44 */
+    f32 m_ScaleY;                /* 0x48 */
+    int m_FontKind;              /* 0x4C */
+    int m_Palette;               /* 0x50 */
+    s16 m_Select;                /* 0x54 the answer with the sign; -1: none */
+    int m_OtType;                /* 0x58 */
+    u32 m_OtNo;                  /* 0x5C */
+    f32 m_Z;                     /* 0x60 */
+    /* while it draws */
+    const u16 *m_pCode;          /* 0x64 */
+    const u16 *m_pRubyCode;      /* 0x68 */
+    int m_Time;                  /* 0x6C */
+    f32 m_Width;                 /* 0x70 */
+    f32 m_Height;                /* 0x74 */
+    f32 m_LineWidth;             /* 0x78 */
+    f32 m_LineHeight;            /* 0x7C */
+    f32 m_LineX;                 /* 0x80 where a line begins */
+    f32 m_StartY;                /* 0x84 */
+    f32 m_X;                     /* 0x88 */
+    f32 m_Y;                     /* 0x8C */
     /* size 0x90 */
 };
 
