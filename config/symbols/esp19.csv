@@ -1,0 +1,6 @@
+image,addr,name,from
+main,0x2f1a90,isEsp19Used__Fv,ours
+main,0x61b660,s_Sample,ours
+main,0x61b670,s_IsUsed,ours
+main,0x2f1aa0,__static_initialization_and_destruction_0$esp19,static
+main,0x2f1b40,_GLOBAL_$I$src_esp19.cpp,static
