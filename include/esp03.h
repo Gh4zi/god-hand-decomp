@@ -27,6 +27,9 @@ public:
         JOINT_NO = TUBE_POINT_NUM * TUBE_NUM  /* from here on the places of the joints stand in m_pShape */
     };
 
+    /* the first point of a ball, pointNum for each of its quads. GUESS: the name */
+    u32 getBallPointNo(u32 no, u32 pointNum) const { return m_BallQuadNum * (no * pointNum); }
+
     f32 m_RadiusX;           /* 0x2F0 */
     f32 m_RadiusY;           /* 0x2F4 */
     u32 m_RingPointNum;      /* 0x2F8 points of the two rings of a tube */

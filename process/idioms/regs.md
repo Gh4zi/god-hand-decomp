@@ -104,6 +104,9 @@ So ask for each wrong register: does the value live in one block or in the whole
 - A flag in a saved register although no call lies in its life -> one variable for several blocks far apart. Two saved registers changed over and the numbers of `lreg.py` lie close: look at the order of the `case`s; `li s2,1` in the slot of the last `b` of the comparisons = the body `x = 1; break;` is the first arm.
 - `x = f() & 7` goes through `$v0` and `sltiu s0,v0,1`, ours `andi s0` -> `x = 0; if ((f() & 7) == 0) x = 1;`.
 - **A constant stored to a member gets a later register than ours and is loaded first** (`li a0,3; .. sb a0`, ours `$v0`) -> it is used once more in a branch behind it: the whole `setRno(..)` is written again there, though only one of the four numbers differs (`cEm00::ckHitWall`).
+- **`daddu v1, v0` behind an inline function whose result is a pointer (`getParts()`), ours has no copy** -> one pointer variable for the whole function that gets the result through a local:
+  `cParts *pStart = m_pObj->getParts(7); pParts = pStart; .. pParts->getWorldTranslation();`. Either change alone does nothing (`esp03::update`: 81 to 88% at ten places).
+- `num * (no * 6)` with `no * 6` first and 6 kept outside the loop, ours joins `num * 6` -> the product stands in an inline function with both numbers as parameters (`esp03::getBallPointNo`).
 - An address of a local is kept in a saved register over two far blocks (`addiu s5,sp,0x90` early), the game makes it anew in the second -> one more test between them that is known already
   (`x == 0 && y == 0 && z == 0` right behind `y = 0`): the label with two jumps ends the block of `cse` (`ClothHitLink`).
 - Sum of products whose partial sums are not in the register of the result, all float registers shifted by one -> `dot = a * b; dot += c * d; dot += e * f;` (87% -> 96%, `ClothHitLink`).
