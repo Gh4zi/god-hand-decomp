@@ -35,6 +35,7 @@ public:
     bool initialize(u8 no, const DOG_PARAM &param);
     void release();
 
+    int getName() { return m_Param.m_Name; }
     int getOdds() { return m_Odds; }
     void getParam(DOG_PARAM &param) { param = m_Param; }
     void getPos(cVec &pos) {

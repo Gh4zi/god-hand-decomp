@@ -1,4 +1,9 @@
-/* 99.8%: one `ori $s4, 0xFFFD` (the mask of setDisp in the loop of RACE_INIT) three instructions too late. Excluded: one `i` for the whole function. */
+/* 99.8%: one `ori $s4, 0xFFFD` (the mask ~2 of setDisp in the loop of RACE_INIT) three instructions too late.
+ * Cause (dump of `loop`): the mask lives for one instruction only, so the first pass over the loop leaves it (64 instructions) and the second one takes it
+ * out, behind the counted addresses; the game has it in front of them. `u32 mask = ~2; m_ModelFlag &= mask;` in setDisp gives a MATCH here, but moveBet
+ * (76 instructions in its loop) then takes it out too early. So this loop has some instructions less in front of `loop` (about 57 instead of 64), or
+ * setDisp another form that fits both. Excluded: PI or 1.0f in a local, a pointer to the dog, setSpeed(), getters, the order of the statements, all forms of
+ * setDisp with bitOff / `? :` / a local flag; permute.py for 8 minutes. */
 void DogRace::moveRace() {
     switch (m_SubStep) {
     case RACE_INIT:
