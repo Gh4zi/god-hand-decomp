@@ -5,8 +5,6 @@
    So the comparison with 6 and that with 7 must be loads that the first pass does not join (a label between them?). The other blocks (branches at the end of the arms) follow from it.
    Excluded: methods of the reel with the number of the line, isPrizePatt inside of isSamePatt, `if` with `return` in isPrizePatt or isSamePatt (folded to a range or the results are kept), 700 forms of isChance / isPrizePatt
    for a single picture. Next idea: another type of the parameter or of the result in isSamePatt. */
-#include "Slot1.h"
-
 void Slot1::moveRot() {
     switch (m_SubStep) {
     case 0:

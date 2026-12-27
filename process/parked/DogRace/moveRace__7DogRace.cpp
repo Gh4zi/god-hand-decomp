@@ -3,7 +3,7 @@
  * out, behind the counted addresses; the game has it in front of them. `u32 mask = ~2; m_ModelFlag &= mask;` in setDisp gives a MATCH here, but moveBet
  * (76 instructions in its loop) then takes it out too early. So this loop has some instructions less in front of `loop` (about 57 instead of 64), or
  * setDisp another form that fits both. Excluded: PI or 1.0f in a local, a pointer to the dog, setSpeed(), getters, the order of the statements, all forms of
- * setDisp with bitOff / `? :` / a local flag; permute.py for 8 minutes. */
+ * setDisp with bitOff / `? :` / a local flag. permute.py was started for 8 minutes and had found nothing when last looked at; its end was not seen. */
 void DogRace::moveRace() {
     switch (m_SubStep) {
     case RACE_INIT:

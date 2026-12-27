@@ -5,5 +5,7 @@
   `SetStep()` writes `m_SubStep` first, `BlackJackCard` (`Open`, `Close`, `OpenMove`, `CloseMove`; the card of `Poker` has bits 3 and 4 and another speed), `IsBust(..) ? HAND_BUST : HAND_POINT`, `flagTest` in the loop of `DrawCard` (`bitTest` lets it count down).
   `cVec from(..)` that nothing reads stands in front of `rate` where a card slides.
 - `BlackJackId` ends at 0x1d6da8, `Poker` begins at 0x1d6db0: with the constructor of a card, like `BlackJack` at 0x1d0c78. The end of `BlackJackId` (0x1d69a0 to 0x1d6dac: point displays, `SetFilter`, `SetBetFront`) is the pattern for the end of `PokerId`.
-- `PokerId` is done but for `Trans` (the same picture as `BlackJackId::Trans` and the two `trans` of `DogRace`, `process/parked/DogRaceId/`: solve one, all four follow). `Poker` is written but for `IsTwoPair`, `IsOnePair`, `GetRandom` (`process/parked/Poker/`).
+- `BlackJackId`, `PokerId`, `DogRaceId` and `DogRaceResultId` are complete (the picture behind the numbers: `getStencilCockpitAddr()`). `Poker` is written but for `IsTwoPair`, `IsOnePair`, `GetRandom` (`process/parked/Poker/`).
   What matched there: `IsWaitEnd()` as an inline `bool` with two `return`s; a card that flies: `f32 x = ..; f32 y = ..;` first, then both stores (try it for `BlackJack::StepDealCard`); `SetPrizeTable()` inline; `GetNumber()` of the card returns `int`.
+- `BlackJack::StepDealCard` was not touched in the last session: its headers are unchanged, 90.3% stands. Next: `u32 mask`-like longer lives and the two loop passes (`idioms/loops.md`), a getter for the card (`getCard(i)`), as `DogRaceDog::getName()` solved `DogRace::init`.
+- r020 `titleGameSel` (99.87%) and `titleLevelSel` (94.0%): compiled again with the present headers, the same scores; not worked on.

@@ -12,3 +12,5 @@
 - `COL` is a union with a `u32` and has no constructor, not even an empty one: otherwise it goes over the stack.
 - `SlotReelBase *reel = &m_Reel[1]; if (bitTest(m_Reel[1].m_Flag, ...)) { reel->setStep(...); }`: the address is made in front of the test, the flag is read through `this`.
 - A `while` whose test is not doubled in front of the loop and whose addresses are made anew in it: the condition had two parts (`while (!a && !a)`, 0x1dfde0 and 0x1e4970).
+- `Slot1::moveStart`: tried again with the present headers, 98.2%: an inline `isPrizePatt` 80%, `0xA0000 << Sys.m_Unknown564` (as `pl00` has it) 96%, the flag in a `? :` 89%, `patts[i]` in a local 93%, the tests in another order 92 to 98%. Not tried: `permute.py`; the constant 8 or
+  `g_ps2` taken out in another pass over the loop (`idioms/loops.md`). `moveRot` and the two `move` of `slot_reel` were not touched; the parked texts of `Slot1` need the `#include` lines of `src/Slot1.cpp` (`Sys.h`, `rnd.h`).

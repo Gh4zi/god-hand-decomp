@@ -2,8 +2,6 @@
    Left: the constants in front of the loop: 8 (PATT_TREASURE) needs $s7 and the address of g_ps2 $fp, ours the other way round. tools/lreg.py: 8 has refs 3 / length 60, g_ps2 3 / 54, 1 3 / 52;
    the game needs the length of g_ps2 above that of 8, so its address must come in front of the 8. Excluded: another order of the three tests, a switch, i < 3, the chain of m_SlipNum turned round.
    Next idea: something that uses g_ps2 earlier in the loop; tools/permute.py was not run. */
-#include "Slot1.h"
-
 void Slot1::moveStart() {
     switch (m_SubStep) {
     case 0: {

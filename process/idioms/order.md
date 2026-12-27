@@ -76,3 +76,7 @@ instruction (the longest chain behind it), then its place in the source. `cc.py`
 - `dst = a + b` (also `-`, `* s`) with `cVec`: the game takes the address of `dst` before the calculation, or keeps the test `this != &o` between two local vectors, or stores with `0x10(reg)` of a copied stack address
   -> `vecAdd(a, b, dst)`, `vecSub`, `vecScale` (`cOmSub.h`), inline functions with `dst` as the last reference. Ours has the address behind the calculation, no test. It took `cOmSub` from 32 and 74% to a match.
 - Two addresses made in the other order in `a->m_Rot = rot` (local vector to a member) -> an inline function `set(p, const cVec &rot) { p->m_Rot = rot; }` (`cOl40::moveShake`).
+- **A store through a pointer (`pos[3].w`) stands in front of a constant, ours behind it, and a global is loaded a few places later for the same call** -> the global is read through an inline function that returns a reference
+  (`getStencilCockpitAddr()` of `gp.h`): the load then waits for the store. Solved four `trans` at once; look at every parked call of `Gp_draw_polyFT4`.
+- `lui %hi(Sys+0x58c); addiu; addiu -0x58C` = a flag in front of it was asked for and the answer never read (`DogRace::moveBet`).
+- A sum or a conversion of an argument stands in front of `frand(..)`, ours behind it -> the operands of the comparison are the other way round: `wait * 2 >= frand(0.0f, 100.0f)`.

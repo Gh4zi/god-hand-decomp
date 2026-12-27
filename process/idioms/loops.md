@@ -87,3 +87,12 @@ Do not leave senseless code (`size++; size--;`, results nobody reads) as the ans
 - A loop counts 8 to 1 with `bnel`, ours 7 to 0 with `bgezl` -> a second counter that runs down: `int num = 8; for (int i = 0; num != 0; i++, num--)`.
 - An address of a local is moved out in ours and made anew in the game, or the other way round, by one or two in `life` (`loops.py`): the notes of inline functions count. `a += b` of `cVec` has life 5, `vu0AddVectorXYZ(a.v, b.v)` 3; a copy through one more inline function has one more.
 - `li v0,160` made anew in the body (`&pen[no]`), ours keeps it for the loop -> one of the places that use it stands there once too often (or too seldom): each one adds to `savings`.
+
+## Which of the two passes over a loop took a constant out (`checkGoal`, `moveRace` of `DogRace`)
+
+- The compiler goes over each loop twice. In front of the loop the constants and addresses stand in the order in which they were taken out: constants of the first pass, its counted addresses, the counter that
+  runs down; then those of the second pass. The game has an address in front of `i = 4`, ours behind it -> the loop could not be turned round in the first pass: `i` had one more use, `Foo *p = &m_Foo[i];` in the body in place of `p++`.
+- A constant with a short life (`~2` in `flag &= ~2`) leaves a loop of up to about 60 instructions in the first pass, a bigger one in the second (dump `loop`, `-da`: "not desirable"). A constant behind the addresses, the game has it in front ->
+  it lives longer (`u32 mask = ~2; flag &= mask;`) or the loop was shorter.
+- `~2` on a `u32` gives `lui 0xFFFF; ori 0xFFFD`, `~(1 << no)` of `bitOff` gives `addiu -3`: the constant tells which one was written.
+- Two pointers of a loop have each other's register and `this + n` stands first -> a pointer to another member, used in a later loop, is declared in front of it (`DogRaceDog **ppGoal = m_pGoal;`).
