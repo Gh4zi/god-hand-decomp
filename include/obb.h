@@ -13,7 +13,7 @@ struct cObb {
     /* size 0x60 */
 };
 
-int ObbCheckObb(const cObb &a, const cObb &b, f32 *pDist); /* do they touch? pDist: how far the centers have to be apart */
+bool ObbCheckObb(const cObb &a, const cObb &b, f32 *pDist); /* do they touch? pDist: how far the centers have to be apart */
 void ObbGetNearestPos(const cVec &pos, const cObb &box, cVec &nearest); /* the point of the box that is nearest to pos */
 
 void TriangleGetNearestPos(cVec &nearest, const cVec &pos, const cVec &a, const cVec &b, const cVec &c); /* the point of the triangle */
