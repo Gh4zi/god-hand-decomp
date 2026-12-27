@@ -1,32 +1,10 @@
-/* 81%, 398 of 401 instructions. The loop pass must take ~cIDWork::HIDE (savings 2, life 2) out of the loop, as the constants 5, 6, 1, 4 and -1.0f;
-   in the game it is a stack slot (0xA8). tools/loops.py shows it. Everything else follows from the registers of that.
-   Excluded: one pointer for both arrows (the constant stays too), the arrow in three arms (moved, but 6.0f then stays inside).
-   The four numbers of a mark are not joined to a range because they are read through a getter. Next: what makes the second run of the pass see
-   fewer than 294 instructions, and what begins the statement with the division by 2.5f (nop; nop). */
-/* where each mark lies in the picture: left, top, right, bottom */
-static const f32 s_MarkUv[cCockRader::MARK_NUM][4] = {
-    {0.875f, 0.125f, 0.99f, 0.1875f},
-    {0.87f, 0.5574f, 0.99f, 0.6164f},
-    {0.875f, 0.1875f, 0.99f, 0.25f},
-    {0.875f, 0.0f, 0.99f, 0.0625f},
-    {0.855f, 0.3166f, 0.99f, 0.3949f},
-    {0.875f, 0.0625f, 0.99f, 0.125f},
-    {0.875f, 0.25f, 0.99f, 0.3125f},
-};
-
-/* the size of MARK_EM: the frame, the factor */
-static const f32 s_ScaleKey[5][2] = {
-    {0.0f, 0.0f}, {2.0f, 1.0f}, {3.0f, 1.0f}, {12.0f, 0.0f}, {16.0f, 0.0f},
-};
-
-/* the colour of MARK_EM: the frame, alpha, red, green, blue */
-static const u8 s_ColorKey[5][5] = {
-    {0, 0, 48, 3, 48}, {3, 128, 208, 208, 208}, {4, 128, 208, 208, 208}, {6, 0, 48, 48, 48}, {16, 0, 48, 48, 48},
-};
-
-/* GUESS: the names of the inline functions of this file */
-inline bool isArrow(u8 type) { return type >= cCockRader::MARK_ARROW && type <= cCockRader::MARK_ARROW_EM; }
-
+/* 90.3%, 403 of 401 instructions; needs the includes cObjBaseArray.h, fpu.h, memory.h, mtx.h, objId.h. One decision is left, all other rows follow from it:
+   the second run of the loop pass takes the address of the temporary of the first statement (sp + 0x80, life 5) out of the loop, the game leaves it there
+   and takes only 6.0f (life 5), 1.0f (life 6) and the mask of offFlag() out. It moves when 64 * life >= instructions of the loop: ours 294 (327 in the first run).
+   So the game has 321 to 384 instructions there, and 6.0f a life of 6 or more; about 27 instructions that vanish later are missing.
+   permute.py confirms it: any senseless code that makes the loop longer gives 96.3%.
+   Proven: offFlag(HIDE) for both arrows (show() leaves the mask inside), the tests of the id on `base`, the division by 2.5f as a statement of its own.
+   Excluded (rows get worse): bool functions for the test of the four marks (315), of the id (299), of the two marks (299), a pointer to the mark (386 in all). */
 void cCockRader::move() {
     int num = 0;
     cVec dir;
@@ -37,12 +15,12 @@ void cCockRader::move() {
     m_pPlayer = Getplayer();
     m_pArrowWork->hide();
     m_pArrowEmWork->hide();
-    for (cObjBase **p = objbaseArray.m_pList->m_pBegin; p != objbaseArray.m_pList->m_pEnd && num < MARK_MAX; p++) {
+    for (cObjBase **p = objbaseArray.begin(); p != objbaseArray.end() && num < MARK_MAX; p++) {
         cObjBase *base = *p;
-        cGameObj *obj = (cGameObj *)base;
-        if (!isIdInRange(obj->m_Id, OBJ_ID_EM, OBJ_ID_OM) && !isIdInRange(obj->m_Id, OBJ_ID_OM, OBJ_ID_EF)) {
+        if (!isIdInRange(base->m_Id, OBJ_ID_EM, OBJ_ID_OM) && !isIdInRange(base->m_Id, OBJ_ID_OM, OBJ_ID_EF)) {
             continue;
         }
+        cGameObj *obj = (cGameObj *)*p;
         if (obj->getRaderMark() == -1) {
             continue;
         }
@@ -72,10 +50,10 @@ void cCockRader::move() {
                 continue;
             }
             if (obj->getRaderMark() == MARK_FLASH || obj->getRaderMark() == MARK_EM) {
-                m_pArrowEmWork->show();
+                m_pArrowEmWork->offFlag(cIDWork::HIDE);
                 m_Mark[num].type = MARK_ARROW_EM;
             } else {
-                m_pArrowWork->show();
+                m_pArrowWork->offFlag(cIDWork::HIDE);
                 m_Mark[num].type = MARK_ARROW;
             }
             sceVu0Normalize(dir, dir);
@@ -92,7 +70,8 @@ void cCockRader::move() {
         m_Mark[num].y = -dir.z + 65.0f;
         f32 height = fabsf(obj->m_pPos->y - m_pPlayer->m_pPos->y);
         if (height > 0.5f && height < 3.0f) {
-            m_Mark[num].color = ((u8)((1.0f - (height - 0.5f) / 2.5f) * 122.0f) + 5) << 24 | 0x808080;
+            f32 rate = (height - 0.5f) / 2.5f;
+            m_Mark[num].color = ((u8)((1.0f - rate) * 122.0f) + 5) << 24 | 0x808080;
         } else if (height >= 3.0f) {
             m_Mark[num].color = 0x05808080;
         } else {

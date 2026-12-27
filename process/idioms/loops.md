@@ -12,6 +12,8 @@ Classes `flow`, `code`, `regs` and `order`, when the difference is in or right i
 - `b` back to the top with the exit in the middle -> `sel = 0; while (sel == 0) { ...; if (end) { sel = 1; break; } wait(1); }`.
 - A search loop: `do { if (found) break; if (end) return; i++; } while (1);`, or `do { p = next(p); if (p == NULL) break; if (ok) return p; } while (1); return NULL;`,
   or `if (p[i].isUsed()) continue; found; break;` (the block for "found" then stands in front).
+- A search with `bc1t out; move; b top` that keeps its test at the top (`break`, `goto` and `for (;;)` all give another shape) -> what is done with the element found stands inside:
+  `i = 1; while (1) { if (x < key[i].frame) { rate = ..; m_Scale = ..; break; } i++; }` (`cCockRader::trans`).
 - A variable declared inside the block for "found" stops the turning of the loop: declare it in front.
 - `while (*REG & BIT) { }` tests once before the loop -> behind a call it does; behind an inline function count the rounds: `for (i = 0; *REG & BIT; i++) { }`.
 - A state machine that starts over -> `do { next = 0; switch (..) { .. next = 1; } } while (next);`; if the constants stay inside the body it was `top:` with `goto top;`.

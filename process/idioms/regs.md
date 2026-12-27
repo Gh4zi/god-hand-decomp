@@ -111,6 +111,8 @@ So ask for each wrong register: does the value live in one block or in the whole
   (`x == 0 && y == 0 && z == 0` right behind `y = 0`): the label with two jumps ends the block of `cse` (`ClothHitLink`).
 - Sum of products whose partial sums are not in the register of the result, all float registers shifted by one -> `dot = a * b; dot += c * d; dot += e * f;` (87% -> 96%, `ClothHitLink`).
 - Loads and stores through a pointer are not reordered (`lwc1; mul; swc1; lwc1; ..`), ours loads all first -> the pointer variable is one for several loops (set twice: the compiler no longer knows its base).
+- A sum in another order of the `add.s` and the loads (`cCockRoulette::reset`): `p->x = p->x + a + b;`, not `p->x += a + b;`.
+- A block that copies the next element down in a list is followed by the step in only one arm (`daddu` of the size) -> plain `for (u16 j = i; j < num; j++) { if (j != num - 1) { copy } else { f(); } }` (`cCockMiddleBoss::removeDead`).
 - All reloads of spilled variables go round other scratch registers (`lw a1,0x100(sp)` in the game, ours only `$v0`, `$v1`, `$a0`) -> one single insn in the whole function needed one more register:
   look for the block where the game holds three values in `$v0`, `$v1`, `$a0` and loads a spilled one. That block is wrong in the source, not the 100 places (`ClothMove`: 87% -> 98%).
 - A float has a saved register though no call lies in its life, and the frame is one float too small -> one variable for all angles and rates of the function (`ang`), a second one for limits.
