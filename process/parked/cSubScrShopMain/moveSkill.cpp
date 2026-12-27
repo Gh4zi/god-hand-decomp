@@ -1,5 +1,5 @@
 /* 88%: 3 instructions short. $v1 = 5 before the test of the slider's number (sltu 5, num: a comparison > with a value that is known to be 5, not a constant);
-   SkillListManager::getNum() and `else if` with show() twice are right (81 -> 88%); next: the sale's loop, its names and prices in another order */
+   g_SkillList::getNum() and `else if` with show() twice are right (81 -> 88%); next: the sale's loop, its names and prices in another order */
 void cSubScrShopMain::moveSkill() {
     SKILL_DATA *pData;
     m_pPl->m_Rot = cVec(0.0f, 0.0f, 0.0f);
@@ -30,18 +30,18 @@ void cSubScrShopMain::moveSkill() {
     case LIST_STEP_START:
         switch (getSubScr()->m_ShopNo) {
         case SHOP_BUY:
-            SkillListManager.RenewList(cSkillListManager::LIST_BUY);
+            g_SkillList.RenewList(cSkillListManager::LIST_BUY);
             break;
         case SHOP_SELL:
-            SkillListManager.RenewList(cSkillListManager::LIST_SELL);
+            g_SkillList.RenewList(cSkillListManager::LIST_SELL);
             break;
         }
-        SkillListManager.DataSort_SortNo();
+        g_SkillList.DataSort_SortNo();
         break;
     case LIST_STEP_LIST:
-        pData = SkillListManager.GetSaveData(m_Top + m_Line);
+        pData = g_SkillList.GetSaveData(m_Top + m_Line);
         if (pData) {
-            if (SkillListManager.getNum()) {
+            if (g_SkillList.getNum()) {
                 m_pWork[WORK_HELP]->m_MessageNo = pData->m_SkillNo + MESS_SKILL_HELP;
                 m_pWork[WORK_HELP + 1]->m_MessageNo = pData->m_SkillNo + MESS_SKILL_HELP;
             } else {
@@ -89,16 +89,16 @@ void cSubScrShopMain::moveSkill() {
             m_pListWork[LIST_PRICE + i]->m_Number = 0;
             m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
             m_pListWork[LIST_HAVE + i]->show();
-            if (i < SkillListManager.getNum()) {
-                pData = SkillListManager.GetSaveData(m_Top + i);
+            if (i < g_SkillList.getNum()) {
+                pData = g_SkillList.GetSaveData(m_Top + i);
                 if (pData) {
                     m_pListWork[LIST_NAME + i]->m_MessageNo = pData->m_NameNo + MESS_SKILL_NAME;
                     m_pListWork[LIST_PRICE + i]->m_Number = pData->m_Price;
-                    if (SkillListManager.ckData(m_Top + i) == -1 && CoreSave.getGold() >= m_pListWork[LIST_PRICE + i]->m_Number) {
+                    if (g_SkillList.ckData(m_Top + i) == -1 && CoreSave.getGold() >= m_pListWork[LIST_PRICE + i]->m_Number) {
                         m_pListWork[LIST_HAVE + i]->hide();
                         m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE;
                         if (!CoreSave.ckClearStage(pData->m_Stage + 1) && pData->m_Stage && !CoreSave.getClearNum()) {m_pListWork[LIST_NEW + i]->show();} else if (pData->m_Stage == 9 && CoreSave.getClearNum() == 1 && !CoreSave.ckClearStage(1)) {m_pListWork[LIST_NEW + i]->show();}
-                    } else if (SkillListManager.ckData(m_Top + i) != -1) {
+                    } else if (g_SkillList.ckData(m_Top + i) != -1) {
                         m_pListWork[LIST_HAVE + i]->show();
                         m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
                     } else {
@@ -119,8 +119,8 @@ void cSubScrShopMain::moveSkill() {
             m_pListWork[LIST_NAME + i]->m_MessageNo = MESS_NO_NAME;
             m_pListWork[LIST_PRICE + i]->m_Number = 0;
             m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
-            if (i < SkillListManager.getNum()) {
-                pData = SkillListManager.GetSaveData(m_Top + i);
+            if (i < g_SkillList.getNum()) {
+                pData = g_SkillList.GetSaveData(m_Top + i);
                 int isSet = 0;
                 if (pData) {
                     u16 j;
@@ -148,15 +148,15 @@ void cSubScrShopMain::moveSkill() {
         }
         break;
     }
-u32 num = SkillListManager.getNum();
+u32 num = g_SkillList.getNum();
 num = num > LINE_NUM - 1 ? num : LINE_NUM;
     m_pListWork[LIST_SLIDER]->m_ScaleY = (f32)LINE_NUM / num;
     m_pListWork[LIST_SLIDER]->m_Y = m_pListWork[LIST_SLIDER]->m_pParam->m_Y
         + m_pListWork[LIST_SLIDER]->m_pParam->m_H * (1.0f - m_pListWork[LIST_SLIDER]->m_ScaleY) * (m_Top / ((f32)num - LINE_NUM));
-    if (SkillListManager.GetSaveData(m_Top + m_Line) && m_Cursor2 != LIST_STEP_END
-        && ((u8)m_pPl->m_Rno2 < 3 || m_SkillNo != SkillListManager.GetSaveData(m_Top + m_Line)->m_SkillNo) && SkillListManager.getNum()) {
-        m_pPl->SubscreenMotSet(SkillListManager.GetSaveData(m_Top + m_Line)->m_SkillNo);
-        m_SkillNo = SkillListManager.GetSaveData(m_Top + m_Line)->m_SkillNo;
+    if (g_SkillList.GetSaveData(m_Top + m_Line) && m_Cursor2 != LIST_STEP_END
+        && ((u8)m_pPl->m_Rno2 < 3 || m_SkillNo != g_SkillList.GetSaveData(m_Top + m_Line)->m_SkillNo) && g_SkillList.getNum()) {
+        m_pPl->SubscreenMotSet(g_SkillList.GetSaveData(m_Top + m_Line)->m_SkillNo);
+        m_SkillNo = g_SkillList.GetSaveData(m_Top + m_Line)->m_SkillNo;
         memset(m_PowerTime, 0, sizeof(m_PowerTime));
         m_PowerNo = 0;
         m_PlFlagOld = 0;

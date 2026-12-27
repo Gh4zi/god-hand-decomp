@@ -62,11 +62,88 @@ void Gp_init_kage(GP_KAGE_WORK *p) {
     p->zbufEnd.set(SCE_GS_SET_ZBUF(0xF8, SCE_GS_PSMZ16S, 0), SCE_GS_ZBUF_1);
 }
 
-INCLUDE_ASM(setKageQuad__FPQ212GP_KAGE_WORK4QUADRC4cVecRC10QuaternionUcf);
+/* the place in the picture. GUESS: the name */
+inline void getScreenPos(int *dst, const cMatrix &mtx, cVec pos) {
+    sceVu0RotTransPers(dst, mtx.m, pos.v, 1);
+}
 
-INCLUDE_ASM(clearKageQuad__FPQ212GP_KAGE_WORK4QUAD);
+void setKageQuad(GP_KAGE_WORK::QUAD *pQuad, const cVec &pos, const Quaternion &rot, u8 alpha, f32 size) {
+    cMatrix mtx;
+    cVec scale(size, 1.0f, size);
+    MtxInitCoord(mtx, pos, rot, scale);
+    static cVec Corner[4] = {
+        cVec(1.0f, 0.0f, 1.0f),
+        cVec(1.0f, 0.0f, -1.0f),
+        cVec(-1.0f, 0.0f, 1.0f),
+        cVec(-1.0f, 0.0f, -1.0f),
+    };
+    u32 clip;
+    {
+        cMatrix clipMtx;
+        sceVu0FVECTOR v;
+        MtxMultiply(clipMtx, pCamWork->m_ClipMtxWide, mtx);
+        clip = ApplyMatrixClip(v, clipMtx, Corner[0]);
+        clip <<= 6;
+        clip |= ApplyMatrixClip(v, clipMtx, Corner[1]);
+        clip <<= 6;
+        clip |= ApplyMatrixClip(v, clipMtx, Corner[2]);
+        clip <<= 6;
+        clip |= ApplyMatrixClip(v, clipMtx, Corner[3]);
+    }
+    if ((clip & 0xFFFFFF) == 0) {
+        f32 q = 1.0f;
+        sceVu0IVECTOR xyz[4];
+        MtxMultiply(mtx, pCamWork->m_ScreenMtx, mtx);
+        for (int i = 0; i < 4; i++) {
+            getScreenPos(xyz[i], mtx, Corner[i]);
+        }
+        pQuad->vtx[0].xyz.data = SCE_GS_SET_XYZ(xyz[0][0], xyz[0][1], xyz[0][2]);
+        pQuad->vtx[1].xyz.data = SCE_GS_SET_XYZ(xyz[1][0], xyz[1][1], xyz[1][2]);
+        pQuad->vtx[2].xyz.data = SCE_GS_SET_XYZ(xyz[2][0], xyz[2][1], xyz[2][2]);
+        pQuad->vtx[3].xyz.data = SCE_GS_SET_XYZ(xyz[3][0], xyz[3][1], xyz[3][2]);
+        pQuad->rgbaq.data = SCE_GS_SET_RGBAQ(0xFF, 0xFF, 0xFF, alpha, *(u32 *)&q);
+    } else {
+        clearKageQuad(pQuad);
+    }
+}
 
-INCLUDE_ASM(Draw_Line2__FPC4cVecUiUib);
+/* nothing is seen of it */
+void clearKageQuad(GP_KAGE_WORK::QUAD *pQuad) {
+    f32 q = 1.0f;
+    pQuad->rgbaq.data = SCE_GS_SET_RGBAQ(0, 0, 0, 0, *(u32 *)&q);
+    pQuad->vtx[3].xyz.data = 0;
+    pQuad->vtx[2].xyz.data = 0;
+    pQuad->vtx[1].xyz.data = 0;
+    pQuad->vtx[0].xyz.data = 0;
+}
+
+void Draw_Line2(const cVec *pos, u32 num, u32 color, bool zTest) {
+    if (bitCkTop(Sys.m_Flag58c, 1)) {
+        return;
+    }
+    GP_INFO info;
+    if (!zTest) {
+        info.m_Flag = GP_INFO::TEST;
+        info.m_Test = SCE_GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, 1);
+    }
+    u32 lastOut = 0;
+    for (u32 i = 0; i < num; i++) {
+        u32 out = 0;
+        cVec v;
+        MtxApply(v.v, pCamWork->m_ScreenMtx, pos[i]);
+        if (v.w < 0.1f) {
+            out = 0x80;
+        }
+        VecDiv(v.v, v.w);
+        if (v.x < 0.0f || v.x > 4095.9f || v.y < 0.0f || v.y > 4095.9f) {
+            out = 0x80;
+        }
+        if (i != 0 && out == 0 && lastOut == 0) {
+            Gp_draw_line((const f32 (*)[4])&pos[i - 1], color, 0, OT_TYPE_8, 2, &info);
+        }
+        lastOut = out;
+    }
+}
 
 INCLUDE_ASM(Draw_Line_sc__FPA3_fUiUib);
 
@@ -77,7 +154,52 @@ void Draw_Poly_sc(const f32 (*pos)[4], u32 color) {
     Gp_draw_poly4(pos, color, 1, 0, OT_TYPE_8, 2);
 }
 
-INCLUDE_ASM(drawCircleLine__FPC4cVecT0fUi);
+void drawCircleLine(const cVec *pStart, const cVec *pEnd, f32 radius, u32 color) {
+    cVec line[5];
+    cVec dir = *pEnd - *pStart;
+    f32 lenXZ = fpuSqrt(dir.x * dir.x + dir.z * dir.z);
+    f32 len = fpuSqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
+    cMatrix mtx;
+    mtx.setUnit();
+    MtxRotX(mtx, -capVu0Atan2(dir.y, lenXZ));
+    MtxRotY(mtx, capVu0Atan2(dir.x, dir.z));
+    MtxCopyTrans(mtx, *pStart);
+    cVec pos[18] = {
+        cVec(-radius, 0.0f, 0.0f),
+        cVec(-radius / 1.414f, radius / 1.414f, 0.0f),
+        cVec(0.0f, radius, 0.0f),
+        cVec(radius / 1.414f, radius / 1.414f, 0.0f),
+        cVec(radius, 0.0f, 0.0f),
+        cVec(radius / 1.414f, -radius / 1.414f, 0.0f),
+        cVec(0.0f, -radius, 0.0f),
+        cVec(-radius / 1.414f, -radius / 1.414f, 0.0f),
+        cVec(-radius, 0.0f, 0.0f),
+        cVec(-radius, 0.0f, len),
+        cVec(-radius / 1.414f, radius / 1.414f, len),
+        cVec(0.0f, radius, len),
+        cVec(radius / 1.414f, radius / 1.414f, len),
+        cVec(radius, 0.0f, len),
+        cVec(radius / 1.414f, -radius / 1.414f, len),
+        cVec(0.0f, -radius, len),
+        cVec(-radius / 1.414f, -radius / 1.414f, len),
+        cVec(-radius, 0.0f, len),
+    };
+    for (int i = 0; i < 18; i++) {
+        MtxApply(pos[i].v, mtx.m, pos[i].v);
+    }
+    Draw_Line2(&pos[0], 9, color, true);
+    Draw_Line2(&pos[9], 9, color, true);
+    int num = 8; /* the lines between the two circles */
+    for (int i = 0; num != 0; i++, num--) {
+        line[0].x = pos[i].x;
+        line[0].y = pos[i].y;
+        line[0].z = pos[i].z;
+        line[1].x = pos[i + 9].x;
+        line[1].y = pos[i + 9].y;
+        line[1].z = pos[i + 9].z;
+        Draw_Line2(line, 2, color, true);
+    }
+}
 
 /* the three axes of a matrix: x red, y green, z blue, grey below zero */
 void drawLocator(const cMatrix &mtx, f32 size) {

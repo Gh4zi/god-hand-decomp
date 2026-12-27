@@ -45,10 +45,10 @@ void cSubScrWaza::move() {
         m_pWork[WORK_CURSOR]->hide();
         m_pWork[WORK_BACK]->show();
     }
-    if (SkillListManager.getNum() > LINE_NUM) {
-        m_pListWork[LIST_SLIDER_SIZE]->m_ScaleY = 8.0f / SkillListManager.getNum();
+    if (g_SkillList.getNum() > LINE_NUM) {
+        m_pListWork[LIST_SLIDER_SIZE]->m_ScaleY = 8.0f / g_SkillList.getNum();
         m_pListWork[LIST_SLIDER]->m_Y = m_pListWork[LIST_SLIDER]->m_pParam->m_Y
-            + m_pListWork[LIST_SLIDER_SIZE]->m_pParam->m_H * (1.0f - m_pListWork[LIST_SLIDER_SIZE]->m_ScaleY) * (m_Top / (SkillListManager.getNum() - 8.0f));
+            + m_pListWork[LIST_SLIDER_SIZE]->m_pParam->m_H * (1.0f - m_pListWork[LIST_SLIDER_SIZE]->m_ScaleY) * (m_Top / (g_SkillList.getNum() - 8.0f));
     } else {
         m_pListWork[LIST_SLIDER_SIZE]->m_ScaleY = 1.0f;
         m_pListWork[LIST_SLIDER]->m_Y = m_pListWork[LIST_SLIDER]->m_pParam->m_Y;
@@ -92,7 +92,7 @@ void cSubScrWaza::move() {
             m_pWork[WORK_COMBO + i]->m_TexNo = TEX_NAME_DARK;
         }
         if (i < CoreSave.getComboMax(0)) {
-            pData = SkillListManager.GetData(CoreSave.getCombo(0, i));
+            pData = g_SkillList.GetData(CoreSave.getCombo(0, i));
             if (!pData) {
                 continue;
             }
@@ -137,7 +137,7 @@ if (i < m_ComboST - 1 && (m_Cursor == STEP_COMBO || m_Page == PAGE_COMBO || m_Cu
         } else {
             m_pWork[WORK_KEY + i]->m_TexNo = TEX_NAME_DARK;
         }
-        pData = SkillListManager.GetData(CoreSave.getCombo(i + 1, 0));
+        pData = g_SkillList.GetData(CoreSave.getCombo(i + 1, 0));
         if (!pData) {
             m_pWork[WORK_KEY + i]->m_MessageNo = MESS_NO_NAME;
         } else {
@@ -178,7 +178,7 @@ if (i < m_ComboST - 1 && (m_Cursor == STEP_COMBO || m_Page == PAGE_COMBO || m_Cu
                 m_pPl->SubscreenMode(1);
             }
         } else if (m_Page == PAGE_COMBO) {
-            if (CoreSave.getComboMax(0) > m_Select && SkillListManager.GetData(CoreSave.getCombo(0, m_Select))
+            if (CoreSave.getComboMax(0) > m_Select && g_SkillList.GetData(CoreSave.getCombo(0, m_Select))
                 && ((u8)m_pPl->m_Rno2 < 3 || m_SkillNo != CoreSave.getCombo(0, m_Select))) {
                 m_pPl->SubscreenMotSet(CoreSave.getCombo(0, m_Select));
                 m_SkillNo = CoreSave.getCombo(0, m_Select);
@@ -188,7 +188,7 @@ if (i < m_ComboST - 1 && (m_Cursor == STEP_COMBO || m_Page == PAGE_COMBO || m_Cu
                 m_pPl->field_0x3ac = 0;
             }
         } else {
-            if (SkillListManager.GetData(CoreSave.getCombo(m_Select + 1, 0))
+            if (g_SkillList.GetData(CoreSave.getCombo(m_Select + 1, 0))
                 && ((u8)m_pPl->m_Rno2 < 3 || m_SkillNo != CoreSave.getCombo(m_Select + 1, 0))) {
                 m_pPl->SubscreenMotSet(CoreSave.getCombo(m_Select + 1, 0));
                 m_SkillNo = CoreSave.getCombo(m_Select + 1, 0);
@@ -200,7 +200,7 @@ if (i < m_ComboST - 1 && (m_Cursor == STEP_COMBO || m_Page == PAGE_COMBO || m_Cu
         }
         break;
     case STEP_LIST:
-        pData = SkillListManager.GetSaveData(m_Top + m_Line);
+        pData = g_SkillList.GetSaveData(m_Top + m_Line);
         if (pData && ((u8)m_pPl->m_Rno2 < 3 || m_SkillNo != pData->m_SkillNo)) {
             m_pPl->SubscreenMotSet(pData->m_SkillNo);
             m_SkillNo = pData->m_SkillNo;
@@ -243,7 +243,7 @@ if (i < m_ComboST - 1 && (m_Cursor == STEP_COMBO || m_Page == PAGE_COMBO || m_Cu
     }
     m_pListWork[LIST_CURSOR]->m_Y = LineY[m_Line];
     m_pListWork[LIST_SHOP_HELP]->show();
-    pData = SkillListManager.GetSaveData(m_Top + m_Line);
+    pData = g_SkillList.GetSaveData(m_Top + m_Line);
     if (pData && m_Cursor == STEP_LIST) {
         if (CoreSave.getSkill((PL_SKILL)pData->m_SkillNo) == cSkillListManager::SKILL_SHOP) {
             m_pListWork[LIST_SHOP_HELP]->m_Y = m_pListWork[LIST_SHOP + m_Line]->m_Y - 23.0f;
@@ -258,10 +258,10 @@ if (i < m_ComboST - 1 && (m_Cursor == STEP_COMBO || m_Page == PAGE_COMBO || m_Cu
         m_pListWork[LIST_NAME + i]->m_TexNo = TEX_NAME_DARK;
         m_pListWork[LIST_SHOP + i]->hide();
         m_pListWork[LIST_NEW + i]->hide();
-        if (i >= SkillListManager.getNum()) {
+        if (i >= g_SkillList.getNum()) {
             m_pListWork[LIST_NO + i]->m_Number = 0;
         } else {
-            pData = SkillListManager.GetSaveData(m_Top + i);
+            pData = g_SkillList.GetSaveData(m_Top + i);
             if (pData) {
 u32 j = 0;                int isSet = 0;
                 m_pListWork[LIST_NO + i]->m_Number = pData->m_SortNo + 1;
@@ -285,7 +285,7 @@ u32 j = 0;                int isSet = 0;
                 } else {
                     m_pListWork[LIST_NAME + i]->m_TexNo = TEX_NAME;
                 }
-                if (SkillListManager.ckNewData(m_Top + i)) {
+                if (g_SkillList.ckNewData(m_Top + i)) {
                     m_pListWork[LIST_NEW + i]->show();
                 }
                 if (CoreSave.getSkill((PL_SKILL)pData->m_SkillNo) == cSkillListManager::SKILL_SHOP) {
@@ -300,7 +300,7 @@ u32 j = 0;                int isSet = 0;
     if (m_Cursor == STEP_LIST) {
         int isFound = 0;
         for (u32 j = 0; j < CoreSave.getComboMax(0); j++) {
-            pData = SkillListManager.GetSaveData(m_Top + m_Line);
+            pData = g_SkillList.GetSaveData(m_Top + m_Line);
             if (pData && CoreSave.getCombo(0, j) == pData->m_SkillNo) {
                 m_pWork[WORK_USED]->show();
                 m_pWork[WORK_USED]->m_MessageNo = MESS_USED;
@@ -325,7 +325,7 @@ u32 j = 0;                int isSet = 0;
         }
         if (!isFound) {
             for (u32 j = 1; j < KEY_NUM + 1; j++) {
-                pData = SkillListManager.GetSaveData(m_Top + m_Line);
+                pData = g_SkillList.GetSaveData(m_Top + m_Line);
                 if (pData && CoreSave.getCombo(j, 0) == pData->m_SkillNo) {
                     int button = 0;
                     m_pWork[WORK_USED]->show();
@@ -378,7 +378,7 @@ u32 j = 0;                int isSet = 0;
         }
         break;
     case STEP_LIST:
-        pData = SkillListManager.GetSaveData(m_Top + m_Line);
+        pData = g_SkillList.GetSaveData(m_Top + m_Line);
         if (pData) {
             setSkillKind(pData->m_SkillNo);
         }

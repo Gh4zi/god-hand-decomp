@@ -49,6 +49,12 @@ void MtxInitRotY(cMatrix &m, f32 ang);
 inline void MtxInitUnit(cMatrix &mtx) { sceVu0UnitMatrix(mtx.m); }
 inline void MtxRotVec(cMatrix &mtx, const cVec &rot) { sceVu0RotMatrix(mtx.m, mtx.m, rot.v); }
 inline void MtxApply(f32 (&dst)[4], const cMatrix &mtx, const cVec &src) { sceVu0ApplyMatrix(dst, mtx, src); }
+inline void MtxApply(f32 (&dst)[4], const f32 (&mtx)[4][4], const f32 (&src)[4]) { sceVu0ApplyMatrix(dst, mtx, src); }
+inline void MtxRotX(cMatrix &mtx, f32 ang) { sceVu0RotMatrixX(mtx.m, mtx.m, ang); }
+inline void MtxRotY(cMatrix &mtx, f32 ang) { sceVu0RotMatrixY(mtx.m, mtx.m, ang); }
+inline void MtxCopyTrans(cMatrix &mtx, const cVec &trans) { sceVu0CopyVector(mtx.m[3], trans.v); }
+/* dst /= q. GUESS: the name */
+inline void VecDiv(f32 (&dst)[4], f32 q) { sceVu0DivVector(dst, dst, q); }
 inline void MtxMul(cMatrix &mtx, const cMatrix &o) { sceVu0MulMatrix(mtx.m, mtx.m, o.m); }
 
 inline cVec &cVec::operator*=(const cMatrix &m) {

@@ -31,6 +31,7 @@ main,0x2a2358,saveFilter__16classCFILTER_TAGP16ROOM_FILTER_DATAPC11FILTER_WORK,o
 main,0x2a2818,setRoomFilter__16classCFILTER_TAGi,ours
 main,0x2a2d60,sortPoint__FPsPUiii,static
 main,0x2a2ed0,makeClut__FP19CLUT_COLOR_SET_WORKPUiiUi,ours
+main,0x2a38e8,ApplyMatrixClip__FPfPA3_CfPCf,ours
 main,0x2a39a8,func_002A39A8__16classCFILTER_TAG,ours
 main,0x3c1200,FilClutFlag4,ours
 main,0x3c1b00,FilClutFlag1,ours

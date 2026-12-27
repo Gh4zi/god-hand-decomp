@@ -35,7 +35,7 @@ void cSubScrMenu::move() {
     int numLast = CoreSave.getKillEmNum(5);
     u32 rate = (u32)((num1 + num2 * 2.0f + num3 * 3.0f + numLast * 5.0f) / num * 10.0f);
     m_pWork[WORK_KILL_RATE]->m_Number = rate;
-    m_pWork[WORK_SKILL_NUM]->m_Number = SkillListManager.m_Num;
+    m_pWork[WORK_SKILL_NUM]->m_Number = g_SkillList.m_Num;
     m_pWork[WORK_SKILL_MAX]->m_Number = PL_SKILL_NUM;
     u32 hour;
     u32 minute;
