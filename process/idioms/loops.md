@@ -37,6 +37,8 @@ asm gives a window for the number of instructions at that time, and instructions
 - steps: `a -= x; a *= y; a += x;`; code that stands twice and is joined later: `if (a) { if (b) x = 1; else x = 0; } else { x = 0; }`;
 - block notes of inline functions between a constant and its use lengthen its `life`.
 
+- the `%hi` of global objects (`g_X.f()`) taken out of a loop, or `lui v0; addiu a0,v0` for `lui a0; addiu a0,a0` at each call -> `inline cX &X() { return g_X; }` in the header, used as `X().f()` (`cOmSetParam::setOmData`).
+
 Do not leave senseless code (`size++; size--;`, results nobody reads) as the answer: it only shows how many instructions are missing. Look for the getter.
 
 - A constant stays inside in the game, ours takes it out: too many instructions are missing, or it is a variable set inside the body and used in another block:

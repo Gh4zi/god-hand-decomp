@@ -2,19 +2,31 @@
 #ifndef COMSETPARAM_H
 #define COMSETPARAM_H
 
+#include "cOmBase.h"
 #include "types.h"
 
-/* GUESS: the names of the members */
+/* GUESS: the names of the types and of the members */
+struct OM_SET_FILE {
+    enum { MAGIC = 0x00534D4F }; /* "OMS" */
+
+    u32 magic;         /* 0x0 */
+    u32 num;           /* 0x4 */
+    u32 version;       /* 0x8: below 2 the objects have no names and begin at 0xC, else behind this */
+    u8 field_0x0c[4];  /* 0xC */
+    /* size 0x10 */
+};
+
 class cOmSetParam {
 public:
     cOmSetParam() {
-        m_Num = 0;
-        m_pData = 0;
+        m_pSet = 0;
+        m_pFile = 0;
     }
-    void setOmData(void *pData);
+    int checkData(void *pData);
+    int setOmData(void *pData);
 
-    void *m_pData; /* 0x0 */
-    int m_Num;     /* 0x4 */
+    OM_SET_FILE *m_pFile; /* 0x0 */
+    OM_SET_DATA *m_pSet;  /* 0x4 */
 };
 
 #endif

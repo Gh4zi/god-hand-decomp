@@ -5,6 +5,7 @@ main,0x2db0d0,getNearestObj__FiPC4cVecf,ours
 main,0x2db6d0,func_002DB6D0__FRC4cVec,ours
 main,0x2db770,setEscapeActBtn__Fv,ours
 main,0x2db7a8,setMashActBtn__Fv,ours
+main,0x2db8b8,SetActionPickUpItem__FP7cOmItem,ours
 main,0x2dbb08,SetActionClearFire__Fv,ours
 main,0x2dbd40,SetActionTakeWeapon__FRC4cVec,ours
 main,0x2dbfb0,SetActionTakeNextWeapon__FRC4cVec,ours

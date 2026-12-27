@@ -220,5 +220,6 @@ public:
 };
 
 extern cEmManage g_EmManage;
+inline cEmManage &EmManage() { return g_EmManage; } /* GUESS: the name */
 
 #endif

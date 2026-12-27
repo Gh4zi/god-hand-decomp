@@ -10,6 +10,10 @@ class cDamageGive;
 
 class cOmItem : public cOmBase {
 public:
+    enum { /* m_Rno0 */
+        R0_WAIT,
+        R0_DIE
+    };
     /* m_ItemFlag */
     enum {
         ITEM_SCR_CHECK = 0,  /* the numbers of the bits; it cannot be picked up through a wall */
@@ -62,7 +66,7 @@ public:
     u8 field_0x675;              /* 0x675 1: it fades away */
     ITEM_FLAG m_ItemFlag;        /* 0x676 */
     ITEM_FLAG m_ItemFlagOld;     /* 0x677 what cCoreSave has */
-    cGameObj *m_pContent;        /* 0x678 the scroll or the reel that comes out of a chest */
+    cOmBase *m_pContent;         /* 0x678 the scroll or the reel that comes out of a chest */
     int m_DropItemOld;           /* 0x67C what cCoreSave has */
     cDamageGive *m_pDamageGive;  /* 0x680 of a thing that explodes */
     /* size 0x690 */

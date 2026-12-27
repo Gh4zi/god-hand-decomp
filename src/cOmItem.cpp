@@ -1,17 +1,30 @@
 #include <new>
-#include "include_asm.h"
 #include "cOmItem.h"
 #include "bit.h"
 #include "capVu0.h"
 #include "cCockpit.h"
 #include "cCollisionScroll.h"
 #include "cCoreSave.h"
+#include "cScenario.h"
+#include "cSceAtManager.h"
+#include "cSkillListManager.h"
+#include "cActionButton.h"
+#include "cEmManage.h"
+#include "cHeatSys.h"
+#include "cMessage.h"
+#include "cSnd.h"
+#include "dbObj.h"
+#include "pl00.h"
+#include "rnd.h"
+#include "setScrollFlagScrollLayer.h"
 #include "cDamageUnit.h"
 #include "cParts.h"
 #include "cPlBase.h"
 #include "cRoomSave.h"
 #include "mtx.h"
 #include "turn.h"
+
+#define RAD(deg) ((deg) * (PI / 180.0f))
 
 static void (cOmItem::*R0_func[])() = {
     &cOmItem::R0_wait,
@@ -116,13 +129,568 @@ void cOmItem::updateSave() {
     }
 }
 
-INCLUDE_ASM(R0_wait__7cOmItem);
+/* GUESS: the names of these three */
+static inline int getPlayerHp() {
+    return Getplayer()->m_Hp;
+}
+
+static inline int getPlayerHpMax() {
+    return Getplayer()->m_HpMax;
+}
+
+static inline void getItemSe(cPlBase *pPlayer, s16 no) {
+    if (((pl00 *)pPlayer)->isPl03()) {
+        Snd.SeCall(SE_BLK_2, 200, *pPlayer, 0, 0, 0, 0);
+    } else {
+        Snd.SeCall(SE_BLK_0, no, *pPlayer, 0, 0, 0, 0);
+    }
+}
+
+void cOmItem::R0_wait() {
+    cPlBase *pPlayer = Getplayer();
+    cVec start;
+    cVec end;
+    if (isKeyItem() == 1) {
+        cVec back;
+        if (g_SceAt.isHitFall(*getPos(), &back) == 1) {
+            cVec pos = *getPos();
+            pos.x = back.x;
+            pos.z = back.z;
+            setPos(pos);
+        }
+    }
+    switch (m_Rno2) {
+    case 0:
+        if (bitTest(m_ItemFlag.m_Flag, ITEM_FIX_POS) == 1) {
+            m_Rno2 = 2;
+            break;
+        }
+        m_SeTimer = irand() % 30 + 30;
+        m_StartPosY = m_pPos->y;
+        m_Rno2++;
+    case 1:
+        start = *m_pPos;
+        *m_pPos += m_Speed;
+        end = *m_pPos;
+        m_Speed.y -= m_Gravity;
+        if (m_Speed.y < 0.0f && m_pPos->y <= m_StartPosY) {
+            cVec hit;
+            start.y += 0.5f;
+            end.y -= 1.0f;
+            if (ChkLine(start, end, &hit, 0, 2, 0x400, 0, 0, 0, 0, 0, 0, true)) {
+                f32 y = hit.y + 0.5f;
+                if (m_pPos->y < y) {
+                    m_pPos->y = y;
+                    m_Rno2 = 2;
+                }
+            }
+        } else {
+            cVec hit;
+            start.y -= 0.5f;
+            end.y += 1.0f;
+            if (ChkLine(start, end, &hit, 0, 7, 0x400, 0, 0, 0, 0, 0, 0, true)) {
+                f32 y = hit.y - 0.5f;
+                if (m_pPos->y > y) {
+                    m_pPos->y = y;
+                }
+            }
+        }
+        if (getPos()->y < -900.0f) {
+            if (isKeyItem() == 1) {
+                m_Speed.y = m_Gravity * 10.0f;
+                setPos(*Getplayer()->getPos());
+                m_Rno2 = 0;
+            } else {
+                setRno(this, R0_DIE, 0, 0, 0);
+                return;
+            }
+        }
+        break;
+    case 2:
+        if (m_BlockObj == 0 || Sce()->isOmBreak(m_BlockObj) == 1) {
+            m_Rno2++;
+        }
+        m_Speed.x = 0.0f;
+        m_Speed.y = -m_Gravity;
+        m_Speed.z = 0.0f;
+        break;
+    case 3:
+        if (!bitTest(m_ItemFlag.m_Flag, ITEM_FIX_POS)) {
+            if (m_pParent == 0) {
+                start = *m_pPos;
+                *m_pPos += m_Speed;
+                end = *m_pPos;
+                m_Speed.y -= m_Gravity;
+                if (m_Speed.y <= 0.0f) {
+                    cVec hit;
+                    start.y += 0.5f;
+                    end.y -= 1.0f;
+                    if (ChkLine(start, end, &hit, 0, 2, 0x400, 0, 0, 0, 0, 0, 0, true)) {
+                        f32 y = hit.y + 0.5f;
+                        if (m_pPos->y < y) {
+                            m_pPos->y = y;
+                            m_Speed.y = -m_Gravity;
+                        }
+                    }
+                }
+            }
+            m_Rot.y += RAD(5.0f);
+            m_Rot.y = Adjust_theta(m_Rot.y);
+        }
+        if (pPlayer->m_Hp <= 0) {
+            return;
+        }
+        if (Sys.m_Unknown610 == OBJ_ID_NONE) {
+            if (m_ActType == ACT_TYPE_NONE) {
+                if (isInReach() == 1) {
+                    switch (m_Id) {
+                    default:
+                        SetActionPickUpItem(this);
+                        break;
+                    case OBJ_ID_OMBC:
+                    case OBJ_ID_ITEM_GOLD_1000:
+                    case OBJ_ID_ITEM_GOLD_500:
+                    case OBJ_ID_ITEM_GOLD_200:
+                    case OBJ_ID_OMCB:
+                    case OBJ_ID_ITEM_GOLD_3D2:
+                    case OBJ_ID_ITEM_GOLD_3D6:
+                    case OBJ_ID_ITEM_GOLD_1000_3D7:
+                    case OBJ_ID_ITEM_GOLD_2000:
+                    case OBJ_ID_ITEM_KEY:
+                    case OBJ_ID_ITEM_KEY_CARD:
+                    case OBJ_ID_OMEC:
+                    case OBJ_ID_OMED:
+                        setPickedUp();
+                        break;
+                    }
+                }
+            } else if (isInReach() == 1) {
+                if (!m_IsPickUp) {
+                    if (isNear()) {
+                        g_ActBtn.set(SCE_PRIORITY_8, (eActType)m_ActType, ACT_BTN_TYPE_0, (void *)cOmItem::pickUp, this, ACT_FUNC_CALL);
+                    } else {
+                        g_ActBtn.set(SCE_PRIORITY_7, (eActType)m_ActType, ACT_BTN_TYPE_0, (void *)cOmItem::pickUp, this, ACT_FUNC_CALL);
+                    }
+                } else {
+                    m_Rot.y += Turn_dest(*getPos(), getRot()->y, *Getplayer()->getPos(), PI);
+                    m_Rot.y = Adjust_theta(m_Rot.y);
+                    if (m_DropItem != OBJ_ID_NONE) {
+                        m_Rno2 = 10;
+                    } else {
+                        m_ActType = ACT_TYPE_NONE;
+                    }
+                    Snd.SeCall(SE_BLK_0, 251, *this, 0, 0, 0, 0);
+                    m_pParent = 0;
+                    if (!bitTest(m_OmStat, OM_STAT_FIX_POS)) {
+                        CoreSave.deleteSaveItem(m_ItemNo);
+                    } else {
+                        g_RoomSave.setOmBreak(m_SaveName);
+                    }
+                }
+            }
+        }
+        m_SeTimer--;
+        if (m_SeTimer <= 0) {
+            m_SeTimer = 60;
+            SetEffectPos(eEffDataType_0, (eEffId)27, 0, *m_pPos, 1.0f, -1);
+        }
+        break;
+    case 4: {
+        int add;
+        int hp;
+                m_StateTimer = 30;
+        field_0x675 = 1;
+        m_IsTaken = 1;
+        switch (m_Id) {
+        default: {
+            if (getPlayerHp() == getPlayerHpMax()) {
+                addGold(1000);
+            }
+            add = getPlayerHpMax();
+            hp = getPlayerHp();
+            int hpMax = getPlayerHpMax();
+            hp += add;
+            if (hp > hpMax) {
+                hp = getPlayerHpMax();
+            }
+            Getplayer()->setHp(hp);
+            ((pl00 *)Getplayer())->field_0x5f4 = 0;
+            getItemSe(pPlayer, 0xDC);
+            break;
+        }
+        case OBJ_ID_ITEM_3D1: {
+            if (getPlayerHp() == getPlayerHpMax()) {
+                addGold(500);
+            }
+            add = getPlayerHpMax();
+            add = (int)(add * 0.5f);
+            hp = getPlayerHp();
+            int hpMax = getPlayerHpMax();
+            hp += add;
+            if (hp > hpMax) {
+                hp = getPlayerHpMax();
+            }
+            Getplayer()->setHp(hp);
+            ((pl00 *)Getplayer())->field_0x5f4 = 0;
+            getItemSe(pPlayer, 0xDF);
+            break;
+        }
+        case OBJ_ID_ITEM_LIFE_3C8: {
+            if (getPlayerHp() == getPlayerHpMax()) {
+                addGold(200);
+            }
+            add = getPlayerHpMax();
+            add = (int)(add * 0.3f);
+            hp = getPlayerHp();
+            int hpMax = getPlayerHpMax();
+            hp += add;
+            if (hp > hpMax) {
+                hp = getPlayerHpMax();
+            }
+            Getplayer()->setHp(hp);
+            ((pl00 *)Getplayer())->field_0x5f4 = 0;
+            getItemSe(pPlayer, 0xD2);
+            break;
+        }
+        case OBJ_ID_ITEM_3C1: {
+            if (getPlayerHp() == getPlayerHpMax()) {
+                addGold(100);
+            }
+            add = getPlayerHpMax();
+            add = (int)(add * 0.2f);
+            hp = getPlayerHp();
+            int hpMax = getPlayerHpMax();
+            hp += add;
+            if (hp > hpMax) {
+                hp = getPlayerHpMax();
+            }
+            Getplayer()->setHp(hp);
+            ((pl00 *)Getplayer())->field_0x5f4 = 0;
+            getItemSe(pPlayer, 0xD3);
+            break;
+        }
+        case OBJ_ID_ITEM_3E0:
+            if ((u32)CoreSave.getGodItemNum() >= CoreSave.getReelItem()) {
+                addGold(300);
+            }
+            CoreSave.addGodItem(1);
+            getItemSe(pPlayer, 0xD4);
+            break;
+        case OBJ_ID_ITEM_3E1:
+            if ((u32)CoreSave.getGodItemNum() >= CoreSave.getReelItem()) {
+                addGold(700);
+            }
+            CoreSave.addGodItem(1);
+            CoreSave.addGodItem(1);
+            getItemSe(pPlayer, 0xDF);
+            break;
+        case OBJ_ID_ITEM_3DE:
+            if ((u32)CoreSave.getGodItemNum() >= CoreSave.getReelItem()) {
+                addGold(1500);
+            }
+            CoreSave.addGodItem(1);
+            CoreSave.addGodItem(1);
+            CoreSave.addGodItem(1);
+            getItemSe(pPlayer, 0xDF);
+            break;
+        case OBJ_ID_ITEM_3E2:
+            if (g_HeatSys.m_HeatGage == g_HeatSys.m_HeatGageMax) {
+                addGold(1000);
+            }
+            g_HeatSys.AddHeatGage(120.0f, 1);
+            getItemSe(pPlayer, 0xDE);
+            break;
+        case OBJ_ID_ITEM_KEY_CARD:
+            CoreSave.addKeyCard(1);
+            getItemSe(pPlayer, 0xD3);
+            break;
+        case OBJ_ID_ITEM_KEY:
+            CoreSave.addKey(1);
+            getItemSe(pPlayer, 0xD3);
+            break;
+        case OBJ_ID_ITEM_GOLD_3D2:
+            addGold(3000);
+            getItemSe(pPlayer, 0xDC);
+            break;
+        case OBJ_ID_OMD3:
+            addGold(200);
+            getItemSe(pPlayer, 0xDC);
+            break;
+        case OBJ_ID_OMD4:
+            addGold(200);
+            getItemSe(pPlayer, 0xDC);
+            break;
+        case OBJ_ID_OMD5:
+            addGold(1000);
+            getItemSe(pPlayer, 0xDC);
+            break;
+        case OBJ_ID_ITEM_GOLD_3D6:
+            addGold(200);
+            getItemSe(pPlayer, 0xD4);
+            break;
+        case OBJ_ID_ITEM_GOLD_1000_3D7:
+            addGold(1000);
+            getItemSe(pPlayer, 0xDE);
+            break;
+        case OBJ_ID_ITEM_GOLD_2000:
+            addGold(2000);
+            getItemSe(pPlayer, 0xDC);
+            break;
+        case OBJ_ID_ITEM_3DA:
+        case OBJ_ID_ITEM_3DB:
+        case OBJ_ID_ITEM_3DC:
+        case OBJ_ID_OMDD:
+            CoreSave.addKeyItem(0, 1);
+            getItemSe(pPlayer, 0xDC);
+            break;
+        case OBJ_ID_ITEM_3DF:
+            ((pl00 *)pPlayer)->func_0012C708();
+            getItemSe(pPlayer, 0xDF);
+            Snd.SeCall(SE_BLK_0, 252, *this, 0, 0, 0, 0);
+            break;
+        case OBJ_ID_OMBC:
+            getItemSe(pPlayer, 0xD3);
+            break;
+        case OBJ_ID_ITEM_GOLD_1000:
+            addGold(1000);
+            getItemSe(pPlayer, 0xDC);
+            break;
+        case OBJ_ID_ITEM_GOLD_500:
+            addGold(500);
+            getItemSe(pPlayer, 0xDE);
+            break;
+        case OBJ_ID_ITEM_GOLD_200:
+            addGold(200);
+            getItemSe(pPlayer, 0xD4);
+            break;
+        case OBJ_ID_OMCA:
+            bitOnTop(&Sys.m_Flag584, 36);
+            getItemSe(pPlayer, 0xDF);
+            break;
+        case OBJ_ID_OMCB:
+            bitOnTop(&Sys.m_Flag584, 37);
+            getItemSe(pPlayer, 0xDF);
+            break;
+        case OBJ_ID_OMCC:
+            bitOnTop(&Sys.m_Flag584, 38);
+            getItemSe(pPlayer, 0xDF);
+            break;
+        case OBJ_ID_OMCD:
+            bitOnTop(&Sys.m_Flag584, 39);
+            getItemSe(pPlayer, 0xDF);
+            break;
+        case OBJ_ID_OMEC:
+            if (irand() & 1) {
+                Snd.SeCall(SE_BLK_0, 248, *pPlayer, 0, 0, 0, 0);
+            } else {
+                Snd.SeCall(SE_BLK_0, 249, *pPlayer, 0, 0, 0, 0);
+            }
+            Snd.SeCall(SE_BLK_2, 264, *this, 0, 0, 0, 0);
+            break;
+        case OBJ_ID_OMED:
+            if (m_pDamageGive) {
+                m_pDamageGive->SetDamageCollFlashActive(true, 3);
+            }
+            SetEffectPos(eEffDataType_0, eEffId_12, 0, *getPos(), 1.0f, -1);
+            Snd.SeCall(SE_BLK_0, 2, *this, 0, 0, 0, 0);
+            break;
+        }
+        Sys.m_Unknown610 = m_Id;
+        m_StateTimer = 5;
+        m_Rno2++;
+    }
+    case 5:
+        m_Rot.y += RAD(30.0f);
+        m_Rot.y = Adjust_theta(m_Rot.y);
+        if (m_StateTimer != 0) {
+            m_StateTimer--;
+            m_pPos->y += 0.2f;
+        }
+        if (m_Color.w > 1.0f) {
+            m_Color.w = 1.0f;
+        }
+        m_Color.w -= 0.02f;
+        m_ModelFlag |= MODEL_FADE;
+        if (m_Color.w <= 0.15f) {
+            m_ModelFlag |= MODEL_NO_CLIP_OUT;
+            m_ModelFlag &= ~MODEL_FADE;
+            m_Color.w = 0.0f;
+            setRno(this, R0_DIE, 0, 0, 0);
+        }
+        break;
+    case 6:
+        m_SeTimer = irand() % 30 + 30;
+        m_Rno2++;
+        break;
+    case 10:
+        if (getParts(1)) {
+            getParts(1)->m_Rot.x += RAD(-10.0f);
+            if (getParts(1)->m_Rot.x < -PI / 2.0f) {
+                getParts(1)->m_Rot.x = -PI / 2.0f;
+                m_Rno2++;
+            }
+        } else {
+            m_Rno2++;
+        }
+        break;
+    case 11: {
+        cOmItem *pItem = 0;
+        Snd.SeCall(SE_BLK_0, 250, *this, 0, 0, 0, 0);
+        if (m_DropItem < 0x900) {
+            pItem = (cOmItem *)g_EmManage.CreateItem(*m_pPos, (eObjId)m_DropItem, 0);
+            m_Rno2++;
+        } else if (m_DropItem < 0x940) {
+            if (CoreSave.ckGodReel((eCommandNo)(m_DropItem - 0x900)) == 1) {
+                pItem = (cOmItem *)g_EmManage.CreateItem(*m_pPos, OBJ_ID_ITEM_GOLD_1000_3D7, 0);
+                m_Rno2++;
+            } else {
+                m_Rno2 = 20;
+            }
+        } else if (m_DropItem < 0xA00) {
+            if (m_DropItem == 0x9C2) {
+                pItem = (cOmItem *)g_EmManage.CreateItem(*m_pPos, OBJ_ID_ITEM_GOLD_3D2, 0);
+            }
+            m_Rno2++;
+        } else if (m_DropItem < 0xB00) {
+            if (CoreSave.getSkill((PL_SKILL)(m_DropItem - OBJ_ID_ITEM_SKILL)) >= 0) {
+                pItem = (cOmItem *)g_EmManage.CreateItem(*m_pPos, OBJ_ID_ITEM_GOLD_1000_3D7, 0);
+                m_Rno2++;
+            } else {
+                m_Rno2 = 20;
+            }
+        }
+        if (pItem) {
+            if (bitTest(m_ItemFlag.m_Flag, ITEM_SCR_CHECK) == 1) {
+                pItem->m_ItemFlag.m_Flag |= 1 << ITEM_SCR_CHECK;
+            } else {
+                pItem->m_ItemFlag.m_Flag &= ~(1 << ITEM_SCR_CHECK);
+            }
+            if (bitTest(m_ItemFlag.m_Flag, ITEM_RANGE_LONG) == 1) {
+                pItem->m_ItemFlag.m_Flag |= 1 << ITEM_RANGE_LONG;
+            } else {
+                pItem->m_ItemFlag.m_Flag &= ~(1 << ITEM_RANGE_LONG);
+            }
+        }
+        break;
+    }
+    case 12:
+        m_IsTaken = 1;
+        setScrSollEnable(false);
+        field_0x675 = 1;
+        if (m_Color.w > 1.0f) {
+            m_Color.w = 1.0f;
+        }
+        m_Color.w -= 0.02f;
+        m_ModelFlag |= MODEL_FADE;
+        if (m_Color.w <= 0.15f) {
+            m_ModelFlag |= MODEL_NO_CLIP_OUT;
+            m_ModelFlag &= ~MODEL_FADE;
+            m_Color.w = 0.0f;
+            setRno(this, R0_DIE, 0, 0, 0);
+        }
+        break;
+    case 20:
+        m_pContent = 0;
+        if (m_DropItem < 0x940) {
+            m_pContent = (cOmBase *)CreateObj(OBJ_ID_OMC7, OBJ_ID_NONE);
+        } else {
+            m_pContent = (cOmBase *)CreateObj(OBJ_ID_OMC6, OBJ_ID_NONE);
+        }
+        if (m_pContent) {
+            m_pContent->Initialize();
+            bitOff(m_pContent->m_OmFlag, OM_FLAG_NO_SUSPEND);
+            m_pContent->setPos(*getPos());
+            if (m_DropItem < 0x940) {
+                m_pContent->m_Rot.x = PI / 4.0f;
+                m_pContent->m_Rot.y = -PI / 4.0f;
+            } else {
+                m_pContent->m_Rot.x = RAD(80.0f);
+            }
+        }
+        m_StateTimer = 30;
+        m_Rno2++;
+        break;
+    case 21:
+        if (m_StateTimer < 0) {
+            if (m_DropItem < 0x940) {
+                eCommandNo no = (eCommandNo)(m_DropItem - 0x900);
+                CoreSave.setGodReel(no);
+                getCockpit()->m_Scroll.OnScroll(no, 0);
+            } else {
+                PL_SKILL skill = (PL_SKILL)(m_DropItem - OBJ_ID_ITEM_SKILL);
+                SkillListManager.AddSkill(skill, 1);
+                getCockpit()->m_Scroll.OnScroll(skill, 1);
+            }
+            m_Rno2++;
+        }
+        m_StateTimer--;
+        if (m_pContent) {
+            m_pContent->m_pPos->y += 0.18f;
+        }
+        break;
+    case 22:
+        m_IsTaken = 1;
+        setScrSollEnable(false);
+        field_0x675 = 1;
+        if (m_Color.w > 1.0f) {
+            m_Color.w = 1.0f;
+        }
+        m_Color.w -= 0.02f;
+        m_ModelFlag |= MODEL_FADE;
+        if (m_Color.w <= 0.05f) {
+            m_ModelFlag |= MODEL_NO_CLIP_OUT;
+            m_ModelFlag &= ~MODEL_FADE;
+            m_Color.w = 0.0f;
+            m_StateTimer = 120;
+            m_Rno2++;
+        }
+        break;
+    case 23:
+        m_StateTimer--;
+        if (m_StateTimer < 0) {
+            if (m_pContent) {
+                ReleaseObj(m_pContent);
+            }
+            setRno(this, R0_DIE, 0, 0, 0);
+            getMessage()->deleteMessNo(0x30F0);
+        }
+        break;
+    }
+    moveParent();
+}
 
 void cOmItem::pickUp(cOmItem *pItem) {
     pItem->m_IsPickUp = 1;
 }
 
-INCLUDE_ASM(isInReach__7cOmItem);
+int cOmItem::isInReach() {
+    cVec pos = *getPos();
+    cVec plPos = *Getplayer()->getPos();
+    cVec diff;
+    plPos.y += 0.5f;
+    diff = pos - plPos;
+    f32 range = 4.0f;
+    if (bitTest(m_ItemFlag.m_Flag, ITEM_RANGE_LONG) == 1) {
+        range = 16.0f;
+    }
+    switch (m_Id) {
+    case OBJ_ID_OMEC:
+        range = 1.0f;
+        break;
+    case OBJ_ID_OMED:
+        range = 1.0f;
+        break;
+    }
+    if (diff.magnitudeSq() < range) {
+        if (!bitTest(m_ItemFlag.m_Flag, ITEM_SCR_CHECK)) {
+            return 1;
+        }
+        if (!ChkLine(pos, plPos, 0, 0, 7, 0x204, 0, 0, 0, 0, 0, 0, true)) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 void cOmItem::R0_die() {
     dieCommon();
@@ -211,7 +779,16 @@ void cOmItem::setPickedUp() {
     }
 }
 
-INCLUDE_ASM(setBlockObj__7cOmItemPCc);
+void cOmItem::setBlockObj(const char *name) {
+    u64 packed = 0;
+    for (int i = 0; i < 8; i++, name++) {
+        if (*name == 0) {
+            break;
+        }
+        packed |= (s64)*name << (i * 8);
+    }
+    m_BlockObj = packed;
+}
 
 void cOmItem::setGetRangeLong(bool on) {
     if (on == true) {

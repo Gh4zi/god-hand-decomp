@@ -174,6 +174,7 @@ public:
 };
 
 extern cRoomSave g_RoomSave;
+inline cRoomSave &RoomSave() { return g_RoomSave; } /* GUESS: the name */
 extern ROOM_SAVE_WORK RoomSaveWork;
 extern cSaveLoad *SaveLoad;
 

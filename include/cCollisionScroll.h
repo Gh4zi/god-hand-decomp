@@ -324,6 +324,7 @@ public:
 };
 
 extern cCollisionScroll g_CollScr;
+inline cCollisionScroll &CollScr() { return g_CollScr; } /* GUESS: the name */
 
 /* The line from `from` to `to` against the scenery. 1: it hits; pHit is the place, pNormal the direction of the surface.
    mask: the kinds of faces that count, noMask: the flags that let a face out. ppInfo and ppObj get what was hit, at most infoMax and objMax;
