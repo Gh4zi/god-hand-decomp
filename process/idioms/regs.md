@@ -116,6 +116,9 @@ So ask for each wrong register: does the value live in one block or in the whole
 - All reloads of spilled variables go round other scratch registers (`lw a1,0x100(sp)` in the game, ours only `$v0`, `$v1`, `$a0`) -> one single insn in the whole function needed one more register:
   look for the block where the game holds three values in `$v0`, `$v1`, `$a0` and loads a spilled one. That block is wrong in the source, not the 100 places (`ClothMove`: 87% -> 98%).
 - A float has a saved register though no call lies in its life, and the frame is one float too small -> one variable for all angles and rates of the function (`ang`), a second one for limits.
-- Two address registers exchanged around `+=`, `*=`, `+` of `cVec`, everything else equal: `process/leads/vu0_target.md` (waits for the main session), not a third form of the source.
+- One scratch register wrong for a value that lives in a small piece, and a shared variable (`no`) is read there -> that piece has a variable of its own (`u8 upper` in place of `no`: `ClothMove`).
+- A member is loaded again right behind its store (`swc1; jal f; lwc1 $f12` in the slot) -> the sum stood at the end of both arms of the `if` in front; the arms were joined later (`cOm59::moveParent`).
+- The address of a local vector is made anew behind a call, ours keeps it in a saved register -> the members set one by one (`v.x = ..;`), not `set()`, and `v *= mtx` in place of `sceVu0ApplyMatrix` (`EmClothMove`).
+- `lui` of a constant vector moved out of a loop, ours not (or the other way round) -> bind it to a reference in front of the call (`const cVec &origin = ..;`).
 - The address of a local matrix or vector is made twice, ours keeps it in one saved register (also: other order of the stack places of kept addresses) -> the first use stands in an inline function that gets it by reference.
 - Several loops use the same register for the counter -> one `u16 i;` at the top of the function, not one per `for`.

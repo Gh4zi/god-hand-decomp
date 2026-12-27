@@ -6,9 +6,11 @@
 #include "cDamageUnit.h"
 #include "cEm00.h"
 #include "cEmManage.h"
+#include "cOmbe.h"
 #include "cPlBase.h"
 #include "cSnd.h"
 #include "capVu0.h"
+#include "dbObj.h"
 #include "espSys.h"
 #include "math.h"
 #include "motion.h"
@@ -751,7 +753,60 @@ void cEm6b::calcParentPos() {
     }
 }
 
-INCLUDE_ASM(shoot__5cEm6bii);
+void cEm6b::shoot(int type, int no) {
+    cOmbe *pObj = (cOmbe *)CreateObj(OBJ_ID_OMBE, OBJ_ID_NONE);
+    if (pObj) {
+        cVec pos;
+        cVec speed;
+        cVec dir;
+        cVec target;
+        target = *Getplayer()->m_pPos;
+        target.y += 1.3f;
+        speed.x = 0.0f;
+        speed.y = 0.0f;
+        cParts *pParts = getParts(0);
+        if (pParts) {
+            cMatrix mtx;
+            dir = target - *pParts->m_pPos;
+            MtxInitRotY(mtx, capVu0Atan2(dir.x, dir.z));
+            if (no) {
+                dir.x = -0.4f;
+                dir.y = 0.0f;
+                dir.z = 0.0f;
+            } else {
+                dir.x = 0.4f;
+                dir.y = 0.0f;
+                dir.z = 0.0f;
+            }
+            dir *= mtx;
+            target += dir;
+        }
+        pos.x = 0.0f;
+        pos.y = 1.3f;
+        pos.z = 0.3f;
+        pos *= m_Mtx;
+        if (no) {
+            pParts = getParts(5);
+        } else {
+            pParts = getParts(4);
+        }
+        if (pParts) {
+            pos = *pParts->m_pPos;
+        }
+        dir = target - pos;
+        speed = dir.normalize();
+        if (CoreSave.getGameLevel() == 5) {
+            speed *= 1.7f;
+        } else {
+            speed *= 1.5f;
+        }
+        pObj->Initialize();
+        *pObj->m_pPos = pos;
+        pObj->m_PosOld = *pObj->m_pPos;
+        pObj->m_Rot.set(0.0f, 0.0f, 0.0f);
+        pObj->SetSpeed(this, speed, (OMBE_TYPE)30);
+    }
+}
 
 void cEm6b::setMove_00() {
     setRno(this, 0, 0, 0, 0);

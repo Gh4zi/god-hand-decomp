@@ -9,10 +9,10 @@
 - `Initialize`: `SET_EM_DATA set;` is the first line, then the kind; `field_0x1568 = 0` stands before the last member of its own. All of 6b, 6c, 66 match: the pattern for `cEm30`, `cEm32`, `cEm3f`, `cEma5` too.
 - A static table named `R0_func` is taken for that of another file by `try.py` (`referent`): here it is `R0_tbl`.
 - `case 0: default: A; case 1: A; case 2: A` with the same text three times is real (`cEm63::R1_move_09`): `case 0: case 1:` together gives a `bltz`.
-- `cEm6c`, `cEm3f`, `cEm30` are complete. Open: `cEm6b::shoot` (parked, 99.6%, one instruction), `cEm63::R1_move_00` (parked, one `mov.s`).
+- `cEm6c`, `cEm3f`, `cEm30` are complete. Open: `cEm63::R1_move_00` (parked, one `mov.s`).
 - `bnez; b end; v0 = 0` behind `initModel()` / `SearchData`: the good case inside the `if`, `return 0;` last. The other way round gives `beqz` to the end.
 - `(m_Flag & BIT) == 0` gives `lw; andi; bnel`, `!flagTest(m_Flag, 0)` gives `lwu`, `!(m_Flag & BIT)` gives `lbu; xori`.
-- `cEm32` is complete but for `R1_move_land` (parked, registers). It sits on `g_EmManage.field_0x58c` (`cEm00 *`; a good name: the enemy that carries the bird).
+- `cEm32` is complete. It sits on `g_EmManage.field_0x58c` (`cEm00 *`; a good name: the enemy that carries the bird).
   Drafted from `cEm30.cpp` in one go: 22 of 25 matched at once. `Rnd() % 240` as a frame needs `(int)`; a constant used three times in a function is a local (`int no = SEAT_PARTS;`).
 - `cEma5` and `cEma2` are complete (whole draft from the script, then six rounds). What decided:
   `li v0,0` that nobody reads between the stores of `m_HpMax` and `m_Hp` = `m_HpMax = hp; setHp(hp);`; `height = absF(height); if (height < 1.0f)` for `mov.s b,a; bc1f; neg.s b,a`;
