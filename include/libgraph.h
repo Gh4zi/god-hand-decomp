@@ -122,6 +122,17 @@ struct sceGsLoadImage {
     sceGifTag giftag1;
 };
 
+/* a part of the memory of the GS on its way back */
+struct sceGsStoreImage {
+    u32 vifcode[4];
+    sceGifTag giftag;
+    sceGsAddrData bitbltbuf;
+    sceGsAddrData trxpos;
+    sceGsAddrData trxreg;
+    sceGsAddrData finish;
+    sceGsAddrData trxdir;
+};
+
 /* the kinds of pixels in the memory of the GS */
 enum {
     SCE_GS_PSMCT32 = 0x00,
@@ -242,6 +253,10 @@ int sceGsSetHalfOffset2(sceGsDrawEnv *draw, short centerx, short centery, short 
 int (*sceGsSyncVCallback(int (*func)(int)))(int);
 int sceGsSetDefLoadImage(sceGsLoadImage *lp, short dbp, short dbw, short dpsm, short x, short y, short w, short h);
 int sceGsExecLoadImage(sceGsLoadImage *lp, u128 *srcaddr);
+int sceGsSetDefStoreImage(sceGsStoreImage *sp, short sbp, short sbw, short spsm, short x, short y, short w, short h);
+int sceGsExecStoreImage(sceGsStoreImage *sp, u128 *dstaddr);
+u64 sceGsGetIMR();
+u64 sceGsPutIMR(u64 mask); /* returns the mask as it was */
 int sceGsSyncPath(int mode, unsigned short timeout);
 }
 

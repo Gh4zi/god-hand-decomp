@@ -402,6 +402,7 @@ public:
         m_PivotX = x;
         m_PivotY = y;
     }
+    void setPatNum(s16 num) { m_PatNum = num; }
     void setDetachFrame(s8 frame) { m_DetachFrame = frame; }
     void setPicFrame(u8 frame) {
         m_PicFrame = frame;
