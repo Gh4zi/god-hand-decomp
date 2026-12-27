@@ -1,4 +1,4 @@
-/* The game of black jack in the casino; only what the room uses so far. */
+/* The game of black jack in the casino. */
 #ifndef BLACKJACK_H
 #define BLACKJACK_H
 
@@ -6,6 +6,9 @@
 #include "CustomIDWork.h"
 #include "types.h"
 #include "vec.h"
+
+class cCamera;
+class cOmTrump;
 
 /* What of the game stands on the screen: the buttons, the numbers and the results. GUESS: all names but Move, Trans and SetDefaultDisp */
 class BlackJackId {
@@ -143,11 +146,100 @@ public:
     /* size 0x1630 */
 };
 
-class BlackJack : public BlackJackId {
+/* asks for the menu of the developer */
+#define KEY_BLACK_JACK_TEST 0x0000080000000000UL
+
+/* a card of the pack. GUESS: the name of the class */
+class BlackJackCard {
 public:
     /* the numbers of the bits in m_Flag */
     enum {
-        FLAG_END = 0 /* the player has left the table */
+        FLAG_IN_PACK = 0,
+        FLAG_OPEN = 1,
+        FLAG_MOVE = 2 /* it is being turned */
+    };
+
+    BlackJackCard();
+    void Open(bool isMove);
+    void OpenMove();
+    void Close(bool isMove);
+    void CloseMove();
+
+    cOmTrump *m_pObj; /* 0x0 */
+    u32 m_Flag;       /* 0x4 */
+    /* size 0x8 */
+};
+
+class BlackJack : public BlackJackId {
+public:
+    enum {
+        SUIT_NUM = 4,
+        NUMBER_NUM = 13,
+        CARD_NUM = SUIT_NUM * NUMBER_NUM,
+        TEST_CARD_NONE = CARD_NUM,
+        CARD_RANDOM = 0xFFFF, /* DrawCard */
+        HAND_NUM = 5,
+        MOVE_FRAMES = 20,
+        BET_UNIT = 100,
+        POINT_MAX = 21,
+        POINT_BUST = 22,
+        POINT_DEALER_STOP = 17
+    };
+
+    /* the numbers of the bits in m_Flag */
+    enum {
+        FLAG_END = 0, /* the player has left the table */
+        FLAG_TEST = 1, /* the menu of the developer, which is empty now */
+        FLAG_CAN_DOUBLE = 2,
+        FLAG_MAX_BET = 3 /* the cursor begins at the largest bet again */
+    };
+
+    /* m_Step */
+    enum {
+        STEP_START,
+        STEP_BET, /* the cursor is on a button */
+        STEP_MAX_BET,
+        STEP_DEAL,
+        STEP_EXIT,
+        STEP_DEAL_CARD,
+        STEP_HIT, /* the cursor is on a button */
+        STEP_STAND,
+        STEP_DOUBLE,
+        STEP_HIT_CARD,
+        STEP_DEALER,
+        STEP_DOUBLE_CARD,
+        STEP_DEALER_OPEN, /* not used */
+        STEP_JUDGE,
+        STEP_WIN,
+        STEP_LOSE,
+        STEP_DRAW,
+        STEP_BLACK_JACK,
+        STEP_FIVE_CARD,
+        STEP_CLEAR_CARD,
+        STEP_END
+    };
+
+    /* what stands beside the cards of a side */
+    enum {
+        HAND_NONE,
+        HAND_POINT,
+        HAND_BUST,
+        HAND_BLACK_JACK,
+        HAND_FIVE_CARD
+    };
+
+    /* the sounds, of SE_BLK_0 and of SE_BLK_2 */
+    enum {
+        SE_DECIDE = 0x15E,
+        SE_CURSOR = 0x15F,
+        SE_CANCEL = 0x161,
+        SE_CARD_MOVE = 0,
+        SE_CARD_OPEN = 1
+    };
+
+    enum {
+        BGM_LOSE = 0x28,
+        BGM_WIN = 0x29
     };
 
     /* the four tables, in the order in which they stand in the room */
@@ -162,13 +254,66 @@ public:
     void Initialize(eBlackJackType type);
     void Release();
     void Main();
+    void StepStart();
+    void StepBet();
+    void StepMaxBet();
+    void StepDeal();
+    void StepExit();
+    void StepDealCard();
+    void StepHit();
+    void StepStand();
+    void StepDouble();
+    void StepHitCard();
+    void StepDealer();
+    void StepDoubleCard();
+    void StepDealerOpen();
+    void StepJudge();
+    void StepWin();
+    void StepLose();
+    void StepDraw();
+    void StepBlackJack();
+    void StepFiveCard();
+    void StepClearCard();
+    void StepEnd();
     void SetBlackJackCamera(cVec pos, cVec at);
     void ClearBlackJackCamera();
+    void DrawCard(BlackJackCard **ppCard, u16 no); /* no: CARD_RANDOM or 0 to CARD_NUM - 1 */
+    void ResetCard();
+    int GetPlayerPoint();
+    int GetDealerPoint();
+    bool IsPlayerBlackJack();
+    bool IsDealerBlackJack();
+    bool IsPlayerFiveCard();
+    bool IsDealerFiveCard();
+    void SetPlayerHandDisp(u8 hand);
+    void SetDealerHandDisp(u8 hand);
+    void TestMain();
 
-    int m_Type;              /* 0x1630 eBlackJackType */
-    u8 field_0x1634[0x1CC];  /* 0x1634 */
-    u32 m_Flag;              /* 0x1800 */
-    u8 field_0x1804[0x3C];   /* 0x1804 */
+    void SetStep(int step) {
+        m_SubStep = 0;
+        m_Step = step;
+    }
+    static bool IsBust(int point) {
+        return point >= POINT_BUST;
+    }
+
+    int m_Type;                              /* 0x1630 eBlackJackType */
+    BlackJackCard m_Card[CARD_NUM];          /* 0x1634 */
+    BlackJackCard *m_pPlayerCard[HAND_NUM];  /* 0x17D4 */
+    BlackJackCard *m_pDealerCard[HAND_NUM];  /* 0x17E8 */
+    u16 m_PlayerCardNum;                     /* 0x17FC */
+    u16 m_DealerCardNum;                     /* 0x17FE */
+    u32 m_Flag;                              /* 0x1800 */
+    int m_Step;                              /* 0x1804 */
+    u32 m_SubStep;                           /* 0x1808 */
+    int m_Timer;                             /* 0x180C */
+    int m_MaxBet;                            /* 0x1810 */
+    int m_Bet;                               /* 0x1814 */
+    int m_Prize;                             /* 0x1818 */
+    cCamera *m_pCamera;                      /* 0x181C */
+    u8 field_0x1820;                         /* 0x1820 */
+    s16 m_TestPlayerCard[HAND_NUM];          /* 0x1822 cards that are always dealt, or TEST_CARD_NONE */
+    s16 m_TestDealerCard[HAND_NUM];          /* 0x182C */
     /* size 0x1840 */
 };
 
