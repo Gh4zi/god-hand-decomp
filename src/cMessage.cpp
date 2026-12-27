@@ -210,7 +210,7 @@ INCLUDE_ASM(func_002AF380);
 
 INCLUDE_ASM(setEnvInit__13cMessDrawFont);
 
-INCLUDE_ASM(func_002AF590);
+INCLUDE_ASM(setMessage__13cMessDrawFontUs);
 
 INCLUDE_ASM(setBodyData__13cMessDrawFontPCUsN21);
 
@@ -220,15 +220,15 @@ INCLUDE_ASM(setDrawCounter__13cMessDrawFontii);
 
 INCLUDE_ASM(setDrawPos__13cMessDrawFontff20eMessDrawFontPosAttr);
 
-INCLUDE_ASM(func_002AF668);
+INCLUDE_ASM(setSpace__13cMessDrawFontff);
 
 INCLUDE_ASM(func_002AF678);
 
 INCLUDE_ASM(func_002AF688);
 
-INCLUDE_ASM(func_002AF698);
+INCLUDE_ASM(setScale__13cMessDrawFontff);
 
-INCLUDE_ASM(func_002AF6A8);
+INCLUDE_ASM(setFont__13cMessDrawFontii);
 
 INCLUDE_ASM(func_002AF6B8);
 
@@ -236,9 +236,9 @@ INCLUDE_ASM(func_002AF6E0);
 
 INCLUDE_ASM(func_002AF708);
 
-INCLUDE_ASM(func_002AF710);
+INCLUDE_ASM(setOt__13cMessDrawFontii);
 
-INCLUDE_ASM(func_002AF720);
+INCLUDE_ASM(setZ__13cMessDrawFontf);
 
 INCLUDE_ASM(draw__13cMessDrawFontPfT1);
 

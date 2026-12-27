@@ -13,6 +13,12 @@ main,0x2aefa8,move__8cMessage,ours
 main,0x2af028,draw__8cMessage,ours
 main,0x2af068,isSpaceCode__11cMessCommonUs,ours
 main,0x2af218,getCodeTime__11cMessCommonPCUs,ours
+main,0x2af590,setMessage__13cMessDrawFontUs,ours
+main,0x2af668,setSpace__13cMessDrawFontff,ours
+main,0x2af698,setScale__13cMessDrawFontff,ours
+main,0x2af6a8,setFont__13cMessDrawFontii,ours
+main,0x2af710,setOt__13cMessDrawFontii,ours
+main,0x2af720,setZ__13cMessDrawFontf,ours
 main,0x2b16f0,draw__10MessScript,ours
 main,0x2b2080,clear__10MessScript,ours
 main,0x2b2158,init__10MessScriptUsUcP4cObj,ours

@@ -25,6 +25,7 @@ public:
     enum {
         DATA_SYSTEM = 0,
         DATA_ROOM = 1,
+        DATA_ID = 2, /* a group of cIDBase */
         DATA_SYSTEM2 = 3 /* GUESS */
     };
 
@@ -74,6 +75,36 @@ public:
     u16 m_ScrollMessNo;    /* 0xBEE: the line that cCockScroll shows */
     u8 field_0xbf0;        /* 0xBF0 */
 };
+
+enum eMessDrawFontPosAttr {
+    MESS_DRAW_FONT_LEFT = 0, /* GUESS: the names */
+    MESS_DRAW_FONT_RIGHT = 1,
+    MESS_DRAW_FONT_CENTER = 3
+};
+
+/* Draws a text without a message for it. */
+class cMessDrawFont {
+public:
+    void setEnvInit();
+    void setMessage(u16 no); /* GUESS: the name */
+    void setBodyData(const u16 *text, const u16 *a, const u16 *b);
+    void setRubyData(const u16 *ruby, const u16 *a);
+    void setDrawCounter(int from, int to);
+    void setDrawPos(f32 x, f32 y, eMessDrawFontPosAttr attr);
+    /* GUESS: the names of these five */
+    void setSpace(f32 x, f32 y);
+    void setScale(f32 x, f32 y);
+    void setFont(int kind, int palette);
+    void setOt(int type, int no);
+    void setZ(f32 z);
+    void draw(f32 *pW, f32 *pH);
+
+    int m_Flag;            /* 0x00 */
+    u8 field_0x04[0x8C];   /* 0x04 */
+    /* size 0x90 */
+};
+
+extern cMessDrawFont MessDrawFont;
 
 extern cMessage *Message;
 inline cMessage *&getMessage() { return Message; }

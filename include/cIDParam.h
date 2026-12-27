@@ -3,13 +3,14 @@
 #define CIDPARAM_H
 
 #include "types.h"
+#include "vec.h"
 
 /* what a part shows (cIDParam::m_Type, cIDWork::m_Type) */
 enum eIdType {
     ID_TYPE_SPRITE = 0,
     ID_TYPE_SPRITE_NUM = 1,    /* GUESS: a sprite that shows a number */
     ID_TYPE_MESSAGE = 2,
-    ID_TYPE_MODEL = 3,         /* GUESS */
+    ID_TYPE_BOARD = 3,         /* a picture that stands in the room and always faces the camera */
     ID_TYPE_MESSAGE_WINDOW = 4 /* GUESS: a message that is there already gets the place of the part */
 };
 
@@ -31,7 +32,8 @@ enum {
 /* one point of a curve over time */
 struct cIDKey {
     f32 value;               /* 0x0 at this frame */
-    u8 field_0x4[4];         /* 0x4 */
+    s16 speedIn;             /* 0x4 how steep the curve comes to it, 4096: 1 */
+    s16 speedOut;            /* 0x6 and goes on */
     s16 frame;               /* 0x8 */
     u8 field_0xa[2];         /* 0xA */
 };
@@ -77,7 +79,7 @@ public:
     void initialize();
 
     u8 field_0x00;                /* 0x000 */
-    s8 m_No;                      /* 0x001 the parts of a group name their parent by it */
+    u8 m_No;                      /* 0x001 the parts of a group name their parent by it */
     s8 m_ParentNo;                /* 0x002 -1: none */
     s8 m_Id;                      /* 0x003 the program finds the part by it, -1: none */
     u32 m_Flag;                   /* 0x004 */
@@ -103,31 +105,41 @@ public:
     u8 field_0x57;                /* 0x057 */
     u8 m_OtType;                  /* 0x058 */
     u8 m_Layer;                   /* 0x059 */
-    u16 m_OtNo;                   /* 0x05A */
-    u8 m_TexAnimOff;              /* 0x05C an animation with this mark stands still */
-    u8 m_PosAnimOff;              /* 0x05D */
-    u8 m_ScaleAnimOff;            /* 0x05E */
-    u8 m_RotAnimOff;              /* 0x05F */
+    s16 m_OtNo;                   /* 0x05A */
+    s8 m_TexAnimOff;              /* 0x05C an animation with this mark stands still */
+    s8 m_PosAnimOff;              /* 0x05D */
+    s8 m_ScaleAnimOff;            /* 0x05E */
+    s8 m_RotAnimOff;              /* 0x05F */
     f32 field_0x60;               /* 0x060 */
-    u8 m_ColorAnimOff;            /* 0x064 */
-    u8 field_0x65;                /* 0x065 */
+    s8 m_ColorAnimOff;            /* 0x064 */
+    s8 m_Digit;                   /* 0x065 */
     u8 m_Type;                    /* 0x066 eIdType */
     u8 m_PosAnimType;             /* 0x067 how the way between two points runs */
     u8 m_TexAnimType;             /* 0x068 eIdTexAnim */
     u8 m_TexAnimWait;             /* 0x069 frames for each picture */
     u8 m_TexAnimColumns;          /* 0x06A */
     u8 m_TexAnimRows;             /* 0x06B */
-    u16 m_PosKeyNum;              /* 0x06C */
-    u16 m_PosNum;                 /* 0x06E GUESS: the number of points in use */
+    s16 m_PosKeyNum;              /* 0x06C */
+    s16 m_PosNum;                 /* 0x06E GUESS: the number of points in use */
     cIDKey m_PosKey[POS_KEY_NUM]; /* 0x070 how far on the way */
     cIDPoint m_Pos[POS_KEY_NUM];  /* 0x130 the way */
-    u16 m_ScaleKeyNum;            /* 0x1B0 */
+    s16 m_ScaleKeyNum;            /* 0x1B0 */
     cIDKey m_ScaleKey[KEY_NUM];   /* 0x1B4 */
-    u16 m_RotKeyNum;              /* 0x214 */
+    s16 m_RotKeyNum;              /* 0x214 */
     cIDKey m_RotKey[KEY_NUM];     /* 0x218 parts of a full turn */
-    u16 m_ColorKeyNum;            /* 0x278 */
+    s16 m_ColorKeyNum;            /* 0x278 */
     cIDKey m_ColorKey[KEY_NUM];   /* 0x27C from m_Color to m_ColorEnd */
     cIDColor m_ColorEnd;          /* 0x2DC */
+};
+
+enum { ID_FILE_MARK = 'I' | 'D' << 8 | 'P' << 16 };
+
+/* A group of parts in a file. GUESS: the name */
+struct ID_FILE {
+    u32 mark;                     /* 0x00 ID_FILE_MARK */
+    u32 num;                      /* 0x04 */
+    u8 field_0x08[8];             /* 0x08 */
+    cIDParam param[1];            /* 0x10 num of them */
 };
 
 /* A part that is shown. */
@@ -135,7 +147,9 @@ struct cIDWork {
     /* bits of m_Flag */
     enum {
         FLAG_MESSAGE_ON = 0x00000002,  /* the text of the part is there */
+        FLAG_STOP = 0x00000020,        /* no animation goes on */
         FLAG_RANDOM_START = 0x00000040, /* each animation begins somewhere */
+        FLAG_NUMBER_ZERO = 0x00000100, /* GUESS: a number with all its digits */
         FLAG_COMMON = 0x00000200,      /* GUESS: the only ones that the common manager takes */
         /* an animation without its loop bit has come to its last key */
         FLAG_COLOR_END = 0x00000400,
@@ -143,24 +157,66 @@ struct cIDWork {
         FLAG_SCALE_END = 0x00001000,
         FLAG_POS_END = 0x00002000,
         FLAG_TEX_END = 0x00004000,
+        FLAG_SCALE_POS = 0x04000000,   /* the size of the parents moves the part too */
         HIDE = 0x08000000,
+        FLAG_OWN_COLOR = 0x10000000,   /* the colour does not go on to the children, nor come from a parent */
         FLAG_HIDE_FAMILY = 0x20000000, /* cIDBase::setDispFamily() */
+        FLAG_PARENT_SCALE = 0x40000000 /* it grows with its parents */
+    };
+    enum {
         FLAG_USED = 0x80000000
     };
     /* numbers of bits of m_Flag */
     enum {
-        NO_3 = 3 /* set for a cursor that is not on a place */
+        NO_MESSAGE_ON = 1,
+        NO_MESSAGE_LETTER = 2, /* GUESS: a flag of cMessDrawFont */
+        NO_3 = 3, /* HIDE counts for the children too; set for a cursor that is not on a place */
+        NO_CHILD_TYPE = 4, /* the children take its type */
+        NO_STOP = 5,
+        NO_RANDOM_START = 6,
+        NO_OWN_ROT = 7, /* it does not turn with its parents */
     };
 
     cIDWork();
     void initialize();
-    /* GUESS: the names of these three */
+    /* GUESS: the names of these */
+    void onFlag(int bit) { m_Flag |= bit; }
+    void offFlag(int bit) { m_Flag &= ~bit; }
+    void setFlag(int bit, bool isOn) {
+        if (isOn) {
+            onFlag(bit);
+        } else {
+            offFlag(bit);
+        }
+    }
     int isHide() const { return m_Flag & HIDE; }
     void show() { m_Flag &= ~HIDE; }
     void hide() { m_Flag |= HIDE; }
     /* the same for the part with all that hangs on it */
     void showFamily() { m_Flag &= ~FLAG_HIDE_FAMILY; }
     void hideFamily() { m_Flag |= FLAG_HIDE_FAMILY; }
+    void setHideFamily(bool isHide) {
+        if (isHide) {
+            hideFamily();
+        } else {
+            showFamily();
+        }
+    }
+    cVec getDispSize() const { return cVec(m_W * m_DispScaleX, m_H * m_DispScaleY, 0.0f); }
+    void resetCount() {
+        m_TexCount = 0;
+        m_PosCount = 0;
+        m_RotCount = 0;
+        m_ColorCount = 0;
+        m_ScaleCount = 0;
+    }
+    void clearEnd() {
+        offFlag(FLAG_TEX_END);
+        offFlag(FLAG_POS_END);
+        offFlag(FLAG_SCALE_END);
+        offFlag(FLAG_ROT_END);
+        offFlag(FLAG_COLOR_END);
+    }
 
     cIDPoint *m_pPos;             /* 0x00 */
     cIDKey *m_pPosKey;            /* 0x04 */
@@ -171,10 +227,10 @@ struct cIDWork {
     cIDParam *m_pParam;           /* 0x1C */
     cIDWork *m_pParent;           /* 0x20 */
     u32 *m_pTex;                  /* 0x24 0: the one of m_TexData and m_TexNo */
-    s8 m_No;                      /* 0x28 */
+    u8 m_No;                      /* 0x28 */
     s8 m_ParentNo;                /* 0x29 */
     s8 m_Id;                      /* 0x2A */
-    u8 m_Layer;                   /* 0x2B */
+    s8 m_Layer;                   /* 0x2B -4 to 4, the highest is drawn first */
     u32 m_Flag;                   /* 0x2C */
     f32 field_0x30;               /* 0x30 added to the place in the picture */
     f32 field_0x34;               /* 0x34 */
@@ -202,13 +258,13 @@ struct cIDWork {
     u8 m_Align;                   /* 0x89 */
     u8 m_TexData;                 /* 0x8A */
     u8 m_TexNo;                   /* 0x8B */
-    u8 field_0x8c;                /* 0x8C */
+    s8 m_Digit;                   /* 0x8C digits of the number; a text begins so many times 30 frames later */
     u8 m_OtType;                  /* 0x8D */
-    u16 m_OtNo;                   /* 0x8E */
+    s16 m_OtNo;                   /* 0x8E */
     u16 m_MessageNo;              /* 0x90 */
     f32 m_LocalX;                 /* 0x94 */
     f32 m_LocalY;                 /* 0x98 */
-    u8 field_0x9c[4];             /* 0x9C */
+    f32 m_PosLength;              /* 0x9C the whole way through the points */
     u16 m_TexCount;               /* 0xA0 frames of each animation */
     u16 m_PosCount;               /* 0xA2 */
     u16 m_ScaleCount;             /* 0xA4 */

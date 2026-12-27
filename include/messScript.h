@@ -148,6 +148,20 @@ struct MessScript {
         m_StateSub = 0;
     }
 
+    /* GUESS: the names of these three */
+    void setPos(s16 x, s16 y) {
+        m_PosX = x;
+        m_PosY = y;
+    }
+    void setFontScale(f32 x, f32 y) {
+        m_FontScaleX = x;
+        m_FontScaleY = y;
+    }
+    void setSpace(s16 x, s16 y) {
+        m_SpaceX = x;
+        m_SpaceY = y;
+    }
+
     u16 m_Id;               /* 0x00 */
     s16 m_Priority;         /* 0x02 */
     MessScript *m_pPrev;    /* 0x04 */
@@ -181,7 +195,11 @@ struct MessScript {
     u8 m_EndCut;            /* 0x4C */
     u8 field_0x4d[0x3];     /* 0x4D */
     int m_EndFrame;         /* 0x50 */
-    u8 field_0x54[0xE];     /* 0x54 */
+    f32 m_FontScaleX;       /* 0x54 */
+    f32 m_FontScaleY;       /* 0x58 */
+    s16 m_SpaceX;           /* 0x5C between the letters */
+    s16 m_SpaceY;           /* 0x5E between the lines */
+    u8 field_0x60[0x2];     /* 0x60 */
     s16 field_0x62;         /* 0x62 */
     u16 m_No;               /* 0x64 the number of the message */
     u8 field_0x66[0x2];     /* 0x66 */
