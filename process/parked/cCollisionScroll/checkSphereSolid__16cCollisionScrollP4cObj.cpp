@@ -1,3 +1,8 @@
+/* 97.11%, ours 791, original 795. The case of the board matches.
+   Stuck, both in the loop over the faces of the box: the game takes the address of s_BoxFace twice (once for the corner 0, once for 1 and 2; ours once), and it keeps
+   `p + 0x34` (m_pTouchObj) in a stack place that is filled in front of the loop, ours calculates it behind the test of m_TouchNum. Probably one cause: more registers in use there.
+   Excluded: *s_BoxFace[i], s_BoxFace[i] + n, a pointer to the row, s_BoxFace[0][i * 4 + n], ppTouch in front of the loop (95.60%, right length), addTouch() as it is (96.35%).
+   Next: gcse.py and loops.py for that loop; addTouch() with a pointer to its list. */
 /* 82.39%, ours 795, original 795.
    Next: the order in which the four pointers are read; the same table as in checkLineSolid. */
 void cCollisionScroll::checkSphereSolid(cObj *pObj) {
@@ -21,15 +26,11 @@ void cCollisionScroll::checkSphereSolid(cObj *pObj) {
             if (pInfo->m_Flag & m_NoMask) {
                 break;
             }
-            const cVec *pos[4];
-            pos[0] = &p->m_Corner[s_BoardFace[0]];
-            pos[1] = &p->m_Corner[s_BoardFace[1]];
-            pos[2] = &p->m_Corner[s_BoardFace[2]];
-            pos[3] = &p->m_Corner[s_BoardFace[3]];
+            const cVec *pos[4] = { &p->m_Corner[s_BoardFace[0]], &p->m_Corner[s_BoardFace[1]], &p->m_Corner[s_BoardFace[2]], &p->m_Corner[s_BoardFace[3]] };
             cVec normal;
-            calcNormal(normal, *pos[0], *pos[1], *pos[3]);
-            {
-                cVec dir[4];
+            sceVu0OuterProduct(normal, *pos[1] - *pos[0], *pos[3] - *pos[0]);
+            sceVu0Normalize(normal, normal);
+                            cVec dir[4];
                 dir[0] = (*pos[0] - m_HitPos).normalize();
                 dir[1] = (*pos[1] - m_HitPos).normalize();
                 dir[2] = (*pos[2] - m_HitPos).normalize();
@@ -37,11 +38,10 @@ void cCollisionScroll::checkSphereSolid(cObj *pObj) {
                 if (sceVu0InnerProduct(normal, dir[0]) >= 0.0f && sceVu0InnerProduct(normal, dir[1]) >= 0.0f && sceVu0InnerProduct(normal, dir[2]) >= 0.0f && sceVu0InnerProduct(normal, dir[3]) >= 0.0f) {
                     break;
                 }
-            }
             if (SphereSquare(m_HitPos, m_Radius, *pos[0], *pos[1], *pos[2], *pos[3], &nearest)) {
                 f32 dist = (m_HitPos.x - nearest.x) * (m_HitPos.x - nearest.x) + (m_HitPos.z - nearest.z) * (m_HitPos.z - nearest.z);
                 nearest.y = m_SpherePos.y;
-                cVec push;
+                f32 push[4];
                 sceVu0SubVector(push, nearest, m_HitPos);
                 sceVu0ScaleVector(push, push, m_Radius);
                 sceVu0DivVector(push, push, fpuSqrt(dist));
@@ -68,15 +68,11 @@ void cCollisionScroll::checkSphereSolid(cObj *pObj) {
                 if (pInfo->m_Flag & m_NoMask) {
                     continue;
                 }
-                const cVec *pos[4];
-                pos[0] = &p->m_Corner[s_BoxFace[i][0]];
-                pos[1] = &p->m_Corner[s_BoxFace[i][1]];
-                pos[2] = &p->m_Corner[s_BoxFace[i][2]];
-                pos[3] = &p->m_Corner[s_BoxFace[i][3]];
+                const cVec *pos[4] = { &p->m_Corner[s_BoxFace[i][0]], &p->m_Corner[s_BoxFace[i][1]], &p->m_Corner[s_BoxFace[i][2]], &p->m_Corner[s_BoxFace[i][3]] };
                 cVec normal;
-                calcNormal(normal, *pos[0], *pos[1], *pos[3]);
-                {
-                    cVec dir[4];
+                sceVu0OuterProduct(normal, *pos[1] - *pos[0], *pos[3] - *pos[0]);
+                sceVu0Normalize(normal, normal);
+                                    cVec dir[4];
                     dir[0] = (*pos[0] - m_HitPos).normalize();
                     dir[1] = (*pos[1] - m_HitPos).normalize();
                     dir[2] = (*pos[2] - m_HitPos).normalize();
@@ -84,11 +80,10 @@ void cCollisionScroll::checkSphereSolid(cObj *pObj) {
                     if (sceVu0InnerProduct(normal, dir[0]) >= 0.0f && sceVu0InnerProduct(normal, dir[1]) >= 0.0f && sceVu0InnerProduct(normal, dir[2]) >= 0.0f && sceVu0InnerProduct(normal, dir[3]) >= 0.0f) {
                         continue;
                     }
-                }
                 if (SphereSquare(m_HitPos, m_Radius, *pos[0], *pos[1], *pos[2], *pos[3], &nearest)) {
                     f32 dist = (m_HitPos.x - nearest.x) * (m_HitPos.x - nearest.x) + (m_HitPos.z - nearest.z) * (m_HitPos.z - nearest.z);
                     nearest.y = m_SpherePos.y;
-                    cVec push;
+                    f32 push[4];
                     sceVu0SubVector(push, nearest, m_HitPos);
                     sceVu0ScaleVector(push, push, m_Radius);
                     sceVu0DivVector(push, push, fpuSqrt(dist));
@@ -100,7 +95,14 @@ void cCollisionScroll::checkSphereSolid(cObj *pObj) {
                             m_InfoNum++;
                         }
                     }
-                    p->addTouch(pObj);
+                    cObj **ppTouch = p->m_pTouchObj;
+if (p->m_TouchNum < 8) {
+bool isNew = true;
+for (u32 j = 0; j < p->m_TouchNum; j++) {
+if (ppTouch[j] == pObj) { isNew = false; break; }
+}
+if (isNew) { ppTouch[p->m_TouchNum] = pObj; p->m_TouchNum++; }
+}
                     m_IsHit = true;
                 }
             }

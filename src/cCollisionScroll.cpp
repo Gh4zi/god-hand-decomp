@@ -39,10 +39,10 @@ inline f32 getAbs(f32 x) {
     return x;
 }
 
-inline f32 getDistSq(const cVec &a, const cVec &b) {
-    f32 x = a.x - b.x;
-    f32 y = a.y - b.y;
-    f32 z = a.z - b.z;
+inline f32 getDistSq(const f32 *a, const f32 *b) {
+    f32 x = a[0] - b[0];
+    f32 y = a[1] - b[1];
+    f32 z = a[2] - b[2];
     return x * x + y * y + z * z;
 }
 
@@ -819,9 +819,191 @@ void cCollisionScroll::clearCheckedCell(const AKG_CELL *pCell, u32 mask) {
     }
 }
 
-INCLUDE_ASM(checkLineFace__16cCollisionScrolli);
+void cCollisionScroll::checkLineFace(int no) {
+    AKG_FACE *pFace = &m_pFace[no];
+    AK_HIT_INFO *pInfo = &m_pAttr[pFace->m_AttrNo];
+    if (pFace->m_Flag & (AKG_FACE::FLAG_OFF | AKG_FACE::FLAG_CHECKED)) {
+        return;
+    }
+    pFace->m_Flag |= AKG_FACE::FLAG_CHECKED;
+    if (pInfo->m_Flag & m_NoMask) {
+        return;
+    }
+    cVec normal;
+    normal.x = m_pNormal[pFace->m_NormalNo].x;
+    normal.y = m_pNormal[pFace->m_NormalNo].y;
+    normal.z = m_pNormal[pFace->m_NormalNo].z;
+    if (sceVu0InnerProduct(m_Dir, normal) >= 0.0f) {
+        return;
+    }
+    u32 no0 = pFace->m_VtxNo[0];
+    u32 no1 = pFace->m_VtxNo[1];
+    u32 no2 = pFace->m_VtxNo[2];
+    u32 no3 = pFace->m_VtxNo[3];
+    cVec pos[4];
+    cVec hit;
+    u32 vtxNo[4] = { no0, no1, no2, no3 };
+    u16 bound = pFace->m_BoundVtx;
+    cVec min;
+    cVec max;
+    min.x = m_pVtx[vtxNo[bound & 3]].x;
+    max.x = m_pVtx[vtxNo[(bound >> 2) & 3]].x;
+    min.y = m_pVtx[vtxNo[(bound >> 4) & 3]].y;
+    max.y = m_pVtx[vtxNo[(bound >> 6) & 3]].y;
+    min.z = m_pVtx[vtxNo[(bound >> 8) & 3]].z;
+    max.z = m_pVtx[vtxNo[(bound >> 10) & 3]].z;
+    m_CheckMin = m_From;
+    m_CheckMax = m_To;
+    sortMinMax(m_CheckMin, m_CheckMax);
+    if (!isOverlap(min, max, m_CheckMin, m_CheckMax)) {
+        return;
+    }
+    const AKG_VEC *pVtx = &m_pVtx[no0];
+    pos[0].x = pVtx->x;
+    pos[0].y = pVtx->y;
+    pos[0].z = pVtx->z;
+    pVtx = &m_pVtx[no1];
+    pos[1].x = pVtx->x;
+    pos[1].y = pVtx->y;
+    pos[1].z = pVtx->z;
+    pVtx = &m_pVtx[no2];
+    pos[2].x = pVtx->x;
+    pos[2].y = pVtx->y;
+    pos[2].z = pVtx->z;
+    int isHit;
+    if (!(pFace->m_Flag & AKG_FACE::FLAG_QUAD)) {
+        isHit = LineTriangle(m_From, m_To, pos, &hit);
+    } else {
+        pVtx = &m_pVtx[no3];
+        pos[3].x = pVtx->x;
+        pos[3].y = pVtx->y;
+        pos[3].z = pVtx->z;
+        isHit = LineSquare(m_From, m_To, pos, normal, &hit);
+    }
+    if (!isHit) {
+        return;
+    }
+    addInfo(pInfo);
+    m_Dist = getDistSq(m_From, hit);
+    if (m_Dist <= m_DistMin) {
+        m_HitNormal = normal;
+        m_DistMin = m_Dist;
+        m_HitPos = hit;
+        if (m_IsFirst) {
+            m_To = m_HitPos;
+        }
+    }
+    m_IsHit = true;
+}
 
-INCLUDE_ASM(checkSphereFace__16cCollisionScrolli);
+void cCollisionScroll::checkSphereFace(int no) {
+    AKG_FACE *pFace = &m_pFace[no];
+    AK_HIT_INFO *pInfo = &m_pAttr[pFace->m_AttrNo];
+    if (pFace->m_Flag & (AKG_FACE::FLAG_OFF | AKG_FACE::FLAG_CHECKED)) {
+        return;
+    }
+    pFace->m_Flag |= AKG_FACE::FLAG_CHECKED;
+    if (pInfo->m_Flag & m_NoMask) {
+        return;
+    }
+    u32 no0 = pFace->m_VtxNo[0];
+    u32 no1 = pFace->m_VtxNo[1];
+    u32 no2 = pFace->m_VtxNo[2];
+    u32 no3 = pFace->m_VtxNo[3];
+    cVec pos[4];
+    u32 vtxNo[4] = { no0, no1, no2, no3 };
+    u32 bound = pFace->m_BoundVtx;
+    cVec min;
+    cVec max;
+    min.x = m_pVtx[vtxNo[bound & 3]].x;
+    max.x = m_pVtx[vtxNo[(bound >> 2) & 3]].x;
+    min.y = m_pVtx[vtxNo[(bound >> 4) & 3]].y;
+    max.y = m_pVtx[vtxNo[(bound >> 6) & 3]].y;
+    min.z = m_pVtx[vtxNo[(bound >> 8) & 3]].z;
+    max.z = m_pVtx[vtxNo[(bound >> 10) & 3]].z;
+    int startX = m_StartX;
+    int endX = m_EndX;
+    int startY = m_StartY;
+    int endY = m_EndY;
+    int startZ = m_StartZ;
+    int endZ = m_EndZ;
+    cVec from(m_HitPos.x - m_Radius, m_HitPos.y - m_Radius, m_HitPos.z - m_Radius);
+    cVec to(m_HitPos.x + m_Radius, m_HitPos.y + m_Radius, m_HitPos.z + m_Radius);
+    if (!setCheckArea(from, to)) {
+        return;
+    }
+    if (startX != m_StartX || endX != m_EndX || startY != m_StartY || endY != m_EndY || startZ != m_StartZ || endZ != m_EndZ) {
+        clearChecked(m_StartX, m_EndX, m_StartY, m_EndY, m_StartZ, m_EndZ, m_Mask);
+    }
+    if (!isOverlap(min, max, m_CheckMin, m_CheckMax)) {
+        return;
+    }
+    const AKG_VEC *pVtx = &m_pVtx[no0];
+    pos[0].x = pVtx->x;
+    pos[0].y = pVtx->y;
+    pos[0].z = pVtx->z;
+    pVtx = &m_pVtx[no1];
+    pos[1].x = pVtx->x;
+    pos[1].y = pVtx->y;
+    pos[1].z = pVtx->z;
+    pVtx = &m_pVtx[no2];
+    pos[2].x = pVtx->x;
+    pos[2].y = pVtx->y;
+    pos[2].z = pVtx->z;
+    cVec normal;
+    cVec nearest;
+    int isHit;
+    if (!(pFace->m_Flag & AKG_FACE::FLAG_QUAD)) {
+        {
+            sceVu0OuterProduct(normal, pos[1] - pos[0], pos[2] - pos[0]);
+            sceVu0Normalize(normal, normal);
+        }
+        cVec dir[3];
+        dir[0] = (pos[0] - m_HitPos).normalize();
+        dir[1] = (pos[1] - m_HitPos).normalize();
+        dir[2] = (pos[2] - m_HitPos).normalize();
+        if (sceVu0InnerProduct(normal, dir[0]) >= 0.0f && sceVu0InnerProduct(normal, dir[1]) >= 0.0f && sceVu0InnerProduct(normal, dir[2]) >= 0.0f) {
+            return;
+        }
+        isHit = SphereTriangle(m_HitPos, m_Radius, pos[0], pos[1], pos[2], &nearest);
+    } else {
+        pVtx = &m_pVtx[no3];
+        pos[3].x = pVtx->x;
+        pos[3].y = pVtx->y;
+        pos[3].z = pVtx->z;
+        {
+            sceVu0OuterProduct(normal, pos[1] - pos[0], pos[3] - pos[0]);
+            sceVu0Normalize(normal, normal);
+        }
+        cVec dir[4];
+        dir[0] = (pos[0] - m_HitPos).normalize();
+        dir[1] = (pos[1] - m_HitPos).normalize();
+        dir[2] = (pos[2] - m_HitPos).normalize();
+        dir[3] = (pos[3] - m_HitPos).normalize();
+        if (sceVu0InnerProduct(normal, dir[0]) >= 0.0f && sceVu0InnerProduct(normal, dir[1]) >= 0.0f && sceVu0InnerProduct(normal, dir[2]) >= 0.0f && sceVu0InnerProduct(normal, dir[3]) >= 0.0f) {
+            return;
+        }
+        isHit = SphereSquare(m_HitPos, m_Radius, pos[0], pos[1], pos[2], pos[3], &nearest);
+    }
+    if (!isHit) {
+        return;
+    }
+    f32 dist = (m_HitPos.x - nearest.x) * (m_HitPos.x - nearest.x) + (m_HitPos.z - nearest.z) * (m_HitPos.z - nearest.z);
+    nearest.y = m_SpherePos.y;
+    f32 push[4];
+    sceVu0SubVector(push, nearest, m_HitPos);
+    sceVu0ScaleVector(push, push, m_Radius);
+    sceVu0DivVector(push, push, fpuSqrt(dist));
+    sceVu0SubVector(push, nearest, push);
+    m_HitPos = push;
+    if (m_ppInfo) {
+        if (m_InfoNum < m_InfoMax) {
+            m_ppInfo[m_InfoNum] = pInfo;
+            m_InfoNum++;
+        }
+    }
+    m_IsHit = true;
+}
 
 INCLUDE_ASM(checkLineSolid__16cCollisionScrollPP8cGameObjUiPUi);
 

@@ -1,5 +1,7 @@
 /* 71.60%, ours 683, original 680.
-   Next: the game takes the addresses of s_BoxFace[0][1] and [0][3] apart: another form of the index. */
+   Next: the game takes the addresses of s_BoxFace[0][1] and [0][3] apart: another form of the index.
+   In the case of the board a pointer to m_Corner stays in a register ($s3 = p + 0xC0). Excluded: the edges as plain arrays or as arguments of
+   sceVu0OuterProduct (what checkSphereFace and checkSphereSolid needed). */
 void cCollisionScroll::checkLineSolid(cGameObj **ppObj, u32 objMax, u32 *pObjNum) {
     cVec hit;
     if (pObjNum) {
