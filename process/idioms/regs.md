@@ -111,3 +111,4 @@ So ask for each wrong register: does the value live in one block or in the whole
   (`x == 0 && y == 0 && z == 0` right behind `y = 0`): the label with two jumps ends the block of `cse` (`ClothHitLink`).
 - Sum of products whose partial sums are not in the register of the result, all float registers shifted by one -> `dot = a * b; dot += c * d; dot += e * f;` (87% -> 96%, `ClothHitLink`).
 - Loads and stores through a pointer are not reordered (`lwc1; mul; swc1; lwc1; ..`), ours loads all first -> the pointer variable is one for several loops (set twice: the compiler no longer knows its base).
+- Two address registers exchanged around `+=`, `*=`, `+` of `cVec`, everything else equal: `process/leads/vu0_target.md` (waits for the main session), not a third form of the source.

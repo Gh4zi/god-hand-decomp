@@ -97,3 +97,5 @@
   an index that goes back to 0 (`sltiu; mult`, `sltiu; movz`): `if (no >= MAX) { no = 0; }`; `* (no < MAX)` and `? :` give `sltu; movn`.
 - `getPos()` is virtual: where the code has `lw 0xF0`, write `m_pPos`. The order of `m_pPos` and `Getplayer()->m_pPos` in a call: `m_pPos->v` loads late, `*m_pPos` (a conversion) loads first.
 - `cOm59`: open are `Initialize`, `moveParent` (parked) and `getLockOnPos`. In `R1_strike` the limit of the level stands behind the tables of the function.
+- `cOl40::moveShake` matches. `cOm60::R0_move` and `cOl21::R0_move` match as parked with the change of `vu0_target.md`.
+- Not begun after `cOmSub`: `cOm59::getLockOnPos`; `cOm59::moveParent`, `Initialize`, `cOl40::Initialize`, `checkPartDamage`, `cObjBase::KageDraw` with the new inline functions (`vecAdd(a, b, dst)`, `cOmSub.md`).

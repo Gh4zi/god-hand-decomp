@@ -1,3 +1,4 @@
+/* matches as it stands here as soon as include/vu0.h has "+m"(d) in place of "=m"(d) (process/leads/vu0_target.md; the main session decides). The old note: */
 /* cOm60::R0_move, 97.27%, 330 of 330 instructions, 9 places with other registers, all in `*m_pPos += m_Speed * rate`:
    m_pPos gets $v1 and &m_Speed $v0, the game has m_pPos in $v0 and &m_Speed in $v1 (kept in $s5 until `m_Speed *= mtx`).
    Excluded: locals or references for m_pPos and m_Speed, getPos(), c = a + b in place of +=, the order of the vectors, 8 minutes of permute.py.

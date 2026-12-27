@@ -1,4 +1,4 @@
-/* move1__6cOmSub, 98.07%, 2014 of 2016. One copy is missing: behind the call of getVibration the game has the address of vibAng ($s0) copied to $t2, and uses $t2 in the three vecAdd(ang, vibAng, ang); the rest are registers that follow from it. Tried: a reference or pointer to vibAng, an array, a struct, the other order of the two. */
+/* 98.07% now; matches as it stands here as soon as include/vu0.h has "+m"(d) in place of "=m"(d) (process/leads/vu0_target.md; the main session decides). */
 
 int cOmSub::move1() {
     m_Count += g_EmManage.GetSpeedRate();

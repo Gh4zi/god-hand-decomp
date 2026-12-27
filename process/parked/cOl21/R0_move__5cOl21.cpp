@@ -1,3 +1,4 @@
+/* matches as it stands here as soon as include/vu0.h has "+m"(d) in place of "=m"(d) (process/leads/vu0_target.md; the main session decides). The old note: */
 /* 98.29%, registers at 4 places, all in the last statement of the loop over the objects: *p gets $v0 and its m_pPos $v1, needs $v1 and $v0.
    Excluded: continue, switch (worse), a local for the object or for the place, a = a + b (worse).
    Next: isNear() or operator+= with another return type; tools/lreg.py. */

@@ -638,7 +638,24 @@ void cOl40::startPiece(int no) {
     }
 }
 
-INCLUDE_ASM(moveShake__5cOl40);
+/* GUESS: the name; the game only shows its code */
+static inline void setPartsRot(cParts *pParts, const cVec &rot) { pParts->m_Rot = rot; }
+
+void cOl40::moveShake() {
+    if (getParts(PARTS_BODY)) {
+        cVec pos = getParts(PARTS_BODY)->getLocalTranslation();
+        cVec rot = getParts(PARTS_BODY)->m_Rot;
+        pos.y = m_BodyPos.y + m_ShakeHeight * capVu0Sin(m_ShakeAng);
+        rot.x = m_BodyRot.x + m_ShakeRotX * capVu0Sin(m_ShakeAng);
+        rot.z = m_BodyRot.z + m_ShakeRotZ * capVu0Sin(m_ShakeAng);
+        m_ShakeAng = Adjust_theta(m_ShakeAng + PI / 4.0f);
+        m_ShakeHeight *= 0.9f;
+        m_ShakeRotX *= 0.9f;
+        m_ShakeRotZ *= 0.9f;
+        *getParts(PARTS_BODY)->m_pLocalPos = pos;
+        setPartsRot(getParts(PARTS_BODY), rot);
+    }
+}
 
 void cOl40::startShake(f32 damage) {
     if (damage > 20.0f) {
