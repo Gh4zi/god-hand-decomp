@@ -14126,7 +14126,7 @@ int pl00::checkSceAt13() {
         return 0;
     }
     if (g_SceAt.isHitAt13(*m_pPos, 0) == 1) {
-        func_002DBE98();
+        SetActionCreateWeapon();
         return 1;
     }
     return 0;

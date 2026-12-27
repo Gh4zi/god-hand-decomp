@@ -1,18 +1,17 @@
-# `setScrollFlagScrollLayer` (0x2da038, 74 functions, 18,576 bytes), `main` (0x30ac40, 27 functions): not in `src/` yet
+# `setScrollFlagScrollLayer` (0x2da038, 74 functions, 18,576 bytes)
 
-Start: `newunit.py setScrollFlagScrollLayer`, then `draft.py --unit setScrollFlagScrollLayer` (75 s). Measured: 41 of 74 compile, 30 match untouched (4,472 bytes); nothing of it has landed.
-They need only names and types. `main`: the first draft of `--unit main` gave a text of 1,854 lines, the scores were never read.
-
-Seen in the drafts, not compiled by hand yet (guesses until they match):
-- Buttons: each `SetAction...` has the function that the button calls right behind it. All test `m_Hp > 0`, `!func_0010B698()`, `g_EmManage.m_SlotWait <= 0`, most also `!CkPlCatched()`: one or two inline functions.
-  The drafts of the setters fail only on the function pointer: `cActionButton::set` takes `void *`, write `(void *)func`.
-- The called ones set the state of pl00: 0x2dba88 18, 0x2dbb90 19, 0x2dbca0 17 (`m_pTarget`, `field_0x648 = 20`), 0x2dbe08 45, 0x2dbf20 46, 0x2dc078 47, 0x2dc1d0 48, 0x2dca58 49, 0x2dccd0 50, 0x2dc898 68 (`m_pCatchEm`).
-- 0x2dd270 to 0x2dd9f0: 11 near-copies, `m_MutekiTime = 30`, a state of the enemy, `SetActive(pEm, false)`, `player->setCatched(pEm, n)`; 0x2dcd50 (1,312) chooses among them by `field_0x564`.
-- 0x2db7e0: 1 when the player is near a place or looks at it. 0x2db8b8 and 0x2db978: an item is picked up.
-- Loops over `scrArray` and `objbaseArray` fail in the draft on `M_start` / `M_finish`: `for (cObj **p = scrArray.m_pList->begin(); ...)`. The layer is `field_0x2fd`; the color goes into `m_Color` and `objScroll::m_BaseColor`.
-- `Turn_dest`, `Turn_dest_dir`, `Dest_ck`, `Turn_dest_Y` (66 to 79%) repeat the same tests: `absF` of `turn.h` and inline functions for the angle and the limit.
-- `GetEm00CharIndex` (2,784) is a `switch` in a `switch`; the draft puts cases together wrongly.
+65 of 74 stand in `src/`; eight are in `process/parked/setScrollFlagScrollLayer/` with what is stuck; `hitCkBox` (0x2dace8) is not begun (it is `hitCkCylinder` with a box).
+- An angle without its sign: `diff = f(..); diff = absV(diff);` with `const f32 &` and two `return`s. In `Turn_dest_dir` only a copy (`f32 a = ang; a = absAng(a);`) matches.
+- `slti; xori; beqz` for a number in a range: an inline `id >= min` with a `bool` result inside of the inline function (`isIdIn`), not `isIdInRange`.
+- A test for the player (`IS_ACT_ENABLE`) is a macro: an inline function keeps its result in a register.
+- `return 0` behind the good case (`if (dist < range) { ..; return 1; } return 0;`) gives the `bc1fl` with `$v0 = 0`.
+- `getFloorHeight` never looks at `pos` for the line: `from` and `to` stay {0, 0, 0, 1}. That is the game's own mistake.
+- Names with a number (`actCatched28`, `SetAction68`): the state of the player or of `pl00::setCatched`; better ones when these states are understood.
 - Whether it is one file is open: angles, layers of the scenery, buttons and enemies follow each other.
+
+# `main` (0x30ac40, 27 functions): not in `src/` yet
+
+The first draft of `--unit main` gave a text of 1,854 lines, the scores were never read.
 
 # What `objScroll` showed
 

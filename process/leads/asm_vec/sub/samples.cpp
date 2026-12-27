@@ -24,13 +24,13 @@ void func_0014E818(O *o, const cVec &t, f32 max) {
     o->roty += clampf(a, -max, max);
     o->roty = Adjust_theta(o->roty);
 }
-bool func_002DAF68(const cVec &a, const cVec &b, f32 r, f32 r2, f32 *dist, cVec *out) {
+bool hitCkSphere(const cVec &a, const cVec &b, f32 r, f32 r2, f32 *dist, cVec *out) {
     cVec d = a - b;
     f32 l = Sq(d.x * d.x + d.y * d.y + d.z * d.z);
     if (l < r + r2) { if (dist) *dist = l; if (out) *out = a; return true; }
     return false;
 }
-bool func_002DB008(const cVec &a, const cVec &b, f32 r, f32 h, f32 r2, f32 *dist, cVec *out) {
+bool hitCkCylinderY(const cVec &a, const cVec &b, f32 r, f32 h, f32 r2, f32 *dist, cVec *out) {
     cVec d = a - b;
     h += r2;
     if (d.y < -h || d.y > h) return false;

@@ -7,6 +7,7 @@
 
 class cVec;
 class cObj;
+class cEm00;
 class cOmItem;
 
 void displayScrollLayer(u32 layer, bool on);
@@ -20,7 +21,7 @@ void Turn_dest_Y(const f32 *from, f32 rotX, f32 rotY, const f32 *to, f32 maxX, f
 class cObjBase;
 void Add_nullspeedDir(cObjBase *obj, f32 angY); /* moves it by the speed of its motion, but in this direction */
 
-void func_002DC4B8(cObj *pObj);
+f32 getFloorHeight(const cVec &pos); /* GUESS: the name; the same from 1.0 above it */
 f32 getGroundHeight(const cVec &pos); /* GUESS: the name; the height of the floor below, from 0.5 above it; pos.y when there is none */
 
 /* each offers the player one thing to do with the action button now */
@@ -32,10 +33,24 @@ void SetActionStamp(void *obj); /* kicks somebody who lies there */
 void SetActionTakeWeapon(const cVec &pos); /* GUESS: the names of these three; the states 45, 47 and 48 of pl00 */
 void SetActionTakeNextWeapon(const cVec &pos);
 void SetActionTakeThrowObj(const cVec &pos);
+void SetActionCreateWeapon(); /* the state 46 of pl00, only in r608 */
 void SetActionPickUpItem(cOmItem *pItem);
-extern "C" void func_002DBE98(); /* the state 46 of pl00, only in r608 */
+/* GUESS: the names of the rest; what the player does with an enemy, by the number of his state or of pl00::setCatched */
+void SetAction23Front(cEm00 *pEm);
+void SetAction23Back(cEm00 *pEm); /* he turns his back to it */
+void SetAction68(cEm00 *pEm);
+void SetActionCatched22(cEm00 *pEm);
+void SetActionCatched39(cObj *pObj);
+void SetActionCatch(cEm00 *pEm); /* the throw that belongs to the kind of the enemy */
 void setEscapeActBtn(); /* GUESS: the name; the button to get free while an enemy holds the player */
 void setMashActBtn(); /* GUESS: the name; the button that he presses again and again for blows at the enemy he sits on */
+
+/* pos, a sphere with the radius posRadius, against a simple shape. pDist gets its distance from the middle, pHit the place in the middle next to it; both can be NULL.
+   GUESS: the names of all four */
+bool hitCkCylinder(const cVec *from, const cVec *to, const cVec *pos, f32 *pDist, cVec *pHit, f32 radius, f32 posRadius);
+bool hitCkBox(const cVec *from, const cVec *to, const cVec *pos, f32 *pDist, cVec *pHit, f32 width, f32 height, f32 posRadius);
+int hitCkSphere(const cVec *center, const cVec *pos, f32 *pDist, cVec *pHit, f32 radius, f32 posRadius);
+int hitCkCylinderY(const cVec *center, const cVec *pos, f32 *pDist, cVec *pHit, f32 radius, f32 height, f32 posRadius); /* it stands upright */
 
 u32 getItemNumInRoom();
 

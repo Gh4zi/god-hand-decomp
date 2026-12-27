@@ -4,8 +4,8 @@
  * Excluded: an inline function for all of it, from ChkHit on, the walls, the ground or both (10.0f and the addresses are no longer shared); `hit` or the AK_HIT_INFO outside; switch, else, do while; a named `move`.
  * Next idea: something small and inline between `posOld` and ChkHit that has a local of up to 16 bytes and leaves no code.
  * The table R0_func needs its line in config/symbols/cEm00.csv (main,0x3bf1a0,R0_func,ours). */
-void func_002DC740(cEm00 *pEm);
-void func_002DCD50(cEm00 *pEm);
+void SetAction68(cEm00 *pEm);
+void SetActionCatch(cEm00 *pEm);
 
 extern void (cEm00::*R0_func[])(); /* 0x3bf1a0, by m_Rno0: R0_act, 0x24c0f0, R0_die, R0_act */
 
@@ -593,9 +593,9 @@ void cEm00::Move() {
         case OBJ_ID_EM21:
         case OBJ_ID_EM22:
             if (m_Hp < 6) {
-                func_002DC740(this);
+                SetAction68(this);
             } else {
-                func_002DCD50(this);
+                SetActionCatch(this);
             }
             break;
         case OBJ_ID_EM00:
@@ -665,7 +665,7 @@ void cEm00::Move() {
         case OBJ_ID_EM72:
         case OBJ_ID_EM73:
         case OBJ_ID_EM74:
-            func_002DCD50(this);
+            SetActionCatch(this);
             break;
         case OBJ_ID_EM23:
         case OBJ_ID_EM41:
@@ -682,7 +682,7 @@ void cEm00::Move() {
         case OBJ_ID_EM79:
         case OBJ_ID_EM7E:
             if (!(m_Flag & FLAG_ARMOR)) {
-                func_002DCD50(this);
+                SetActionCatch(this);
             }
             break;
         }

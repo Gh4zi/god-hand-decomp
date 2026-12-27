@@ -64,7 +64,7 @@ public:
 };
 
 /* 1 */
-extern "C" bool func_002DB008(const cVec &a, const cVec &b, f32 *out, cVec *pos, f32 ra, f32 h, f32 rb) {
+extern "C" bool hitCkCylinderY(const cVec &a, const cVec &b, f32 *out, cVec *pos, f32 ra, f32 h, f32 rb) {
     cVec d = a - b;
     h += rb;
     if (d.y < -h || d.y > h) {

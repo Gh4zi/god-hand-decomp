@@ -63,10 +63,6 @@ static cVec PlaceTbl[7] = {
 };
 static cVec ArenaCenter = cVec(0.0f, 0.0f, 0.0f); /* the middle of the arena, the origin */
 
-f32 func_002DB6D0(const cVec &pos); /* the height of the ground below pos */
-void func_002DC260(cEm00 *pEm);     /* the buttons that it offers the player */
-void func_002DC390(cEm00 *pEm);
-void func_002DC5E0(cEm00 *pEm);
 
 /* ---- constructor and destructor ---- */
 
@@ -28278,7 +28274,7 @@ void cEm00::func_0024ABC0() {
             if (m_WorkTime[0] > 0.0f) {
                 m_WorkTime[0] -= m_MotionSpeed;
             } else {
-                func_002DC4B8(this);
+                SetActionCatched39(this);
             }
         }
         break;
@@ -44988,12 +44984,12 @@ void cEm00::moveSlopeAng() {
         front.y = 0.0f;
         front.z = 0.25f;
         front *= m_Mtx;
-        front.y = func_002DB6D0(front);
+        front.y = getFloorHeight(front);
         back.x = 0.0f;
         back.y = 0.0f;
         back.z = -0.25f;
         back *= m_Mtx;
-        back.y = func_002DB6D0(back);
+        back.y = getFloorHeight(back);
         ang = -capVu0Atan2(front.y - back.y, capVu0MagnitudeXZ(front, back));
     } else {
         ang = 0.0f;
@@ -45825,9 +45821,9 @@ void cEm00::setBackActBtn() {
     }
     if (m_TgtDistSq < 4.0f) {
         if (field_0x564 != OBJ_ID_EM0F) {
-            func_002DC260(this);
+            SetAction23Front(this);
         } else {
-            func_002DC5E0(this);
+            SetAction23Back(this);
         }
     }
 }
@@ -45856,7 +45852,7 @@ void cEm00::setFrontActBtn() {
         return;
     }
     if (capVu0MagnitudeSqXZ(*Getplayer()->m_pPos, *pParts->m_pPos) < 9.0f) {
-        func_002DC390(this);
+        SetActionCatched22(this);
     }
 }
 

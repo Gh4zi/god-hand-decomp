@@ -98,7 +98,7 @@ extern "C" bool func_001F8810(Area *a, const f32 *p, f32 s) {
     }
     return false;
 }
-extern "C" bool func_002DAF68(const cVec &a, const cVec &b, f32 *out, cVec *pos, f32 ra, f32 rb) {
+extern "C" bool hitCkSphere(const cVec &a, const cVec &b, f32 *out, cVec *pos, f32 ra, f32 rb) {
     cVec d = a - b;
     f32 l = Sq(d.x * d.x + d.y * d.y + d.z * d.z);
     if (l < ra + rb) {

@@ -81,4 +81,4 @@ So in the game a local or an inline function stands between the root and a call:
 - `mtx`: MtxGetScaleVec__FR4cVecRC7cMatrix (3)
 - `pl00`: func_00123160 (2), R1_run
 - `pl00`: pl00::moveAlpha (2), func_0010C5A8
-- `setScrollFlagScrollLayer`: func_002DAF68, func_002DB008, func_002DACE8 (3), func_002DAA40 (3)
+- `setScrollFlagScrollLayer`: hitCkSphere, hitCkCylinderY, hitCkBox (3), hitCkCylinder (3)
