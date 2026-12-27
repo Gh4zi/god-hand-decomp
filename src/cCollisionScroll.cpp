@@ -1013,7 +1013,78 @@ INCLUDE_ASM(ChkLine__FRC4cVecT0P4cVecT2UiUiPP11AK_HIT_INFOUiPUiPP8cGameObjUiT8b)
 
 INCLUDE_ASM(checkSphere__16cCollisionScrollP4cObjRC4cVecfP4cVecUiUiPP11AK_HIT_INFOUiPUi);
 
-INCLUDE_ASM(draw__16cCollisionScrollRC4cVec);
+void cCollisionScroll::draw(const cVec &pos) {
+    if (!bitCk(Sys.m_Flag58c, cSys::FLAG58C_DRAW_COLL)) {
+        return;
+    }
+    if (!m_pData) {
+        return;
+    }
+    if (pos.x < m_Min.x || pos.y < m_Min.y || pos.z < m_Min.z || pos.x > m_Max.x || pos.y > m_Max.y || pos.z > m_Max.z) {
+        return;
+    }
+    cVec dir = pos - m_Min;
+    u32 x = (int)(dir.x / m_CellSize.x);
+    u32 y = (int)(dir.y / m_CellSize.y);
+    u32 z = (int)(dir.z / m_CellSize.z);
+    const AKG_CELL *pCell = &m_pCell[(x * m_CellNumY + y) * m_CellNumZ + z];
+    if (pCell->m_ListNo == AKG_CELL::EMPTY) {
+        return;
+    }
+    const u16 *pList = &m_pFaceList[pCell->m_ListNo];
+    u32 num = pCell->m_WallNum + pCell->m_FloorNum + pCell->m_CeilingNum;
+    for (u32 i = 0; i < num; i++) {
+                const AK_HIT_INFO *pInfo = &m_pAttr[m_pFace[*pList].m_AttrNo];
+        u32 color = 0x800000FF;
+        if (pInfo->m_Kind & AK_HIT_INFO::KIND_FLOOR) {
+            color = 0x80FFFFFF;
+        } else if (pInfo->m_Kind & AK_HIT_INFO::KIND_WALL) {
+            color = 0x80FF0000;
+        } else if (pInfo->m_Kind & AK_HIT_INFO::KIND_CEILING) {
+            color = 0x8000FFFF;
+        }
+        const AKG_FACE *pFace = &m_pFace[*pList];
+        u32 no0 = pFace->m_VtxNo[0];
+        u32 no1 = pFace->m_VtxNo[1];
+        u32 no2 = pFace->m_VtxNo[2];
+        u32 no3 = pFace->m_VtxNo[3];
+        if (!(pFace->m_Flag & AKG_FACE::FLAG_QUAD)) {
+            cVec line[4];
+            line[0].x = m_pVtx[no0].x;
+            line[0].y = m_pVtx[no0].y;
+            line[0].z = m_pVtx[no0].z;
+            line[1].x = m_pVtx[no1].x;
+            line[1].y = m_pVtx[no1].y;
+            line[1].z = m_pVtx[no1].z;
+            line[2].x = m_pVtx[no2].x;
+            line[2].y = m_pVtx[no2].y;
+            line[2].z = m_pVtx[no2].z;
+            line[3].x = m_pVtx[no0].x;
+            line[3].y = m_pVtx[no0].y;
+            line[3].z = m_pVtx[no0].z;
+            Draw_Line2(line, 4, color, true);
+        } else {
+            cVec line[5];
+            line[0].x = m_pVtx[no0].x;
+            line[0].y = m_pVtx[no0].y;
+            line[0].z = m_pVtx[no0].z;
+            line[1].x = m_pVtx[no1].x;
+            line[1].y = m_pVtx[no1].y;
+            line[1].z = m_pVtx[no1].z;
+            line[2].x = m_pVtx[no2].x;
+            line[2].y = m_pVtx[no2].y;
+            line[2].z = m_pVtx[no2].z;
+            line[3].x = m_pVtx[no3].x;
+            line[3].y = m_pVtx[no3].y;
+            line[3].z = m_pVtx[no3].z;
+            line[4].x = m_pVtx[no0].x;
+            line[4].y = m_pVtx[no0].y;
+            line[4].z = m_pVtx[no0].z;
+            Draw_Line2(line, 5, color, true);
+        }
+        pList++;
+    }
+}
 
 int ChkCollScrGround(cGameObj &obj, f32 height, cVec *pHit, cVec *pNormal, AK_HIT_INFO **ppInfo) {
     cVec from;

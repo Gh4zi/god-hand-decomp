@@ -1,6 +1,8 @@
 /* 85.89%, ours 239, original 241.
    Stuck: `step > 1.0f`: the game loads 1.0f behind the division and keeps bc1f and b; ours loads it in front, bc1tl. So a border of blocks stands between the
    division and the test. An empty do { } while (0) there gives 87.97%; other orders and forms of the tests give nothing.
+   A second border stands behind `length = ...`: the game makes the address sp + 0x30 again for the constructor of pos (`do { } while (0)` there alone does not help, 83.40%).
+   Excluded: magnitude(), a function for the length (by reference, by value, from two points), a function for the limits, `? :`, goto, eight minutes of permute.py --odd.
    Next: a function or macro for the limits that takes the place of the empty loop; then s1 / s2 for from and dir. */
 int ChkLine(const cVec &from, const cVec &to, cVec *pHit, cVec *pNormal, u32 mask, u32 noMask, AK_HIT_INFO **ppInfo, u32 infoMax, u32 *pInfoNum,
             cGameObj **ppObj, u32 objMax, u32 *pObjNum, bool isFirst) {
