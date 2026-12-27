@@ -21,7 +21,7 @@ cDir::cDir() {
     memset(PtInfo, 0, sizeof(PtInfo));
 }
 
-INCLUDE_ASM(init__4cDir);
+INCLUDE_ASM(init__4cDirPCc);
 
 int cDir::getFileNo(const char *path, u32 *pSize, char *) {
     if (pSize != 0) {

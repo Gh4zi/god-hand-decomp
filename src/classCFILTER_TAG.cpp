@@ -9,8 +9,6 @@
 #include "Sys.h"
 
 /* GUESS: the names */
-extern u8 DISPLAY_PAGE; /* where the picture lies in the memory of the GS, and its kind */
-extern u8 DISPLAY_PSM;
 extern u8 ClutCsmTbl[256]; /* the order of the colours of a palette in the memory of the GS */
 extern u32 FilClutCsm[256] __attribute__((aligned(16))); /* a palette in that order */
 /* GUESS: the names of the next five */

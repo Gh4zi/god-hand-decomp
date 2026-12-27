@@ -4,6 +4,7 @@
 
 class cNowLoading {
 public:
+    void init(); /* GUESS: the name */
     void executeTask();
     void exitTask();
 };

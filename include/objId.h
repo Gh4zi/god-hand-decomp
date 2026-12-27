@@ -22,7 +22,19 @@ enum eObjId {
     /* the player */
     OBJ_ID_PL00 = 0x100,
     OBJ_ID_PL01 = 0x101, /* his hair */
+    OBJ_ID_PL02 = 0x102, /* his other clothes */
     OBJ_ID_PL03 = 0x103, /* what he can change into for a time */
+    OBJ_ID_PL05 = 0x105,
+    OBJ_ID_PL06 = 0x106, /* the hair for PL05 and PL0F */
+    OBJ_ID_PL07 = 0x107,
+    OBJ_ID_PL08 = 0x108, /* PL07, PL10 */
+    OBJ_ID_PL09 = 0x109,
+    OBJ_ID_PL0A = 0x10A, /* PL09 */
+    OBJ_ID_PL0E = 0x10E,
+    OBJ_ID_PL0F = 0x10F,
+    OBJ_ID_PL10 = 0x110,
+    OBJ_ID_PL11 = 0x111,
+    OBJ_ID_PL12 = 0x112, /* PL0E, PL11 */
 
     /* enemies; some of the numbers have no file of their own */
     OBJ_ID_EM00 = 0x200,
@@ -701,6 +713,20 @@ enum eObjId {
 inline bool isIdInRange(int id, int min, int max) { return id >= min && id < max; }
 
 int FileNoFromObjId(eObjId id); /* -1 for an object without a file of its own */
+/* the files that are always there, by number */
+enum eSysFile {
+    SYS_FILE_TEX = 1,
+    SYS_FILE_CORE = 2,
+    SYS_FILE_CORE_JPN = 3,
+    SYS_FILE_CORE_USA = 4,
+    SYS_FILE_CORE_ENG = 5,
+    SYS_FILE_CORE_GER = 6,
+    SYS_FILE_CORE_FRA = 7,
+    SYS_FILE_CORE_SPA = 8,
+    SYS_FILE_CORE_ITA = 9,
+    SYS_FILE_ROOM_JUMP = 10
+};
+extern const char *SysFileName[]; /* GUESS: the name */
 char *FileNameFromObjId(char *name, eObjId id); /* "om/om56.dat"; name has room for 12 characters */
 
 extern const cVec ZeroVec;

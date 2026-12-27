@@ -13,9 +13,6 @@ struct GAME_WORK {
     int field_0x8; /* 0x8 */
 };
 
-/* GUESS: the names; the player and what belongs to him */
-void loadPlayer(eObjId id);
-
 class cGame {
 public:
     /* m_Step */

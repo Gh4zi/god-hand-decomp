@@ -215,6 +215,8 @@ public:
         ACT_NUM = 32
     };
 
+    void systemInit(); /* loads the modules for the controllers. GUESS: the names of this and the next */
+    void update();     /* move(), but not while the disc has an error */
     void init();
     void move();
     bool isConnected(int port);

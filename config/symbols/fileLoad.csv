@@ -1,6 +1,6 @@
 image,addr,name,from
 main,0x1ff800,__4cDir,ours
-main,0x1ff858,init__4cDir,ours
+main,0x1ff858,init__4cDirPCc,ours
 main,0x1ff9c0,getFileNo__4cDirPCcPUiPc,ours
 main,0x1ffa28,getFileSize__4cDirPCc,ours
 main,0x1ffa68,search__4cDirPCc,ours

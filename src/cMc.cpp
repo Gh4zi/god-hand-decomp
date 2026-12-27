@@ -11,6 +11,7 @@
 #include "cObjBase.h"
 #include "cObjBaseArray.h"
 #include "cTaskManager.h"
+#include "main.h"
 #include "memory.h"
 #include "pad.h"
 #include "sndll.h"
@@ -19,7 +20,6 @@
 #include "Sys.h"
 
 extern "C" int func_002BE240(classPAD_WORK *, const char *, int, const char *); /* a driver for the other processor */
-void BootMovieTask();
 void MoveEffect();
 void ObjTrans();
 

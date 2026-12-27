@@ -9,10 +9,6 @@
 - Names with a number (`actCatched28`, `SetAction68`): the state of the player or of `pl00::setCatched`; better ones when these states are understood.
 - Whether it is one file is open: angles, layers of the scenery, buttons and enemies follow each other.
 
-# `main` (0x30ac40, 27 functions): not in `src/` yet
-
-The first draft of `--unit main` gave a text of 1,854 lines, the scores were never read.
-
 # What `objScroll` showed
 
 - `bitCkTop(&x, no)` gives `lbu; dsrl 7` for the top bit of a byte, `dsrl n; andi 1` for low bits and `and` with `lui` for high ones: the bits of `MESH_INFO::m_Flag` are asked for by their number from the top.

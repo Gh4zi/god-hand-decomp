@@ -2332,7 +2332,10 @@ main,0x395618,sceGsSetDefStoreImage,library
 main,0x395758,sceGsExecLoadImage,library
 main,0x3958d8,sceGsExecStoreImage,library
 main,0x395f68,sceGsSyncVCallback,library
+main,0x396048,sceGsSetHalfOffset,ours
+main,0x3960d0,sceGsSetHalfOffset2,ours
 main,0x396158,sceGsSetDefDBuffDc,library
+main,0x396440,sceGsSwapDBuffDc,ours
 main,0x3969a8,sceGszbufaddr,library
 main,0x396a70,sceGsSetDefDrawEnv,library
 main,0x396c58,sceGsSetDefClear,library
@@ -2477,6 +2480,7 @@ main,0x3af3d8,_b2d,library
 main,0x3af570,_d2b,library
 main,0x3af6f0,_ratio,library
 main,0x3af7b8,_calloc_r,library
+main,0x3af980,AddIntcHandler,ours
 main,0x3afae0,ExitDeleteThread,ours
 main,0x3afb30,ChangeThreadPriority,ours
 main,0x3afbc0,SleepThread,ours
@@ -2491,6 +2495,7 @@ main,0x3b0398,sbrk,library
 main,0x3b0468,_sceSDC,library
 main,0x3b0598,_sceIDC,library
 main,0x3b0640,InvalidDCache,ours
+main,0x3b0740,EnableIntc,ours
 main,0x3b0950,InitThread,library
 main,0x3b0a40,iWakeupThread,library
 main,0x3b1ee0,sceSnprintf,library

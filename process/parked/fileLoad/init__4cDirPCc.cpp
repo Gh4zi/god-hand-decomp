@@ -3,7 +3,7 @@
    Proven: `size` as a variable (else memcpy is written out), `i = 0` in front of loadPartition().
    Excluded: s[i] of a local pointer, an inline function toLower(char *), *s++, while, i++ in the store.
    Next: a macro or inline function with two pointers (destination and source). */
-int cDir::init() {
+int cDir::init(const char *path) {
     HEADER header;
     int size = sizeof(header);
     int i;

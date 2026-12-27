@@ -97,27 +97,29 @@ public:
     KEY_INFO m_Key;                   /* 0x178 what the player does, with the buttons in the order that the options give them */
     u8 m_Unknown208[0x8];             /* 0x208 */
     int m_FrameNo;                    /* 0x210 */
-    u8 m_Unknown214[0xC];             /* 0x214 */
+    int m_Field;                      /* 0x214 the half picture that is shown, 0 or 1 */
+    u8 m_Unknown218[0x8];             /* 0x218 */
     sceGsDBuffDc m_DBuff;             /* 0x220 */
     u32 *m_pRoomHead;                 /* 0x550 GUESS: the name; the data of the room, it begins with the places of its parts */
     u32 *m_pTex;                      /* 0x554 GUESS: textures that are always there; [2] is the offset of the one for the parts of the screen */
     u32 *m_pSysData;                  /* 0x558 GUESS: the name; the file of what is always there, for SearchData */
     f32 m_FrameStep;                  /* 0x55C GUESS: a speed for each frame is multiplied by it */
-    unsigned char m_Unknown560[0x4];  /* 0x560 */
+    int m_Unknown560;                 /* 0x560 4, or 2 with 60 frames in a second */
     int m_Unknown564;                 /* 0x564 classFADE::start shifts the number of frames to the left by it */
-    u8 m_Unknown568;                  /* 0x568 */
+    u8 m_FramesPerSec;                /* 0x568 30 or 60 */
     u8 m_FrameRate;                   /* 0x569 GUESS: 1: 60 frames in a second, else 30 */
     u8 m_Unknown56a[0x2];             /* 0x56A */
     int m_Language;                   /* 0x56C LANGUAGE_..., also the arrangement of the buttons: the first one for LANGUAGE_JP */
-    u8 m_Unknown570[0x4];             /* 0x570 */
+    u32 m_EventFrame;                 /* 0x570 how long a frame of a scene lasts, see SetEventFrame */
     f32 m_SpeedRate;                  /* 0x574 GUESS: how fast the game runs, 1: as usual; 0.1 after the battle of r406 */
     int m_Unknown578;                 /* 0x578 */
-    u8 m_Unknown57c[0x8];             /* 0x57C */
+    int m_DispX;                      /* 0x57C GUESS: the names; moves the picture on the screen */
+    int m_DispY;                      /* 0x580 */
     u32 m_Flag584;                    /* 0x584 bit 17: r110 plays the scene that was reserved */
     unsigned int m_Unknown588;        /* 0x588 goes on with the bits of m_Flag584 */
     /* 0x58C asked for by the number of the bit: 0x35 in r104 and r806, 0x4B: r104 calls cE3::setEnding after its first scene */
     u32 m_Flag58c[5];
-    unsigned char m_Unknown5A0[0x4];  /* 0x5A0 */
+    int m_SoftResetTime;              /* 0x5A0 frames for which its buttons are held */
     u32 *m_pRoomJumpTbl;              /* 0x5A4 where the player can appear in each room, see cRoomJump */
     unsigned char m_Unknown5A8[0x4];  /* 0x5A8 */
     u32 *m_pRoomData;                 /* 0x5AC the file of the room, for SearchData */
@@ -154,13 +156,15 @@ public:
     pl00 *m_pPlayer;                  /* 0x5F4 */
     pl01 *m_pHair;                    /* 0x5F8 GUESS: the name; the hair of the player */
     const void *m_pExtraTex;          /* 0x5FC GUESS: textures that the meshes get in place of their own ones */
-    unsigned char m_Unknown600[0x8];  /* 0x600 */
+    unsigned char m_Unknown600[0x4];  /* 0x600 */
+    f32 m_Rand;                       /* 0x604 a new number from -1 to 1 for each frame */
     u32 *m_pEnv;                      /* 0x608 GUESS: the name; the part "ENV" of the file of the room */
     u32 m_BgColor;                    /* 0x60C 0x00BBGGRR, for BG_MODE_COLOR */
     u32 m_Unknown610;                 /* 0x610 */
 };
 
 extern cSys Sys;
+inline cSys *getSys() { return &Sys; } /* GUESS: the name */
 
 /* GUESS: the name; 14: classFADE stands still */
 inline u8 stopCk(u32 no) { return bitCkTop(&Sys.m_StopFlag2, no); }

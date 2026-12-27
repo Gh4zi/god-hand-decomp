@@ -4,6 +4,9 @@
 
 #include "types.h"
 
+/* the state of the GS */
+#define GS_CSR ((volatile u64 *)0x12001000)
+
 struct sceGifTag {
     u64 NLOOP : 15;
     u64 EOP : 1;
@@ -16,11 +19,55 @@ struct sceGifTag {
     u64 REGS;
 };
 
+/* registers of the GS */
+struct sceGsSmode2 {
+    u64 INT : 1;
+    u64 FFMD : 1;
+    u64 DPMS : 2;
+    u64 pad04 : 60;
+};
+struct sceGsDispfb {
+    u64 FBP : 9;
+    u64 FBW : 6;
+    u64 PSM : 5;
+    u64 pad20 : 12;
+    u64 DBX : 11;
+    u64 DBY : 11;
+    u64 pad54 : 10;
+};
+struct sceGsDisplay {
+    u64 DX : 12;
+    u64 DY : 11;
+    u64 MAGH : 4;
+    u64 MAGV : 2;
+    u64 pad29 : 3;
+    u64 DW : 12;
+    u64 DH : 11;
+    u64 pad55 : 9;
+};
+struct sceGsFrame {
+    u64 FBP : 9;
+    u64 pad09 : 7;
+    u64 FBW : 6;
+    u64 pad22 : 2;
+    u64 PSM : 6;
+    u64 pad30 : 2;
+    u64 FBMSK : 32;
+};
+struct sceGsZbuf {
+    u64 ZBP : 9;
+    u64 pad09 : 15;
+    u64 PSM : 4;
+    u64 pad28 : 4;
+    u64 ZMSK : 1;
+    u64 pad33 : 31;
+};
+
 struct sceGsDispEnv {
     u64 pmode;
-    u64 smode2;
-    u64 dispfb;
-    u64 display;
+    sceGsSmode2 smode2;
+    sceGsDispfb dispfb;
+    sceGsDisplay display;
     u64 bgcolor;
 };
 
@@ -31,8 +78,10 @@ struct sceGsAddrData {
 };
 
 struct sceGsDrawEnv {
-    sceGsAddrData frame;
-    sceGsAddrData zbuf;
+    sceGsFrame frame;
+    u64 frameaddr;
+    sceGsZbuf zbuf;
+    u64 zbufaddr;
     sceGsAddrData xyoffset;
     sceGsAddrData scissor;
     sceGsAddrData prmodecont;
@@ -185,7 +234,12 @@ enum {
 
 extern "C" {
 int sceGsSyncV(int mode);
-int sceGsSyncPath(int mode, u16 timeout);
+void sceGsResetGraph(short mode, short inter, short omode, short ffmode);
+void sceGsSetDefDBuffDc(sceGsDBuffDc *dc, short psm, short w, short h, short ztest, short zpsm, short clear);
+int sceGsSwapDBuffDc(sceGsDBuffDc *dc, int id);
+int sceGsSetHalfOffset(sceGsDrawEnv *draw, short centerx, short centery, short halfoff);
+int sceGsSetHalfOffset2(sceGsDrawEnv *draw, short centerx, short centery, short halfoff);
+int (*sceGsSyncVCallback(int (*func)(int)))(int);
 int sceGsSetDefLoadImage(sceGsLoadImage *lp, short dbp, short dbw, short dpsm, short x, short y, short w, short h);
 int sceGsExecLoadImage(sceGsLoadImage *lp, u128 *srcaddr);
 int sceGsSyncPath(int mode, unsigned short timeout);

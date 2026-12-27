@@ -77,7 +77,7 @@ INCLUDE_ASM(checkRectboxPoint__15cCollisionUtilsRC7cMatrixRC4cVecT2);
 
 INCLUDE_ASM(systemInit__7cPadVib);
 
-INCLUDE_ASM(func_002BDBD0);
+INCLUDE_ASM(moveCk__7cPadVib);
 
 INCLUDE_ASM(func_002BDC00);
 
@@ -93,13 +93,13 @@ INCLUDE_ASM(setSeq__7cPadVibiUif);
 
 INCLUDE_ASM(stopSeq__7cPadVib);
 
-INCLUDE_ASM(func_002BDFF8);
+INCLUDE_ASM(systemInit__13classPAD_WORK);
 
 INCLUDE_ASM(func_002BE028);
 
 INCLUDE_ASM(func_002BE0F0);
 
-INCLUDE_ASM(func_002BE200);
+INCLUDE_ASM(update__13classPAD_WORK);
 
 INCLUDE_ASM(func_002BE240);
 

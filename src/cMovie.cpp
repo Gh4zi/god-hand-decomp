@@ -6,7 +6,7 @@
 #include "memory.h"
 #include "string.h"
 
-extern int D_003C3CD4; /* 1: the interrupt of the picture sets the counter of timer 0 to 0, once */
+extern int TimerReset; /* 1: the interrupt of the picture sets the counter of timer 0 to 0, once */
 
 cMovie Movie;
 
@@ -99,7 +99,7 @@ int cMovie::Start(int no, bool a) {
         bitOnTop(&Sys.m_StopFlag2, 5);
         bitOnTop(&Sys.m_StopFlag2, 4);
     }
-    D_003C3CD4 = 1;
+    TimerReset = 1;
     bitOnTop(&Sys.m_Flag5e4[0], cSys::FLAG5E4_MOVIE);
     return m_Id[free];
 }

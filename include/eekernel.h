@@ -30,7 +30,16 @@ enum {
     WRITEBACK_DCACHE = 0
 };
 
+/* the timers */
+#define T0_COUNT ((volatile unsigned int *)0x10000000)
+#define T0_MODE ((volatile unsigned int *)0x10000010)
+#define T0_COMP ((volatile unsigned int *)0x10000020)
 #define T1_COUNT ((volatile unsigned int *)0x10000800)
+#define T1_MODE ((volatile unsigned int *)0x10000810)
+
+enum {
+    INTC_TIM0 = 9 /* the interrupt of timer 0 */
+};
 
 extern "C" {
 
@@ -48,6 +57,9 @@ void InvalidDCache(void *begin, void *end); /* takes this part out of the data c
 
 long GetTimerSystemTime(); /* in clocks of the bus */
 void TimerBusClock2USec(unsigned long clock, int *sec, int *usec);
+
+int AddIntcHandler(int cause, int (*handler)(int), int next);
+int EnableIntc(int cause);
 
 int CreateSema(SemaParam *param);
 int SignalSema(int sema);

@@ -34,7 +34,7 @@ public:
     };
 
     cDir();
-    int init();
+    int init(const char *path); /* path is not used */
     int getFileNo(const char *path, u32 *pSize, char *pFullPath); /* -1: there is none */
     u32 getFileSize(const char *path);
     ENTRY *search(const char *path);
