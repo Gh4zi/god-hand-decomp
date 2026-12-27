@@ -740,7 +740,6 @@ char *FileNameFromObjId(char *name, eObjId id); /* "om/om56.dat"; name has room 
 
 extern const cVec ZeroVec;
 extern const cVec V0101; /* {0, 1, 0}, up */
-extern const cVec V1111; /* {1, 1, 1, 1} */
 extern const cMatrix ZeroMat; /* the unit matrix */
 
 #endif

@@ -10,6 +10,14 @@
 #include "range.h"
 #include "vec.h"
 
+/* into one drawing list; last: 0 = it is one packet */
+#define ADD_OT(type, no, first, last)                        \
+    if (!(last)) {                                           \
+        OtManager.add((eOtType)(type), no, first);           \
+    } else {                                                 \
+        OtManager.add((eOtType)(type), no, first, last);     \
+    }
+
 /* The file of a model. GUESS: the names of these types and of all their members; SCR_HEADER is one of the game */
 struct JOINT {
     f32 m_Pos[3];   /* 0x0 against the parent */
@@ -65,6 +73,7 @@ public:
     enum { /* in m_ModelFlag */
         MODEL_NO_CLIP_OUT = 0x2, /* isClip is always true */
         MODEL_BLEND = 0x4,       /* m_BlendRate counts */
+        MODEL_FADE = 0x10,       /* GUESS: the name; drawn into another picture first, that one then with m_Alpha */
         MODEL_BLEND_WORLD = 0x20, /* the blend is done in calcWorldParts */
         MODEL_NO_MATERIAL = 0x80, /* the colours of the meshes are not set for each frame */
         MODEL_NO_FAR_MESH = 0x400, /* no mesh has MESH_INFO::FAR_MESH: all are always drawn */
@@ -129,6 +138,7 @@ public:
     int getPrgNoScr(MESH *pMesh);
     int makePacketRate();
     int makePacketScr();
+    void addOtMeshFade(MESH *pMesh, s16 no); /* the mesh once more, only its shape. GUESS: the name */
     void addOtRate(s16 no);
     /* flag: m_Flag of the first mesh */
     void addOtExtra(u32 flag, void *packet, s16 no) {
@@ -142,7 +152,20 @@ public:
             OtManager.add((eOtType)m_OtType, m_OtNo, packet);
         }
     }
+    /* flag: m_Flag of the first mesh */
+    void addOtPacket(u32 flag, void *first, void *last, s16 no) {
+        if (m_OtType == OT_NUM) {
+            if (flag & MESH::SORT) {
+                ADD_OT(OT_TYPE_2, no, first, last)
+            } else {
+                ADD_OT(OT_TYPE_1, 13, first, last)
+            }
+        } else {
+            ADD_OT(m_OtType, m_OtNo, first, last)
+        }
+    }
     void addOtScr(s16 no);
+    void makeTagRate(); /* GUESS: the name */
     void makeTag();
     void setTestReg(u64 test, int context);   /* the register TEST of the drawing hardware, for all meshes. GUESS: the name */
     void setPrgNo();
@@ -157,16 +180,44 @@ public:
     virtual void Trans_Extra();
     void ScrollTexture(f32);
 
-    /* what is sent for the whole model in one frame. GUESS: the name */
+    enum {
+        SKIN_PARTS_MAX = 42 /* so many matrices has the vector unit room for */
+    };
+    /* quadwords of the matrices of num parts, and with the commands in front of them. GUESS: the names */
+    static int getSkinQwc(int num) { return SKIN_PARTS_MAX * 4 - (SKIN_PARTS_MAX - num) * 4; }
+    static int getSkinPacketQwc(int num) { return SKIN_PARTS_MAX * 4 + 1 - (SKIN_PARTS_MAX - num) * 4; }
+
+    /* What is sent for the whole model in one frame. GUESS: the names of these three types and of their members */
     struct PACKET {
-        u8 field_0x00[0x50]; /* 0x00 */
+        PACKET_TAG m_Mtx;    /* 0x00 the MTX_PACKET */
+        PACKET_TAG m_Direct; /* 0x10 */
+        u64 m_Gif;           /* 0x20 */
+        u32 m_GifRegs[2];    /* 0x28 */
+        u64 m_FogCol;        /* 0x30 */
+        u64 m_FogColAddr;    /* 0x38 */
+        PACKET_TAG m_Skin;   /* 0x40 the SKIN_PACKET */
         PACKET_TAG m_Prg[2]; /* 0x50 */
         PACKET_TAG m_Last;   /* 0x70 */
     };
 
+    struct MTX_PACKET {
+        u32 vif[4];             /* 0x000 */
+        f32 m_ClipMtx[4][4];    /* 0x010 from the world, or from the model without weights, to the view volume */
+        f32 m_CamClipMtx[4][4]; /* 0x050 */
+        f32 m_TexMtx[4][4];     /* 0x090 */
+        f32 field_0xd0[4][4];   /* 0x0D0 */
+        f32 m_ScreenMtx[4][4];  /* 0x110 */
+    };
+
+    /* the matrices of the parts, only as many as the model has */
+    struct SKIN_PACKET {
+        u32 vif[4];                      /* 0x00 */
+        f32 m_Mtx[SKIN_PARTS_MAX][4][4]; /* 0x10 */
+    };
+
     PACKET *m_pPacket[2];    /* 0x220: for even and odd frames */
-    void *field_0x228[2];    /* 0x228 */
-    void *field_0x230[2];    /* 0x230 */
+    MTX_PACKET *m_pMtxPacket[2]; /* 0x228 */
+    SKIN_PACKET *m_pSkinPacket[2]; /* 0x230: 0 without weights */
     void *m_pPacketMem;      /* 0x238: the block of the heap with the packets */
     cVec m_Color;            /* 0x240 GUESS: four factors, 1.0f at first */
     u32 m_ModelFlag;         /* 0x250 */

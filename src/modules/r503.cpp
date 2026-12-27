@@ -43,7 +43,7 @@ void R503PreInit() {
     cMatrix mtx;
     cVec pos(-17.73f, 0.0f, -91.1f);
     cVec rot(0.0f, 0.5235988f, 0.0f);
-    cVec scale(V1111);
+    cVec scale(*(const cVec *)V1111);
     MtxInitCoord(mtx, pos, rot, scale, 0);
     CoreSave.translateSaveItem(0x503, 0x501, mtx);
 }

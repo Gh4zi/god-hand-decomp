@@ -8,6 +8,7 @@ main,0x14b5d8,setMeshMaterial2__6cModelP4MESH,ours
 main,0x14b640,addMesh__6cModelP4MESHRC12cBoundingBox,ours
 main,0x14b810,addOtMeshScr__6cModelP4MESHs,ours
 main,0x14b918,addOtMeshScreen__6cModelP4MESHs,ours
+main,0x14b9a0,addOtMeshFade__6cModelP4MESHs,ours
 main,0x14bdb0,addOtMeshRate__6cModelP4MESHs,ours
 main,0x14be38,getPrgNoRate__6cModelP4MESH,ours
 main,0x14bef8,getPrgNoScr__6cModelP4MESH,ours
@@ -15,6 +16,7 @@ main,0x14bfe0,makePacketRate__6cModel,ours
 main,0x14c328,makePacketScr__6cModel,ours
 main,0x14c5a0,addOtRate__6cModels,ours
 main,0x14c6b8,addOtScr__6cModels,ours
+main,0x14c7e8,makeTagRate__6cModel,ours
 main,0x14d0e8,makeTag__6cModel,ours
 main,0x14d700,setAlphaReg__6cModelUli,ours
 main,0x14d768,setTestReg__6cModelUli,ours

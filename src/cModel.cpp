@@ -6,6 +6,7 @@
 #include "cOtManager.h"
 #include "fpu.h"
 #include "include_asm.h"
+#include "memory.h"
 #include "motion_math.h"
 #include "mtx.h"
 #include "string.h"
@@ -21,13 +22,13 @@ inline int toCount(f32 x) {
     return ftoi(x);
 }
 
-/* into one drawing list; last: 0 = it is one packet */
-#define ADD_OT(type, no, first, last)                        \
-    if (!(last)) {                                           \
-        OtManager.add((eOtType)(type), no, first);           \
-    } else {                                                 \
-        OtManager.add((eOtType)(type), no, first, last);     \
+/* pHeap: NULL = the default heap. GUESS: the name */
+inline void *allocFrom(u32 size, u32 align, cHeap *pHeap) {
+    if (pHeap) {
+        return _MemoryAlloc(size, align, *pHeap);
     }
+    return _MemoryAlloc(size, align, *MemDefalutHeapPtr);
+}
 
 cModel::cModel() : m_Color(1.0f, 1.0f, 1.0f), m_ModelFlag(0), m_pMesh(NULL) {
     m_OtType = OT_NUM;
@@ -39,10 +40,10 @@ cModel::cModel() : m_Color(1.0f, 1.0f, 1.0f), m_ModelFlag(0), m_pMesh(NULL) {
     field_0x258 = 0;
     m_pPacket[0] = NULL;
     m_pPacket[1] = NULL;
-    field_0x228[0] = NULL;
-    field_0x228[1] = NULL;
-    field_0x230[0] = NULL;
-    field_0x230[1] = NULL;
+    m_pMtxPacket[0] = NULL;
+    m_pMtxPacket[1] = NULL;
+    m_pSkinPacket[0] = NULL;
+    m_pSkinPacket[1] = NULL;
     m_pPacketMem = NULL;
     m_pHeap = NULL;
     field_0x288 = 0;
@@ -590,7 +591,7 @@ void cModel::addOtMeshScreen(MESH *pMesh, s16 no) {
     }
 }
 
-INCLUDE_ASM(func_0014B9A0);
+INCLUDE_ASM(addOtMeshFade__6cModelP4MESHs);
 
 void cModel::addOtMeshRate(MESH *pMesh, s16 no) {
     int frame = Sys.m_FrameNo & 1;
@@ -632,7 +633,87 @@ int cModel::getPrgNoScr(MESH *pMesh) {
     return no;
 }
 
-INCLUDE_ASM(makePacketRate__6cModel);
+int cModel::makePacketRate() {
+    int frame = 0;
+    int num = getPartsNum();
+    u32 size = sizeof(PACKET) * 2 + sizeof(MTX_PACKET) * 2;
+    size += getSkinPacketQwc(num) * 16 * 2;
+    size += getPartsNum() * sizeof(cParts *);
+    u8 *p = (u8 *)allocFrom(size, 64, m_pHeap);
+    if (!p) {
+        return 0;
+    }
+    m_pPacketMem = p;
+    m_pPacket[0] = (PACKET *)p;
+    p += sizeof(PACKET);
+    m_pPacket[1] = (PACKET *)p;
+    p += sizeof(PACKET);
+    m_pMtxPacket[0] = (MTX_PACKET *)p;
+    p += sizeof(MTX_PACKET);
+    m_pMtxPacket[1] = (MTX_PACKET *)p;
+    p += sizeof(MTX_PACKET);
+    m_pSkinPacket[0] = (SKIN_PACKET *)p;
+    p += getSkinPacketQwc(num) * 16;
+    m_pSkinPacket[1] = (SKIN_PACKET *)p;
+    p += getSkinPacketQwc(num) * 16;
+    m_ppParts = (cParts **)p;
+    cParts *parts = m_pNext;
+    int i = 0;
+    do {
+        if (i >= m_PartsNum) {
+            break;
+        }
+        m_ppParts[i] = parts;
+        parts = parts->m_pNext;
+        i++;
+    } while (parts);
+    do {
+        PACKET *packet = m_pPacket[frame];
+        MTX_PACKET *mtx = m_pMtxPacket[frame];
+        if (!packet || !mtx) {
+            return 0;
+        }
+        packet->m_Mtx.dma = DMA_ADDR(mtx) | DMA_TAG_REF | 21;
+        packet->m_Mtx.vif[0] = VIF1_NOP;
+        packet->m_Mtx.vif[1] = VIF1_NOP;
+        mtx->vif[0] = VIF1_NOP;
+        mtx->vif[1] = VIF1_NOP;
+        mtx->vif[2] = VIF1_STCYCL | VIF1_CYCLE(4, 4);
+        mtx->vif[3] = VIF1_UNPACK_V4_32 | 20 << 16 | 192;
+        packet->m_Direct.dma = DMA_TAG_CNT | 2;
+        packet->m_Direct.vif[0] = VIF1_FLUSH;
+        packet->m_Direct.vif[1] = VIF1_DIRECT | 2;
+        packet->m_Gif = SCE_GIF_SET_TAG(1, 1, 0, 0, SCE_GIF_PACKED, 1);
+        packet->m_GifRegs[0] = SCE_GIF_PACKED_AD;
+        packet->m_GifRegs[1] = 0;
+        packet->m_FogCol = SCE_GS_SET_FOGCOL(World_light_work.m_R1, World_light_work.m_G1, World_light_work.m_B1);
+        packet->m_FogColAddr = SCE_GS_FOGCOL;
+        if (!m_pSkinPacket[frame]) {
+            return 0;
+        }
+        m_pSkinPacket[frame]->vif[0] = VIF1_NOP;
+        m_pSkinPacket[frame]->vif[1] = VIF1_NOP;
+        m_pSkinPacket[frame]->vif[2] = VIF1_STCYCL | VIF1_CYCLE(4, 4);
+        m_pSkinPacket[frame]->vif[3] = vif1Unpack(VIF1_UNPACK_V4_32, getSkinQwc(num));
+        packet->m_Skin.dma = dmaRef(m_pSkinPacket[frame], getSkinPacketQwc(num));
+        packet->m_Skin.vif[0] = VIF1_NOP;
+        packet->m_Skin.vif[1] = VIF1_NOP;
+        packet->m_Prg[0].dma = DMA_TAG_CNT;
+        packet->m_Prg[0].vif[0] = VIF1_NOP;
+        packet->m_Prg[0].vif[1] = VIF1_NOP;
+        packet->m_Prg[1].dma = DMA_TAG_CNT;
+        packet->m_Prg[1].vif[0] = VIF1_NOP;
+        packet->m_Prg[1].vif[1] = VIF1_NOP;
+        setModelRefTag(this, 2, frame);
+        for (MESH *mesh = getMeshPtr(0); mesh; mesh = mesh->m_pNext) {
+            setMeshRefTag(mesh, 0x80000002, frame);
+        }
+        packet->m_Last.dma = DMA_TAG_END;
+        packet->m_Last.vif[0] = VIF1_NOP;
+        packet->m_Last.vif[1] = VIF1_FLUSH;
+    } while (++frame != 2);
+    return 1;
+}
 
 INCLUDE_ASM(makePacketScr__6cModel);
 
@@ -666,7 +747,7 @@ void cModel::addOtScr(s16 no) {
     }
 }
 
-INCLUDE_ASM(func_0014C7E8);
+INCLUDE_ASM(makeTagRate__6cModel);
 
 INCLUDE_ASM(makeTag__6cModel);
 

@@ -145,6 +145,9 @@ public:
 
 extern f32 V0001[4]; /* {0, 0, 0, 1} */
 extern f32 V0011[4]; /* {0, 0, 1, 1} */
+extern f32 V1110[4]; /* {1, 1, 1, 0} */
+extern f32 V0000[4]; /* {0, 0, 0, 0} */
+extern f32 V1111[4]; /* {1, 1, 1, 1} */
 
 void VecCopy(cVec &dst, const cVec &src); /* with w */
 /* these set w to 1 */
