@@ -59,7 +59,7 @@ int esp05::setup(tagEFF_PARAM *pParam) {
     light.m_Color.x = m_Color.r;
     light.m_Color.y = m_Color.g;
     light.m_Color.z = m_Color.b;
-    light.field_0x04 = 0;
+    light.m_Time = 0;
     light.m_pObj = pObj;
     light.field_0x44 = 0.0f;
     light.field_0x48 = 0.0f;
@@ -134,9 +134,9 @@ int esp05::setup(tagEFF_PARAM *pParam) {
         light.m_Flag &= ~LIGHT_DATA_TBL::FLAG_0x01000000;
     }
     if (field_0x2ce) {
-        light.m_Flag |= LIGHT_DATA_TBL::FLAG_0x00100000;
+        light.m_Flag |= LIGHT_DATA_TBL::FLAG_ANIM;
     } else {
-        light.m_Flag &= ~LIGHT_DATA_TBL::FLAG_0x00100000;
+        light.m_Flag &= ~LIGHT_DATA_TBL::FLAG_ANIM;
     }
     m_Turn = ZeroVec;
     m_Light = light;

@@ -1,7 +1,20 @@
 #include "CustomIDWork.h"
+#include "bg_mode.h"
 #include "bit.h"
 #include "capVu0.h"
+#include "cObjBaseArray.h"
+#include "cPlBase.h"
+#include "cSceAtManager.h"
+#include "classCFILTER_TAG.h"
 #include "include_asm.h"
+#include "libvu0.h"
+#include "memory.h"
+#include "motion_math.h"
+#include "objId.h"
+#include "rnd.h"
+#include "stageData.h"
+#include "Sys.h"
+#include "worldLight.h"
 
 #define DEG_TO_RAD(deg) ((deg) * 0.017453292f)
 
@@ -362,66 +375,401 @@ void CustomIDWork::ResetScaleAnim() {
     }
 }
 
+/* red, green, blue and alpha. GUESS: the name */
+inline void copyColor(u8 *pDst, const u8 *pSrc) { memcpy(pDst, pSrc, 4); }
+
+int LightData_Load(LIGHT_1ROOM_SAVE_DATA *pData); /* 0: the room has no such file */
+
+cWorldLight World_light_work;
+
 INCLUDE_ASM(LightData_Load__FP21LIGHT_1ROOM_SAVE_DATA);
 
-INCLUDE_ASM(func_002D6D80);
+cWorldLight::cWorldLight() {
+    m_Flag = 0;
+    m_pFogArea = 0;
+    m_pObjArea = 0;
+    for (int i = 0; i < LIGHT_1ROOM_SAVE_DATA::LIGHT_NUM; i++) {
+        m_RoomData.m_pFog[i] = 0;
+    }
+}
 
-INCLUDE_ASM(roomInit__11cWorldLight);
+void cWorldLight::roomInit() {
+    LIGHT_AREA_TBL *pFogArea = 0;
+    LIGHT_AREA_TBL *pObjArea = 0;
+    LIGHT_1ROOM_SAVE_DATA *pData = 0;
+    field_0x16194 = 0;
+    field_0x1619c = 0;
+    if (Sys.m_pRoomData) {
+        pFogArea = (LIGHT_AREA_TBL *)SearchData(Sys.m_pRoomData, "FAR", 0);
+        pObjArea = (LIGHT_AREA_TBL *)SearchData(Sys.m_pRoomData, "LAR", 0);
+        for (int i = 0; i < LIGHT_1ROOM_SAVE_DATA::LIGHT_NUM; i++) {
+            m_RoomData.m_pFog[i] = 0;
+            if (m_RoomData.m_Light[i].m_pLight) {
+                m_RoomData.m_Light[i].m_pLight = 0;
+            }
+        }
+        pData = LightData_Load(&m_RoomData) ? &m_RoomData : 0;
+    }
+    if (pFogArea) {
+        m_pFogArea = pFogArea;
+    }
+    if (pObjArea) {
+        m_pObjArea = pObjArea;
+    }
+    m_NextNo = AREA_NONE;
+    m_Flag = 0;
+    if (pData) {
+        for (u32 i = 0; i < sizeof(field_0x16171); i++) {
+            field_0x16171[i] = i;
+        }
+    } else {
+        m_ScrColor = cVec(1.0f, 1.0f, 1.0f);
+        m_ObjColor = cVec(1.0f, 1.0f, 1.0f);
+        m_AddColor = cVec(1.0f, 1.0f, 1.0f);
+        m_BgR = 0x84;
+        m_BgG = 0x7B;
+        m_BgB = 0x5B;
+        m_BgA = 0x80;
+        Set_bg_mode(BG_MODE_COLOR, 0x84, 0x7B, 0x5B);
+        m_R1 = 0xFF;
+        m_G1 = 0xFF;
+        m_B1 = 0xFF;
+        m_A1 = 0x80;
+        m_R2 = 0xFF;
+        m_G2 = 0xFF;
+        m_B2 = 0xFF;
+        m_A2 = 0x80;
+        m_R3 = 0xFF;
+        m_G3 = 0xFF;
+        m_B3 = 0xFF;
+        m_A3 = 0x80;
+        m_R5 = 0xFF;
+        m_G5 = 0xFF;
+        m_B5 = 0xFF;
+        m_A5 = 0x80;
+        m_Near1 = 100.0f;
+        m_Far1 = 600.0f;
+        m_Near4 = 100.0f;
+        m_Far4 = 600.0f;
+        m_Near2 = 100.0f;
+        m_Far2 = 600.0f;
+        m_Near3 = 100.0f;
+        m_Far3 = 600.0f;
+        m_Near5 = 100.0f;
+        m_Far5 = 600.0f;
+        clearLight();
+        for (int i = 0; i < ANIM_NUM; i++) {
+            m_Anim[i].m_AngTo = 0.0f;
+            m_Anim[i].m_Ang = 0.0f;
+            m_Anim[i].field_0x08 = 0.0f;
+            m_Anim[i].field_0x0c = 0.0f;
+            m_Anim[i].m_Turn = 0;
+            m_Anim[i].field_0x11 = 0;
+            m_Anim[i].m_Time = 0;
+        }
+        for (u8 num = LIGHT_1ROOM_SAVE_DATA::LIGHT_NUM; num != 0; num--) {
+            m_RoomData.m_pFog[num - 1] = 0;
+            saveCurrent(&m_RoomData.m_Light[num - 1], this);
+        }
+    }
+    m_LightDir[0].set(-0.5f, -0.5f, -0.5f, 0.0f);
+    m_LightDir[1].set(0.5f, 0.5f, 0.5f, 0.0f);
+    m_LightDir[2].set(0.5f, -0.5f, 0.5f, 0.0f);
+    m_LightColor[0].set(1.0f, 1.0f, 1.0f, 1.0f);
+    m_LightColor[1].set(0.5f, 0.5f, 0.5f, 1.0f);
+    m_LightColor[2].set(0.8f, 0.8f, 0.8f, 1.0f);
+    m_FogNear = m_Near1;
+    m_FogFar = m_Far1;
+    m_FogR = m_R1;
+    m_FogG = m_G1;
+    m_FogB = m_B1;
+    m_FogAreaNoLast = 0;
+    field_0x16144[2] = 0xFF;
+    field_0x16144[1] = 0xFF;
+    field_0x16144[0] = 0xFF;
+}
 
-INCLUDE_ASM(roomExit__11cWorldLight);
+void cWorldLight::roomExit() {
+    int i;
+    memset(m_LightTbl, 0, sizeof(m_LightTbl));
+    for (i = 0; i < LIGHT_NUM; i++) {
+        m_LightTbl[i].m_Type = LIGHT_DATA_TBL::TYPE_NONE;
+    }
+    m_LightNum = 0;
+    for (i = 0; i < LIGHT_1ROOM_SAVE_DATA::LIGHT_NUM; i++) {
+        if (m_RoomData.m_Light[i].m_pLight) {
+            RoomHeap.free(m_RoomData.m_Light[i].m_pLight);
+            m_RoomData.m_Light[i].m_pLight = 0;
+        }
+        m_RoomData.m_pFog[i] = 0;
+    }
+    m_pObjArea = 0;
+    m_pFogArea = 0;
+}
 
-INCLUDE_ASM(func_002D74B8);
+INCLUDE_ASM(isLightObj__Fi);
 
 INCLUDE_ASM(Move__11cWorldLight);
 
 INCLUDE_ASM(func_002D7E50);
 
-INCLUDE_ASM(func_002D8008);
+void cWorldLight::setLightColor(cMatrix &light, cMatrix &color, const cVec &pos, const cVec &rate) {
+    sceVu0FVECTOR v;
+    light.m[3][3] = 1.0f;
+    sceVu0MulVector(v, m_ScrColor.v, rate.v);
+    color.m[3] = v;
+}
 
-INCLUDE_ASM(func_002D8070);
+INCLUDE_ASM(getFogColor__11cWorldLightP4cVecPUlf);
 
-INCLUDE_ASM(func_002D81A0);
+INCLUDE_ASM(getFogRate__11cWorldLightP4cVecPUl);
 
-INCLUDE_ASM(func_002D82A0);
+void cWorldLight::saveCurrent(ROOM_LIGHT_DATA *pRoom, cWorldLight *pWork) {
+    pRoom->m_ScrColor = pWork->m_ScrColor;
+    pRoom->m_ObjColor = pWork->m_ObjColor;
+    copyColor(&pRoom->m_BgR, &pWork->m_BgR);
+    copyColor(&pRoom->m_R1, &pWork->m_R1);
+    copyColor(&pRoom->m_R2, &pWork->m_R2);
+    copyColor(&pRoom->m_R3, &pWork->m_R3);
+    pRoom->m_Near1 = pWork->m_Near1;
+    pRoom->m_Far1 = pWork->m_Far1;
+    pRoom->m_Near2 = pWork->m_Near2;
+    pRoom->m_Far2 = pWork->m_Far2;
+    pRoom->m_Near3 = pWork->m_Near3;
+    pRoom->m_Far3 = pWork->m_Far3;
+    copyColor(&pRoom->m_R4, &pWork->m_R4);
+    pRoom->m_Near4 = pWork->m_Near4;
+    pRoom->m_Far4 = pWork->m_Far4;
+    copyColor(&pRoom->m_R5, &pWork->m_R5);
+    pRoom->m_Near5 = pWork->m_Near5;
+    pRoom->m_Far5 = pWork->m_Far5;
+    pRoom->m_LightNum = pWork->m_LightNum;
+    for (int i = 0; i < pRoom->m_LightNum; i++) {
+        if (pRoom->m_pLight) {
+            memcpy(&pRoom->m_pLight[i], pWork->m_LightTbl, sizeof(LIGHT_DATA_TBL));
+        }
+    }
+}
 
 INCLUDE_ASM(Light_curent_set__11cWorldLightUi);
 
 INCLUDE_ASM(Light_curent_set2__11cWorldLightUi);
 
-INCLUDE_ASM(func_002D8A10);
+INCLUDE_ASM(setCurrentColor__11cWorldLightUi);
 
-INCLUDE_ASM(func_002D8C60);
+void cWorldLight::changeColor(u32 no, f32 rate) {
+    ROOM_LIGHT_DATA *pRoom = &World_light_work.m_RoomData.m_Light[no];
+    cWorldLight *pWork = &World_light_work;
+    pWork->m_ScrColor.x += (pRoom->m_ScrColor.x - pWork->m_ScrColor.x) * rate;
+    pWork->m_ScrColor.y += (pRoom->m_ScrColor.y - pWork->m_ScrColor.y) * rate;
+    pWork->m_ScrColor.z += (pRoom->m_ScrColor.z - pWork->m_ScrColor.z) * rate;
+    pWork->m_ObjColor.x += (pRoom->m_ObjColor.x - pWork->m_ObjColor.x) * rate;
+    pWork->m_ObjColor.y += (pRoom->m_ObjColor.y - pWork->m_ObjColor.y) * rate;
+    pWork->m_ObjColor.z += (pRoom->m_ObjColor.z - pWork->m_ObjColor.z) * rate;
+    pWork->m_AddColor.x += (pRoom->m_AddColor.x - pWork->m_AddColor.x) * rate;
+    pWork->m_AddColor.y += (pRoom->m_AddColor.y - pWork->m_AddColor.y) * rate;
+    pWork->m_AddColor.z += (pRoom->m_AddColor.z - pWork->m_AddColor.z) * rate;
+    pWork->m_BgR += (int)((pRoom->m_BgR - pWork->m_BgR) * rate);
+    pWork->m_BgG += (int)((pRoom->m_BgG - pWork->m_BgG) * rate);
+    pWork->m_BgB += (int)((pRoom->m_BgB - pWork->m_BgB) * rate);
+}
 
-INCLUDE_ASM(Gaibu_set_off__11cWorldLight);
+void cWorldLight::Gaibu_set_off() {
+    m_Flag = 0;
+    field_0x16170 = 30;
+}
 
-INCLUDE_ASM(func_002D8E18);
+void cWorldLight::startChange(u32 no, s16 time) {
+    if (m_Flag & FLAG_CHANGE) {
+        return;
+    }
+    int frames = 0;
+    if (!(bitCk(Sys.m_Flag5e4, 29))) {
+        frames = time;
+    }
+    m_NextNo = no;
+    m_ChangeCount = 0;
+    m_ChangeTime = frames;
+    if (frames <= 0) {
+        m_ChangeRate = 1.0f;
+    } else {
+        m_ChangeRate = 0.0f;
+    }
+    m_Flag |= FLAG_CHANGE;
+    m_Flag &= ~FLAG_0x00000020;
+}
 
-INCLUDE_ASM(func_002D8EB0);
+LIGHT_FOG *cWorldLight::getFog() {
+    int no = m_CurrentNo;
+    if (m_Flag & FLAG_CHANGE) {
+        no = m_NextNo;
+    }
+    if (m_RoomData.m_pFog[no] == 0 || m_pFogArea == 0 || m_RoomData.m_pFog[no]->m_Num == 0) {
+        return 0;
+    }
+    if (m_FogAreaNo == 0) {
+        m_FogAreaNoLast = 0;
+        return 0;
+    }
+    if (m_FogAreaNoLast == m_FogAreaNo) {
+        return &m_RoomData.m_pFog[no]->m_Fog[m_FogNo];
+    }
+    m_FogAreaNoLast = m_FogAreaNo;
+    for (u32 i = 0; i < m_pFogArea->m_Num; i++) {
+        if (m_FogAreaNo == m_pFogArea->m_Area[i].m_No) {
+            for (u32 j = 0; j < m_RoomData.m_pFog[no]->m_Num; j++) {
+                if (m_pFogArea->m_Area[i].m_No == m_RoomData.m_pFog[no]->m_Fog[j].m_AreaNo) {
+                    m_FogNo = j;
+                    return &m_RoomData.m_pFog[no]->m_Fog[j];
+                }
+            }
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM(func_002D8FF8);
+int cWorldLight::getLightNum() {
+    return m_LightNum;
+}
 
-INCLUDE_ASM(func_002D9000);
+LIGHT_DATA_TBL *cWorldLight::getLight(int no) {
+    return &m_LightTbl[no];
+}
 
-INCLUDE_ASM(func_002D9018);
+LIGHT_ANIM *cWorldLight::getAnim(int no) {
+    if (no >= ANIM_NUM) {
+        no = ANIM_NUM - 1;
+    }
+    return &m_Anim[no];
+}
 
-INCLUDE_ASM(Get_LightData2__11cWorldLightUsUi);
+LIGHT_DATA_TBL *cWorldLight::Get_LightData2(u16 delCode, u32 obj) {
+    LIGHT_DATA_TBL *pLight = 0;
+    int i;
+    for (i = 0; i < m_LightNum; i++) {
+        pLight = &m_LightTbl[i];
+        if ((u32)pLight->m_pObj == obj && pLight->m_DelCode == delCode) {
+            break;
+        }
+    }
+    return i == m_LightNum ? 0 : pLight;
+}
 
-INCLUDE_ASM(Set_LightData__11cWorldLightP14LIGHT_DATA_TBL);
+int cWorldLight::Set_LightData(LIGHT_DATA_TBL *pLight) {
+    if (pLight->m_DelCode == 0 || m_LightNum >= LIGHT_NUM) {
+        return 0;
+    }
+    memcpy(&m_LightTbl[m_LightNum], pLight, sizeof(LIGHT_DATA_TBL));
+    m_LightNum++;
+    if (!bitCk(Sys.m_Flag5e4, 27)) {
+        Light_curent_set2(m_CurrentNo);
+    }
+    return 1;
+}
 
-INCLUDE_ASM(Del_LightData__11cWorldLightUsUi);
+void cWorldLight::Del_LightData(u16 delCode, u32 obj) {
+    if (delCode == 0) {
+        return;
+    }
+    for (int i = 0; i < LIGHT_NUM; i++) {
+        if (m_LightTbl[i].m_Type != LIGHT_DATA_TBL::TYPE_NONE && m_LightTbl[i].m_DelCode == delCode && (u32)m_LightTbl[i].m_pObj == obj) {
+            m_LightTbl[i].m_Type = LIGHT_DATA_TBL::TYPE_NONE;
+            for (int j = i; j < LIGHT_NUM - 1 && m_LightTbl[j + 1].m_Type != LIGHT_DATA_TBL::TYPE_NONE; j++) {
+                m_LightTbl[j] = m_LightTbl[j + 1];
+                m_LightTbl[j + 1].m_Type = LIGHT_DATA_TBL::TYPE_NONE;
+            }
+            m_LightNum--;
+        }
+    }
+}
 
-INCLUDE_ASM(func_002D9360);
+INCLUDE_ASM(getAreaRate__11cWorldLighti);
 
-INCLUDE_ASM(getFreeDelCode__11cWorldLight);
+u16 cWorldLight::getFreeDelCode() {
+    u16 code = 0xFFFF;
+    do {
+        int isFree = 1;
+        for (int i = 0; i < m_LightNum; i++) {
+            if (m_LightTbl[i].m_DelCode == code) {
+                isFree = 0;
+                break;
+            }
+        }
+        if (isFree) {
+            break;
+        }
+        code--;
+    } while (code != 0);
+    return code;
+}
 
-INCLUDE_ASM(func_002D9458);
+LIGHT_WORK &LIGHT_WORK::operator=(LIGHT_WORK &o) {
+    m_BgR = o.m_BgR;
+    m_BgG = o.m_BgG;
+    m_BgB = o.m_BgB;
+    m_BgA = o.m_BgA;
+    m_R1 = o.m_R1;
+    m_G1 = o.m_G1;
+    m_B1 = o.m_B1;
+    m_A1 = o.m_A1;
+    m_R2 = o.m_R2;
+    m_G2 = o.m_G2;
+    m_B2 = o.m_B2;
+    m_A2 = o.m_A2;
+    m_R3 = o.m_R3;
+    m_G3 = o.m_G3;
+    m_B3 = o.m_B3;
+    m_A3 = o.m_A3;
+    m_Near1 = o.m_Near1;
+    m_Far1 = o.m_Far1;
+    m_Near2 = o.m_Near2;
+    m_Far2 = o.m_Far2;
+    m_Near3 = o.m_Near3;
+    m_Far3 = o.m_Far3;
+    m_ScrColor = o.m_ScrColor;
+    m_ObjColor = o.m_ObjColor;
+    m_AddColor = o.m_AddColor;
+    m_R4 = o.m_R4;
+    m_G4 = o.m_G4;
+    m_B4 = o.m_B4;
+    m_A4 = o.m_A4;
+    m_Near4 = o.m_Near4;
+    m_Far4 = o.m_Far4;
+    m_R5 = o.m_R5;
+    m_G5 = o.m_G5;
+    m_B5 = o.m_B5;
+    m_A5 = o.m_A5;
+    m_Near5 = o.m_Near5;
+    m_Far5 = o.m_Far5;
+    m_LightNum = o.m_LightNum;
+    m_LightTbl = o.m_LightTbl;
+    m_Anim = o.m_Anim;
+    field_0x7440 = o.field_0x7440;
+    return *this;
+}
 
-INCLUDE_ASM(setSubScrLight__11cWorldLight);
+void cWorldLight::setSubScrLight() {
+    m_Save = *this;
+    clearLight();
+    m_ObjColor.set(0.45f, 0.45f, 0.45f);
+    LIGHT_DATA_TBL light;
+    light.m_pObj = 0;
+    light.m_Time = 0;
+    light.m_Type = 1;
+    light.m_DelCode = 1;
+    light.m_Pos.set(0.0f, 0.4f, 3.5f, 1.0f);
+    light.m_Color.set(0.5f, 0.5f, 0.5f, 1.0f);
+    light.field_0x40 = 0.01f;
+    light.field_0x44 = 0.0f;
+    light.field_0x48 = 0.0f;
+    light.field_0x4c[0] = 0;
+    light.field_0x4c[1] = 1;
+    light.m_Flag = LIGHT_DATA_TBL::FLAG_0x80000000 | 0x7000000;
+    Set_LightData(&light);
+}
 
-INCLUDE_ASM(resetSubScrLight__11cWorldLight);
+void cWorldLight::resetSubScrLight() {
+    *(LIGHT_WORK *)this = m_Save;
+}
 
 INCLUDE_ASM(Init_SatanLight__11cWorldLightP4cObj);
-
-INCLUDE_ASM(func_002D9B70);
-
-INCLUDE_ASM(func_002D9BA0);

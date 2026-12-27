@@ -123,7 +123,7 @@ void cEventAdditionalLight::movePlaySeqSet(const cEventSeqAdditionalLight *pSeq)
     switch (pSeq->m_Action) {
     case cEventSeqAdditionalLight::ACTION_SET:
         s_Light.m_pObj = 0;
-        s_Light.field_0x04 = 0;
+        s_Light.m_Time = 0;
         s_Light.m_Type = pSeq->m_Type;
         s_Light.m_DelCode = pSeq->m_DelCode;
         s_Light.m_Pos.set(pSeq->m_Pos[0], pSeq->m_Pos[1], pSeq->m_Pos[2], 1.0f);
@@ -132,7 +132,7 @@ void cEventAdditionalLight::movePlaySeqSet(const cEventSeqAdditionalLight *pSeq)
         s_Light.field_0x40 = pSeq->field_0x38;
         s_Light.field_0x5e = pSeq->field_0x40;
         s_Light.field_0x5c = pSeq->field_0x42;
-        s_Light.field_0x60 = pSeq->field_0x3c;
+        s_Light.m_AnimType = pSeq->field_0x3c;
         s_Light.field_0x61 = pSeq->field_0x3d;
         s_Light.field_0x62 = pSeq->field_0x3e;
         s_Light.field_0x4c[1] = 1;

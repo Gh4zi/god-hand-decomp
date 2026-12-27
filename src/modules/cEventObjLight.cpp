@@ -8,10 +8,10 @@
 void cEventObjLight::initPlay() {
     mappingSeq("OBJLIGHT");
     memset(&m_Origin, 0, sizeof(m_Origin));
-    m_Origin.m_Color[0] = World_light_work.m_ObjColor[0];
-    m_Origin.m_Color[1] = World_light_work.m_ObjColor[1];
-    m_Origin.m_Color[2] = World_light_work.m_ObjColor[2];
-    m_Origin.m_Color[3] = World_light_work.m_ObjColor[3];
+    m_Origin.m_Color[0] = World_light_work.m_ObjColor.x;
+    m_Origin.m_Color[1] = World_light_work.m_ObjColor.y;
+    m_Origin.m_Color[2] = World_light_work.m_ObjColor.z;
+    m_Origin.m_Color[3] = World_light_work.m_ObjColor.w;
 }
 
 void cEventObjLight::movePlay() {
@@ -35,9 +35,9 @@ void cEventObjLight::movePlay() {
 }
 
 void cEventObjLight::movePlayDirect(const cEventSeqObjLight *pSeq) const {
-    World_light_work.m_ObjColor[0] = pSeq->m_Color[0];
-    World_light_work.m_ObjColor[1] = pSeq->m_Color[1];
-    World_light_work.m_ObjColor[2] = pSeq->m_Color[2];
+    World_light_work.m_ObjColor.x = pSeq->m_Color[0];
+    World_light_work.m_ObjColor.y = pSeq->m_Color[1];
+    World_light_work.m_ObjColor.z = pSeq->m_Color[2];
 }
 
 void cEventObjLight::movePlayInter(const cEventSeqObjLight *pSeq, const cEventSeqObjLight *pNext) const {
@@ -45,9 +45,9 @@ void cEventObjLight::movePlayInter(const cEventSeqObjLight *pSeq, const cEventSe
 
     cWorldLight *pWork = &World_light_work;
 
-    pWork->m_ObjColor[0] = EventInterpolateFloat(pSeq->m_Color[0], pNext->m_Color[0], rate);
-    pWork->m_ObjColor[1] = EventInterpolateFloat(pSeq->m_Color[1], pNext->m_Color[1], rate);
-    pWork->m_ObjColor[2] = EventInterpolateFloat(pSeq->m_Color[2], pNext->m_Color[2], rate);
+    pWork->m_ObjColor.x = EventInterpolateFloat(pSeq->m_Color[0], pNext->m_Color[0], rate);
+    pWork->m_ObjColor.y = EventInterpolateFloat(pSeq->m_Color[1], pNext->m_Color[1], rate);
+    pWork->m_ObjColor.z = EventInterpolateFloat(pSeq->m_Color[2], pNext->m_Color[2], rate);
 }
 
 void cEventObjLight::quitPlay() {
@@ -65,11 +65,11 @@ void cEventObjLight::copyFromRoomData(cEventSeqObjLight *pSeq, int no) {
     if (no >= cEventSeqObjLight::ROOM_LIGHT_NUM) {
         no = cEventSeqObjLight::ROOM_LIGHT_NUM - 1;
     }
-    const ROOM_LIGHT_DATA *pLight = &World_light_work.m_RoomLight[no];
+    const ROOM_LIGHT_DATA *pLight = &World_light_work.m_RoomData.m_Light[no];
 
-    pSeq->m_Color[0] = pLight->m_ObjColor[0];
-    pSeq->m_Color[1] = pLight->m_ObjColor[1];
-    pSeq->m_Color[2] = pLight->m_ObjColor[2];
+    pSeq->m_Color[0] = pLight->m_ObjColor.x;
+    pSeq->m_Color[1] = pLight->m_ObjColor.y;
+    pSeq->m_Color[2] = pLight->m_ObjColor.z;
 }
 
 void cEventObjLight::copyFromOrigin(cEventSeqObjLight *pSeq) {

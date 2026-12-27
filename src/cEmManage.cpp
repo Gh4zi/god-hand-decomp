@@ -29,12 +29,6 @@
 /* GUESS: the names of both; the game only shows their code */
 inline bool isIdFrom(int id, int from) { return id >= from; }
 
-extern "C" {
-int func_002D8A10(cWorldLight *pLight, u32 no);
-void func_002D8E18(cWorldLight *pLight, u32 no, int time);
-
-}
-
 EM_NODE::EM_NODE() {
     m_pPrev = 0;
     m_pNext = 0;
@@ -551,14 +545,14 @@ void cEmManage::moveDarkWorld() {
         if (m_DarkWorld == 0) {
             SetEffect((eEffDataType)0, (eEffId)9, 0, 0, 1, (cObj *)0xFFFFFFFF);
             scrArray.setDarkWorld(1, 0);
-            func_002D8A10(&World_light_work, 1);
+            World_light_work.setCurrentColor(1);
             m_DarkWorld = 1;
         }
     } else if (CoreSave.m_pSave->m_Flag & 0x40000000) {
         if (m_DarkWorld) {
             SetEffect((eEffDataType)0, (eEffId)0xA, 0, 0, -1, (cObj *)0xFFFFFFFF);
             scrArray.setDarkWorld(0, 0);
-            func_002D8A10(&World_light_work, 0);
+            World_light_work.setCurrentColor(0);
             m_DarkWorld = 0;
         }
     } else if (bitCkTop(Sys.m_Flag5e4, 2)) {
@@ -569,7 +563,7 @@ void cEmManage::moveDarkWorld() {
             KillEffect(0, 1, (eEspEraseMode)2);
             SetEffect((eEffDataType)0, (eEffId)0xA, 0, 0, -1, (cObj *)0xFFFFFFFF);
             scrArray.setDarkWorld(0, 60);
-            func_002D8E18(&World_light_work, 0, 60);
+            World_light_work.startChange(0, 60);
         }
     } else if (on) {
         m_DarkWorld = 1;
