@@ -19,3 +19,5 @@ main,0x14d0e8,makeTag__6cModel,ours
 main,0x14d700,setAlphaReg__6cModelUli,ours
 main,0x14d768,setTestReg__6cModelUli,ours
 main,0x14d7d0,setPrgNo__6cModel,ours
+main,0x14d828,selectLight__6cModelP11cWorldLight,ours
+main,0x14dfd8,calcLight__6cModelPC14LIGHT_DATA_TBLPC10LIGHT_ANIMRC4cVecR4cVecT4P11cWorldLightf,ours

@@ -70,9 +70,9 @@ void Trans_Clipmatrix_set() {
     ScreenMtx.m[3][3] = maxW;
 }
 
-INCLUDE_ASM(func_00153B00);
+INCLUDE_ASM(updateMeshPacket__FP6cModelP4MESH);
 
-INCLUDE_ASM(func_00154240);
+INCLUDE_ASM(updateMeshPacketSkin__FP6cModelP4MESH);
 
 void *makeMeshPacketSkin(MESH *pMesh, void *pBuf, cHeap *pHeap) {
     pMesh->m_ScrollU = 0.0f;

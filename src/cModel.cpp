@@ -1,11 +1,25 @@
 #include "cModel.h"
 #include "bit.h"
+#include "cCamera.h"
 #include "capVu0.h"
 #include "cObjBaseArray.h"
 #include "cOtManager.h"
+#include "fpu.h"
 #include "include_asm.h"
+#include "motion_math.h"
 #include "mtx.h"
+#include "string.h"
 #include "Sys.h"
+#include "texture.h"
+#include "worldLight.h"
+
+/* GUESS: the name; a number without its fraction, never below 0 */
+inline int toCount(f32 x) {
+    if (x < 0.0f) {
+        return 0;
+    }
+    return ftoi(x);
+}
 
 /* into one drawing list; last: 0 = it is one packet */
 #define ADD_OT(type, no, first, last)                        \
@@ -43,7 +57,7 @@ cModel::cModel() : m_Color(1.0f, 1.0f, 1.0f), m_ModelFlag(0), m_pMesh(NULL) {
     m_AlphaFar = 0xFF;
     m_FadeFar = 1000;
     m_FadeWidth = 200;
-    field_0x2b2 = 180;
+    m_FarMeshNo = 180;
     m_PrgNo = PRG_AUTO;
     field_0x2bd = 0;
 }
@@ -56,9 +70,117 @@ cModel::~cModel() {
     removeParts();
 }
 
-INCLUDE_ASM(setupModel__6cModelPC10SCR_HEADERUibT3);
+int cModel::setupModel(const SCR_HEADER *data, u32 tex, bool arg3, bool isArchive) {
+    m_pPos->set(0.0f, 0.0f, 0.0f);
+    bitOff(Sys.m_Flag584, cSys::FLAG584_ERR_PARTS);
+    bitOff(Sys.m_Flag584, cSys::FLAG584_ERR_MESH);
+    bitOff(Sys.m_Flag584, cSys::FLAG584_ERR_PACKET);
+    field_0x2c4 = 1;
+    if (!data) {
+        return 0;
+    }
+    u32 flag = isArchive == true ? MESH::TEX_ARCHIVE : 0;
+    m_pScrHeader = data;
+    m_TexFile = tex;
+    if (!flag && ((const char *)tex)[0] == 'T' && ((const char *)tex)[2] == '3') {
+        flag = ((const int *)tex)[3] ? MESH::TEX_ONE : MESH::TEX_PACKED;
+    }
+    for (int i = 0; i < data->m_MeshNum; i++) {
+        const MESH_INFO *info = data->getMesh(i);
+        const MESH_DATA *meshData = (const MESH_DATA *)(info->m_Offset + (u32)info);
+        if (i == 0) {
+            removeMesh();
+            removeParts();
+            if (!createParts((const MODEL_DATA *)meshData)) {
+                bitOn(Sys.m_Flag584, cSys::FLAG584_ERR_PARTS);
+                return 0;
+            }
+        }
+        MESH *mesh = newMesh();
+        if (!mesh) {
+            bitOn(Sys.m_Flag584, cSys::FLAG584_ERR_MESH);
+            return 0;
+        }
+        cBoundingBox box;
+        if (!mesh->setup(meshData, (const void *)tex, flag | 0x1080, arg3, &box, m_pHeap)) {
+            bitOn(Sys.m_Flag584, cSys::FLAG584_ERR_PACKET);
+            return 0;
+        }
+        mesh->m_pInfo = (MESH_INFO *)info;
+        if (info->m_Highlight) {
+            mesh->m_Flag |= MESH::HIGHLIGHT;
+            m_TransFlag |= TRANS_HIGHLIGHT;
+        }
+        if (info->m_Flag & MESH_INFO::ENV_MAP) {
+            mesh->m_Flag |= MESH::ENV_MAP;
+        }
+        mesh->m_Layer = info->m_LayerNo;
+        if (isFlag(info->m_Flag, 0x100000)) {
+            mesh->m_Flag |= 0x800000;
+        }
+        if (flagTest(info->m_Flag, 3)) {
+            mesh->m_Flag2 |= 0x20000000;
+        }
+        addMesh(mesh, box);
+    }
+    int isFar = 0;
+    for (MESH *mesh = getMeshPtr(0); mesh; mesh = mesh->m_pNext) {
+        if (mesh->m_pInfo->m_Flag & MESH_INFO::FAR_MESH) {
+            isFar = 1;
+            break;
+        }
+    }
+    if (!isFar) {
+        m_ModelFlag |= MODEL_NO_FAR_MESH;
+    }
+    cMeshData meshData(getMeshPtr(0)->m_pData);
+    if (!meshData.isFloat()) {
+        if (!makePacketScr()) {
+            bitOn(Sys.m_Flag584, cSys::FLAG584_ERR_PACKET);
+            return 0;
+        }
+    } else {
+        if (!makePacketRate()) {
+            bitOn(Sys.m_Flag584, cSys::FLAG584_ERR_PACKET);
+            return 0;
+        }
+    }
+    for (MESH *mesh = getMeshPtr(0); mesh; mesh = mesh->m_pNext) {
+        if (flagTest(mesh->m_pInfo->m_Flag, 4)) {
+            mesh->m_Flag |= MESH::NO_DISP;
+        }
+    }
+    return 1;
+}
 
-INCLUDE_ASM(setTextureExchange__6cModelPCUiPCvi);
+int cModel::setTextureExchange(const u32 *pTex, const void *pExchange, int no) {
+    const TEX_EXCHANGE *data = (const TEX_EXCHANGE *)pExchange;
+    if (!pTex || !data) {
+        return 0;
+    }
+    if (data->m_Magic != *(const int *)"TXE") {
+        return 0;
+    }
+    if (no >= data->m_Num) {
+        return 0;
+    }
+    const u64 *names = data->m_Name;
+    const u8 *p = (const u8 *)(names + data->m_NameNum);
+    u8 *exchange = m_TexExchange;
+    for (int i = 0; i < no; i++) {
+        p += *p * 2 + 1;
+    }
+    memset(exchange, 0xFF, sizeof(m_TexExchange));
+    u8 num = *p++;
+    for (int i = 0; i < num; i++) {
+        int texNo = searchTexNo(pTex, names[p[1]]);
+        if (texNo != -1) {
+            exchange[texNo] = p[0];
+        }
+        p += 2;
+    }
+    return 1;
+}
 
 cParts *cModel::searchParts(int no) {
     cParts *p = m_pNext;
@@ -83,9 +205,54 @@ void cModel::removeParts() {
     m_pNext = NULL;
 }
 
-INCLUDE_ASM(calcParts__6cModel);
+void cModel::calcParts() {
+    if (!(m_ModelFlag & MODEL_NO_CALC)) {
+        MtxInitCoord(m_Mtx, *m_pPos, m_Rot, m_Scale, m_RotOrder);
+        m_WorldScale = m_Scale;
+    }
+    if (m_BlendRate > 0.0f) {
+        m_ModelFlag |= MODEL_BLEND;
+    } else {
+        m_ModelFlag &= ~MODEL_BLEND;
+    }
+    cParts *p = m_pNext;
+    for (int i = 0; i < m_PartsNum; i++) {
+        Adjust_theta_vec(p->m_Rot);
+        if (!flagTest(p->m_PartsFlag, cParts::PARTS_NO_CALC_LOCAL)) {
+            p->calcLocalMtx();
+        }
+        if (m_BlendRate > 0.0f && !(p->m_PartsFlag & (1 << cParts::PARTS_NO_BLEND)) && !(m_ModelFlag & MODEL_BLEND_WORLD)) {
+            MtxInterpolate(p->m_LocalMtx, p->m_LocalMtx, p->m_BlendMtx, m_BlendRate);
+        }
+        if (!flagTest(p->m_PartsFlag, cParts::PARTS_NO_CALC_WORLD)) {
+            p->calcWorldMtx(m_ModelFlag);
+        }
+        p = p->m_pNext;
+    }
+}
 
-INCLUDE_ASM(calcWorldParts__6cModel);
+void cModel::calcWorldParts() {
+    cMatrix mtx;
+    if (!(m_ModelFlag & MODEL_BLEND_WORLD)) {
+        return;
+    }
+    if (!(m_ModelFlag & MODEL_NO_CALC)) {
+        MtxInitCoord(m_Mtx, *m_pPos, m_Rot, m_Scale, m_RotOrder);
+        m_WorldScale = m_Scale;
+    }
+    cParts *p = m_pNext;
+    for (int i = 0; i < m_PartsNum; i++) {
+        if (!flagTest(p->m_PartsFlag, cParts::PARTS_NO_CALC_WORLD)) {
+            if (m_BlendRate > 0.0f && !(p->m_PartsFlag & (1 << cParts::PARTS_NO_BLEND))) {
+                MtxInverse(mtx, p->m_pParentParts->m_Mtx);
+                MtxMul(mtx, p->m_Mtx);
+                MtxInterpolate(p->m_LocalMtx, p->m_LocalMtx, p->m_BlendMtx, m_BlendRate);
+            }
+            p->calcWorldMtx(m_ModelFlag);
+        }
+        p = p->m_pNext;
+    }
+}
 
 void cModel::calcPartsNoBlend() {
     if (!(m_ModelFlag & MODEL_NO_CALC)) {
@@ -140,7 +307,98 @@ void cModel::setLayerDisplay(int layer, bool disp) {
     }
 }
 
-INCLUDE_ASM(Trans__6cModel);
+void cModel::Trans() {
+    int frame = Sys.m_FrameNo & 1;
+    if (m_OtType == OT_NUM) {
+        m_OtNo = OtManager.getNo(*m_pPos);
+    }
+    if (isClip()) {
+        return;
+    }
+    if (m_TransFlag & TRANS_LIGHT) {
+        selectLight(&World_light_work);
+    }
+    int offset = m_OtOffset + 50;
+    int no = m_OtNo + offset;
+    Trans_Extra();
+    m_ModelFlag &= ~MODEL_200000;
+    MESH *mesh = getMeshPtr(0);
+    if (!mesh) {
+        return;
+    }
+    if (!(mesh->m_Flag & MESH::NO_TRANS)) {
+        if (m_TransFlag & TRANS_FADE_FAR) {
+            int start = m_FadeFar - m_FadeWidth;
+            if (no > start) {
+                f32 alpha = (1.0f - (f32)(no - start) / m_FadeWidth) * 255.0f;
+                m_AlphaFar = toCount(alpha);
+            }
+            if (no > m_FadeFar) {
+                m_AlphaFar = 0;
+            }
+            if (no <= m_FadeFar - m_FadeWidth) {
+                m_AlphaFar = 0xFF;
+            }
+        } else {
+            f32 dest = 255.0f;
+            if (no >= m_FadeFar) {
+                dest = 0.0f;
+            }
+            int alpha = m_AlphaFar * 0.8f + dest * (1.0f - 0.8f);
+            m_AlphaFar = limitInt(alpha, 0, 0xFF);
+            if (m_AlphaFar < 5) {
+                m_AlphaFar = 0;
+            } else if (m_AlphaFar >= 0xFA) {
+                m_AlphaFar = 0xFF;
+            }
+        }
+    }
+    bool isFar = no > m_FarMeshNo;
+    if (!(mesh->m_Flag & MESH::NO_TRANS) && (m_TransFlag & TRANS_FADE_NEAR) && m_FadeNear > 0.0f) {
+        f32 dist = m_OtNo / 10.0f;
+        f32 rate = limit2((dist - m_FadeNear) / min(m_FadeNear, 2.0f) + 1.0f, 0.0f, 1.0f);
+        m_AlphaNear = (int)(rate * rate * rate * 255.0f);
+    }
+    if (!bitCk(Sys.m_Flag58c, 3 * 32 + 20)) {
+        if (!(mesh->m_Flag & MESH::NO_TRANS) && no < -50) {
+            return;
+        }
+        if (no <= 0) {
+            no = 1;
+        }
+        if (no > m_FadeFar && !bitCk(Sys.m_Flag5e4, 29)) {
+            no = m_FadeFar;
+            if (!(mesh->m_Flag & MESH::NO_TRANS) && m_AlphaFar == 0) {
+                return;
+            }
+        }
+        if (no >= 0x3FF) {
+            no = 0x3FE;
+        }
+        if (bitCk(Sys.m_Flag5e4, 29)) {
+            m_AlphaFar = 0xFF;
+        }
+    } else {
+        m_AlphaFar = 0xFF;
+        if (no >= 0x3FF) {
+            no = 0x3FE;
+        }
+    }
+    cMeshData meshData(mesh->m_pData);
+    if (!meshData.isFloat()) {
+        Tag_set_scr(no, isFar);
+    } else {
+        if (!(mesh->m_Flag & MESH::NO_TRANS) && World_light_work.m_Far1 * 10.0f < m_OtNo) {
+            return;
+        }
+        Tag_set_rate(no, isFar);
+    }
+    for (u8 i = 2; i > 0; i--) {
+        if (m_pExtraPacket[i - 1][frame]) {
+            addOtExtra(getMeshPtr(0)->m_Flag, m_pExtraPacket[i - 1][frame], no);
+        }
+    }
+}
 
 void cModel::Trans_screen() {
     int frame = Sys.m_FrameNo & 1;
@@ -178,7 +436,42 @@ void cModel::Trans_screen() {
     }
 }
 
-INCLUDE_ASM(Tag_set_scr__6cModelib);
+void cModel::Tag_set_scr(int no, bool isFar) {
+    int frame = Sys.m_FrameNo & 1;
+    makeTag();
+    for (MESH *mesh = getMeshPtr(0); mesh; mesh = mesh->m_pNext) {
+        updateMeshPacket(this, mesh);
+    }
+    setModelRefTag(this, 0x80000000, frame);
+    MESH *last = NULL;
+    int lastPrg = 0;
+    for (MESH *mesh = getMeshPtr(0); mesh; mesh = mesh->m_pNext) {
+        if (mesh->m_Flag & MESH::NO_DISP) {
+            continue;
+        }
+        if (!(m_ModelFlag & MODEL_NO_FAR_MESH) && isFar != isFlag(mesh->m_pInfo->m_Flag, MESH_INFO::FAR_MESH)) {
+            continue;
+        }
+        if (!(m_ModelFlag & MODEL_NO_MATERIAL)) {
+            setMeshMaterial(mesh);
+        }
+        if (m_ModelFlag & MODEL_EXTRA_TEX) {
+            setMeshMaterial2(mesh);
+        }
+        int prg = getPrgNoScr(mesh);
+        setMeshRefTag(mesh, prg | 0x80000000, frame);
+        if (lastPrg != prg && last) {
+            setMeshRefTag(last, lastPrg, frame);
+        }
+        last = mesh;
+        lastPrg = prg;
+        addOtMeshScr(last, no);
+    }
+    if (last) {
+        setMeshRefTag(last, lastPrg, frame);
+    }
+    addOtScr(no);
+}
 
 INCLUDE_ASM(Tag_set_rate__6cModelib);
 
@@ -192,9 +485,27 @@ bool cModel::isClip() const {
     return !m_Box.isInView(m_Mtx);
 }
 
-INCLUDE_ASM(setMeshMaterial__6cModelP4MESH);
+void cModel::setMeshMaterial(MESH *pMesh) {
+    int func = 0;
+    if ((pMesh->m_Flag & MESH::HIGHLIGHT) && getAlpha() == 1.0f) {
+        func = 3;
+    }
+    if ((pMesh->m_Flag & MESH::ENV_MAP) && Sys.m_pEnv) {
+        pMesh->setTexture(field_0x2c4, (const void *)Sys.m_pEnv, func);
+    } else if (m_TransFlag & TRANS_TEX_EXCHANGE) {
+        pMesh->setTexture(field_0x2c4, m_TexExchange, func);
+    } else {
+        pMesh->setTexture(field_0x2c4, (const u8 *)NULL, func);
+    }
+}
 
-INCLUDE_ASM(setMeshMaterial2__6cModelP4MESH);
+void cModel::setMeshMaterial2(MESH *pMesh) {
+    if ((pMesh->m_pInfo->m_Flag & MESH_INFO::EXTRA_ENV_MAP) && Sys.m_pEnv) {
+        pMesh->setTexture(field_0x2c4, (const void *)Sys.m_pEnv, 0);
+    } else {
+        pMesh->setExtraTexture(field_0x2c4);
+    }
+}
 
 int cModel::getMeshNum() const {
     return m_MeshNum;
@@ -293,9 +604,33 @@ void cModel::addOtMeshRate(MESH *pMesh, s16 no) {
     }
 }
 
-INCLUDE_ASM(getPrgNoRate__6cModelP4MESH);
+int cModel::getPrgNoRate(MESH *pMesh) {
+    int no = (m_ModelFlag & MODEL_2000) ? 0x14 : 2;
+    if ((pMesh->m_Flag & MESH::HIGHLIGHT) && getAlpha() == 1.0f) {
+        no = 0x1E;
+    }
+    if ((pMesh->m_Flag & MESH::ENV_MAP) && Sys.m_pEnv) {
+        no = 0x20;
+    }
+    return no;
+}
 
-INCLUDE_ASM(getPrgNoScr__6cModelP4MESH);
+int cModel::getPrgNoScr(MESH *pMesh) {
+    if (m_PrgNo != PRG_AUTO) {
+        return m_PrgNo;
+    }
+    int no = !(pMesh->m_Flag & MESH::VERTEX_16) ? 0xA : 0xE;
+    if (m_ModelFlag & MODEL_2000) {
+        no = 0x14;
+    }
+    if ((pMesh->m_Flag & MESH::HIGHLIGHT) && getAlpha() == 1.0f) {
+        no = 0x1E;
+    }
+    if ((pMesh->m_pInfo->m_Flag & MESH_INFO::EXTRA_ENV_MAP) && Sys.m_pEnv) {
+        no = 0x22;
+    }
+    return no;
+}
 
 INCLUDE_ASM(makePacketRate__6cModel);
 
@@ -356,9 +691,51 @@ void cModel::setPrgNo() {
     }
 }
 
-INCLUDE_ASM(func_0014D828);
+INCLUDE_ASM(selectLight__6cModelP11cWorldLight);
 
-INCLUDE_ASM(func_0014DFD8);
+void cModel::calcLight(const LIGHT_DATA_TBL *pLight, const LIGHT_ANIM *pAnim, const cVec &pos, cVec &dir, cVec &color, cWorldLight *pWork, f32 power) {
+    cVec dark(*(const cVec *)V0001);
+    if (pLight->m_Flag & LIGHT_DATA_TBL::FLAG_ANIM) {
+        f32 rate = 0.0f;
+        if (pAnim->field_0x0c != 0.0f) {
+            rate = (capVu0Sin(pAnim->m_Turn * (1.0f / 256.0f) * (2.0f * PI) - PI) * 0.5f + 0.5f) * pAnim->field_0x0c;
+        }
+        dark.set(rate, rate, rate);
+    }
+    switch (pLight->m_Type) {
+    case LIGHT_DATA_TBL::TYPE_DIR:
+        dir = pLight->m_Dir;
+        color = (pLight->m_Color - dark) * limit2(power, 0.0f, 1.0f);
+        break;
+    case LIGHT_DATA_TBL::TYPE_POINT: {
+        cVec center;
+        if (pLight->m_Flag & LIGHT_DATA_TBL::FLAG_CAMERA) {
+            if (getParts(0)) {
+                center = getParts(0)->getWorldTranslation();
+            }
+        } else {
+            center = *m_pPos;
+        }
+        dir = (center - pos).normalize();
+        color = (pLight->m_Color - dark) * limit2(power, 0.0f, 1.0f);
+        break;
+    }
+    case LIGHT_DATA_TBL::TYPE_SUN:
+        dir = pLight->m_Dir;
+        color = pLight->m_Color - dark;
+        break;
+    default:
+        dir = V0001;
+        color = V0001;
+        break;
+    }
+    if (pLight->m_Flag & LIGHT_DATA_TBL::FLAG_AREA) {
+        f32 rate = pWork->getAreaRate(m_LightAreaNo);
+        color.x *= rate;
+        color.y *= rate;
+        color.z *= rate;
+    }
+}
 
 void cModel::Trans_Extra() {
 }

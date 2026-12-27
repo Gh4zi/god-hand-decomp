@@ -54,9 +54,9 @@ void cWorldLight::Move() {
         }
         pos = (*pNow)->getWorldTranslation();
         pos.y += 0.5f;
-        (*pNow)->field_0x2cc = 0;
+        (*pNow)->m_LightAreaNo = 0;
         if (m_pObjArea == 0) {
-            (*pNow)->field_0x2cc = 0;
+            (*pNow)->m_LightAreaNo = 0;
             continue;
         }
         if (isIdInRange((*pNow)->m_Id, OBJ_ID_EF, OBJ_ID_EL)) {
@@ -67,7 +67,7 @@ void cWorldLight::Move() {
         }
         for (int i = m_pObjArea->m_Num - 1; i >= 0; i--) {
             if (m_pObjArea->m_Area[i].m_Area.HitCheck(pos)) {
-                (*pNow)->field_0x2cc = m_pObjArea->m_Area[i].m_No;
+                (*pNow)->m_LightAreaNo = m_pObjArea->m_Area[i].m_No;
             }
         }
     }

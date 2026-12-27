@@ -2,6 +2,8 @@ image,addr,name,from
 main,0x152448,setMotion__2IKP8cObjBaseP11MOTION_DATA,ours
 main,0x153158,bendTwoParts__FP6cPartsN20,ours
 main,0x153808,placeHand__FP8cObjBaseP6cPartsRC4cVec,ours
+main,0x153b00,updateMeshPacket__FP6cModelP4MESH,ours
+main,0x154240,updateMeshPacketSkin__FP6cModelP4MESH,ours
 main,0x154a90,makeMeshPacketSkin__FP4MESHPvP5cHeap,ours
 main,0x154da0,makeMeshTexPacketSkin__FP4MESHPvii,ours
 main,0x154e98,makeMeshVertexPacketSkin__FP4MESHPvii,ours

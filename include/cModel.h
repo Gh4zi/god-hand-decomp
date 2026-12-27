@@ -4,6 +4,7 @@
 #include "types.h"
 #include "cBoundingBox.h"
 #include "cHeap.h"
+#include "cOtManager.h"
 #include "cParts.h"
 #include "mesh.h"
 #include "range.h"
@@ -18,7 +19,7 @@ struct JOINT {
 
 /* the joints of the model; the same place as MESH_DATA of the first mesh */
 struct MODEL_DATA {
-    const JOINT *getJoint(int no) const { return (const JOINT *)((const char *)this + m_JointOffset) + no; }
+    const JOINT *getJoint(int no) const { return (const JOINT *)(m_JointOffset + (u32)this) + no; }
 
     u8 field_0x00[0x4]; /* 0x0 */
     u32 m_JointOffset;  /* 0x4 */
@@ -29,21 +30,35 @@ struct MODEL_DATA {
 class cModelData {
 public:
     cModelData(const MESH_INFO *info) { m_pData = (const MODEL_DATA *)(info->m_Offset + (u32)info); }
+    cModelData(const MODEL_DATA *data) { m_pData = data; }
     ~cModelData() {}
     const JOINT *getJoint(int no) const { return m_pData->getJoint(no); }
+    u16 getJointNum() const { return m_pData->m_JointNum; }
 
 private:
     const MODEL_DATA *m_pData;
 };
 
 struct SCR_HEADER {
-    const MESH_INFO *getMesh(int no) const { return (const MESH_INFO *)((const char *)this + m_MeshOffset[no]); }
+    const MESH_INFO *getMesh(int no) const { return (const MESH_INFO *)(m_MeshOffset[no] + (u32)this); }
 
     u8 field_0x00[0x8];  /* 0x00 */
     u16 m_MeshNum;       /* 0x08 */
     u8 field_0x0a[0x6];  /* 0x0A */
     u32 m_MeshOffset[1]; /* 0x10: m_MeshNum of them */
 };
+
+/* Which other textures a model may wear. GUESS: the names */
+struct TEX_EXCHANGE {
+    int m_Magic;   /* 0x0 "TXE" */
+    u16 m_Num;     /* 0x4 of the lists behind the names: how many (u8), then for each one its new number and that of its name */
+    u16 m_NameNum; /* 0x6 */
+    u64 m_Name[0]; /* 0x8 */
+};
+
+class cWorldLight;
+struct LIGHT_ANIM;
+struct LIGHT_DATA_TBL;
 
 class cModel : public cParts {
 public:
@@ -52,17 +67,18 @@ public:
         MODEL_BLEND = 0x4,       /* m_BlendRate counts */
         MODEL_BLEND_WORLD = 0x20, /* the blend is done in calcWorldParts */
         MODEL_NO_MATERIAL = 0x80, /* the colours of the meshes are not set for each frame */
-        MODEL_NO_SCREEN = 0x400, /* no mesh has the bit 0x1000000 in MESH_INFO::m_Flag */
+        MODEL_NO_FAR_MESH = 0x400, /* no mesh has MESH_INFO::FAR_MESH: all are always drawn */
         MODEL_NO_CALC = 0x800,   /* m_Mtx is not made from place, rotation and scale */
         MODEL_CLIP_OFF = 0x10000, /* isClip is always false */
         MODEL_2000 = 0x2000,
         MODEL_40000 = 0x40000,
-        MODEL_200000 = 0x200000
+        MODEL_200000 = 0x200000,
+        MODEL_EXTRA_TEX = 0x400000 /* drawn with the textures of cSys::m_pExtraTex */
     };
     enum { /* in m_TransFlag */
         TRANS_LIGHT = 0x8000000,         /* GUESS: the lights of the room count */
         TRANS_TEX_EXCHANGE = 0x10000000, /* setTextureExchange was called */
-        TRANS_FADE_MESH = 0x20000000,    /* a mesh has 0x20000000 in m_Flag */
+        TRANS_HIGHLIGHT = 0x20000000,    /* a mesh has MESH::HIGHLIGHT */
         TRANS_FADE_NEAR = 0x40000000,    /* m_FadeNear counts */
         TRANS_FADE_FAR = 0x80000000      /* fades step by step at m_FadeFar */
     };
@@ -72,8 +88,8 @@ public:
 
     cModel();
     virtual ~cModel();
-    int setupModel(const SCR_HEADER *data, u32, bool, bool);
-    int setTextureExchange(const u32 *, const void *, int);
+    int setupModel(const SCR_HEADER *data, u32 tex, bool, bool isArchive);
+    int setTextureExchange(const u32 *pTex, const void *pExchange, int no); /* no: of the lists in pExchange */
     /* GUESS: the names of these */
     cParts *searchParts(int no);           /* along the list, before m_ppParts stands */
     int createParts(const MODEL_DATA *data); /* 0: no part is left */
@@ -86,8 +102,8 @@ public:
     void setLayerDisplay(int layer, bool disp);
     virtual void Trans();
     virtual void Trans_screen();
-    virtual void Tag_set_scr(int, bool);
-    virtual void Tag_set_rate(int, bool);
+    virtual void Tag_set_scr(int no, bool isFar);
+    virtual void Tag_set_rate(int no, bool isFar);
     virtual bool isClip() const;
     void setMeshMaterial(MESH *pMesh);  /* GUESS: the names of these two */
     void setMeshMaterial2(MESH *pMesh);
@@ -114,6 +130,18 @@ public:
     int makePacketRate();
     int makePacketScr();
     void addOtRate(s16 no);
+    /* flag: m_Flag of the first mesh */
+    void addOtExtra(u32 flag, void *packet, s16 no) {
+        if (m_OtType == OT_NUM) {
+            if (flag & MESH::SORT) {
+                OtManager.add(OT_TYPE_2, no, packet);
+            } else {
+                OtManager.add(OT_TYPE_1, 13, packet);
+            }
+        } else {
+            OtManager.add((eOtType)m_OtType, m_OtNo, packet);
+        }
+    }
     void addOtScr(s16 no);
     void makeTag();
     void setTestReg(u64 test, int context);   /* the register TEST of the drawing hardware, for all meshes. GUESS: the name */
@@ -124,6 +152,8 @@ public:
         m_OtNo = no;
     }
     void setAlphaReg(u64 alpha, int context); /* the register ALPHA of the drawing hardware, for all meshes */
+    void selectLight(cWorldLight *pWork); /* the lights that reach the model go into pWork. GUESS: the names of these two */
+    void calcLight(const LIGHT_DATA_TBL *pLight, const LIGHT_ANIM *pAnim, const cVec &pos, cVec &dir, cVec &color, cWorldLight *pWork, f32 power);
     virtual void Trans_Extra();
     void ScrollTexture(f32);
 
@@ -147,7 +177,7 @@ public:
     cParts **m_ppParts;      /* 0x278 */
     f32 m_BlendRate;         /* 0x27C: how much of m_BlendMtx counts, 0 = nothing */
     const SCR_HEADER *m_pScrHeader; /* 0x280 */
-    u32 field_0x284;         /* 0x284 */
+    u32 m_TexFile;           /* 0x284 the file of the textures */
     int field_0x288;         /* 0x288 */
     void *m_pExtraPacket[2][2]; /* 0x28C: [no][frame], more packets for the drawing lists, 0 = none */
     int field_0x29c[2][2];   /* 0x29C */
@@ -155,7 +185,7 @@ public:
     s16 m_FadeFar;           /* 0x2AE: the entry where nothing is left to see */
     u8 m_FadeWidth;          /* 0x2B0: how many entries before that it begins to fade */
     u8 m_MeshNum;            /* 0x2B1 */
-    u16 field_0x2b2;         /* 0x2B2 */
+    u16 m_FarMeshNo;         /* 0x2B2: the entry behind which MESH_INFO::FAR_MESH is drawn */
     u8 m_PartsNum;           /* 0x2B4 */
     s8 m_OtOffset;           /* 0x2B5: added to m_OtNo */
     u8 m_Alpha;              /* 0x2B6: 0xFF: fully visible, also in the next ones */
@@ -168,13 +198,16 @@ public:
     int m_OtType;            /* 0x2C0: eOtType; OT_NUM: chosen by the mesh */
     int field_0x2c4;         /* 0x2C4 */
     cHeap *m_pHeap;          /* 0x2C8 */
-    u8 field_0x2cc;          /* 0x2CC */
-    u8 field_0x2cd;          /* 0x2CD ? */
-    u8 field_0x2ce;          /* 0x2CE ? */
-    u8 field_0x2cf;          /* 0x2CF ? */
-    /* size 0x2D0 */
+    u8 m_LightAreaNo;        /* 0x2CC */
+    u8 m_LightNo[3];         /* 0x2CD: the strongest lights in this frame, 0xFF: none */
+    u32 m_IdFlag;            /* 0x2D0: the group of the number of the object as one bit; the lights ask for it */
+    u8 m_TexExchange[0x10];  /* 0x2D4: another number for each texture, 0xFF: none */
+    /* size 0x2F0 */
 };
 
+/* the matrices and the light of a mesh for this frame. Skin: the vertices have weights. GUESS: the names */
+void updateMeshPacket(cModel *pModel, MESH *pMesh);
+void updateMeshPacketSkin(cModel *pModel, MESH *pMesh);
 /* like MESH::setRefTag, for the packet of the model. GUESS: the name */
 void setModelRefTag(cModel *pModel, int no, int frame);
 

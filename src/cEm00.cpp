@@ -4784,7 +4784,7 @@ void cEm00::Move() {
         if (field_0x623) {
             m_ModelFlag |= MODEL_NO_CLIP_OUT;
         }
-        int isCollision = 1; /* GUESS: a switch that nothing turns off */
+        int isCollision = 1; /* FAKE: always 1; without it the code in front of the collision is in another order */
         if ((m_Flag & 0x8000) && field_0x1868) {
             if (isSeenOrMoving() && m_Color.w > 0.0f) {
                 sinkOnSlope();
@@ -52737,7 +52737,7 @@ void cEm00::moveEm51Texture() {
             if (m_Hp <= m_HpMax / 2) {
                 setEyeOff();
             } else {
-                setTextureExchange((const u32 *)field_0x284, (const void *)(m_pData[24] + (u32)m_pData), 0);
+                setTextureExchange((const u32 *)m_TexFile, (const void *)(m_pData[24] + (u32)m_pData), 0);
                 if (field_0x17b0 && ((field_0x17b0 & 1) || field_0x17b0 >= 8)) {
                     m_TransFlag |= TRANS_TEX_EXCHANGE;
                 } else {
@@ -56671,7 +56671,7 @@ void cEm00::setEyeOff() {
     if (isKind(OBJ_ID_EM51)) {
         m_Flag2 |= FLAG2_EYE_OFF;
         m_TransFlag |= TRANS_TEX_EXCHANGE;
-        setTextureExchange((const u32 *)field_0x284, (const void *)(m_pData[24] + (u32)m_pData), 0);
+        setTextureExchange((const u32 *)m_TexFile, (const void *)(m_pData[24] + (u32)m_pData), 0);
         MESH *pMesh = getMeshPtr("eye");
         if (pMesh) {
             pMesh->m_Flag &= ~MESH::NO_DISP;
@@ -56687,7 +56687,7 @@ void cEm00::moveTexture() {
         } else {
             m_TransFlag |= TRANS_TEX_EXCHANGE;
         }
-        setTextureExchange((const u32 *)field_0x284, (const void *)(m_pData[35] + (u32)m_pData), 0);
+        setTextureExchange((const u32 *)m_TexFile, (const void *)(m_pData[35] + (u32)m_pData), 0);
     }
 }
 

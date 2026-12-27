@@ -25,17 +25,15 @@
   0x149be8 gives the part with a number by walking `m_pNext`.
 - `cClassPool<T>` (`cClassPool.h`, all four functions match): the pool of the parts. The pool of the meshes (0x1492c8 to 0x149580, end of `mtx`) is the same template and the same six small functions; its flag is `FLAG594_NO_MESH`.
 - `cMatrix * cVec` is `return cVec(v) *= m;` (`mtx.h`): the result is copied behind the call. A result variable in the operator needs one saved register more.
-- `setTextureExchange` fills 16 bytes at 0x2D4 (`cObj::field_0x2d4`) with 0xFF: they belong to `cModel`, or its size is larger than 0x2D0. Not settled.
 - `cObj`: `setId` (0x14e690) sets `m_IdFlag` by the group of the number: 0x80000000 player, 0x40000000 enemy, 0x20000000 `cOm` and `cOl`, 0x10000000 0x500, 0x800000 0x600; each test is the open inline range check, as in
   `cObjBaseArray::SearchOM`. The destructor releases the number in `g_EmdManager` if it `isLoaded` there (== 1), else in `g_DataManager`. 0x14e818: turns `m_Rot.y` to a place, at most by the given angle. 0x14e778: 0x155d60 for each mesh, with 0 and 1.
 - `src/cGameObj.cpp`: the net of ways (`PathFinding.h`: points, lines, `Game.m_Path`); `searchRoute` fills `m_RoutePointNo`, `m_RoutePos`, `m_RouteDirect`. Its three searches are parked, each with its reason.
   0x2a8a08 to 0x2a9300 are the eleven functions of the C++ library's `sort()` for `NEAR_POINT` (`stl_algo.h`, nine match); they stay assembly until `searchNearPoint` matches, because only that call makes them.
 - `CamManager` is declared as a `cCamera`; its real class is open.
 - `initHp` is a free inline function: as a member it leaves `sh $a1, 0x548($a0)` behind `getHitCheckPos`, where the game has `sltiu $v0, $v0, 1`, the end of a removed one-line test (something `== 0`); not written, nothing shows of what.
-- `cModel` (`src/cModel.cpp`): the file of a model, its meshes and parts are types in `cModel.h`. Read, not written yet:
-  `setupModel` (for each mesh: `newMesh`, 0x148420 with a `cBoundingBox`, `addMesh`; the errors are bits of `Sys.m_Flag584`: 0x800000 no part, 0x400000 no mesh, 0x200000 no memory; tex begins with "T?3": mesh flag 0x8000000, or 0x4000000 when its word at 0xC is set);
-  `setTextureExchange` (magic, u16 number, u16 number of names, u64 names, then for each exchange a count and pairs (new number, name); fills 16 bytes at 0x2D4);
-  `createParts` (two loops over the joints, then the inverse of each `m_Mtx` into `m_InvBasePos`); `calcParts`, `calcWorldParts` (0x156d70 blends two matrices by `m_BlendRate`; the scale is copied to `m_WorldScale`);
-  `setMeshMaterial`, `getPrgNoRate`, `getPrgNoScr` use `getAlpha()`; `Tag_set_scr` calls 0x155ae8 with the program, and for the last mesh of a program again without 0x80000000. `Sys` 0x608: a word that stands for a texture.
+- `cModel` (`src/cModel.cpp`): the file of a model, its meshes and parts are types in `cModel.h`. Open: `createParts`, `selectLight` (both parked, nearly there), `Tag_set_rate` (2,012), `makePacketRate`, `makePacketScr`,
+  `makeTag`, 0x14b9a0 (a mesh once more into the list, called by `Tag_set_rate` with `MODEL_FADE`; takes the mesh and an `s16`), 0x14c7e8 (the matrices of the parts for the skin).
+  `Tag_set_rate` is `Tag_set_scr` with the packets of the skin: same `isFar` test and `last` / `lastPrg`; its numbers `<< 16 >> 16` come from inline functions with an `s16` parameter.
+  `m_IdFlag` and the 16 bytes at 0x2D4 are members of `cModel` (`selectLight` and `setMeshMaterial` read them); `cObj` begins at 0x2F0.
 - `cObj` is complete. The frame of the packets in `addOtMeshScr` is `flagTest(Sys.m_FrameNo, 0)`, written twice; with an `int` in a local the two addresses become one. The other functions of `cModel` match with the `int`.
 - The three searches of `cGameObj`: `process/parked/cGameObj/`; the head of `searchNearPoint` has the form of the comparison for `sort()` and what is left.

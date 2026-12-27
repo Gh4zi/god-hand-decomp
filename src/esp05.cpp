@@ -64,9 +64,9 @@ int esp05::setup(tagEFF_PARAM *pParam) {
     light.field_0x44 = 0.0f;
     light.field_0x48 = 0.0f;
     light.m_Pos = getLocalTranslation();
-    light.field_0x20.x = m_pEst->m_ParamF[3];
-    light.field_0x20.y = m_pEst->m_ParamF[4];
-    light.field_0x20.z = m_pEst->m_ParamF[5];
+    light.m_Dir.x = m_pEst->m_ParamF[3];
+    light.m_Dir.y = m_pEst->m_ParamF[4];
+    light.m_Dir.z = m_pEst->m_ParamF[5];
     m_Offset = ZeroVec;
     if (m_IsTurning) {
         light.m_Type = 1;
@@ -114,9 +114,9 @@ int esp05::setup(tagEFF_PARAM *pParam) {
         light.m_Flag &= ~LIGHT_DATA_TBL::FLAG_0x10000000;
     }
     if (m_IsFlag08000000) {
-        light.m_Flag |= LIGHT_DATA_TBL::FLAG_0x08000000;
+        light.m_Flag |= LIGHT_DATA_TBL::FLAG_ALWAYS;
     } else {
-        light.m_Flag &= ~LIGHT_DATA_TBL::FLAG_0x08000000;
+        light.m_Flag &= ~LIGHT_DATA_TBL::FLAG_ALWAYS;
     }
     if (m_IsTurning) {
         light.m_Flag |= LIGHT_DATA_TBL::FLAG_PARTS;
@@ -129,9 +129,9 @@ int esp05::setup(tagEFF_PARAM *pParam) {
         light.m_Flag &= ~LIGHT_DATA_TBL::FLAG_OFFSET;
     }
     if (m_IsOffset) {
-        light.m_Flag |= LIGHT_DATA_TBL::FLAG_0x01000000;
+        light.m_Flag |= LIGHT_DATA_TBL::FLAG_CAMERA;
     } else {
-        light.m_Flag &= ~LIGHT_DATA_TBL::FLAG_0x01000000;
+        light.m_Flag &= ~LIGHT_DATA_TBL::FLAG_CAMERA;
     }
     if (field_0x2ce) {
         light.m_Flag |= LIGHT_DATA_TBL::FLAG_ANIM;

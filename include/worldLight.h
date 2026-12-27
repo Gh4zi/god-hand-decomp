@@ -14,12 +14,13 @@ struct LIGHT_DATA_TBL {
         FLAG_PARTS = 0x40000,        /* GUESS: it goes round a part of m_pObj */
         FLAG_EVENT = 0x80000,        /* only for this cut of a scene */
         FLAG_ANIM = 0x100000,        /* m_AnimType counts */
-        FLAG_0x00200000 = 0x200000,
-        FLAG_0x00400000 = 0x400000,
+        FLAG_SHADOW = 0x200000,      /* GUESS: only for m_ShadowDir */
+        FLAG_HIGHLIGHT = 0x400000,   /* GUESS: only for m_HighlightDir */
         FLAG_0x00800000 = 0x800000,
-        FLAG_0x01000000 = 0x1000000, /* ? always together with the next one */
+        FLAG_CAMERA = 0x1000000,     /* with the next one: m_Pos turns with the camera */
+        FLAG_AREA = 0x2000000,       /* weaker by cWorldLight::getAreaRate */
         FLAG_OFFSET = 0x4000000,     /* GUESS: m_Pos counts from m_pObj */
-        FLAG_0x08000000 = 0x8000000,
+        FLAG_ALWAYS = 0x8000000,     /* comes before all others */
         FLAG_0x10000000 = 0x10000000,
         FLAG_0x20000000 = 0x20000000,
         FLAG_0x40000000 = 0x40000000,
@@ -35,6 +36,9 @@ struct LIGHT_DATA_TBL {
     enum { BIT_EVENT = 19 }; /* the number of FLAG_EVENT */
 
     enum {
+        TYPE_DIR = 0,    /* field_0x20 is the direction, but the distance counts */
+        TYPE_POINT = 1,
+        TYPE_SUN = 2,    /* the same everywhere */
         TYPE_OFF = 3,    /* GUESS: it is there and does not shine */
         TYPE_NONE = 0xFF
     };
@@ -43,12 +47,12 @@ struct LIGHT_DATA_TBL {
     u16 m_DelCode;      /* 0x02 with m_pObj for cWorldLight::Del_LightData, never 0 */
     int m_Time;         /* 0x04 frames until it goes out, 0: it stays */
     cVec m_Pos;         /* 0x10 */
-    cVec field_0x20;    /* 0x20 ? */
+    cVec m_Dir;         /* 0x20 TYPE_DIR, TYPE_SUN */
     cVec m_Color;       /* 0x30 1.0f is the full colour */
-    f32 field_0x40;     /* 0x40 ? */
-    f32 field_0x44;     /* 0x44 ? */
-    f32 field_0x48;     /* 0x48 ? */
-    int field_0x4c[2];  /* 0x4C [1] set in a file: the light belongs to part [0] of the player */
+    f32 field_0x40;     /* 0x40 power: 1 / (square of the distance * field_0x40 + distance * field_0x44) + field_0x48 */
+    f32 field_0x44;     /* 0x44 */
+    f32 field_0x48;     /* 0x48 */
+    int field_0x4c[2];  /* 0x4C [1] is 0: only for objects with this [0] in cModel::m_LightAreaNo */
     cParts *m_pObj;     /* 0x54 the object it belongs to, or one of its parts, may be 0 */
     u32 m_Flag;         /* 0x58 eFlag */
     u16 field_0x5c;     /* 0x5C from F32toF16 */
@@ -64,7 +68,7 @@ struct LIGHT_ANIM {
     f32 m_AngTo;    /* 0x00 GUESS: an angle in degrees */
     f32 m_Ang;      /* 0x04 */
     f32 field_0x08; /* 0x08 ? the same for the next one */
-    f32 field_0x0c; /* 0x0C ? */
+    f32 field_0x0c; /* 0x0C how much darker the light gets with each turn */
     u8 m_Turn;      /* 0x10 it goes on by m_Ang in each frame, 256 is a full turn */
     u8 field_0x11;  /* 0x11 */
     u8 m_Time;      /* 0x12 frames until the next change at random */
@@ -282,10 +286,10 @@ public:
     u8 field_0x1619c;                  /* 0x1619C */
     cVec m_LightDir[3];                /* 0x161A0 three lights that the characters always have */
     cVec m_LightColor[3];              /* 0x161D0 */
-    cVec field_0x16200;                /* 0x16200 */
-    cVec field_0x16210;                /* 0x16210 */
-    cVec field_0x16220;                /* 0x16220 */
-    cVec field_0x16230;                /* 0x16230 x: how dark the shadows are */
+    cVec m_HighlightDir;               /* 0x16200 LIGHT_DATA_TBL::FLAG_HIGHLIGHT: the light on the meshes that shine */
+    cVec m_HighlightColor;             /* 0x16210 */
+    cVec m_ShadowDir;                  /* 0x16220 LIGHT_DATA_TBL::FLAG_SHADOW */
+    cVec m_ShadowColor;                /* 0x16230 x: how dark the shadows are */
     u8 field_0x16240[0x40];            /* 0x16240 */
     s16 m_ChangeCount;                 /* 0x16280 */
     s16 m_ChangeTime;                  /* 0x16282 */

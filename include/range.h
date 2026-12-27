@@ -11,6 +11,10 @@ inline bool isInRange(const int &no, const int &min, const int &max) { return no
 inline f32 minF(const f32 &a, const f32 &b) { return b < a ? b : a; }
 inline f32 maxF(const f32 &a, const f32 &b) { return a < b ? b : a; }
 inline f32 limit(const f32 &x, const f32 &min, const f32 &max) { return minF(max, maxF(min, x)); }
+inline int limitInt(const int &x, const int &min, const int &max) {
+    int no = x < min ? min : x;
+    return no < max ? no : max;
+}
 /* the same with another order of the tests */
 inline f32 limit2(const f32 &x, const f32 &min, const f32 &max) { return minF(max, maxF(x, min)); }
 inline f32 clamp(const f32 &x, const f32 &min, const f32 &max) { return x < min ? min : (max < x ? max : x); }

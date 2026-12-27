@@ -54,9 +54,9 @@ static void moveLight(const cEventSeqAdditionalLight *pSeq, const cEventSeqAddit
     pLight->m_Pos.x = EventInterpolateFloat(pSeq->m_Pos[0], pNext->m_Pos[0], rate);
     pLight->m_Pos.y = EventInterpolateFloat(pSeq->m_Pos[1], pNext->m_Pos[1], rate);
     pLight->m_Pos.z = EventInterpolateFloat(pSeq->m_Pos[2], pNext->m_Pos[2], rate);
-    pLight->field_0x20.x = EventInterpolateFloat(pSeq->field_0x20[0], pNext->field_0x20[0], rate);
-    pLight->field_0x20.y = EventInterpolateFloat(pSeq->field_0x20[1], pNext->field_0x20[1], rate);
-    pLight->field_0x20.z = EventInterpolateFloat(pSeq->field_0x20[2], pNext->field_0x20[2], rate);
+    pLight->m_Dir.x = EventInterpolateFloat(pSeq->field_0x20[0], pNext->field_0x20[0], rate);
+    pLight->m_Dir.y = EventInterpolateFloat(pSeq->field_0x20[1], pNext->field_0x20[1], rate);
+    pLight->m_Dir.z = EventInterpolateFloat(pSeq->field_0x20[2], pNext->field_0x20[2], rate);
     pLight->m_Color.x = EventInterpolateFloat(pSeq->m_Color[0], pNext->m_Color[0], rate);
     pLight->m_Color.y = EventInterpolateFloat(pSeq->m_Color[1], pNext->m_Color[1], rate);
     pLight->m_Color.z = EventInterpolateFloat(pSeq->m_Color[2], pNext->m_Color[2], rate);
@@ -127,7 +127,7 @@ void cEventAdditionalLight::movePlaySeqSet(const cEventSeqAdditionalLight *pSeq)
         s_Light.m_Type = pSeq->m_Type;
         s_Light.m_DelCode = pSeq->m_DelCode;
         s_Light.m_Pos.set(pSeq->m_Pos[0], pSeq->m_Pos[1], pSeq->m_Pos[2], 1.0f);
-        s_Light.field_0x20.set(pSeq->field_0x20[0], pSeq->field_0x20[1], pSeq->field_0x20[2], 1.0f);
+        s_Light.m_Dir.set(pSeq->field_0x20[0], pSeq->field_0x20[1], pSeq->field_0x20[2], 1.0f);
         s_Light.m_Color.set(pSeq->m_Color[0], pSeq->m_Color[1], pSeq->m_Color[2], 1.0f);
         s_Light.field_0x40 = pSeq->field_0x38;
         s_Light.field_0x5e = pSeq->field_0x40;

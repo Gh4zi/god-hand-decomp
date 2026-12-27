@@ -44,8 +44,6 @@ public:
         return false;
     }
 
-    u32 m_IdFlag;          /* 0x2D0: the group of m_Id as one bit */
-    u8 field_0x2d4[0x1C];  /* 0x2D4 */
     int field_0x2f0;       /* 0x2F0 */
     u8 m_Rno0;             /* 0x2F4: the state (R0_scenario); the next three are the steps in it */
     u8 m_Rno1;             /* 0x2F5 */

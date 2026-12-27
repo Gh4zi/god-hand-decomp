@@ -304,7 +304,7 @@ void cOmBase::calcParabolaVector(cVec &speed, const cVec &from, const cVec &to, 
 
 void cOmBase::setTexChange(u32 no) {
     m_TransFlag |= TRANS_TEX_EXCHANGE;
-    setTextureExchange((const u32 *)field_0x284, SearchData(m_pData, "TXE", 0), no);
+    setTextureExchange((const u32 *)m_TexFile, SearchData(m_pData, "TXE", 0), no);
 }
 
 void cOmBase::setPos(const cVec &pos) {

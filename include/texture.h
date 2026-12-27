@@ -16,6 +16,8 @@ public:
 };
 extern cVram cVram_work;
 
+/* the number of the picture with this name in a file, -1: there is none. GUESS: the name */
+int searchTexNo(const u32 *pFile, u64 name);
 void getTex0Size(const u64 *pTex0, int *pWidth, int *pHeight);
 
 #endif

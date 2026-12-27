@@ -8,3 +8,4 @@ main,0x1508d8,MtxMulVec__FR4cVecRC7cMatrixRC4cVec,ours
 main,0x1509a0,roomInit__5cVram,ours
 main,0x151368,getTex0__5cVrami,ours
 main,0x151398,load__5cVramPCvi,ours
+main,0x152340,searchTexNo__FPCUiUl,ours

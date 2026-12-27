@@ -93,6 +93,13 @@ struct MESH_INFO {
         SCR_SORT = 0             /* MESH::SORT */
     };
 
+    /* values of the bits of m_Flag for the meshes of a model. GUESS: the names */
+    enum {
+        ENV_MAP = 0x2000,          /* MESH::ENV_MAP */
+        EXTRA_ENV_MAP = 0x200000,  /* the same, with cModel::MODEL_EXTRA_TEX */
+        FAR_MESH = 0x1000000       /* drawn behind cModel::m_FarMeshNo, the others before it */
+    };
+
     /* the numbers of 4 bits in m_Attr. GUESS: the name */
     u8 getKind() const { return m_Attr >> 32; }
     u8 getBlend() const { return m_Attr >> 36; }
@@ -120,6 +127,7 @@ struct MESH_INFO {
     u8 m_PulseSpeed;       /* 0x4A the color goes up and down. GUESS: the names of these two */
     u8 m_PulseWidth;       /* 0x4B */
     f32 m_RotSpeed[3];     /* 0x4C degrees for each frame */
+    u8 m_Highlight;        /* 0x58 GUESS: the name; not 0: MESH::HIGHLIGHT */
 };
 
 /* one mesh of a model.
@@ -138,6 +146,9 @@ struct MESH {
         TEX_ARCHIVE = 0x2000000, /* in m_Flag: the file of textures is an archive */
         TEX_ONE = 0x4000000,    /* in m_Flag: m_pTexFile is one file with all textures */
         TEX_PACKED = 0x8000000, /* in m_Flag: m_pTexFile may be a file with several files in it */
+
+        HIGHLIGHT = 0x20000000, /* in m_Flag: the texture shines, as long as the model is fully visible */
+        ENV_MAP = 0x40000000,   /* in m_Flag: drawn with cSys::m_pEnv */
 
         TEX_KEEP = 0x40000000,  /* in m_Flag2: no exchange of the textures */
         NO_SCROLL = 0x80000000  /* in m_Flag2 */

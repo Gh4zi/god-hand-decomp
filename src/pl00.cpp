@@ -10500,7 +10500,7 @@ void pl00::moveHeat() {
 void pl00::setHandMesh() {
     if (!(m_PlFlag & 0x20)) {
         m_TransFlag |= TRANS_TEX_EXCHANGE;
-        setTextureExchange((const u32 *)field_0x284, (const void *)DATA(3), 0);
+        setTextureExchange((const u32 *)m_TexFile, (const void *)DATA(3), 0);
         if (m_pMeshGodHand) {
             m_pMeshGodHand->m_Flag |= 1;
         }
@@ -10521,7 +10521,7 @@ void pl00::setHandMesh() {
         case 5:
         case 7:
             m_TransFlag |= TRANS_TEX_EXCHANGE;
-            setTextureExchange((const u32 *)field_0x284, (const void *)DATA(3), 1);
+            setTextureExchange((const u32 *)m_TexFile, (const void *)DATA(3), 1);
             if (m_pMeshGodHand) {
                 m_pMeshGodHand->m_Flag |= 1;
             }
