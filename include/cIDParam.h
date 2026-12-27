@@ -192,6 +192,13 @@ struct cIDWork {
     int isHide() const { return m_Flag & HIDE; }
     void show() { m_Flag &= ~HIDE; }
     void hide() { m_Flag |= HIDE; }
+    void setHide(bool isHide) {
+        if (isHide) {
+            hide();
+        } else {
+            show();
+        }
+    }
     /* the same for the part with all that hangs on it */
     void showFamily() { m_Flag &= ~FLAG_HIDE_FAMILY; }
     void hideFamily() { m_Flag |= FLAG_HIDE_FAMILY; }
