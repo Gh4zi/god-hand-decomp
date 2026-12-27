@@ -1,7 +1,8 @@
 /* 81.13%, 761 instructions for 763, 101 blocks for 101. Include: cHeap.h, cObj.h, fpu.h, mtx.h, string.h or what declares memcpy.
    Open: the game copies the pointer that getParts() returns (daddu $v1, $v0) before it reads 0xB0, 0xB4, 0xB8 from it, at all ten places; the copy is missing here (a pointer to the matrix is only close to it).
    With `m_pObj->getParts(7)->getWorldTranslation()` 54.91% (98 blocks), with `cParts *p; p = getParts(7); .. = p->getWorldTranslation()` 77.72%: so there is a variable or a parameter of an inline function between them.
-   Next idea: an inline function with that pointer as a variable of its own that returns the cVec, or getParts() with one more inline function around it. The second memcpy has m_RingPointNum in $a2 and
+   Excluded: an inline function getPartsPos(obj, no) with the pointer as a variable of its own (57.80%), one more inline function around getParts() (57.40%), a pointer to the row of the matrix (73.46%).
+   The second memcpy has m_RingPointNum in $a2 and
    m_RingPointNum * 16 made after it. */
 void esp03::update() {
     espBase::update();
