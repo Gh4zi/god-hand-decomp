@@ -1,8 +1,13 @@
 #include "IK.h"
 #include "include_asm.h"
+#include "cCamera.h"
 #include "cHeap.h"
 #include "cModel.h"
+#include "cObjBase.h"
+#include "capVu0.h"
+#include "display.h"
 #include "libvu0.h"
+#include "math.h"
 #include "mesh.h"
 #include "packet.h"
 #include "tim2.h"
@@ -12,6 +17,10 @@ struct VU_PRG {
     u32 m_Addr; /* 0x0 */
     u32 m_Num;  /* 0x4 quadwords */
 };
+
+/* GUESS: the names of these two */
+extern cMatrix CamClipMtx; /* cCamera::m_ClipMtx */
+extern cMatrix ScreenMtx;  /* from there to the coordinates of the drawing hardware */
 
 extern VU_PRG VuPrgTbl[36]; /* two for each program: the code and its start */
 
@@ -24,9 +33,42 @@ INCLUDE_ASM(InverseKinematics__2IKP8cObjBase);
 
 INCLUDE_ASM(bendTwoParts__FP6cPartsN20);
 
-INCLUDE_ASM(placeHand__FP8cObjBaseP6cPartsRC4cVec);
+/* the hand at the end of a chain comes to pos. GUESS: the name */
+void placeHand(cObjBase *pObj, cParts *pHand, const cVec &pos) {
+    cMatrix inv;
+    cParts *pNext = pHand->m_pNext;
+    sceVu0MulMatrix(pHand->m_Mtx, pObj->m_Mtx, pHand->m_LocalMtx);
+    capVu0ApplyMatrixXYZ(*pHand->m_pPos, pHand->m_Mtx, *pNext->m_pLocalPos);
+    cVec move = pos - *pHand->m_pPos;
+    *pHand->m_pPos = move;
+    sceVu0InversMatrix(inv, pHand->m_pParentParts->m_Mtx);
+    sceVu0MulMatrix(pHand->m_LocalMtx, inv, pHand->m_Mtx);
+    pNext->calcWorldMtx(pObj->m_ModelFlag);
+}
 
-INCLUDE_ASM(Trans_Clipmatrix_set__Fv);
+void Trans_Clipmatrix_set() {
+    f32 dist = tanf(CamWork()->m_Fov * PI / 360.0f);
+    f32 scaleY = DISPLAY_SCALE_Y;
+    f32 scaleX = DisplayW() / 640.0f;
+    dist = DISPLAY_HF / scaleY * 0.5f / dist;
+    f32 w = 51.2f / dist;
+    f32 h = 44.8f / dist;
+    f32 z = 2031585.0f / (2.0f * CamWork()->m_Fov) * 2.0f;
+    f32 zNear = 0.1f;
+    f32 center = 2048.0f;
+    f32 maxW = 1.0f;
+    f32 zMin = -z;
+    sceVu0CopyMatrix(CamClipMtx, CamWork()->m_ClipMtx);
+    sceVu0InversMatrix(ScreenMtx, CamClipMtx);
+    sceVu0UnitMatrix(ScreenMtx);
+    ScreenMtx.m[0][0] = dist * scaleX * w / zNear;
+    ScreenMtx.m[1][1] = dist * scaleY * h / zNear;
+    ScreenMtx.m[2][2] = (zMin + maxW) * 0.5f;
+    ScreenMtx.m[3][0] = center;
+    ScreenMtx.m[3][1] = center;
+    ScreenMtx.m[3][2] = (z + maxW) * 0.5f;
+    ScreenMtx.m[3][3] = maxW;
+}
 
 INCLUDE_ASM(func_00153B00);
 

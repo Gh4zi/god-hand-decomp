@@ -20,3 +20,5 @@ main,0x155c68,setRefTag__FPUlT0i,ours
 main,0x155d60,setMeshTestReg__FP4MESHUli,ours
 main,0x155d98,setMeshAlphaReg__FP4MESHUli,ours
 main,0x4a5d80,VuPrgTbl,ours
+main,0x4a6900,CamClipMtx,ours
+main,0x4a6940,ScreenMtx,ours
