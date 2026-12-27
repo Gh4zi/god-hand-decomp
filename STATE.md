@@ -1,17 +1,17 @@
 # State
 
-**Where we are: 63.41% (27 December 2026, 00:00 UTC): mass work.** 4,700 of 6,348 functions in C++, 1,610,672 of 2,540,208 bytes. `tools/verify.sh` passed at the end: 82 of 82 files identical; 0 violations, 14 FAKE places.
-The user ended the session; no agent runs, all 12 lanes are clean, nothing is unlanded. In a new chat "continue" is enough.
+**Where we are: 84.40% (27 December 2026, 12:45 UTC): the hard rest begins.** 5,842 of 6,347 functions in C++, 2,143,896 of 2,540,188 bytes; 505 functions with 396 KB are open, in 146 files.
+`tools/verify.sh --clean` passed at the end: 82 of 82 files identical; 0 violations, 29 FAKE places. The user ended the session at 80 to 85% as planned; no agent runs, all 12 lanes are clean, nothing is unlanded. In a new chat "continue" is enough.
 
 **Next steps**
-1. `tools/lane.sh sync N` for all lanes, then launch the twelve parts of `process/queue.md` at once. **Lane 6 lands the border of `Poker` first**, before lane 8 touches that file.
-2. Refill each lane from the reserve as soon as it reports. Untouched files and rooms first, parked functions last.
-3. At the first checkpoint: start `tools/propagate.py` again and read what it lands (the result of its run in this session was not looked at); read three landed functions as a reviewer (`process/playbook.md` §5).
-4. Seven wrong leftovers that the build names (they do not touch the hashes): `ColiseumBattle` after `SetMess` (an unused `cVec::magnitude()`), `Quaternion_2`, `cEm00` after `getDamageTake`, `espEmitter` (2), `espWork`, `objScroll`; each stands with the lane that has the file.
-5. `fpuFraction` is not decided (`process/leads/asm_conv_review.md`): no full match shows it yet. Until then it is not allowed.
+1. `tools/lane.sh sync N` for all lanes, then the parts of `process/queue.md`. **Part A (a study; about 25 KB of open functions, most of r501 among them, wait for its answers) goes out first**: it settles the five open questions about hand-written assembly together.
+2. The other parts: functions that are written and nearly right first, by `decomp-wall`. That gave the most today (below).
+3. Eleven FAKE places are new since the checkpoint of this session (18 to 29): read them as a reviewer (`tools/check_rules.py --list`), send back what has a natural form.
+4. Nine wrong leftovers that the build names (they do not touch the hashes): `ColiseumBattle` after `SetMess`, `IK` after 0x1563d0, `Quaternion_2` after `setTransClut`, `cEm00` after `getDamageTake`, `cModel`, `espEmitter` (2), `espWork`, `objScroll`. Four of them show the same word (`27bd0010`): one cause, perhaps an unused `cVec::magnitude()`.
+5. About 60 of the 308 drafts in `process/parked/` do not compile any more, because names and headers changed (`cSceAtManager`, `cScenario` among them): repair them in the part that takes the file.
 
-**Speed**: 26.98% of the game (685 KB) in 1 hour 45 minutes with twelve lanes, about 390 KB per hour, twice the average of the days before. Reasons: commands on a fast copy, joined landings, drafts by script, untouched files first.
-Per agent 2 to 37 KB, about 12 on average. Best: whole untouched files (37 KB, 30 KB, 26 KB), large states of `cEm00` with `em_short.py` (34 KB, 22 KB), rooms (23 KB). Worst: agents that began with parked or half-finished large functions (1 to 4 KB).
+**Speed**: 20.99% of the game (533 KB, 1,142 functions) in 2 hours with 8, then 12 lanes. Best: `cEm00::setup` and `ckDamage` (34 KB, one agent), the poker game (35 KB), nine large functions of `cEm00` and `pl00` (29 KB), what waited for the correction in `vu0.h` (26 KB).
+Worst: r501 (two agents, 3 KB), the packets of the effects (`esp03`, `espStrip`: three agents, 10 KB). Untouched files are nearly used up: expect clearly less per hour from here on.
 
 ## What is known (measured during the set-up)
 
@@ -49,7 +49,7 @@ Per agent 2 to 37 KB, about 12 on average. Best: whole untouched files (37 KB, 3
 | Compiler builds in `tools/compilers/` | there already, nothing to download |
 | Other builds of the same compiler from the public collection `decompme/compilers` (`tools/get_compilers.sh --candidates`) | allowed; all seven are there |
 | A changed copy of the compiler (`tools/late_loads.py`) | allowed, on the strict terms of `CLAUDE.md` §4; not in use |
-| Small assembly helpers that the original programmers wrote themselves | allowed, only when certain: the four conditions of `CLAUDE.md` §4. In use: the operations of `include/vu0.h`, the constructor (27 December 2026, by the user) and `operator-` of `include/vec.h`, `fpuSqrt`, `ftoi`, `fpuTruncate` and `fpuAbs` of `include/fpu.h` (reviews: `process/leads/asm_vec_review.md`, `asm_rare_review.md`, `asm_sqrt_review.md`, `asm_conv_review.md`). Not allowed: the inline product of two matrices, `itof`, `sortMinMax`; open: `fpuFraction`, `abs.s` |
+| Small assembly helpers that the original programmers wrote themselves | allowed, only when certain: the four conditions of `CLAUDE.md` §4. In use: the operations of `include/vu0.h`, the constructor (27 December 2026, by the user) and `operator-` of `include/vec.h`, `fpuSqrt`, `ftoi`, `fpuTruncate` and `fpuAbs` of `include/fpu.h` (reviews: `process/leads/asm_vec_review.md`, `asm_rare_review.md`, `asm_sqrt_review.md`, `asm_conv_review.md`). The operations in place of `vu0.h` name their target as `"+m"` since 27 December 2026 (they read it too; same instructions, full check passed). Not allowed: `itof`, `sortMinMax`; open, part A of the queue: `fpuFraction`, the inline product of two matrices, `sync; ei`, `bc0f`, the vector functions of `cArea` |
 
 ## Progress log (one line per checkpoint)
 
@@ -62,3 +62,4 @@ Per agent 2 to 37 KB, about 12 on average. Best: whole untouched files (37 KB, 3
 - 2026-12-26: 16.77%, 2,053 functions; `ftoi` and `fpuTruncate` decided after a review; `cDamageUnit`, `cSceAtManager`, `cSaveManager`, `cEm00` begun or nearly whole; pace measured: agents were stopped too early and the parts were too small, both changed.
 - 2026-12-26: 36.43%, 3,374 functions; most of the day's gain from `pl00`, `cEm00`, the objects, the cockpit and the `Event` module; drafts of the states nearly final by script; commands work on a fast copy, landings are joined; `sortMinMax` stays not done (`INCLUDE_INLINE`), it is no assembly helper.
 - 2026-12-27: 63.41%, 4,700 functions; `fpuAbs` and the constructor of `cVec` decided; `dbObj`, `ColiseumBattle`, the cameras, `cSubScrMap`, `cMcLoad`, 14 rooms and the largest functions of `cEm00` and `pl00` (22.5, 21.9 and 10.8 KB); the constant that held up the filters is explained.
+- 2026-12-27: 84.40%, 5,842 functions; poker and black jack, 14 more rooms, `cEm00` but for three functions, the cloth, the menus, texture memory, music scenes; `vu0.h` names what it reads; `retry_parked.py` knows `static` functions.
