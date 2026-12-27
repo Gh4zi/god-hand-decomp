@@ -3,7 +3,8 @@
    fourth, each kept as 0 or 1; the fourth copies the first two values and joins the three with `and`, the fifth joins the same values again.
    Excluded: plain `flag & X` with && (one test with a mask, 285 instructions), bitCk with && (branches, 304), three bools at the top (286),
    bools declared in nested blocks in front of each test (93.6%, 289, no copies), the same with & and bitCk (92.9%, 291). Next idea: an inline
-   function that gives the state of the room from the flags, or three small ones that each return `a && b`. */
+   function that gives the state of the room from the flags, or three small ones that each return `a && b`.
+   First: g_RoomSave.ckFlag(n) of cRoomSave.h for all tests. setOl16(), an inline function of the room that sets the cOl16, is missing: write it again from the end of the fourth arm. */
 void R301Init() {
     g_DataManager.loadWait(OBJ_ID_OMB2, RoomHeap, true);
     Room() = new cR301;
