@@ -112,3 +112,4 @@
 - Many ends `setRno(..); return 1;` stay apart in the game and only the last store is shared, ours joins them whole -> the **last** arm of the function also ends `setRno(..); return 1;` (no common `return 1;` behind the `switch`): a jump that shares one instruction with the code in front of its label is not compared with the other jumps.
 - `li v0,1` stands inside an arm: `return 1;` in the arm; arms that go to a common `b end; li v0,1`: `break;` and one `return 1;` behind.
 - A `switch` over 1, 2, 3 to 5 has a jump table in the game, ours compares -> two of the equal numbers have their own body (`case 3: case 4: x = 5; break; case 5: x = 5; break;`). A table that begins lower or ends higher than ours: these numbers stand as `case` at the `default`.
+- A label is aligned to 8 (a `nop` in front of it) behind the one statement of an `if` (`bc1tl L; mov.s; nop; L:`) -> a loop note: `while (x > max) x = max;` in place of `if`.

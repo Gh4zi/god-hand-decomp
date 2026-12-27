@@ -44,6 +44,7 @@ public:
     void moveNormal();
     void calcNormal();
     void calcFixedAngle();
+    void dispParam();
     void moveSubjective();
     void startSubjective();
     void lookSubjective();

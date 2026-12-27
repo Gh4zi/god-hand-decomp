@@ -89,3 +89,4 @@ Conditional moves: flow.md. Constants in and out of loops: loops.md. Packets and
 - **`index << 2` (or another small expression of a variable) is computed again though it was computed before, ours keeps it in a saved register** -> somewhere the variable goes to an inline function by reference
   (`inline bool isNoHand(const int &hand)`): each use then has its own copy, and the pass that joins equal expressions misses it (`cEm00::createBomb`).
 - **An address on the stack is set in front of a call, ours sets it behind the call, in front of the next branch** -> the call and all behind it stand in an `if` whose condition is a constant that was set several branches earlier (`cEm00::Move`).
+- A `static` number is loaded again after a store to a member, or stored in front of a load of a member -> `static f32 s_X; inline f32 &X() { return s_X; }` in the file. A struct around it does it too, but lies on 8 bytes.

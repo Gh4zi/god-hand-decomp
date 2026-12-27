@@ -1,6 +1,7 @@
 #include "include_asm.h"
 #include "libvu0.h"
 #include "motion_math.h"
+#include "range.h"
 
 static f32 UnitTable[4][4] = {
     { 1.0f, 0.0f, 0.0f, 0.0f },
@@ -61,7 +62,25 @@ cVec GetDirPointToLine(const cVec &a, const cVec &b, const cVec &c) {
     return ab.cross(ab.cross(ac));
 }
 
-INCLUDE_ASM(LengthPositionToGivenLine__FRC4cVecN20P15LenPosLineReslt);
+f32 LengthPositionToGivenLine(const cVec &pos, const cVec &a, const cVec &b, LenPosLineReslt *result) {
+    f32 lengthA = (a - pos).magnitude();
+    f32 lengthB = (b - pos).magnitude();
+    f32 length = min(lengthA, lengthB);
+    f32 reach = sqrtf(capVu0LengthSq(b - a) + length * length);
+    cVec dir = GetDirPointToLine(a, b, pos);
+    dir = dir.normalize();
+    f32 height = dir.dot(a - pos);
+    if (reach <= lengthA || reach <= lengthB) {
+        if (result != NULL) {
+            *result = lengthA < lengthB ? LEN_POS_LINE_START : LEN_POS_LINE_END;
+        }
+        return length;
+    }
+    if (result != NULL) {
+        *result = LEN_POS_LINE_BETWEEN;
+    }
+    return height;
+}
 
 int chack_point_line(const cVec &a, const cVec &b, const cVec &pos) {
     cVec line;
