@@ -809,7 +809,7 @@ INCLUDE_ASM(Fil_clut_set__FUi);
 
 INCLUDE_ASM(ApplyMatrixClip__FPfPA3_CfPCf);
 
-INCLUDE_ASM(func_002A3930);
+INCLUDE_ASM(ApplyMatrixClipNext__FPfPCf);
 
 INCLUDE_ASM(func_002A39A8__16classCFILTER_TAG);
 

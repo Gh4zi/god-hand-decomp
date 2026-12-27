@@ -79,6 +79,7 @@ enum eFilClut {
 };
 void Fil_clut_set(u32 type);
 u32 ApplyMatrixClip(f32 *dst, const f32 (*mtx)[4], const f32 *src); /* GUESS: the name. dst = mtx * src; six bits: beyond which edges it is */
+u32 ApplyMatrixClipNext(f32 *dst, const f32 *src); /* GUESS: the name. the same with the matrix of the last call; the bits of the last four corners, six each */
 
 /* GUESS: the names of the methods */
 class classCFILTER_TAG {
