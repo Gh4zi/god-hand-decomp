@@ -106,7 +106,8 @@ static const PL_FILE_TBL PlFileData[] = {
 
 const PL_FILE_TBL *PlFileTbl = PlFileData;
 u8 DISPLAY_PAGE = 0;
-u8 DISPLAY_PSM = SCE_GS_PSMCT24;
+u8 DISPLAY_PSM = SCE_GS_PSMCT32;
+u8 D_003C3CCA = 1; /* not used */
 u32 FLICKER_RATE = 0x40; /* how much of a line is its own colour, 0x80: all; the rest comes from its neighbours */
 u32 FLICKER_OFS = 16;    /* the distance of the neighbours in sixteenths of a line */
 int TimerReset = 0;      /* 1: the interrupt of the picture sets the counter of timer 0 to 0, once */
