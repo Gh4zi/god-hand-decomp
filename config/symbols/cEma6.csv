@@ -1,0 +1,14 @@
+image,addr,name,from
+main,0x28b190,setup__5cEma6PC11SET_EM_DATAP7cEmBase,ours
+main,0x28c3f8,vfunc_20__5cEma6,ours
+main,0x28c400,initModel__5cEma6,ours
+main,0x28cb90,moveHang__5cEma6,ours
+main,0x28cdd0,initCloth__5cEma6,ours
+main,0x28ce70,releaseCloth__5cEma6,ours
+main,0x28cea8,moveCloth__5cEma6,ours
+main,0x28ced8,entryPartsData__5cEma6,ours
+main,0x28d048,createWeapon__5cEma66eObjId,ours
+main,0x28d138,setWeapon__5cEma6P9cOmWeapon6eObjId,ours
+main,0x28d3d8,holdWeapon__5cEma6P9cOmWeaponi,ours
+main,0x28d500,attachWeapon__5cEma6P9cOmWeaponi,ours
+main,0x28d7e8,dispHands__5cEma6,ours

@@ -1,0 +1,26 @@
+#include "cOm5c.h"
+#include "include_asm.h"
+
+INCLUDE_ASM(__5cOm5c);
+
+INCLUDE_ASM(_$_5cOm5c);
+
+INCLUDE_ASM(Initialize__5cOm5c);
+
+INCLUDE_ASM(Move__5cOm5c);
+
+INCLUDE_ASM(func_001ADD20);
+
+INCLUDE_ASM(func_001ADDD8);
+
+INCLUDE_ASM(func_001ADDF8);
+
+INCLUDE_ASM(setArm__5cOm5cUiP5cOm59G4cVecT3);
+
+INCLUDE_ASM(func_001AE630);
+
+INCLUDE_ASM(func_001AE6A0);
+
+INCLUDE_ASM(func_001AE700);
+
+INCLUDE_ASM(__tf5cOm5c);

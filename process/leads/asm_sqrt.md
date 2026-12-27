@@ -58,7 +58,7 @@ So in the game a local or an inline function stands between the root and a call:
 - `cEmManage`: func_00291010
 - `cEma2`: cEma2::moveHang
 - `cEma5`: cEma5::moveHang
-- `cEma6`: func_0028CB90
+- `cEma6`: cEma6::moveHang
 - `cGameObj`: func_002A87E8 (2)
 - `cIDBase`: cIDBase::setPosAnim, cIDBase::getPosLine, cIDBase::getPosCurve
 - `cMc`: AddWind__5ClothRC4cVecfT1f
