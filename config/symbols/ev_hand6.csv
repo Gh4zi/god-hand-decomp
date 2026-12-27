@@ -1,0 +1,3 @@
+image,addr,name,from
+main,0x2991b0,event8aInit__Fv,ours
+main,0x2991d8,event8aMoveObj__FP4cObjUcif,ours

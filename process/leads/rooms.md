@@ -106,7 +106,7 @@ r04e, r400, r023, r202, r401, r704 match complete with stand-ins; r801 lacks one
   New, only with what the rooms use: `cOl1b.h`, `cOm5a.h`, `Slot2.h`, `cCockItem.h` (`cCockpit` + 0x1910).
 - Sizes of the rooms that are left (bytes of code): r003 1020, r205 4148, r405 4260, r006 4416, r305 4620, r505 4664, r206 4700, r105 4764, r200 5500, r701 5524, r604 5552, r304 5628, r404 5764, r101 5884,
   r802 6252, r300 6264, r607 6432, r001 6452, r204 6668, r022 7052, r601 7284, r600 8748, r000 9760, r021 10004, r201 10192, r102 10536, r409 10640, r700 11404, r100 11876, r040 12292, r020 14020, r301 17040, r501 22068. r604 and r607 are left of stage 6; like r606 and r608 (whole) they are rooms of their own, no near-copies of r603.
-- r003 (draft of the whole file in `process/parked/r003/`, lacks `R003Init`, `MoveFlag`): `taskEvent` is that of r002 and matches. `MoveFlag` is like r203: six flags `om030` to `om035` (`cOl1c`, its `Cloth` at 0xD80), the names in a `.data` table; their number is a constant that stands in `.rodata`.
+- r003 (lacks `MoveFlag`, `process/parked/r003/`): `taskEvent` is that of r002 and matches. `MoveFlag` is like r203: six flags `om030` to `om035` (`cOl1c`, its `Cloth` at 0xD80), the names in a `.data` table; their number is a constant that stands in `.rodata`.
   The object holds time, width (0.5) and speed (0.01) of the gust.
 - r606 and r608 are whole. A room's enemy that is used for several numbers: `cEmWrap em(0); for (...) { em.m_No = i; ... }` (a store of 0 in front of the loop); a new `cEmWrap em(i + 16)` in the loop has no such store.
   r608: a table of a task is a `static` array of a local `struct` with a `cVec`: its copy function stands in front of the task. `(eObjId)0xA52` (r606, dropped by the enemy 13) and `(eObjId)0x3AF` (r608, loaded for the room) have no name yet.
@@ -122,7 +122,7 @@ r04e, r400, r023, r202, r401, r704 match complete with stand-ins; r801 lacks one
 - r006, r802 and r205 are whole. `Slot1.h` is new, only with what r006 uses (its file owns it); r006 has a `Slot1` and a `Slot2`, `Sys.m_Language` decides which one is played.
   r802: the place of the player is `*Getplayer()->m_pPos` there, not `getPos()` (no virtual call). Doors with two wings: two `cVec` angles as named locals, then the `cOmSub`s; `scrArray.SearchScroll` finds the wings.
   r802 0xcc8: the table of enemy numbers is a local of the function, in a block of its own the frame is 0x20 smaller.
-- A class of a room can have a constructor of its own (r003 `new cR003`: the three values are stored after the pointer).
+- A class of a room can have a constructor of its own (not r003: its three values are set in `R003Init`, after the pointer).
 - A float loop whose start is copied to its end (r205 `taskOpenDoor`): the step is one local (`f32 speed = 0.1f; f32 way = speed;`), and the wait stands in a `do { } while (0)`, which stops the compiler from turning the loop round.
 - Address of a local that the game makes anew at every call instead of keeping it in a register: the call goes through a small inline function with a `const cVec &` (r003 `addWind`).
 - Next: r001, r604, then the battle of r103 (0x670): not begun (files with `INCLUDE_ASM` lines are there).
@@ -233,13 +233,11 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 ## r301 (the ship with the cannon game)
 
 - `r301CannonBall` is whole. `r301CannonGame` lacks `ChkMastCannonBallHit` and `ChkPlCannonBallHit`, `r301CannonGameId` lacks `ExecCountDownAnim` (`process/parked/`).
-- `r301.cpp` has only its `INCLUDE_ASM` lines: 9 of 21 drafts of `draft.py --unit modules/r301` match untouched (0x7D0, 0x1018, 0x10D0, 0x1820, 0x1A08, 0x1AC8, 0x1CB0, 0x1E90 ...), the others are readable. Begin with this:
-  `#include "r301CannonGame.h"` (it brings the static object `MastPos`, 0x4F80) and `class cR301 : public cR301CannonGame { public: int m_EmNum; };` (0x470 bytes, `m_EmNum` at 0x460: the constructor of the base is called
-  and the pointer of `new` is stored). 0x660, 0x720 = `getEmNum`, `taskCountDead` of r304. The bits of `m_Flag` that the room reads and sets: `BIT_READY`, `BIT_SCENE_END`, `BIT_PL_DAMAGE`, `BIT_BREAK`, `BIT_BREAK_END`, `BIT_END`.
-  The room moves the game from `MODE_START_WAIT` to `MODE_START` when the lever is pulled (0x1D70).
+- `r301.cpp` lacks `R301Init` (`process/parked/r301/`). A shuffle written out in the function (`items[i]`, not an inline with a pointer) decides `setDropItems`.
 - A result of `a - b` whose place on the stack is used again by the next local: it is the argument, by value, of an inline function (`getLengthXZ(pos - *pl->m_pPos)` in `r301CannonGame.cpp`).
 - A getter of a flag that returns `s64` (`cR301CannonBall::IsFlag`): four instructions fewer in the loop pass than `bool`, no `andi 0xff` and no `dsll32`.
-- r003, ev_hand3, ev_hand4, ev_hand5, ev_tu06 have their source files with `INCLUDE_ASM` lines; not begun. r003: the draft in `process/parked/r003/r003.cpp` has 10 of 12 functions that match.
+- `ev_hand1` to `6`, `ev_handcart`, `ev61`, `ev_tu06` are whole: what the program does beside the player in single events. The table at 0x3c0550 (`cEventConfig`, 12 bytes per event: kind, flags, Init function) gives the
+  number of the event; the functions are named after it (`event61Init`). `SetEv61HumanAlive` is a name of the game, so the file of 0x61 goes to 0x298f88.
 
 ## r409 (whole), r021 (whole), r501 (file there, not begun)
 

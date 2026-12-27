@@ -1,64 +1,10 @@
-/* The whole file of r003: 10 of 12 functions match (R003Move, taskEvent, all inline functions).
-   R003Init 97.0%: only m_WindWidth is stored before m_WindSpeed, the game has them the other way round (the constants are loaded in our order).
-   All six orders of the three statements in the constructor were tried. Next idea: a base class or a member that sets one of them.
+/* r003, everything else of the file matches.
    MoveFlag 93.7%, 222 of 222 instructions: only the address of FLAG_NUM (.rodata) is wrong. The game builds the whole address again in the loop (lui, addiu, lwc1 0(v0)):
    very likely the address was taken out of the loop as one value and got no register, like &dir, which matches since the two calls go through addWind.
    Here only its upper half is taken out and takes $fp from the table FlagName. Excluded: a local reference or pointer (96.4%, the address is joined with the load),
-   volatile, two uses of getDelay, a return by reference. Next idea: a function that takes the number of the flags by reference and uses it in two places far apart. */
-#include <new>
-#include <stl_algobase.h>
-
-#include "cEvent.h"
-#include "cObjBaseArray.h"
-#include "cOl1c.h"
-#include "cScenario.h"
-#include "rnd.h"
-#include "types.h"
-#include "vec.h"
-
-/* the wind in the flags: a gust that runs from one to the next */
-class cR003 {
-public:
-    cR003() {
-        m_WindTime = 0.0f;
-        m_WindWidth = 0.5f;
-        m_WindSpeed = 0.01f;
-    }
-
-    f32 m_WindTime;  /* 0x0 */
-    f32 m_WindWidth; /* 0x4 half the length of the gust */
-    f32 m_WindSpeed; /* 0x8 */
-};
-
-static cR003 *pRoom;
-inline cR003 *&Room() { return pRoom; }
-
-static void taskEvent();
-
-namespace {
-const char *FlagName[] = {"om030", "om031", "om032", "om033", "om034", "om035"};
-const int FLAG_NUM = sizeof(FlagName) / sizeof(FlagName[0]);
-
-void MoveFlag();
-}
-
-void R003Init() {
-    Room() = new cR003;
-    if (Event.isSetReserveEvent() && Event.isSetReserveEventPosition()) {
-        Sce()->taskExec(taskEvent, -1);
-    }
-}
-
-void R003Move() {
-    MoveFlag();
-}
-
-static void taskEvent() {
-    Event.playStartWait(Event.m_pReserve->m_EventNo);
-    Event.beginReserveJump();
-    Sce()->exit();
-}
-
+   volatile, two uses of getDelay, a return by reference. Next idea: a function that takes the number of the flags by reference and uses it in two places far apart.
+   Also excluded: the end of the loop body, or all from the wind on, as an inline function with `const int &num` (93.7%), the reference at the
+   top of the body (91.5%). #include "rnd.h", "cOl1c.h", "cObjBaseArray.h". */
 namespace {
 inline f32 getWind(f32 time, f32 width) {
     f32 wind;

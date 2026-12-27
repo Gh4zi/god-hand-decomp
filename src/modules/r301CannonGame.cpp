@@ -345,7 +345,7 @@ void cR301CannonGame::ExecGameEnd() {
         m_Step = 1;
         break;
     case 1:
-        int level; /* not used */
+        int level; /* GUESS: the game shows only the empty cases of the switch; what they set is gone */
         switch (CoreSave.getGameLevel()) {
         case 1:
             level = 1;

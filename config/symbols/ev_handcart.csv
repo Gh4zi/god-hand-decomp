@@ -1,0 +1,5 @@
+image,addr,name,from
+main,0x298bf0,event5eInit__Fv,ours
+main,0x298c18,event5eMove__Fif,ours
+main,0x298c58,event60Init__Fv,ours
+main,0x298cf0,event60Quit__Fi,ours

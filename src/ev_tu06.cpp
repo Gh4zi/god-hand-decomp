@@ -1,9 +1,34 @@
-#include "include_asm.h"
+#include <new>
 
-INCLUDE_ASM(func_00298ED0);
+#include "cEvent.h"
+#include "cObj.h"
+#include "cObjBaseArray.h"
+#include "cOmBase.h"
+#include "objId.h"
+#include "types.h"
 
-INCLUDE_ASM(func_00298EF8);
+static void event7bQuit(int cut);
 
-INCLUDE_ASM(func_00298F88);
+/* two things of the room are away in this event */
+void event7bInit() {
+    cOmBase *obj = objbaseArray.SearchOM("k03");
+    if (obj) {
+        obj->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+    }
+    obj = objbaseArray.SearchOM("tu06");
+    if (obj) {
+        obj->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+    }
+    Event.setExtraPlayQuit(event7bQuit);
+}
 
-INCLUDE_ASM(func_002990A0);
+static void event7bQuit(int cut) {
+    cOmBase *obj = objbaseArray.SearchOM("k03");
+    if (obj) {
+        obj->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+    }
+    obj = objbaseArray.SearchOM("tu06");
+    if (obj) {
+        obj->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+    }
+}

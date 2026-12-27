@@ -1,0 +1,4 @@
+image,addr,name,from
+main,0x2987b0,event34Init__Fv,ours
+main,0x2987f8,event34Move__Fif,ours
+main,0x2988a8,event34MoveObj__FP4cObjUcif,ours

@@ -1,0 +1,8 @@
+image,addr,name,from
+main,0x298278,event21Init__Fv,ours
+main,0x2982a0,event21MoveObj__FP4cObjUcif,ours
+main,0x298310,event32Init__Fv,ours
+main,0x298338,event32Move__Fif,ours
+main,0x298388,event33Init__Fv,ours
+main,0x2983d0,event33Move__Fif,ours
+main,0x298460,event33MoveObj__FP4cObjUcif,ours

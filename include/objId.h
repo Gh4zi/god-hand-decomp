@@ -699,7 +699,16 @@ enum eObjId {
     OBJ_ID_OLFD = 0x4FD,
     OBJ_ID_OLFE = 0x4FE,
     OBJ_ID_OLFF = 0x4FF,
+    OBJ_ID_EL00 = 0x600, /* only in events: people and things */
+    OBJ_ID_EL02 = 0x602,
+    OBJ_ID_EL03 = 0x603,
+    OBJ_ID_EL05 = 0x605,
+    OBJ_ID_EL07 = 0x607,
+    OBJ_ID_EL25 = 0x625,
+    OBJ_ID_EL26 = 0x626,
+    OBJ_ID_EL27 = 0x627,
     OBJ_ID_EL28 = 0x628,
+    OBJ_ID_EL67 = 0x667,
 
     /* made by the program itself; GUESS: the names, after their classes */
     OBJ_ID_SCROLL = 0,

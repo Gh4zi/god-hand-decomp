@@ -1,0 +1,3 @@
+image,addr,name,from
+main,0x298f88,event7bInit__Fv,ours
+main,0x2990a0,event7bQuit__Fi,ours
