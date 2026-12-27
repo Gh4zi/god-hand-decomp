@@ -228,6 +228,18 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - `daddu v0,s5; addiu s5,1; slti` : `if (timer++ > N)`. Two loops over the same enemies in one function: one `u32 i` at the top (r201 `taskFirst`).
 - Two members of an object set through one pointer: an inline function that takes the object (r201 `setArmEffect`). r201 has `setCheckPointAt` of r206.
 - `Sys.m_Unknown610` is the number of the last item that was taken (r102 waits until it is `OBJ_ID_OMBC`): name it `m_LastItem` or the like. `(eObjId)0x905` (r102, given by the woman) has no name yet.
+- r021: the draft stops at the class; write `cR021` at the top first (methods: `Init`, `move`, `tranc`, `Fin`, `move_Gold`, `CuntGold(int *, int)`...).
+
+## r301 (the ship with the cannon game)
+
+- `r301CannonBall` is whole. `r301CannonGame` lacks `ChkMastCannonBallHit` and `ChkPlCannonBallHit`, `r301CannonGameId` lacks `ExecCountDownAnim` (`process/parked/`).
+- `r301.cpp` has only its `INCLUDE_ASM` lines: 9 of 21 drafts of `draft.py --unit modules/r301` match untouched (0x7D0, 0x1018, 0x10D0, 0x1820, 0x1A08, 0x1AC8, 0x1CB0, 0x1E90 ...), the others are readable. Begin with this:
+  `#include "r301CannonGame.h"` (it brings the static object `MastPos`, 0x4F80) and `class cR301 : public cR301CannonGame { public: int m_EmNum; };` (0x470 bytes, `m_EmNum` at 0x460: the constructor of the base is called
+  and the pointer of `new` is stored). 0x660, 0x720 = `getEmNum`, `taskCountDead` of r304. The bits of `m_Flag` that the room reads and sets: `BIT_READY`, `BIT_SCENE_END`, `BIT_PL_DAMAGE`, `BIT_BREAK`, `BIT_BREAK_END`, `BIT_END`.
+  The room moves the game from `MODE_START_WAIT` to `MODE_START` when the lever is pulled (0x1D70).
+- A result of `a - b` whose place on the stack is used again by the next local: it is the argument, by value, of an inline function (`getLengthXZ(pos - *pl->m_pPos)` in `r301CannonGame.cpp`).
+- A getter of a flag that returns `s64` (`cR301CannonBall::IsFlag`): four instructions fewer in the loop pass than `bool`, no `andi 0xff` and no `dsll32`.
+- r003, ev_hand3, ev_hand4, ev_hand5, ev_tu06 have their source files with `INCLUDE_ASM` lines; not begun. r003: the draft in `process/parked/r003/r003.cpp` has 10 of 12 functions that match.
 
 ## r409 (whole), r021 (lacks `move_EM_LV`, `process/parked/r021/`), r501 (file there, not begun)
 

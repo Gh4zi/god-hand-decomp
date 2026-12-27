@@ -1,0 +1,9 @@
+#include "include_asm.h"
+
+INCLUDE_ASM(func_00298ED0);
+
+INCLUDE_ASM(func_00298EF8);
+
+INCLUDE_ASM(func_00298F88);
+
+INCLUDE_ASM(func_002990A0);
