@@ -6,4 +6,3 @@
 - `LIGHT_WORK::operator=` is written out in the source: one that the compiler writes itself stands behind its first user, the game has it in front.
 - `setLightMatrix` (0x2d7e50) ends with the four rows held between 0 and 1 by `vmaxx`, `vminiw` (1.0f through `mfc1; qmtc2.ni`): no helper in `include/` has these instructions, so it stays assembly. The rest of it is `sceVu0NormalLightMatrix` and five array copies (`color.m[0] = m_LightColor[0].v`, ...).
 - Two registers for one constant of two widths (0xFF, 1) is the cause behind four of the parked ones: solve `Light_curent_set2` first.
-- `PetitDevilId` (`r040`, 17 functions) is untouched.

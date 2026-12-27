@@ -1,4 +1,4 @@
-/* r020 0x2068 cR020::titleLevelSel, 79.6%, 565 of 578 instructions.
+/* r020 0x2060 cR020::titleLevelSel, 79.6%, 565 of 578 instructions.
    It is titleGameSel with m_LevelId[no][line] in place of ID + no * 3; solve SetPos_LevelID first, both hang on how that number is read.
    The game reads [i][0] through a pointer of its own and [i][1], [i][2] as -4 and 0 from a second one; ours has three.
    What helped: getLevelWork(no, line), setDispLevel (69 to 77%), setIdScale and setIdAlpha (to 80%). */

@@ -1,7 +1,7 @@
-/* r020 0x1420 cR020::titleGameSel, 99.87%, 786 of 786 instructions.
+/* r020 0x1418 cR020::titleGameSel, 99.87%, 786 of 786 instructions.
    What decided it: setDispId, setIdScale, setIdAlpha as inline functions of the class; both arms of the first `if` do the same (the game loads m_Mode for nothing).
    Open: one `ori $s5,0xFFFF` (the mask of showFamily in the loop behind `m_ModeOld != m_Mode`) stands one instruction too late, behind `li $s3,0x33`.
-   No change: i * 3 + ID, an inline function for the number, the compare the other way round. Next: tools/permute.py. */
+   No change: i * 3 + ID, an inline function for the number, the compare the other way round. permute.py, 3 minutes: nothing better. */
 void cR020::titleGameSel() {
     int i;
 
