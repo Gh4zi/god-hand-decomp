@@ -192,7 +192,13 @@ void espSys::roomExit() {
     EspAllKill();
 }
 
-INCLUDE_ASM(clearSst__6espSys);
+void espSys::clearSst() {
+    m_SstUsed = 0;
+    m_pSst = 0;
+    m_pArea = 0;
+    m_SstFlag = -1;
+    m_AreaFlag = -1;
+}
 
 void espSys::sstClearSetFlag() {
     KillEffectOfFlag(tagEFF_PARAM::FLAG_NO_SPEED_RATE, eEspEraseMode_2);
@@ -481,9 +487,43 @@ void cEspModel::clear() {
     }
 }
 
-INCLUDE_ASM(addFile__9cEspModeliP8EMD_FILE);
+int cEspModel::addFile(int type, EMD_FILE *pFile) {
+    if (pFile->m_Magic == EMD_MAGIC && type < FILE_NUM) {
+        if (m_pFile[type] == 0) {
+            m_pFile[type] = pFile;
+            for (int i = 0; i < pFile->m_Num; i++) {
+                EMD_MODEL *pModel;
+                if (pFile->get(i, &pModel) && pModel) {
+                    m_pModel[i] = pModel;
+                }
+            }
+        } else {
+            return 0;
+        }
+    } else {
+        return 0;
+    }
+    return 1;
+}
 
-INCLUDE_ASM(removeFile__9cEspModeli);
+int cEspModel::removeFile(int type) {
+    if (type < FILE_NUM) {
+        EMD_FILE *pFile = m_pFile[type];
+        if (pFile == 0) {
+            return 0;
+        }
+        for (int i = 0; i < pFile->m_Num; i++) {
+            EMD_MODEL *pModel;
+            if (pFile->get(i, &pModel) && pModel) {
+                m_pModel[i] = 0;
+            }
+        }
+        m_pFile[type] = 0;
+    } else {
+        return 0;
+    }
+    return 1;
+}
 
 int cEspModel::getModel(int no, const SCR_HEADER **ppModel, u32 *pTexture) {
     *ppModel = 0;
