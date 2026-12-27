@@ -101,3 +101,5 @@ So ask for each wrong register: does the value live in one block or in the whole
 - The square of a distance: `(a.x - b.x) * (a.x - b.x) + ..` written out in the inline function; with `x`, `y`, `z` in locals the second difference has other registers.
 - `swc1` of a constant that nobody loads again (a place on the stack for each call) -> `limit()` / `limit2()` of `range.h`: the limits are `const f32 &`.
 - Two registers changed places right behind a call whose result nobody uses (5 rows, no order of the statements helps) -> the callee returns `int`, not `void`: look at the return types of its sisters (`SetEffectPos`, `SetEffectParts`).
+- A flag in a saved register although no call lies in its life -> one variable for several blocks far apart. Two saved registers changed over and the numbers of `lreg.py` lie close: look at the order of the `case`s; `li s2,1` in the slot of the last `b` of the comparisons = the body `x = 1; break;` is the first arm.
+- `x = f() & 7` goes through `$v0` and `sltiu s0,v0,1`, ours `andi s0` -> `x = 0; if ((f() & 7) == 0) x = 1;`.
