@@ -213,7 +213,7 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 ## r601 (lacks `taskBattle`, `process/parked/r601/`), r600 (read, not written)
 
 - **`cEmWrap::getNo()`** (new, inline): `g_EmSet.setEm(ems[i].getNo())` in a loop over an array decides two functions of r601. The sign: the loop has a second pointer to the array of its own (`addiu s1,sp,0x10` beside
-  `daddu s0,s5`), or the array's address is not taken out in front of an earlier loop. Try it first in the parked rooms that have `setEm(ems[i].m_No)` (r101 `taskEmAdd`, r204 `taskBattle`, r607 `taskFire`, r604 `taskLastEm`).
+  `daddu s0,s5`), or the array's address is not taken out in front of an earlier loop. With it r607 `taskFire` went from 64 to 90% (saved, nearly done); no change for r604 `taskLastEm`; not tried in r101 `taskEmAdd`, r204 `taskBattle`.
 - An address that the game makes anew at the call (`addiu a1,sp,0x40`), ours keeps in a register: here the second argument went through a variable first (`angY = Adjust_theta(..); em.setPos(pos, angY);`, r601 `taskWheel`).
 - `level >= 2 ? 3 : 2` gives `slti; movz` with a free register, `int n = 2; if (level >= 2) n = 3;` a saved one.
 - Drafts of r600 and r022: `newunit.py`, then the class or type must come through an `#include` at the top of the source file (r600: `r6xx.h` and `typedef _R600_MESS_HIT R600_MESS_HIT;`; r022: a scratch `include/r022.h` with

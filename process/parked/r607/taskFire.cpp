@@ -1,12 +1,13 @@
-/* r607 0x610 taskFire (until all three braziers burn), 64%, 318 of 320 instructions, calls and flow right.
-   Two loops over ems[6]: the game keeps two pointers (one for m_No, one for the call of the method), the compiler here joins them
-   into one; everything behind has other registers for that reason. A pointer `em` beside ems[j] makes two, but the address of ems is
-   then made too early (323 instructions). The load of g_RoomSave at the top stands behind the copy of eff[] in the game: the loop begins there.
-   Excluded: u32 and int counters, a reference, a local for m_No, while (1) with a break, bitCk and a plain & in the outer test.
-   Next idea: a small inline function that gets the array (sets the enemies, starts them), as the sixes stand twice. */
+/* r607 0x610 taskFire (until all three braziers burn), 90.3%, 321 of 320 instructions.
+   What decided it: cEmWrap::getNo() for both loops over ems[], and the waiting loop as while (1) with if (ckRoomFlag(3)) break; at the top.
+   Open: the test i < 32 of offRoomFlag(i): the game takes the result of ckRoomFlag(i) in $a1 again, here $a2, and the order of the instructions
+   behind it (0xB4 to 0xE8, 0x374 on). Next: the return type and the form of ckRoomFlag and offRoomFlag (u8, int; two returns). */
 static void taskFire() {
     eEffId eff[] = {eEffId_4, eEffId_5, eEffId_6};
-    while (!bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_OPEN)) {
+    while (1) {
+        if (ckRoomFlag(3)) {
+            break;
+        }
         checkEmStart();
         checkAddEm();
         for (int i = 0; i < cR607::FIRE_NUM; i++) {
@@ -27,7 +28,7 @@ static void taskFire() {
                             g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_HARD;
                         }
                         for (u32 j = 0; j < LAST_EM_NUM; j++) {
-                            g_EmSet.setEm(ems[j].m_No);
+                            g_EmSet.setEm(ems[j].getNo());
                             ems[j].setSuspend(false);
                         }
                     }
@@ -40,7 +41,7 @@ static void taskFire() {
                         g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_OPEN;
                         for (u32 j = 0; j < LAST_EM_NUM; j++) {
                             cVec goal(0.0f, 0.0f, 5.0f);
-                            sceVu0ApplyMatrix(&goal.x, g_EmManage.GetEm(ems[j].m_No)->m_Mtx.m, &goal.x);
+                            sceVu0ApplyMatrix(&goal.x, g_EmManage.GetEm(ems[j].getNo())->m_Mtx.m, &goal.x);
                             ems[j].setGoto(goal, EM00_GOTO_2, 0, 999999.9f);
                         }
                     }
