@@ -4,12 +4,23 @@
 
 #include "types.h"
 #include "cOmBase.h"
+#include "cSnd.h"
 #include "vec.h"
 
-class cDamageUnit;
+class cDamageTake;
 
 class cOmb0 : public cOmBase {
 public:
+    enum {
+        R0_WAIT,
+        R0_DIE
+    };
+    enum {
+        R1_ROLL,
+        R1_OPEN,
+        R1_STAY
+    };
+
     cOmb0();
     virtual ~cOmb0();
     virtual int Initialize();
@@ -17,15 +28,21 @@ public:
     void SetCollision();
     void ReleaseCollision();
 
-    cDamageUnit *m_pDamage; /* 0x600 */
+    void R0_wait();
+    void R0_die();
+    void R1_roll();
+    void R1_open(); /* its part 2 turns up to 180 degrees */
+    void R1_stay();
+
+    cDamageTake *m_pDamage; /* 0x600 */
     u8 field_0x604[0xC];    /* 0x604 */
     cVec m_Speed;           /* 0x610 */
-    f32 field_0x620;        /* 0x620 ? */
-    int field_0x624;        /* 0x624 ? */
-    f32 field_0x628;        /* 0x628 ? */
-    u8 field_0x62c;         /* 0x62C ? */
-    u8 field_0x62d;         /* 0x62D ? */
-    u8 field_0x62e[0x12];   /* 0x62E */
+    f32 m_SpeedMax;         /* 0x620 */
+    f32 m_BounceRate;       /* 0x624: how much of its speed it keeps when it hits a wall */
+    f32 m_BrakeRate;        /* 0x628: the part of its speed that it loses in a frame */
+    u8 m_IsColl;            /* 0x62C: it has its collision and can be hit */
+    u8 m_IsRollSe;          /* 0x62D: the sound of the rolling is played */
+    eSndId m_RollSeId;      /* 0x630 */
     /* size 0x640 */
 };
 

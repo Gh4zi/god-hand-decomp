@@ -1,0 +1,11 @@
+image,addr,name,from
+main,0x1a4650,R0_wait__5cOm4f,ours
+main,0x1a47f8,R0_open__5cOm4f,ours
+main,0x1a49a8,R0_close__5cOm4f,ours
+main,0x1a4b70,R0_die__5cOm4f,ours
+main,0x1a4b90,actOpen__5cOm4fP5cOm4f,ours
+main,0x1a4bb0,actClose__5cOm4fP5cOm4f,ours
+main,0x1a4bd0,startEvent__5cOm4f,ours
+main,0x1a4cf8,endEvent__5cOm4f,ours
+main,0x1a4f38,moveDoor__5cOm4f,ours
+main,0x3bdb78,R0_func,static

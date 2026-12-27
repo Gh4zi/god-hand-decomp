@@ -5,16 +5,44 @@
 #include "types.h"
 #include "cOmBase.h"
 #include "cSnd.h"
+#include "espSys.h"
 #include "vec.h"
 
 class cDamageGive;
 
+/* frames until it blows up, when the thrower gives no other number */
+#define OM60_BURN_TIME 150.0f
+
 class cOm60 : public cOmBase {
 public:
+    enum {
+        R0_MOVE,
+        R0_DAMAGE,
+        R0_BREAK,
+        R0_DIE
+    };
+    enum { EFFECT_FUSE = 7 }; /* the number of the effect of the fuse */
+
     cOm60();
     virtual ~cOm60();
     virtual int Initialize();
     virtual void Move();
+    void R0_move();
+    void R0_damage(); /* GUESS: the names of these two, they do nothing */
+    void R0_break();
+    void R0_die();
+    void clearDamage();
+    void setDamage(); /* it blows up */
+    void moveFuse();
+    void moveParent(); /* it follows the hand that holds it */
+    void calcReflectMtx(cMatrix &mtx, const cVec &normal); /* what turns a speed around at a wall */
+    void startFuse() {
+        if (!m_IsFuse) {
+            m_IsFuse = 1;
+            SetEffect(eEffDataType_58, eEffId_5, this, 0, EFFECT_FUSE, (cObj *)0xFFFFFFFF);
+            m_SeId = (eSndId)Snd.SeCall(SE_BLK_0, 0x117, *this, 0, 0, 0, 0);
+        }
+    }
     int ckParent(); /* 1 while somebody holds it */
     int ckTime();   /* the time runs on; 1: it is over. GUESS: the name */
     void setThrow(const cVec &speed, f32 time);
@@ -34,7 +62,7 @@ public:
     u8 m_IsFuse;               /* 0x667: the effect and the sound of the fuse were started */
     eSndId m_SeId;             /* 0x668: the sound of the fuse */
     cDamageGive *m_pDamage[2]; /* 0x66C: the blows of the explosion */
-    int field_0x674[2];        /* 0x674: what AddDamageCollSphere returns for the two */
+    int m_DamageCollNo[2];     /* 0x674: what AddDamageCollSphere returns for the two */
     /* size 0x680 */
 };
 

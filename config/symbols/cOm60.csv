@@ -1,4 +1,14 @@
 image,addr,name,from
+main,0x1b1070,R0_move__5cOm60,ours
+main,0x1b1598,R0_damage__5cOm60,ours
+main,0x1b15a0,R0_break__5cOm60,ours
+main,0x1b15a8,R0_die__5cOm60,ours
 main,0x1b15c8,setParent__5cOm60P4cObjiRC4cVecT3,ours
+main,0x1b1630,moveParent__5cOm60,ours
+main,0x1b1860,clearDamage__5cOm60,ours
+main,0x1b18b8,setDamage__5cOm60,ours
 main,0x1b1928,setBounceSe__5cOm606eSeBlks,ours
+main,0x1b1938,moveFuse__5cOm60,ours
+main,0x1b19e0,calcReflectMtx__5cOm60R7cMatrixRC4cVec,ours
 main,0x1b1a80,ckTime__5cOm60,ours
+main,0x3bdcc0,R0_func,static

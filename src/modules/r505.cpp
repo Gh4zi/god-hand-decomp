@@ -211,7 +211,7 @@ void cR505::HoleTask(cR505 *room) {
     cOmb0 *ball = room->m_pBall;
     ball->setLayerDisplay(0, false);
     ball->setLayerDisplay(64, true);
-    ball->m_Rno1 = 1;
+    ball->m_Rno1 = cOmb0::R1_OPEN;
     cEmWrap em(0);
     g_EmSet.setEm(em.m_No);
     em.setDropItem(OBJ_ID_ITEM_NONE);

@@ -82,4 +82,8 @@
   (parked at 73.8%, `process/parked/cObjBase/`).
   What decided: a loop over `m_Sub[i]` and a table of angles takes no pointer to the `cOmSub`, but a `cVec` for the difference; `quarter = PI / 2.0f` and `size` as locals in front of two loops;
   `bool isReverse = (Rnd() & 1) == 0;` for `xori; andi`; `RAD(x)` as `x * (PI / 180.0f)`; `m_SeqEff[i].` written each time in place of a pointer.
-- `cOmThrow` is done; `cOmSub` and `cOmSetParam` are files of their own (`cOmSub.md`). Next, untouched: `objCock`, `objScroll`.
+- `cOmThrow` is done; `cOmSub` and `cOmSetParam` are files of their own (`cOmSub.md`). Next, untouched: `cEma6` (no source file yet; `process/tools/draft.py --unit cEma6` gives 4 of 18 at once, 0x28d500 and 0x28d3d8 at 84%), `cOm51`, `cOm5c`, `cOm53`, `cOm52`, `cOm5e`, `objCock`, `objScroll`.
+- `cOm4f` (a lever), `cOmb0` (the ball of r505), `cOmea` (treasure box of the casino) are complete, `cOm60` (a thrown bomb) but for `R0_move` (parked, 97.3%, two registers). What decided:
+  temporaries that keep their places on the stack in `ChkLine`: the two vectors are written as arguments of the call (`ChkLine(*m_pPos + cVec(..), *m_pPos - cVec(..), ..)`), not as locals;
+  a member that is loaded again right after its store: it is assigned in each branch (`if (..) { m_pObj = CreateObj(a); } else { m_pObj = CreateObj(b); }`), not once behind them;
+  a matrix written column by column with the shared products in locals first; `Cockpit->` in place of `getCockpit()->` when the pointer is loaded behind the call for the argument.
