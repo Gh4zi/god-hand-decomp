@@ -18,9 +18,14 @@
   in the loop over places in the picture `p` goes down in a statement of its own (`*p` then `p--`), in the other one `*p--`; one `p` for both arms; colour, its register and the registers of a point are
   plain assignments (`pPacket->rgbaq.data = ..; pPacket->rgbaq.addr = ..;`), `f32 q = 1.0f;` once; the place in the list is written out in front of the first point (`getOtNo` as an inline function only in poly3), and `!(num & 1)` is written each time.
   The packet of polyFT4: `GP_TEX_PACKET` (0x160), PACKET_HEAD (0x11 quadwords, tag SCE_GIF_SET_TAG(6, 0, 0, 0, PACKED, 1)), texFlush 0x180, alpha 0x190, test 0x1A0, clamp 0x1B0, tex0 0x1C0, tex1 0x1D0 (0x60), gif 0x1E0,
-  rgbaq 0x1F0, four times st and xyz from 0x200, PACKET_TAG end 0x280 (DMA_TAG_END, VIF1_FLUSH), `OtManager.add(otType, no, pPacket, &pPacket->end)`. A switch over func_00151630(tex) (kind of the file) calls
+  rgbaq 0x1F0, four times st and xyz from 0x200, PACKET_TAG end 0x280 (DMA_TAG_END, VIF1_FLUSH), `OtManager.add(otType, no, pPacket, &pPacket->end)`. A switch over getTexFileKind(tex) (kind of the file) calls
   `setTexTim2` (0), `setTexTim2Fast` (1), `setTexPack` (2; then TBP0 += texAddr, CBP = clutAddr, TCC = 1), 3 gives 0. The sprites have two points and end 0x240, the fan its number of points.
 - An angle that is an argument beside the address of a global matrix goes into a local first, else the address is made in front of the call that gives the angle.
 - `operator-` of Quaternion: the four results are the arguments of a constructor; `cVec = (const f32 *)quaternion` leaves w out.
 - `R0_wait` of cOl0c, cOl1c, cOl30, cOm57: a product and an inverse built with that constructor give 69% too.
 - `IK::setMotion` (0x152448), `isSeqData` (0x2c7f88), `unpackF16`, `unpackF16x4` (0x156508, 0x156550) are names of ours.
+- `Gp_draw_polyFT4` is done; the fan (90.68%) and the three sprites (94.22 to 98.53%) are parked, each with all of its instructions. What they need, and what brought polyFT4: head and end of the packet are written member by member
+  (`pPacket->head.dma = ..`, no method: that keeps an address of its own), the other registers with `set()`; `case TEX_FILE_NONE: return NULL;` last; the new s and t of `CUT_END` are worked out both, then stored.
+  In `spriteFT4` and `spriteTim2` a `no` stands that nobody reads. The types of the packets of the sprites and the fan are in `Quaternion_2.cpp` already.
+- cPlCamera: `calcFixedAngle` parked (94.46%), `calcNormal` (3,468 bytes) not begun: its first third and its end are the statements of `calcFixedAngle`; its `static f32` stand from 0x3bd530, those of `calcFixedAngle` are 0x3bd6d8 (0.3f) and 0x3bd6dc.
+- A value that is loaded again although it was just stored, and a `b` between two constants that would be one conditional: the whole piece stood in both arms of the `if` (`lookSubjective`).

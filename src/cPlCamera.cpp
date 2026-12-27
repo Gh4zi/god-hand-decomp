@@ -3,6 +3,7 @@
 #include "bit.h"
 #include "cCamera.h"
 #include "cCollisionScroll.h"
+#include "capVu0.h"
 #include "cEmManage.h"
 #include "mtx.h"
 #include "objId.h"
@@ -117,7 +118,87 @@ void cPlCamera::startSubjective() {
     }
 }
 
-INCLUDE_ASM(lookSubjective__9cPlCamera);
+void cPlCamera::lookSubjective() {
+    pl00 *pl = (pl00 *)Getplayer();
+    if (pl == NULL) {
+        return;
+    }
+    cMatrix mtx;
+    if (pl->m_Rno0 != 0 || pl->m_Rno1 != 0) {
+        cVec pos(*m_Subjective.m_pObj->m_pPos);
+        if (pl->m_Rno0 != 0 || pl->m_Rno1 != 2) {
+            m_Subjective.m_Dist += PI / 10.0f;
+            if (m_Subjective.m_Dist > PI) {
+                m_Subjective.m_Dist -= PI;
+            }
+            pos.y += capVu0Sin(m_Subjective.m_Dist) * 0.05f;
+        } else {
+            m_Subjective.m_Dist += PI / 15.0f;
+            if (m_Subjective.m_Dist > PI) {
+                m_Subjective.m_Dist -= PI;
+            }
+            pos.y += capVu0Sin(m_Subjective.m_Dist) * 0.05f;
+        }
+        m_SubjectivePos = pos;
+        MtxInitRotVec(mtx, m_Subjective.m_pObj->m_Rot, 0);
+        mtx.m[3][0] = pos.x;
+        mtx.m[3][1] = pos.y;
+        mtx.m[3][2] = pos.z;
+        sceVu0ApplyMatrix(m_Pos, mtx, m_Subjective.m_Offset);
+    } else {
+        MtxInitRotVec(mtx, m_Subjective.m_pObj->m_Rot, 0);
+        mtx.m[3][0] = m_SubjectivePos.x;
+        mtx.m[3][1] = m_SubjectivePos.y;
+        mtx.m[3][2] = m_SubjectivePos.z;
+        sceVu0ApplyMatrix(m_Pos, mtx, m_Subjective.m_Offset);
+    }
+    f32 rateX = 0.0f;
+    f32 rateY = 0.0f;
+    f32 stickX = Sys.m_Key.m_Rx;
+    f32 keyY = Sys.m_Key.m_Ry;
+    if (stickX < 0.0f) {
+        stickX = -stickX;
+    }
+    f32 stickY = keyY;
+    if (stickY < 0.0f) {
+        stickY = -stickY;
+    }
+    if (stickX > 60.0f) {
+        rateX = (stickX - 60.0f) / 68.0f;
+    }
+    if (stickY > 60.0f) {
+        rateY = (stickY - 60.0f) / 68.0f;
+    }
+    if (Sys.m_Key.m_Rx > 60) {
+        m_Subjective.m_Rot.y += rateX * (-2.5f * (PI / 180.0f));
+        if (m_Subjective.m_Rot.y < -50.0f * (PI / 180.0f)) {
+            m_Subjective.m_Rot.y = -50.0f * (PI / 180.0f);
+        }
+    } else if (Sys.m_Key.m_Rx < -60) {
+        m_Subjective.m_Rot.y += rateX * (2.5f * (PI / 180.0f));
+        if (m_Subjective.m_Rot.y > 50.0f * (PI / 180.0f)) {
+            m_Subjective.m_Rot.y = 50.0f * (PI / 180.0f);
+        }
+    }
+    if (Sys.m_Key.m_Ry > 60) {
+        m_Subjective.m_Rot.x += rateY * (-2.5f * (PI / 180.0f));
+        if (m_Subjective.m_Rot.x < -40.0f * (PI / 180.0f)) {
+            m_Subjective.m_Rot.x = -40.0f * (PI / 180.0f);
+        }
+    } else if (Sys.m_Key.m_Ry < -60) {
+        m_Subjective.m_Rot.x += rateY * (2.5f * (PI / 180.0f));
+        if (m_Subjective.m_Rot.x > 40.0f * (PI / 180.0f)) {
+            m_Subjective.m_Rot.x = 40.0f * (PI / 180.0f);
+        }
+    }
+    cVec rot(m_Subjective.m_Rot);
+    rot.y = Adjust_theta(rot.y + m_Subjective.m_pObj->m_Rot.y);
+    MtxInitRotVec(mtx, rot, 0);
+    m_Target.x = mtx.m[2][0] + m_Pos.x;
+    m_Target.y = mtx.m[2][1] + m_Pos.y;
+    m_Target.z = mtx.m[2][2] + m_Pos.z;
+    m_InterpUp = cVec(0.0f, 1.0f, 0.0f);
+}
 
 void cPlCamera::setCamUpdate(u32 keep) {
     if (!CamWork()) {

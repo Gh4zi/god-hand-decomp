@@ -20,4 +20,8 @@ extern cVram cVram_work;
 int searchTexNo(const u32 *pFile, u64 name);
 void getTex0Size(const u64 *pTex0, int *pWidth, int *pHeight);
 
+/* the kinds of files with a texture. GUESS: all names here */
+enum { TEX_FILE_TIM2, TEX_FILE_TIM2_FAST, TEX_FILE_PACK, TEX_FILE_NONE };
+int getTexFileKind(u32 *pTex);
+
 #endif

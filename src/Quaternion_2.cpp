@@ -12,6 +12,7 @@
 #include "packet.h"
 #include "range.h"
 #include "Sys.h"
+#include "texture.h"
 #include "tim2.h"
 #include "vec.h"
 
@@ -331,6 +332,61 @@ void setTransImage(GP_TEX_PACKET *pPacket, int psm, u32 tbp, int tbw, int w, int
 void setTransImageFast(GP_TEX_PACKET *pPacket, int psm, u32 tbp, int tbw, int w, int h, u8 *pImage);
 void setTransClut(GP_TEX_PACKET *pPacket, int psm, u32 tbp, int tbw, int w, int h, u8 *pClut);
 
+/* a point of a polygon with a texture */
+struct GP_TEX_POINT {
+    PACKET_REG st;
+    PACKET_REG xyz;
+};
+
+/* the start of all polygons with a texture */
+struct GP_TEX_POLY_PACKET : public GP_TEX_PACKET {
+    PACKET_HEAD head;    /* 0x160 */
+    PACKET_REG texFlush; /* 0x180 */
+    PACKET_REG alpha;    /* 0x190 */
+    PACKET_REG test;     /* 0x1A0 */
+    PACKET_REG clamp;    /* 0x1B0 */
+    PACKET_REG tex0;     /* 0x1C0 */
+    PACKET_REG tex1;     /* 0x1D0 */
+    u64 gif;             /* 0x1E0 */
+    u64 gifRegs;         /* 0x1E8 */
+    PACKET_REG rgbaq;    /* 0x1F0 */
+
+    void setGif(u64 tag) {
+        gif = tag;
+        gifRegs = SCE_GIF_PACKED_AD;
+    }
+};
+
+struct GP_POLYFT4_PACKET : public GP_TEX_POLY_PACKET {
+    GP_TEX_POINT point[4]; /* 0x200 */
+    PACKET_TAG end;        /* 0x280 */
+};
+
+/* the points stand behind it, and the end behind them */
+struct GP_FAN_PACKET : public GP_TEX_POLY_PACKET {
+};
+
+struct GP_SPRITE_TEX_PACKET : public GP_TEX_POLY_PACKET {
+    GP_TEX_POINT point[2]; /* 0x200 */
+    PACKET_TAG end;        /* 0x240 */
+};
+
+/* the texture lies in the memory of the GS already */
+struct GP_SPRITE_PACKET {
+    PACKET_HEAD head;      /* 0x00 */
+    PACKET_REG test;       /* 0x20 */
+    u64 gif;               /* 0x30 */
+    u64 gifRegs;           /* 0x38 */
+    PACKET_REG rgbaq;      /* 0x40 */
+    GP_TEX_POINT point[2]; /* 0x50 */
+    PACKET_TAG end;        /* 0x90 */
+
+    void setGif(u64 tag) {
+        gif = tag;
+        gifRegs = SCE_GIF_PACKED_AD;
+    }
+};
+
 void *Gp_draw_line(const f32 (*pos)[4], u32 color, u32 isScreen, eOtType otType, u32 otNo, const GP_INFO *info) {
     GP_LINE_PACKET *pPacket = (GP_LINE_PACKET *)Gp_allocPacket(sizeof(GP_LINE_PACKET));
     if (pPacket == NULL) {
@@ -496,7 +552,144 @@ GP_POLY4_WORK *Gp_draw_poly4(const f32 (*pos)[4], u32 color, u32 num, const GP_I
     return (GP_POLY4_WORK *)pPacket;
 }
 
-INCLUDE_ASM(Gp_draw_polyFT4__FPA3_CfUiUiPUiUiUiPC7GP_INFO7eOtTypeUi);
+void *Gp_draw_polyFT4(const f32 (*pos)[4], u32 color, u32 isScreen, u32 *pTex, u32 texAddr, u32 clutAddr, const GP_INFO *info, eOtType otType, u32 otNo) {
+    GP_POLYFT4_PACKET *pPacket = (GP_POLYFT4_PACKET *)Gp_alloc(sizeof(GP_POLYFT4_PACKET));
+    if (pPacket == NULL) {
+        return NULL;
+    }
+    cMatrix mtx;
+    cIVec point[4];
+    sceGsTex0 tex0;
+    switch (getTexFileKind(pTex)) {
+    case TEX_FILE_TIM2:
+        setTexTim2(pPacket, pTex, texAddr, clutAddr, &tex0);
+        break;
+    case TEX_FILE_TIM2_FAST:
+        setTexTim2Fast(pPacket, pTex, texAddr, clutAddr, &tex0);
+        break;
+    case TEX_FILE_PACK:
+        setTexPack(pPacket, pTex, texAddr, clutAddr, &tex0);
+        tex0.TBP0 += texAddr;
+        tex0.CBP = clutAddr;
+        tex0.TCC = 1;
+        break;
+    case TEX_FILE_NONE:
+        return NULL;
+    }
+    pPacket->head.dma = DMA_TAG_CNT | (17);
+    pPacket->head.vif[0] = VIF1_FLUSH;
+    pPacket->head.vif[1] = VIF1_DIRECT | (17);
+    pPacket->head.gif = SCE_GIF_SET_TAG(6, 0, 0, 0, SCE_GIF_PACKED, 1);
+    pPacket->head.gifRegs = SCE_GIF_PACKED_AD;
+    pPacket->texFlush.set(0xFF, SCE_GS_TEXFLUSH);
+    pPacket->alpha.set(SCE_GS_SET_ALPHA(0, 1, 0, 1, 0x80), SCE_GS_ALPHA_1);
+    pPacket->test.set(SCE_GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, 2), SCE_GS_TEST_1);
+    pPacket->clamp.set(SCE_GS_SET_CLAMP(0, 0, 0, 0, 0, 0), SCE_GS_CLAMP_1);
+    pPacket->tex0.set(*(u64 *)&tex0, SCE_GS_TEX0_1);
+    pPacket->tex1.set(SCE_GS_SET_TEX1(0, 0, 1, 1, 0, 0, 0), SCE_GS_TEX1_1);
+    const f32 (*p)[4];
+    if (!isScreen) {
+        sceVu0CopyMatrix(mtx.m, CamWork()->m_ScreenMtx.m);
+        p = &pos[3];
+        for (int i = 4; i != 0; i--) {
+            sceVu0RotTransPers(point[i - 1], mtx.m, *p--, 0);
+        }
+    } else {
+        p = &pos[3];
+        for (int i = 4; i != 0; i--) {
+            sceVu0FTOI4Vector(point[i - 1], *p);
+            p--;
+            point[i - 1].x += (0x800 - DISPLAY_W / 2) * 16;
+            point[i - 1].y += DISPLAY_TOP * 16;
+        }
+    }
+    pPacket->setGif(SCE_GIF_SET_TAG(9, 1, 1, SCE_GS_PRIM_TRISTRIP | SCE_GS_PRIM_TME | SCE_GS_PRIM_ABE, SCE_GIF_PACKED, 1));
+    f32 q = 1.0f;
+    pPacket->rgbaq.data = SCE_GS_SET_RGBAQ(color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF, (color >> 24) & 0xFF, *(u32 *)&q);
+    pPacket->rgbaq.addr = SCE_GS_RGBAQ;
+    int no = ((0x400 - (point[0].z >> 8)) & 0xFFF) + 50;
+    if (no >= 0x400) {
+        no = 0x3FF;
+    }
+    pPacket->point[0].xyz.data = SCE_GS_SET_XYZ(point[0].x, point[0].y, point[0].z >> 4);
+    pPacket->point[0].xyz.addr = SCE_GS_XYZ3;
+    pPacket->point[1].xyz.data = SCE_GS_SET_XYZ(point[1].x, point[1].y, point[1].z >> 4);
+    pPacket->point[1].xyz.addr = SCE_GS_XYZ2;
+    pPacket->point[2].xyz.data = SCE_GS_SET_XYZ(point[2].x, point[2].y, point[2].z >> 4);
+    pPacket->point[2].xyz.addr = SCE_GS_XYZ2;
+    pPacket->point[3].xyz.data = SCE_GS_SET_XYZ(point[3].x, point[3].y, point[3].z >> 4);
+    pPacket->point[3].xyz.addr = SCE_GS_XYZ2;
+    pPacket->point[0].st.s = 0.0f;
+    pPacket->point[0].st.t = 0.0f;
+    pPacket->point[0].st.addr = SCE_GS_ST;
+    pPacket->point[1].st.s = 1.0f;
+    pPacket->point[1].st.t = 0.0f;
+    pPacket->point[1].st.addr = SCE_GS_ST;
+    pPacket->point[2].st.s = 0.0f;
+    pPacket->point[2].st.t = 1.0f;
+    pPacket->point[2].st.addr = SCE_GS_ST;
+    pPacket->point[3].st.s = 1.0f;
+    pPacket->point[3].st.t = 1.0f;
+    pPacket->point[3].st.addr = SCE_GS_ST;
+    pPacket->end.dma = DMA_TAG_END;
+    pPacket->end.vif[0] = VIF1_FLUSH;
+    pPacket->end.vif[1] = VIF1_NOP;
+    if (info != NULL) {
+        if (info->m_Flag & GP_INFO::UV_RECT) {
+            pPacket->point[0].st.s = info->m_Uv[0];
+            pPacket->point[0].st.t = info->m_Uv[1];
+            pPacket->point[1].st.s = info->m_Uv[2];
+            pPacket->point[1].st.t = info->m_Uv[1];
+            pPacket->point[2].st.s = info->m_Uv[0];
+            pPacket->point[2].st.t = info->m_Uv[3];
+            pPacket->point[3].st.s = info->m_Uv[2];
+            pPacket->point[3].st.t = info->m_Uv[3];
+        }
+        if (info->m_Flag & GP_INFO::UV_POINT) {
+            pPacket->point[0].st.s = info->m_Uv[0];
+            pPacket->point[0].st.t = info->m_Uv[1];
+            pPacket->point[1].st.s = info->m_Uv[2];
+            pPacket->point[1].st.t = info->m_Uv[3];
+            pPacket->point[2].st.s = info->m_Uv[4];
+            pPacket->point[2].st.t = info->m_Uv[5];
+            pPacket->point[3].st.s = info->m_Uv[6];
+            pPacket->point[3].st.t = info->m_Uv[7];
+        }
+        if (info->m_Flag & GP_INFO::CUT_END) {
+            int x = point[0].x + (int)((point[1].x - point[0].x) * info->m_RateX);
+            int y = point[0].y + (int)((point[1].y - point[0].y) * info->m_RateY);
+            pPacket->point[1].xyz.data = SCE_GS_SET_XYZ(x, y, point[1].z >> 4);
+            f32 u = pPacket->point[0].st.s + (pPacket->point[1].st.s - pPacket->point[0].st.s) * info->m_RateX;
+            f32 v = pPacket->point[0].st.t + (pPacket->point[1].st.t - pPacket->point[0].st.t) * info->m_RateY;
+            pPacket->point[1].st.s = u;
+            pPacket->point[1].st.t = v;
+        }
+        if (info->m_Flag & GP_INFO::CUT_START) {
+            int x = point[1].x + (int)((point[0].x - point[1].x) * info->m_RateX);
+            int y = point[1].y + (int)((point[0].y - point[1].y) * info->m_RateY);
+            pPacket->point[0].xyz.data = SCE_GS_SET_XYZ(x, y, point[0].z >> 4);
+        }
+        if (info->m_Flag & GP_INFO::TEST) {
+            pPacket->test.data = info->m_Test;
+        }
+        if (info->m_Flag & GP_INFO::CLAMP) {
+            pPacket->clamp.data = info->m_Clamp;
+            pPacket->clamp.addr = SCE_GS_CLAMP_1;
+        }
+    }
+    if (!isScreen) {
+        if (no > 0) {
+            if (otType == OT_TYPE_2) {
+                OtManager.add(otType, no, pPacket, &pPacket->end);
+            } else {
+                OtManager.add(otType, otNo, pPacket, &pPacket->end);
+            }
+        }
+    } else {
+        OtManager.add(otType, otNo, pPacket, &pPacket->end);
+    }
+    return pPacket;
+}
 
 INCLUDE_ASM(Gp_draw_fan__FPA3_CfPCfT1UiUiiPUiUiUiPC7GP_INFO7eOtTypeUi);
 

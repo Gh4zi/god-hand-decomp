@@ -71,7 +71,7 @@ INCLUDE_ASM(getTex0__5cVrami);
 
 INCLUDE_ASM(load__5cVramPCvi);
 
-INCLUDE_ASM(func_00151630);
+INCLUDE_ASM(getTexFileKind__FPUi);
 
 INCLUDE_ASM(func_00151688);
 
