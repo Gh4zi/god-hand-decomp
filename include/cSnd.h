@@ -95,6 +95,29 @@ struct BGM_TRACK {
     f32 m_Time;    /* 0xC: frames of the change to another level */
 };
 
+/* for a room, one line for each of its numbers. GUESS: the names of these three */
+struct BGM_ROOM_ATTR {
+    u16 m_RoomNo;       /* 0x0 */
+    s16 m_Attr;         /* 0x2 */
+    u8 field_0x4[0x8];  /* 0x4 */
+};
+
+struct BGM_ROOM_ATTR_LIST {
+    int m_Top;
+    int m_Num;
+};
+
+struct BGM_TBL {
+    BGM_ROOM_ATTR_LIST *m_pList;   /* 0x00 */
+    int field_0x04;                /* 0x04 */
+    BGM_ROOM_ATTR *m_pRoomAttr;    /* 0x08 */
+    int field_0x0c;                /* 0x0C */
+    BGM_LEVEL *m_pLevel;           /* 0x10 */
+    BGM_TRACK *m_pTrack;           /* 0x14 */
+    int field_0x18;                /* 0x18 */
+    s16 *m_pTrackVol;              /* 0x1C */
+};
+
 class cSnd {
 public:
     void InitStage(); /* does nothing */
@@ -234,6 +257,21 @@ public:
     s16 *GetBgmTrackVol(int no);
     u32 GetBgmAttr();
 
+    /* GUESS: the names of all these */
+    BGM_ROOM_ATTR *GetBgmRoomAttr(int no, int *pNum); /* 0: there are none */
+    void SetBgmRoomAttr(u32 attr, int no, f32 time);  /* no: the room, its high byte the line of the list */
+    void SetBgmAttr(u32 attr, f32 time);
+    void AddBgmAttr(u32 attr);
+    void ClearBgmAttr(u32 attr);
+    void AddBgmDefAttr(u32 attr);
+    void ClearBgmDefAttr(u32 attr);
+    void SetBgmOutTime(f32 time);
+    int IsEmThere(int id); /* alive */
+    int GetEmBgmNo();      /* BGM_REQ_ROOM: no enemy has a piece of his own */
+    int BgmEvIsReady(eBgmPt pt, eBgmReqNo no);
+    cBgm *GetFreeBgm();    /* 0: all are in use */
+    cBgm *SearchBgm(int blk, int no);
+
     void SetVol(int no, f32 vol, f32 add) {
         m_VolEnd[no] = vol;
         m_VolAdd[no] = add;
@@ -251,7 +289,7 @@ public:
     u32 *m_pBgmHead;       /* 0x024 */
     u32 *m_pSescrData;     /* 0x028 */
     cSescr *m_pSescrTop;   /* 0x02C */
-    int field_0x030;       /* 0x030 */
+    BGM_TBL *m_pBgmTbl;    /* 0x030 GUESS: the name */
     cSe *m_pSe;            /* 0x034 */
     cBgm *m_pBgm;          /* 0x038 */
     cSeData *m_pSeData;    /* 0x03C */
@@ -260,7 +298,7 @@ public:
     u8 field_0x048[0x8];   /* 0x048 */
     u32 m_BgmAttr;         /* 0x050 */
     u8 field_0x054[0x4];   /* 0x054 */
-    u32 field_0x058;       /* 0x058 */
+    u32 m_BgmDefAttr;      /* 0x058 */
     u32 field_0x05c;       /* 0x05C */
     f32 m_Vol[VOL_NUM];    /* 0x060: goes to m_VolEnd in steps */
     f32 m_VolEnd[VOL_NUM]; /* 0x074 */

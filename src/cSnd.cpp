@@ -126,7 +126,7 @@ void cSnd::InitWork() {
     m_pBgmData = SndBgmData;
     field_0x044 = 0;
     field_0x05c = 0x80000000;
-    field_0x058 = 0x80000000;
+    m_BgmDefAttr = 0x80000000;
     m_BgmAttr = 0x80000000;
     field_0x12c = 0;
     field_0x128 = -2;
@@ -156,7 +156,7 @@ void cSnd::End() {
     }
     m_SuspendFlag = 0;
     m_SuspendFlag2 = 0;
-    field_0x030 = 0;
+    m_pBgmTbl = 0;
     field_0x0a8 = 0;
     ClearRoomData();
     SdeIssStop(0, 0);
