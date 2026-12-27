@@ -15,3 +15,9 @@ main,0x15db30,Gp_draw_sprite__FPA3_CfUiUiPC7GP_INFO7eOtTypeUi,ours
 main,0x3c3c40,UnitMtx,ours
 main,0x4a6e10,g_GpWork,ours
 main,0x566e10,g_pGpWork,ours
+main,0x15ddf8,setTexPack__FP13GP_TEX_PACKETPUiUiUiP9sceGsTex0,ours
+main,0x15e0a0,setTexTim2__FP13GP_TEX_PACKETPUiUiUiP9sceGsTex0,ours
+main,0x15e2e0,setTexTim2Fast__FP13GP_TEX_PACKETPUiUiUiP9sceGsTex0,ours
+main,0x15e510,setTransImage__FP13GP_TEX_PACKETiUiiiiPUc,ours
+main,0x15e708,setTransImageFast__FP13GP_TEX_PACKETiUiiiiPUc,ours
+main,0x15e8b8,setTransClut__FP13GP_TEX_PACKETiUiiiiPUc,ours

@@ -12,7 +12,14 @@
   (`Quaternion::Rotate` matches with them): try `R0_wait` of cOl0c, cOl1c, cOl30, cOm57 with that, the inverse too.
   First try in cOl0c: 73.14% (from 70.5%) with `parent.Inverse(); Quaternion local = parent * rot; MtxMulRotQuaternion(.., local);`, the inverse as four single statements; no other form of the inverse is better. Still open: y, z, w of the inverse are loaded again.
 - `process/tools/vasm.py FUNC` prints a function with the vector instructions as one operation each: 10 of 12 functions of `obb` were written straight from it.
-- `Quaternion_2`: 0x4a6e10 is its `.bss`: the two buffers of packets and the next free place. Not begun: `Gp_draw_polyFT4`, `Gp_draw_fan`, `Gp_draw_sprite`, 0x15d168 to 0x15e8b8; the packets of the first four are in `process/parked/Quaternion_2/`.
+- `Quaternion_2`: 0x4a6e10 is its `.bss`: the two buffers of packets and the next free place. Done: the four packets without a texture (line, poly3, poly4, polyG4) and three of the six functions that write
+  the transfer of a texture into a packet. Open: `setTexPack`, `setTransImage`, `setTransClut` (parked) and, not begun, `Gp_draw_polyFT4`, `Gp_draw_fan`, the three `Gp_draw_sprite..`.
+  What brought the first four, and is in the open five too: the points are a class with `operator int *` (`cIVec`), not `int[4]`; the loops are written out in each function, no inline function;
+  in the loop over places in the picture `p` goes down in a statement of its own (`*p` then `p--`), in the other one `*p--`; one `p` for both arms; colour, its register and the registers of a point are
+  plain assignments (`pPacket->rgbaq.data = ..; pPacket->rgbaq.addr = ..;`), `f32 q = 1.0f;` once; the place in the list is written out in front of the first point (`getOtNo` as an inline function only in poly3), and `!(num & 1)` is written each time.
+  The packet of polyFT4: `GP_TEX_PACKET` (0x160), PACKET_HEAD (0x11 quadwords, tag SCE_GIF_SET_TAG(6, 0, 0, 0, PACKED, 1)), texFlush 0x180, alpha 0x190, test 0x1A0, clamp 0x1B0, tex0 0x1C0, tex1 0x1D0 (0x60), gif 0x1E0,
+  rgbaq 0x1F0, four times st and xyz from 0x200, PACKET_TAG end 0x280 (DMA_TAG_END, VIF1_FLUSH), `OtManager.add(otType, no, pPacket, &pPacket->end)`. A switch over func_00151630(tex) (kind of the file) calls
+  `setTexTim2` (0), `setTexTim2Fast` (1), `setTexPack` (2; then TBP0 += texAddr, CBP = clutAddr, TCC = 1), 3 gives 0. The sprites have two points and end 0x240, the fan its number of points.
 - An angle that is an argument beside the address of a global matrix goes into a local first, else the address is made in front of the call that gives the angle.
 - `operator-` of Quaternion: the four results are the arguments of a constructor; `cVec = (const f32 *)quaternion` leaves w out.
 - `R0_wait` of cOl0c, cOl1c, cOl30, cOm57: a product and an inverse built with that constructor give 69% too.

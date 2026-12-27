@@ -1,13 +1,18 @@
+#include "cCamera.h"
+#include "cOtManager.h"
 #include "display.h"
 #include "fpu.h"
 #include "gp.h"
 #include "include_asm.h"
 #include "libvu0.h"
 #include "math.h"
+#include "libgraph.h"
 #include "mtx.h"
 #include "Quaternion.h"
+#include "packet.h"
 #include "range.h"
 #include "Sys.h"
+#include "tim2.h"
 #include "vec.h"
 
 void Quaternion::GetEulerXYZ(cVec &rot) const {
@@ -178,11 +183,318 @@ void *Gp_alloc(u32 size) {
     return p;
 }
 
-INCLUDE_ASM(Gp_draw_line__FPA3_CfUiUi7eOtTypeUiPC7GP_INFO);
+/* the start of all packets here: they take the texture memory new, mix with what is there and look at the depth */
+struct GP_PACKET {
+    PACKET_HEAD head;    /* 0x00 */
+    PACKET_REG texFlush; /* 0x20 */
+    PACKET_REG alpha;    /* 0x30 */
+    PACKET_REG test;     /* 0x40 */
+    u64 gif;             /* 0x50 */
+    u64 gifRegs;         /* 0x58 */
 
-INCLUDE_ASM(Gp_draw_poly3__FPA3_CfUiUi7eOtTypeUi);
+    void init(u32 qwc) {
+        head.setDma(qwc);
+        head.setGif(SCE_GIF_SET_TAG(1, 0, 0, 0, SCE_GIF_PACKED, 3), SCE_GIF_PACKED_AD * 0x111);
+        texFlush.set(0xFF, SCE_GS_TEXFLUSH);
+        alpha.set(SCE_GS_SET_ALPHA(0, 1, 0, 1, 0x80), SCE_GS_ALPHA_1);
+        test.set(SCE_GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, 2), SCE_GS_TEST_1);
+    }
+    void setGif(u64 tag) {
+        gif = tag;
+        gifRegs = SCE_GIF_PACKED_AD;
+    }
+};
 
-INCLUDE_ASM(Gp_draw_poly4__FPA3_CfUiUiPC7GP_INFO7eOtTypeUi);
+struct GP_LINE_PACKET : public GP_PACKET {
+    PACKET_REG rgbaq;  /* 0x60 */
+    PACKET_REG xyz[2]; /* 0x70 */
+};
+
+struct GP_POLY3_PACKET : public GP_PACKET {
+    PACKET_REG rgbaq;  /* 0x60 */
+    PACKET_REG xyz[3]; /* 0x70 */
+};
+
+struct GP_POLY4_PACKET : public GP_PACKET {
+    PACKET_REG rgbaq;  /* 0x60 */
+    PACKET_REG xyz[4]; /* 0x70 */
+};
+
+struct GP_POLYG4_PACKET : public GP_PACKET {
+    struct {
+        PACKET_REG rgbaq;
+        PACKET_REG xyz;
+    } point[4]; /* 0x60 */
+};
+
+inline u64 getRgbaq(u32 color) {
+    f32 q = 1.0f;
+    return SCE_GS_SET_RGBAQ(color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF, (color >> 24) & 0xFF, *(u32 *)&q);
+}
+
+/* the place in the list of what is drawn from behind to the front */
+inline int getOtNo(int z) {
+    int no = ((0x400 - (z >> 8)) & 0xFFF) + 50;
+    if (no >= 0x400) {
+        no = 0x3FF;
+    }
+    return no;
+}
+
+/* a place in the picture. GUESS: the name */
+class cIVec {
+public:
+    union {
+        struct {
+            int x;
+            int y;
+            int z;
+            int w;
+        };
+        int v[4];
+    };
+
+    operator int *() { return v; }
+} __attribute__((aligned(16)));
+
+/* the registers of a transfer into the memory of the GS, and the tag of the picture behind them */
+struct GP_TRANS_REGS {
+    PACKET_REG gif;      /* 0x00 */
+    struct {
+        u32 src;
+        u32 dst;
+        u64 addr;
+    } __attribute__((aligned(16))) bitblt; /* 0x10 */
+    PACKET_REG trxPos;   /* 0x20 */
+    PACKET_REG trxReg;   /* 0x30 */
+    PACKET_REG trxDir;   /* 0x40 */
+    PACKET_REG imageGif; /* 0x50 */
+};
+
+/* a transfer; the picture itself stays where it is */
+struct GP_TRANS {
+    PACKET_TAG tag;      /* 0x00 */
+    GP_TRANS_REGS regs;  /* 0x10 */
+    PACKET_TAG image;    /* 0x70 */
+    PACKET_TAG flushTag; /* 0x80 */
+    PACKET_REG flushGif; /* 0x90 */
+    PACKET_REG texFlush; /* 0xA0 */
+
+    void setTag() {
+        tag.dma = DMA_TAG_CNT | 6;
+        tag.vif[0] = VIF1_FLUSH;
+        tag.vif[1] = VIF1_DIRECT | 6;
+    }
+    void setImage(const void *pImage, u32 qwc) {
+        image.dma = DMA_TAG_REF | qwc | DMA_ADDR(pImage);
+        image.vif[0] = VIF1_NOP;
+        image.vif[1] = VIF1_DIRECT | qwc;
+    }
+    void setFlush(u32 vif) {
+        flushTag.dma = DMA_TAG_CNT | 2;
+        flushTag.vif[0] = vif;
+        flushTag.vif[1] = VIF1_DIRECT | 2;
+        flushGif.data = SCE_GIF_SET_TAG(1, 1, 0, 0, SCE_GIF_PACKED, 1);
+        flushGif.addr = SCE_GIF_PACKED_AD;
+        texFlush.data = 0xFF;
+        texFlush.addr = SCE_GS_TEXFLUSH;
+    }
+    void set(const void *pImage, u32 qwc, u32 tbp, int tbw, int psm, int w, int h) {
+        setTag();
+        regs.gif.data = SCE_GIF_SET_TAG(4, 1, 0, 0, SCE_GIF_PACKED, 1);
+        regs.gif.addr = SCE_GIF_PACKED_AD;
+        *(u64 *)&regs.bitblt = SCE_GS_SET_BITBLTBUF(0, 0, 0, tbp, tbw, psm);
+        regs.bitblt.addr = SCE_GS_BITBLTBUF;
+        regs.trxPos.data = SCE_GS_SET_TRXPOS(0, 0, 0, 0, 0);
+        regs.trxPos.addr = SCE_GS_TRXPOS;
+        regs.trxReg.data = SCE_GS_SET_TRXREG(w, h);
+        regs.trxReg.addr = SCE_GS_TRXREG;
+        regs.trxDir.data = 0;
+        regs.trxDir.addr = SCE_GS_TRXDIR;
+        regs.imageGif.data = SCE_GIF_SET_TAG(qwc, 1, 0, 0, SCE_GIF_IMAGE, 0);
+        regs.imageGif.addr = 0;
+        setImage(pImage, qwc);
+        setFlush(VIF1_FLUSH);
+    }
+};
+
+/* the start of all packets with a texture: the picture and its palette go to the GS first */
+struct GP_TEX_PACKET {
+    GP_TRANS image; /* 0x000 */
+    GP_TRANS clut;  /* 0x0B0 */
+};
+
+void setTexPack(GP_TEX_PACKET *pPacket, u32 *pTex, u32 tbp, u32 cbp, sceGsTex0 *pTex0);
+void setTexTim2(GP_TEX_PACKET *pPacket, u32 *pTex, u32 tbp, u32 cbp, sceGsTex0 *pTex0);
+void setTexTim2Fast(GP_TEX_PACKET *pPacket, u32 *pTex, u32 tbp, u32 cbp, sceGsTex0 *pTex0);
+void setTransImage(GP_TEX_PACKET *pPacket, int psm, u32 tbp, int tbw, int w, int h, u8 *pImage);
+void setTransImageFast(GP_TEX_PACKET *pPacket, int psm, u32 tbp, int tbw, int w, int h, u8 *pImage);
+void setTransClut(GP_TEX_PACKET *pPacket, int psm, u32 tbp, int tbw, int w, int h, u8 *pClut);
+
+void *Gp_draw_line(const f32 (*pos)[4], u32 color, u32 isScreen, eOtType otType, u32 otNo, const GP_INFO *info) {
+    GP_LINE_PACKET *pPacket = (GP_LINE_PACKET *)Gp_allocPacket(sizeof(GP_LINE_PACKET));
+    if (pPacket == NULL) {
+        return NULL;
+    }
+    pPacket->init(8);
+    cMatrix mtx;
+    cIVec point[2];
+    const f32 (*p)[4];
+    if (!isScreen) {
+        sceVu0CopyMatrix(mtx.m, CamWork()->m_ScreenMtx.m);
+        p = &pos[1];
+        for (int i = 2; i != 0; i--) {
+            sceVu0RotTransPers(point[i - 1], mtx.m, *p--, 0);
+        }
+    } else {
+        p = &pos[1];
+        for (int i = 2; i != 0; i--) {
+            sceVu0FTOI4Vector(point[i - 1], *p);
+            p--;
+            point[i - 1].x += (0x800 - DISPLAY_W / 2) * 16;
+            point[i - 1].y += DISPLAY_TOP * 16;
+        }
+    }
+    pPacket->setGif(SCE_GIF_SET_TAG(3, 1, 1, SCE_GS_PRIM_LINE | SCE_GS_PRIM_ABE, SCE_GIF_PACKED, 1));
+    f32 q = 1.0f;
+    pPacket->rgbaq.data = SCE_GS_SET_RGBAQ(color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF, (color >> 24) & 0xFF, *(u32 *)&q);
+    pPacket->rgbaq.addr = SCE_GS_RGBAQ;
+    int z = point[0].z >> 4;
+    int no = ((0x400 - (point[0].z >> 8)) & 0xFFF) + 50;
+    if (no >= 0x400) {
+        no = 0x3FF;
+    }
+    if (point[0].x <= 0 || point[1].x <= 0 ||
+        point[0].x > 0xFFFF || point[1].x > 0xFFFF ||
+        point[0].y <= 0 || point[1].y <= 0 ||
+        point[0].y > 0xFFFF || point[1].y > 0xFFFF) {
+        return pPacket;
+    }
+    pPacket->xyz[0].set(SCE_GS_SET_XYZ(point[0].x, point[0].y, z), SCE_GS_XYZ3);
+    pPacket->xyz[1].set(SCE_GS_SET_XYZ(point[1].x, point[1].y, point[1].z >> 4), SCE_GS_XYZ2);
+    if (info != NULL && info->m_Flag & GP_INFO::TEST) {
+        pPacket->test.data = info->m_Test;
+    }
+    if (otType == OT_TYPE_4 || otType == OT_TYPE_8) {
+        OtManager.add(otType, otNo, pPacket);
+    } else if (no > 0) {
+        OtManager.add(otType, no, pPacket);
+    }
+    return pPacket;
+}
+
+void *Gp_draw_poly3(const f32 (*pos)[4], u32 color, u32 isScreen, eOtType otType, u32 otNo) {
+    GP_POLY3_PACKET *pPacket = (GP_POLY3_PACKET *)Gp_allocPacket(sizeof(GP_POLY3_PACKET));
+    if (pPacket == NULL) {
+        return NULL;
+    }
+    pPacket->init(9);
+    cMatrix mtx;
+    cIVec point[3];
+    if (!isScreen) {
+        sceVu0CopyMatrix(mtx.m, CamWork()->m_ScreenMtx.m);
+        const f32 (*p)[4] = &pos[2];
+        for (int i = 3; i != 0; i--) {
+            sceVu0RotTransPers(point[i - 1], mtx.m, *p--, 0);
+        }
+    } else {
+        const f32 (*p)[4] = &pos[2];
+        for (int i = 3; i != 0; i--) {
+            sceVu0FTOI4Vector(point[i - 1], *p);
+            p--;
+            point[i - 1].x += (0x800 - DISPLAY_W / 2) * 16;
+            point[i - 1].y += DISPLAY_TOP * 16;
+        }
+    }
+    if (point[0].x <= 0 || point[1].x <= 0 || point[2].x <= 0 ||
+        point[0].x > 0xFFFF || point[1].x > 0xFFFF || point[2].x > 0xFFFF ||
+        point[0].y <= 0 || point[1].y <= 0 || point[2].y <= 0 ||
+        point[0].y > 0xFFFF || point[1].y > 0xFFFF || point[2].y > 0xFFFF ||
+        point[0].z <= 0 || point[1].z <= 0 || point[2].z <= 0) {
+        return pPacket;
+    }
+    pPacket->setGif(SCE_GIF_SET_TAG(4, 1, 1, SCE_GS_PRIM_TRI | SCE_GS_PRIM_ABE, SCE_GIF_PACKED, 1));
+    pPacket->rgbaq.set(getRgbaq(color), SCE_GS_RGBAQ);
+    int no = getOtNo(point[0].z);
+    pPacket->xyz[0].set(SCE_GS_SET_XYZ(point[0].x, point[0].y, point[0].z >> 4), SCE_GS_XYZ3);
+    pPacket->xyz[1].set(SCE_GS_SET_XYZ(point[1].x, point[1].y, point[1].z >> 4), SCE_GS_XYZ2);
+    pPacket->xyz[2].set(SCE_GS_SET_XYZ(point[2].x, point[2].y, point[2].z >> 4), SCE_GS_XYZ2);
+    if (!isScreen) {
+        if (no > 0) {
+            OtManager.add(otType, no, pPacket);
+        }
+    } else {
+        OtManager.add(otType, otNo, pPacket);
+    }
+    return pPacket;
+}
+
+GP_POLY4_WORK *Gp_draw_poly4(const f32 (*pos)[4], u32 color, u32 num, const GP_INFO *info, eOtType otType, u32 otNo) {
+    GP_POLY4_PACKET *pPacket = (GP_POLY4_PACKET *)Gp_alloc(sizeof(GP_POLY4_PACKET));
+    if (pPacket == NULL) {
+        return NULL;
+    }
+    pPacket->init(10);
+    cMatrix mtx;
+    cIVec point[4];
+    const f32 (*p)[4];
+    if (!(num & 1)) {
+        sceVu0CopyMatrix(mtx.m, CamWork()->m_ScreenMtx.m);
+        p = &pos[3];
+        for (int i = 4; i != 0; i--) {
+            sceVu0RotTransPers(point[i - 1], mtx.m, *p--, 0);
+        }
+        if (point[0].x <= 0 || point[1].x <= 0 || point[2].x <= 0 || point[3].x <= 0 ||
+            point[0].x > 0xFFFF || point[1].x > 0xFFFF || point[2].x > 0xFFFF || point[3].x > 0xFFFF ||
+            point[0].y <= 0 || point[1].y <= 0 || point[2].y <= 0 || point[3].y <= 0 ||
+            point[0].y > 0xFFFF || point[1].y > 0xFFFF || point[2].y > 0xFFFF || point[3].y > 0xFFFF ||
+            point[0].z <= 0 || point[1].z <= 0 || point[2].z <= 0 || point[3].z <= 0) {
+            return (GP_POLY4_WORK *)pPacket;
+        }
+    } else {
+        p = &pos[3];
+        for (int i = 4; i != 0; i--) {
+            sceVu0FTOI4Vector(point[i - 1], *p);
+            p--;
+            point[i - 1].x += (0x800 - DISPLAY_W / 2) * 16;
+            point[i - 1].y += DISPLAY_TOP * 16;
+        }
+    }
+    pPacket->setGif(SCE_GIF_SET_TAG(5, 1, 1, SCE_GS_PRIM_TRISTRIP | SCE_GS_PRIM_ABE, SCE_GIF_PACKED, 1));
+    f32 q = 1.0f;
+    pPacket->rgbaq.data = SCE_GS_SET_RGBAQ(color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF, (color >> 24) & 0xFF, *(u32 *)&q);
+    pPacket->rgbaq.addr = SCE_GS_RGBAQ;
+    int no = ((0x400 - (point[0].z >> 8)) & 0xFFF) + 50;
+    if (no >= 0x400) {
+        no = 0x3FF;
+    }
+    pPacket->xyz[0].set(SCE_GS_SET_XYZ(point[0].x, point[0].y, point[0].z >> 4), SCE_GS_XYZ3);
+    pPacket->xyz[1].set(SCE_GS_SET_XYZ(point[1].x, point[1].y, point[1].z >> 4), SCE_GS_XYZ2);
+    pPacket->xyz[2].set(SCE_GS_SET_XYZ(point[2].x, point[2].y, point[2].z >> 4), SCE_GS_XYZ2);
+    pPacket->xyz[3].set(SCE_GS_SET_XYZ(point[3].x, point[3].y, point[3].z >> 4), SCE_GS_XYZ2);
+    if (info != NULL) {
+        if (info->m_Flag & GP_INFO::TEST) {
+            pPacket->test.data = info->m_Test;
+        }
+        if (info->m_Flag & GP_INFO::ALPHA) {
+            pPacket->alpha.data = info->m_Alpha;
+        }
+    }
+    if ((int)num >= 0) {
+        if (!(num & 1)) {
+            if (no > 0) {
+                if (otType == OT_TYPE_2) {
+                    OtManager.add(otType, no, pPacket);
+                } else {
+                    OtManager.add(otType, otNo, pPacket);
+                }
+            }
+        } else {
+            OtManager.add(otType, otNo, pPacket);
+        }
+    }
+    return (GP_POLY4_WORK *)pPacket;
+}
 
 INCLUDE_ASM(Gp_draw_polyFT4__FPA3_CfUiUiPUiUiUiPC7GP_INFO7eOtTypeUi);
 
@@ -218,7 +530,71 @@ void Gp_draw_rect(f32 x, f32 y, f32 z, f32 w, f32 h, u32 color, f32 angle, const
     Gp_draw_poly4((const f32 (*)[4])pos, color, 1, info, otType, otNo);
 }
 
-INCLUDE_ASM(Gp_draw_polyG4__FPA3_CfPCUiUi7eOtTypeUi);
+void *Gp_draw_polyG4(const f32 (*pos)[4], const u32 *color, u32 isScreen, eOtType otType, u32 otNo) {
+    GP_POLYG4_PACKET *pPacket = (GP_POLYG4_PACKET *)Gp_alloc(sizeof(GP_POLYG4_PACKET));
+    if (pPacket == NULL) {
+        return NULL;
+    }
+    pPacket->init(13);
+    cMatrix mtx;
+    cIVec point[4];
+    const f32 (*p)[4];
+    if (!isScreen) {
+        sceVu0CopyMatrix(mtx.m, CamWork()->m_ScreenMtx.m);
+        p = &pos[3];
+        for (int i = 4; i != 0; i--) {
+            sceVu0RotTransPers(point[i - 1], mtx.m, *p--, 0);
+        }
+    } else {
+        p = &pos[3];
+        for (int i = 4; i != 0; i--) {
+            sceVu0FTOI4Vector(point[i - 1], *p);
+            p--;
+            point[i - 1].x += (0x800 - DISPLAY_W / 2) * 16;
+            point[i - 1].y += DISPLAY_TOP * 16;
+        }
+    }
+    f32 q = 1.0f;
+    pPacket->setGif(SCE_GIF_SET_TAG(8, 1, 1, SCE_GS_PRIM_TRISTRIP | SCE_GS_PRIM_IIP | SCE_GS_PRIM_ABE, SCE_GIF_PACKED, 1));
+    u32 c0 = *color;
+    pPacket->point[0].rgbaq.data = SCE_GS_SET_RGBAQ(c0 & 0xFF, (c0 >> 8) & 0xFF, (c0 >> 16) & 0xFF, (c0 >> 24) & 0xFF, *(u32 *)&q);
+    pPacket->point[0].rgbaq.addr = SCE_GS_RGBAQ;
+    color++;
+    u32 c1 = *color;
+    pPacket->point[1].rgbaq.data = SCE_GS_SET_RGBAQ(c1 & 0xFF, (c1 >> 8) & 0xFF, (c1 >> 16) & 0xFF, (c1 >> 24) & 0xFF, *(u32 *)&q);
+    pPacket->point[1].rgbaq.addr = SCE_GS_RGBAQ;
+    color++;
+    u32 c2 = *color;
+    pPacket->point[2].rgbaq.data = SCE_GS_SET_RGBAQ(c2 & 0xFF, (c2 >> 8) & 0xFF, (c2 >> 16) & 0xFF, (c2 >> 24) & 0xFF, *(u32 *)&q);
+    pPacket->point[2].rgbaq.addr = SCE_GS_RGBAQ;
+    color++;
+    u32 c3 = *color;
+    pPacket->point[3].rgbaq.data = SCE_GS_SET_RGBAQ(c3 & 0xFF, (c3 >> 8) & 0xFF, (c3 >> 16) & 0xFF, (c3 >> 24) & 0xFF, *(u32 *)&q);
+    pPacket->point[3].rgbaq.addr = SCE_GS_RGBAQ;
+    color++;
+    int no = ((0x400 - (point[0].z >> 8)) & 0xFFF) + 50;
+    if (no >= 0x400) {
+        no = 0x3FF;
+    }
+    pPacket->point[0].xyz.data = SCE_GS_SET_XYZ(point[0].x, point[0].y, point[0].z >> 4);
+    pPacket->point[0].xyz.addr = SCE_GS_XYZ3;
+    pPacket->point[1].xyz.data = SCE_GS_SET_XYZ(point[1].x, point[1].y, point[1].z >> 4);
+    pPacket->point[1].xyz.addr = SCE_GS_XYZ2;
+    pPacket->point[2].xyz.data = SCE_GS_SET_XYZ(point[2].x, point[2].y, point[2].z >> 4);
+    pPacket->point[2].xyz.addr = SCE_GS_XYZ2;
+    pPacket->point[3].xyz.data = SCE_GS_SET_XYZ(point[3].x, point[3].y, point[3].z >> 4);
+    pPacket->point[3].xyz.addr = SCE_GS_XYZ2;
+    if (otType == OT_TYPE_4 || otType == OT_TYPE_8) {
+        OtManager.add(otType, otNo, pPacket);
+    } else if (!isScreen) {
+        if (no > 0) {
+            OtManager.add(otType, no, pPacket);
+        }
+    } else {
+        OtManager.add(otType, otNo, pPacket);
+    }
+    return pPacket;
+}
 
 INCLUDE_ASM(Gp_draw_spriteFT4__FPA3_CfUiUiPUiUiUiPC7GP_INFO7eOtTypeUi);
 
@@ -226,14 +602,78 @@ INCLUDE_ASM(Gp_draw_spriteTim2__FPA3_CfUiUiPUiUiUiPC7GP_INFO7eOtTypeUi);
 
 INCLUDE_ASM(Gp_draw_sprite__FPA3_CfUiUiPC7GP_INFO7eOtTypeUi);
 
-INCLUDE_ASM(func_0015DDF8);
+/* a file whose transfers are made already; at the first time they are linked */
+INCLUDE_ASM(setTexPack__FP13GP_TEX_PACKETPUiUiUiP9sceGsTex0);
 
-INCLUDE_ASM(func_0015E0A0);
+/* a file with one picture */
+void setTexTim2(GP_TEX_PACKET *pPacket, u32 *pTex, u32 tbp, u32 cbp, sceGsTex0 *pTex0) {
+    static const int psmTbl[] = {SCE_GS_PSMCT16, SCE_GS_PSMCT24, SCE_GS_PSMCT32, SCE_GS_PSMT4, SCE_GS_PSMT8};
+    TIM2_FILEHEADER *pFile = (TIM2_FILEHEADER *)pTex;
+    TIM2_PICTUREHEADER *ph = (TIM2_PICTUREHEADER *)((u8 *)pTex + (pFile->FormatId == 0 ? 0x10 : 0x80));
+    int psm = psmTbl[ph->ImageType - 1];
+    ph->GsTex0.PSM = psm;
+    *pTex0 = ph->GsTex0;
+    int w = ph->ImageWidth;
+    int h = ph->ImageHeight;
+    u8 *pImage = (u8 *)ph + ph->HeaderSize;
+    int tbw = Tim2CalcBufWidth(psm, w);
+    pTex0->TBP0 = tbp;
+    pTex0->TBW = tbw;
+    pTex0->TCC = 1;
+    setTransImage(pPacket, psm, tbp, tbw, w, h, pImage);
+    pTex0->CPSM = SCE_GS_PSMCT32;
+    pTex0->CSM = 0;
+    pTex0->CSA = 0;
+    pTex0->CLD = 1;
+    pTex0->CBP = cbp;
+    u8 *pClut = (u8 *)ph + ph->HeaderSize + ph->ImageSize;
+    if (ph->ImageType == TIM2_IDTEX8) {
+        setTransClut(pPacket, SCE_GS_PSMCT32, cbp, 1, 16, 16, pClut);
+    } else {
+        setTransClut(pPacket, SCE_GS_PSMCT32, cbp, 1, 8, 2, pClut);
+    }
+}
 
-INCLUDE_ASM(func_0015E2E0);
+/* the same with a picture whose pixels lie as those of a picture of 32 bits */
+void setTexTim2Fast(GP_TEX_PACKET *pPacket, u32 *pTex, u32 tbp, u32 cbp, sceGsTex0 *pTex0) {
+    static const int psmTbl[] = {SCE_GS_PSMCT16, SCE_GS_PSMCT24, SCE_GS_PSMCT32, SCE_GS_PSMT4, SCE_GS_PSMT8};
+    TIM2_PICTUREHEADER *ph = (TIM2_PICTUREHEADER *)((u8 *)pTex + 0x10);
+    int psm = psmTbl[ph->ImageType - 1];
+    ph->GsTex0.PSM = psm;
+    *pTex0 = ph->GsTex0;
+    int w = ph->ImageWidth;
+    int h = ph->ImageHeight;
+    u8 *pImage = (u8 *)ph + ph->HeaderSize;
+    int tbw = Tim2CalcBufWidth(psm, w);
+    pTex0->TBP0 = tbp;
+    pTex0->TBW = tbw;
+    pTex0->TCC = 1;
+    setTransImageFast(pPacket, psm, tbp, tbw, w, h, pImage);
+    pTex0->CPSM = SCE_GS_PSMCT32;
+    pTex0->CSM = 0;
+    pTex0->CSA = 0;
+    pTex0->CLD = 1;
+    pTex0->CBP = cbp;
+    u8 *pClut = (u8 *)ph + ph->HeaderSize + ph->ImageSize;
+    if (ph->ImageType == TIM2_IDTEX8) {
+        setTransClut(pPacket, SCE_GS_PSMCT32, cbp, 1, 16, 16, pClut);
+    } else {
+        setTransClut(pPacket, SCE_GS_PSMCT32, cbp, 1, 8, 2, pClut);
+    }
+}
 
-INCLUDE_ASM(func_0015E510);
+INCLUDE_ASM(setTransImage__FP13GP_TEX_PACKETiUiiiiPUc);
 
-INCLUDE_ASM(func_0015E708);
+/* the picture is sent as one of 32 bits, that is faster */
+void setTransImageFast(GP_TEX_PACKET *pPacket, int psm, u32 tbp, int tbw, int w, int h, u8 *pImage) {
+    w /= 2;
+    if (psm == SCE_GS_PSMT4) {
+        h /= 4;
+    } else if (psm == SCE_GS_PSMT8) {
+        h /= 2;
+    }
+    int qwc = w * h >> 2;
+    pPacket->image.set(pImage, qwc, tbp, w / 64, SCE_GS_PSMCT32, w, h);
+}
 
-INCLUDE_ASM(func_0015E8B8);
+INCLUDE_ASM(setTransClut__FP13GP_TEX_PACKETiUiiiiPUc);
