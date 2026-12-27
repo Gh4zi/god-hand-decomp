@@ -1,4 +1,5 @@
 image,addr,name,from
+main,0x2022d0,setup__5cEm00PC11SET_EM_DATAP7cEmBase,ours
 main,0x207ee0,entryPartsData__5cEm00,ours
 main,0x00208260,func_00208260__5cEm00,ours
 main,0x208268,setupKindModel__5cEm00,ours
@@ -369,5 +370,6 @@ main,0x2767e8,_GLOBAL_$I$src_cEm00.cpp,static
 main,0x3bf1c8,R1_act_func,ours
 main,0x3bf738,R1_damage_func,ours
 main,0x3bf878,R1_die_func,ours
+main,0x3c3fb0,Em64ShadowList,ours
 main,0x585040,PlaceTbl,static
 main,0x5850b0,ArenaCenter,static

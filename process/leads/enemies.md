@@ -181,7 +181,7 @@ First 0x208be0, 0x20f3c0 and the small functions called by many (names and membe
 - `setAttack` (a call) between `getMotionFlag()` and `SetMotion`: the numbers of the motion stand in the call of `SetMotion`; only plain stores between want `motion = ..; seq = ..;` in front.
 - `tagEFF_PARAM param; param.field_0x40 = m_Scale.y;` is the group of stores at the top of 0x224a28 (the effects of a big enemy).
 - `canAttackAtLevel()` (inline) is the `switch` over the level with `sltiu field_0x16d8, 2 / 3 / 3 / 100`; before `setNextAttack()` in the waiting and turning states.
-- First third, open: `setup` 0x2022d0 (23 KB, a draft of 4,400 lines, not begun by hand); `Move` 0x208be0 (99.42%, one instruction at another place) and `ckDamage` 0x20a178 (71%, the whole flow written) are parked with their notes; 0x21fd50 (14 KB): 99.55%, parked, one `switch` over the weapon is left; 0x214de0: 99.8%, parked.
+- First third, open: `setup` 0x2022d0 (23 KB; the whole function is written, 98.95%, parked with a list of what is left: six small places); `Move` 0x208be0 (99.42%, one instruction at another place) and `ckDamage` 0x20a178 (71%, the whole flow written) are parked with their notes; 0x21fd50 (14 KB): 99.55%, parked, one `switch` over the weapon is left; 0x214de0: 99.8%, parked.
 - Two states of one object compared in one 64-bit test (`ld 0x2f0; and; li 0x8080 << 26`): `m_Rno0 == 2 && m_Rno1 == 2`; bits 32 to 39 are m_Rno0, 40 to 47 m_Rno1. `nor; beqz` on a sound block: `if (~blk)`. Pointers and numbers whose address is taken get their place at the end of the frame, behind all vectors.
 - **`process/tools/em_short.py`**: write a state in the short form of `em_view.py` (`K 02 03: M38 BR`), it expands, compiles and prints only the rows that really differ. The order of work that matched 0x217980 and 0x218c48 (5 KB each) in 4 and 5 rounds:
   draft by `em_view.py`; the parts with vectors, `goto` and `temp_` once from the assembly; then compile. Lists of kinds that stand 2, 3 or 6 times behind one `case` in a draft (`K 65 65 65`): the same case with the same body in as many `switch`es of the function.
@@ -203,6 +203,8 @@ First 0x208be0, 0x20f3c0 and the small functions called by many (names and membe
 - A `switch` with a table on an `s16` member: `lh` alone is a getter that gives `int` (`getNo46()`), the member itself gives `lhu; sll; sra`. The game has a table where ours has tests: equal cases stood with a body each (`case 3: .. case 4: .. case 5: ..`).
 - The tables of the blows go up to 85: `case 28: case 44: case 48: case 54: case 82: case 85:` stand in front of the `default:` with the same body.
 - `ang = Turn_dest(..); ang = absF(ang);` (0x224090) against `if (absF(ang) < x)` (0x224a28): in the first the result goes back into the variable.
+- `field_0x186b` is the stage whose energy and damage count: `Sys.m_Stage`, in the arena and in an extra game `g_EmManage.field_0x5b4`. `m_Set.field_0x30` is the way an enemy starts (0 to 35), `field_0x76c` its rate of damage by kind and stage.
+  Bits of `m_Set.m_Flag`, from `setup`: 1, 2, 4, 0x10, 0x20, 8, 0x40, 0x80 a weapon in the hand; 0x20000 no `setAlphaMode`; 0x80000 `StartAction`; 0x4000000 never, 0x8000000 always `FLAG_DEVIL`; 0x20000000 mirrored motions.
 - State numbers for `m_Rno1`: 108 comes after an attack from far away, 0x69 blocks, 0x6F has blocked, 19 goes back to a place.
 
 - **Second pass**: `process/tools/em_post.py 0xADDR ...` writes `scratch/f/ADDR.cpp`; `process/tools/em_batch.py scratch/f` compiles all of them in groups of 12, tells what does not compile and compares the rest;
@@ -753,5 +755,5 @@ address, size in bytes, what is visible
   `permute.py` has not finished on any of them: begin with it, file = head of `cEm00.cpp` up to the first `/* ----` + the parked function, `--image main --minutes 5`.
 - `R1_damageLight`, `R1_damageHeavy`: each arm of the `switch` over the kinds holds the whole end (`if (irand() & 3) { blend = 10.0f; .. }`), the compiler joins them. An arm that lacks its `break;` in front of an equal one loses its own copy.
 - 0x22fae0 (state 23) and 0x232500 (state 69) still have no name. Both are attacks by kind; state 23 is taken by `OBJ_ID_EM56`, `OBJ_ID_EM7E` at 2 to 5 m from the player (nearer: 22), state 69 by 0x268068.
-- `cEm00`, not begun and still open for the owner of `cEm00.h`: `setup` (0x2022d0), `ckDamage` (71%, compare its forms with the finished `pl00::checkDamage`), the leftover behind `getDamageTake__5cEm00`
+- `cEm00`, not begun and still open for the owner of `cEm00.h`: `setup` (0x2022d0, 98.95%, parked), `ckDamage` (71%, compare its forms with the finished `pl00::checkDamage`), the leftover behind `getDamageTake__5cEm00`
   (two extra words from the source: an unused function of ours), a name for 0x20da18, the kind 0x65 in the first turn `switch` that `em_post.py` misses.

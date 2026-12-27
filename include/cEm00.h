@@ -17,6 +17,8 @@ class cEm66;
 class cEm6b;
 class cEm6c;
 class cOm60;
+class cEm7a;
+class cEm7f;
 class cOmBase;
 class cOmItem;
 class cOmWeapon;
@@ -725,10 +727,10 @@ public:
     cVec field_0x1950;            /* 0x1950 */
     f32 field_0x1960;             /* 0x1960 */
     cEm12 *field_0x1964;          /* 0x1964 */
-    cObj *field_0x1968;           /* 0x1968 */
+    cEm7a *field_0x1968;          /* 0x1968 */
     cEm53 *field_0x196c;          /* 0x196C */
     cEm57 *field_0x1970;          /* 0x1970 */
-    cObj *field_0x1974;           /* 0x1974 */
+    cEm7f *field_0x1974;          /* 0x1974 */
     u8 field_0x1978[0x8];         /* 0x1978 */
     /* size 0x1980 */
 };

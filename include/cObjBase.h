@@ -51,6 +51,7 @@ struct GP_KAGE_WORK {
 /* the shadow of a man: which parts throw it */
 extern _COBJBASE_SHADOWDATA HUMAN_SHADOWLIST[];
 extern _COBJBASE_SHADOWDATA PlShadowList[]; /* that of pl03. GUESS: the name */
+extern _COBJBASE_SHADOWDATA Em64ShadowList[]; /* that of cEm00 of the kind 0x264. GUESS: the name */
 extern _COBJBASE_SHADOWDATA Ol40ShadowList[]; /* that of cOl40. GUESS: the name */
 
 /* an effect that the sequence of a motion starts or ends in this frame. GUESS: all names */

@@ -13,6 +13,8 @@
 #include "cEm66.h"
 #include "cEm6b.h"
 #include "cEm6c.h"
+#include "cEm7a.h"
+#include "cEm7f.h"
 #include "pl00.h"
 #include "setScrollFlagScrollLayer.h"
 #include "cEmdManager.h"
@@ -195,7 +197,7 @@ cEm00::~cEm00() {
 
 /* ---- setup: kind, model, clothes, weapon ---- */
 
-INCLUDE_ASM(func_002022D0);
+INCLUDE_ASM(setup__5cEm00PC11SET_EM_DATAP7cEmBase);
 
 /* ---- clothes and model; Release, Move ---- */
 
