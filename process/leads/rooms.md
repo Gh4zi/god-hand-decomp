@@ -250,6 +250,13 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - `if (diff.magnitudeSq() <= square(radius + 0.1f))`: the sum once, after the call, through an inline; `diff` a named local, else its test becomes a `bool` (r409 `setBomb`).
 - Two members with an inline constructor (`cOmSub m_CageMove0, m_CageMove1`): written twice in the constructor; an array gives a loop.
 
+## r501 (begun: 5 small functions are in; the whole room as a draft in `process/parked/r501/r501.cpp`, 18 of 35 match there)
+
+- The classes `UFO`, `EnemyShip` (with `Ship`), `Site`, `CannonGame` (with `Cannon`, a shell) are inline in the room's file; the draft has all their members and states. Continue from the draft, not from `draft.py`: next `StateWait`, `Move`, `CannonTask`, then `game`.
+  `MakeBoss2` matches, but its string stands before that of `MakeBoss1` as long as the constructor is not written.
+- A method that is called although it stands in the class (`WorldPosition` in `UFOTask`, `SetView`, `flagCk`): the caller is an inline function that is defined before it.
+- `result` is a `switch` over 20 steps, a fade of a number with `(a * rate + b * (max - rate)) / max` (inline, `max` as a parameter: the division has its test for 0). `StateNeutral`: the stick turns the cannon, a button makes a shell (0x30 bytes).
+- Not begun: r700.
 ## r600, r000 (each lacks one function), r022, r100 (files with `INCLUDE_ASM` lines, not begun)
 
 - Parked: r600 0x7F8 (98.5%, two places on the stack are swapped), r000 0x2358 (a copy of the address of `g_Sce`).

@@ -85,3 +85,9 @@ Compiled on 27 December 2026 (`process/parked/r505/ElectricTask.cpp`). **No full
 Of the block itself, from `mtc1` to the call of `capVu0Sin`, all 17 instructions with their registers are equal with
 `"cvt.w.s $f0, %1; cvt.s.w $f0, $f0; sub.s %0, %1, $f0" : "=f"(r) : "f"(x) : "$f0", "memory"`. In its place `x - fpuTruncate(x)` gives `cvt.s.w $f1, $f0; sub.s $f12, $f12, $f1` (89.6),
 `x - (f32)(int)x` and `x -= (int)x` go through a general register (435 instructions for 431; 87.1), `x - (f32)ftoi(x)` too (437; 87.6).
+
+## The places in r501 (27 December 2026, compiled)
+
+The fraction stands in `Move` (2), `MoveScroll` (3), `UFOTask` (1), `UFO::move` (4) and `CannonGame::game` (2), always `cvt.w.s $f0, x; cvt.s.w $f0, $f0; sub.s`. **No full match yet, the question stays open.**
+The nearest is `MoveScroll` with the helper of the r505 draft: 95.5%, 199 of 199 instructions, what differs in the part looked at are the registers of 550 and `m_ScrollZ` in front of the third place ($f2, $f1; the game $f3, $f2). A form without the helper was not compiled for r501.
+In the same file `UFO::move` has `(f32)(int)frand(..)` as `cvt.w.s; mfc1; mtc1; cvt.s.w`: the plain C++ form goes through a general register there, the fraction does not.
