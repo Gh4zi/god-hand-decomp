@@ -185,7 +185,7 @@ void cOmea::R0_open() {
                 getCockpit()->m_Scroll.OnScroll(reel, 0);
             } else {
                 PL_SKILL skill = (PL_SKILL)(m_Item - OBJ_ID_ITEM_SKILL);
-                SkillListManager.AddSkill(skill, 1);
+                g_SkillList.AddSkill(skill, 1);
                 getCockpit()->m_Scroll.OnScroll(skill, 1);
             }
             m_Timer = 120;

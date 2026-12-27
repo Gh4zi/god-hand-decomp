@@ -374,9 +374,9 @@ void cSubScrShopMain::controlList(u32 num) {
                     CoreSave.subGold(m_pListWork[LIST_PRICE + m_Line]->m_Number);
                     switch (m_Menu) {
                     case MENU_SKILL:
-                        SkillListManager.AddListSkill(m_pListWork[LIST_NO + m_Line]->m_Number - 1, cSkillListManager::SKILL_NEW);
-                        SkillListManager.RenewList(cSkillListManager::LIST_BUY);
-                        SkillListManager.DataSort_SortNo();
+                        g_SkillList.AddListSkill(m_pListWork[LIST_NO + m_Line]->m_Number - 1, cSkillListManager::SKILL_NEW);
+                        g_SkillList.RenewList(cSkillListManager::LIST_BUY);
+                        g_SkillList.DataSort_SortNo();
                         m_Bought |= BOUGHT_SKILL;
                         break;
                     case MENU_COMMAND:
@@ -419,12 +419,12 @@ void cSubScrShopMain::controlList(u32 num) {
                             break;
                         case 16:
                             CoreSave.addComboST(ShopItemTbl[m_LineNo[m_Line]].m_Num);
-                            SkillListManager.AddSkill((PL_SKILL)0x1A, cSkillListManager::SKILL_NEW);
+                            g_SkillList.AddSkill((PL_SKILL)0x1A, cSkillListManager::SKILL_NEW);
                             CoreSave.setCombo(0, 4, (PL_SKILL)0x1A, 0);
                             break;
                         case 17:
                             CoreSave.addComboST(ShopItemTbl[m_LineNo[m_Line]].m_Num);
-                            SkillListManager.AddSkill((PL_SKILL)0x20, cSkillListManager::SKILL_NEW);
+                            g_SkillList.AddSkill((PL_SKILL)0x20, cSkillListManager::SKILL_NEW);
                             CoreSave.setCombo(0, 5, (PL_SKILL)0x20, 0);
                             break;
                         }
@@ -436,13 +436,13 @@ void cSubScrShopMain::controlList(u32 num) {
                 if (m_Answer == 0) {
                     CoreSave.addGold(m_pListWork[LIST_PRICE + m_Line]->m_Number, true);
                     if (m_Menu == 0) {
-                        SkillListManager.SubListSkill(m_Top + m_Line);
-                        SkillListManager.RenewList(cSkillListManager::LIST_SELL);
-                        SkillListManager.DataSort_SortNo();
-                        if ((u32)(m_Top + LINE_NUM) > SkillListManager.m_Num && m_Top) {
+                        g_SkillList.SubListSkill(m_Top + m_Line);
+                        g_SkillList.RenewList(cSkillListManager::LIST_SELL);
+                        g_SkillList.DataSort_SortNo();
+                        if ((u32)(m_Top + LINE_NUM) > g_SkillList.m_Num && m_Top) {
                             m_Top--;
                         }
-                        u32 skillNum = SkillListManager.m_Num;
+                        u32 skillNum = g_SkillList.m_Num;
                         if ((u32)m_Line >= skillNum) {
                             m_Line = skillNum - 1;
                             if (m_Line < 0) {
@@ -500,7 +500,7 @@ void cSubScrShopMain::controlList(u32 num) {
 }
 
 void cSubScrShopMain::controlSkill() {
-    controlList(SkillListManager.m_Num);
+    controlList(g_SkillList.m_Num);
 }
 
 void cSubScrShopMain::controlCommand() {
@@ -513,7 +513,7 @@ void cSubScrShopMain::controlItem() {
 
 void cSubScrShopMain::setSkillKind(u16 no) {
     u8 num = 0;
-    SKILL_DATA *pData = SkillListManager.GetSaveData(no);
+    SKILL_DATA *pData = g_SkillList.GetSaveData(no);
     if (!pData) {
         return;
     }

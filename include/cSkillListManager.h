@@ -8,7 +8,8 @@
 struct SKILL_DATA {
     enum {
         FLAG_FIRST = 0x1, /* the player has it from the beginning */
-        FLAG_2 = 0x2,     /* it stands in LIST_FLAG_2, the others in LIST_NOT_FLAG_2 */
+        FLAG_PUNCH = 0x2, /* the others are kicks */
+        FLAG_4 = 0x4,     /* DataSort_StoT brings these to the front */
         /* the kinds */
         FLAG_KIND_1 = 0x8,
         FLAG_KIND_2 = 0x10,
@@ -32,7 +33,7 @@ struct SKILL_DATA {
             u32 m_First : 1; /* FLAG_FIRST */
         } m_Bit;
     };
-    u16 m_NameNo;     /* 0x10 its message: + 0x304E */
+    s16 m_NameNo;     /* 0x10 its message: + 0x304E */
     u16 m_Stage;      /* 0x12 it is sold when this stage is over; 0: always */
     s16 m_SortNo;     /* 0x14 its place in a list */
     u8 field_0x16[2]; /* 0x16 */
@@ -59,8 +60,8 @@ public:
         LIST_SELL = 2,      /* the player can sell them */
         LIST_COMBO_GET = 3, /* the list like LIST_HAVE; m_Combo is taken from the saved game */
         LIST_COMBO_SET = 4, /* m_Combo goes into the saved game */
-        LIST_NOT_FLAG_2 = 5,
-        LIST_FLAG_2 = 6,
+        LIST_PUNCH = 5,
+        LIST_KICK = 6,
         LIST_KIND_1 = 7,
         LIST_KIND_2 = 8,
         LIST_KIND_3 = 9,
@@ -81,6 +82,7 @@ public:
     };
 
     cSkillListManager();
+    ~cSkillListManager();
     void AllRelease();
     int SetData(); /* reads the table and makes the list; 0: there is no table */
     SKILL_DATA *GetSaveData(int no); /* no: a place in the list */
@@ -88,13 +90,22 @@ public:
     void RenewList(u8 type);
     int SkipList(PL_SKILL skill); /* 1: a blow that is not sold */
     void Renew_List_Flag(PL_SKILL skill, u32 &num, u32 flag, u8 on);
+    void DataSort_DataNo();
     void DataSort_SortNo();
+    void DataSort_FontNo();
+    void DataSort_TtoS();
+    void DataSort_StoT();
+    void DataSort_KtoP(); /* the kicks first */
+    void DataSort_PtoK();
+    void DataSort_Price();
     int ckData(int no);
     int ckNewData(int no);
     void dropNewData(int no); /* it is no longer new */
     void AddSkill(PL_SKILL skill, u8 value);
     void AddListSkill(int no, u8 value);
+    void SubSkill(PL_SKILL skill);
     void SubListSkill(int no);
+    u32 GetShopGold(); /* the price of what the shop still has in the combos */
     u32 getNum() { return m_Num; } /* GUESS: the name */
 
     SKILL_DATA *m_pTable;   /* 0x00 */
@@ -105,6 +116,6 @@ public:
     /* size 0x16C */
 };
 
-extern cSkillListManager SkillListManager;
+extern cSkillListManager g_SkillList;
 
 #endif

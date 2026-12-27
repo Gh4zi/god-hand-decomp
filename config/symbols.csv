@@ -1667,8 +1667,10 @@ main,0x3224f8,__deregister_frame_info,library
 main,0x322570,__frame_state_for,library
 main,0x3228c0,adxf_SetCmdHstry,library
 main,0x322978,adxf_ChkPrmPt,library
+main,0x322a68,ADXF_LoadPartitionFromAfsNw,ours
 main,0x322af8,ADXF_LoadPartitionNw,ours
 main,0x322f18,adxf_CloseLdptnwHn,library
+main,0x322f58,ADXF_StopPtLd,ours
 main,0x323000,ADXF_GetPtStat,ours
 main,0x323478,adxf_AllocAdxFs,library
 main,0x3234d0,adxf_CreateAdxFs,library

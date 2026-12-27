@@ -41,7 +41,7 @@ struct SDE_ISS_TBL {
     signed char m_Curve;          /* 0x1E: the curves for the distance, in m_pCurve of the block */
     signed char field_0x1f;       /* 0x1F */
     signed char m_Free[4];        /* 0x20 */
-    int field_0x24;               /* 0x24 */
+    unsigned char m_Free2[4];     /* 0x24 */
     unsigned short m_LongNo;      /* 0x28: a long sound: its number in the block */
     unsigned short field_0x2a[3]; /* 0x2A */
 };

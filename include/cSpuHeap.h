@@ -20,6 +20,8 @@ public:
     void Create(int adrs, int size);
     void Create(cSpuHeap *pParent, int size); /* in a block of another one */
     void Release();
+    int Alloc(int size); /* returns the address, 0: no room */
+    void Free(int adrs);
 
     BLOCK m_Block[BLOCK_MAX]; /* 0x000 */
     BLOCK *m_pTop;            /* 0x380: 0: not in use */

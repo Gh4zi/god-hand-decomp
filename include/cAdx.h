@@ -29,7 +29,7 @@ struct SDE_LONG_TBL {
 };
 
 struct SDE_LONG_HED {
-    int field_0x00;                /* 0x0 */
+    unsigned int m_Num;            /* 0x0: files in the AFS file */
     SDE_LONG_TBL *m_pTbl;          /* 0x4: in the file: counted from the header */
     void *m_pMem;                  /* 0x8: the sounds that play from memory */
     unsigned char m_SetFlag;       /* 0xC: the two are pointers already */

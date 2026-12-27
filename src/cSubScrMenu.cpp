@@ -177,7 +177,7 @@ void cSubScrMenu::open() {
     bitOnTop(&Sys.m_StopFlag2, 2);
     bitOnTop(&Sys.m_StopFlag2, 3);
     bitOnTop(&Sys.m_StopFlag2, 4);
-    SkillListManager.SetData();
+    g_SkillList.SetData();
 }
 
 void cSubScrMenu::close() {

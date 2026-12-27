@@ -17,8 +17,13 @@ enum {
     ADXF_SEEK_END = 2
 };
 
+/* the bytes that the library needs for an AFS file with n files */
+#define ADXF_CALC_PTINFO_SIZE(n) ((((n) + 0x8E) / 2) * 4)
+
 extern "C" {
 int ADXF_LoadPartitionNw(int ptid, const char *fname, void *atr, void *ptinfo);
+int ADXF_LoadPartitionFromAfsNw(int ptid, int ptid2, int flid, void *ptinfo); /* an AFS file inside of another one */
+void ADXF_StopPtLd(void);
 int ADXF_GetPtStat(int ptid);
 ADXF ADXF_Open(const char *fname, void *atr);
 ADXF ADXF_OpenAfs(int ptid, int flid);

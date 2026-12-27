@@ -239,6 +239,10 @@ public:
         m_VolAdd[no] = add;
     }
 
+    /* GUESS: the names */
+    f32 *getListenerPos() { return m_ListenerPos; }
+    sceVu0FVECTOR *getListenerMtx() { return m_ListenerMtx; }
+
     f32 m_OutVol[3];       /* 0x000 GUESS: for the kinds of long sounds, 0 to 127 */
     f32 m_OutVol2[3];      /* 0x00C GUESS: a second factor */
     cBgm *m_pBgmTop;       /* 0x018 */

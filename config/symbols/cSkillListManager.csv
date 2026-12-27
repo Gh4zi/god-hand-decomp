@@ -14,6 +14,6 @@ main,0x2c9b10,dropNewData__17cSkillListManageri,ours
 main,0x2c9b78,AddSkill__17cSkillListManager8PL_SKILLUc,ours
 main,0x2c9bb0,AddListSkill__17cSkillListManageriUc,ours
 main,0x2c9bf8,SubListSkill__17cSkillListManageri,ours
-main,0x5fec58,SkillListManager,ours
+main,0x5fec58,g_SkillList,ours
 main,0x2c9c38,__static_initialization_and_destruction_0$cSkillListManager,static
 main,0x2c9c68,_GLOBAL_$I$src_cSkillListManager.cpp,static

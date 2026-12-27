@@ -66,7 +66,7 @@ void cSubScrWaza::open() {
     }
     m_IdBase.restartAnim();
     m_ListId.restartAnim();
-    SkillListManager.SetData();
+    g_SkillList.SetData();
     m_pListWork[LIST_KIND]->m_MessageNo = MESS_LIST;
     m_Select = 0;
     m_ComboST = CoreSave.getComboST();
@@ -170,13 +170,13 @@ void cSubScrWaza::control() {
                     skill = CoreSave.getCombo(0, m_Select);
                 }
                 u32 i;
-                for (i = 0; i < SkillListManager.getNum(); i++) {
-                    pData = SkillListManager.GetSaveData(i);
+                for (i = 0; i < g_SkillList.getNum(); i++) {
+                    pData = g_SkillList.GetSaveData(i);
                     if (!pData || skill == pData->m_SkillNo) {
                         break;
                     }
                 }
-                if (i < SkillListManager.getNum()) {
+                if (i < g_SkillList.getNum()) {
                     if ((int)i >= LINE_NUM) {
                         m_Top = i - (LINE_NUM - 1);
                         m_Line = i - m_Top;
@@ -214,72 +214,72 @@ void cSubScrWaza::control() {
             Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
             switch (m_ListKind) {
             case 0:
-                SkillListManager.RenewList(cSkillListManager::LIST_HAVE);
+                g_SkillList.RenewList(cSkillListManager::LIST_HAVE);
                 m_pListWork[LIST_KIND]->m_MessageNo = MESS_LIST;
                 m_pListWork[LIST_KIND]->m_ScaleX = m_pListWork[LIST_KIND]->m_pParam->m_ScaleX;
                 break;
             case 1:
-                SkillListManager.RenewList(cSkillListManager::LIST_NOT_FLAG_2);
+                g_SkillList.RenewList(cSkillListManager::LIST_PUNCH);
                 m_pListWork[LIST_KIND]->m_MessageNo = MESS_LIST + 1;
                 m_pListWork[LIST_KIND]->m_ScaleX = m_pListWork[LIST_KIND]->m_pParam->m_ScaleX;
                 break;
             case 2:
-                SkillListManager.RenewList(cSkillListManager::LIST_FLAG_2);
+                g_SkillList.RenewList(cSkillListManager::LIST_KICK);
                 m_pListWork[LIST_KIND]->m_MessageNo = MESS_LIST + 2;
                 m_pListWork[LIST_KIND]->m_ScaleX = m_pListWork[LIST_KIND]->m_pParam->m_ScaleX;
                 break;
             case 3:
-                SkillListManager.RenewList(cSkillListManager::LIST_KIND_1);
+                g_SkillList.RenewList(cSkillListManager::LIST_KIND_1);
                 m_pListWork[LIST_KIND]->m_MessageNo = MESS_KIND;
                 m_pListWork[LIST_KIND]->m_ScaleX = SubScrItemScale[Sys.m_Language][0];
                 break;
             case 4:
-                SkillListManager.RenewList(cSkillListManager::LIST_KIND_2);
+                g_SkillList.RenewList(cSkillListManager::LIST_KIND_2);
                 m_pListWork[LIST_KIND]->m_MessageNo = MESS_KIND + 1;
                 m_pListWork[LIST_KIND]->m_ScaleX = SubScrItemScale[Sys.m_Language][1];
                 break;
             case 5:
-                SkillListManager.RenewList(cSkillListManager::LIST_KIND_3);
+                g_SkillList.RenewList(cSkillListManager::LIST_KIND_3);
                 m_pListWork[LIST_KIND]->m_MessageNo = MESS_KIND + 2;
                 m_pListWork[LIST_KIND]->m_ScaleX = SubScrItemScale[Sys.m_Language][2];
                 break;
             case 6:
-                SkillListManager.RenewList(cSkillListManager::LIST_KIND_4);
+                g_SkillList.RenewList(cSkillListManager::LIST_KIND_4);
                 m_pListWork[LIST_KIND]->m_MessageNo = MESS_KIND + 3;
                 m_pListWork[LIST_KIND]->m_ScaleX = SubScrItemScale[Sys.m_Language][3];
                 break;
             case 7:
-                SkillListManager.RenewList(cSkillListManager::LIST_KIND_7);
+                g_SkillList.RenewList(cSkillListManager::LIST_KIND_7);
                 m_pListWork[LIST_KIND]->m_MessageNo = MESS_KIND + 6;
                 m_pListWork[LIST_KIND]->m_ScaleX = SubScrItemScale[Sys.m_Language][6];
                 break;
             case 8:
-                SkillListManager.RenewList(cSkillListManager::LIST_KIND_8);
+                g_SkillList.RenewList(cSkillListManager::LIST_KIND_8);
                 m_pListWork[LIST_KIND]->m_MessageNo = MESS_KIND + 7;
                 m_pListWork[LIST_KIND]->m_ScaleX = SubScrItemScale[Sys.m_Language][7];
                 break;
             case 9:
-                SkillListManager.RenewList(cSkillListManager::LIST_KIND_9);
+                g_SkillList.RenewList(cSkillListManager::LIST_KIND_9);
                 m_pListWork[LIST_KIND]->m_MessageNo = MESS_KIND + 8;
                 m_pListWork[LIST_KIND]->m_ScaleX = SubScrItemScale[Sys.m_Language][8];
                 break;
             case 10:
-                SkillListManager.RenewList(cSkillListManager::LIST_KIND_10);
+                g_SkillList.RenewList(cSkillListManager::LIST_KIND_10);
                 m_pListWork[LIST_KIND]->m_MessageNo = MESS_KIND + 9;
                 m_pListWork[LIST_KIND]->m_ScaleX = SubScrItemScale[Sys.m_Language][9];
                 break;
             }
-            SkillListManager.DataSort_SortNo();
+            g_SkillList.DataSort_SortNo();
             m_Line = 0;
             m_Top = 0;
         }
         if (Sys.m_Key.m_Onon & KEY_MENU_DOWN) {
             Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
             m_Line++;
-            if (m_Line >= LINE_NUM || m_Line >= SkillListManager.getNum()) {
+            if (m_Line >= LINE_NUM || m_Line >= g_SkillList.getNum()) {
                 m_Line = LINE_NUM - 1;
                 m_Top++;
-                if (m_Top + LINE_NUM > SkillListManager.getNum()) {
+                if (m_Top + LINE_NUM > g_SkillList.getNum()) {
                     m_Line = 0;
                     m_Top = 0;
                 }
@@ -293,9 +293,9 @@ void cSubScrWaza::control() {
                 m_Top--;
                 if (m_Top < 0) {
                     m_Line = LINE_NUM - 1;
-                    m_Top = SkillListManager.getNum() - LINE_NUM;
-                    if (m_Line >= SkillListManager.getNum()) {
-                        m_Line = SkillListManager.getNum() - 1;
+                    m_Top = g_SkillList.getNum() - LINE_NUM;
+                    if (m_Line >= g_SkillList.getNum()) {
+                        m_Line = g_SkillList.getNum() - 1;
                     }
                     if (m_Top < 0) {
                         m_Top = 0;
@@ -309,19 +309,19 @@ void cSubScrWaza::control() {
         if (Sys.m_Key.m_Onon & KEY_MENU_RIGHT) {
             Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
             m_Top += LINE_NUM;
-            if (m_Top + LINE_NUM > SkillListManager.getNum() && m_Line != SkillListManager.getNum() - 1 && m_Line != LINE_NUM - 1
-                && m_Top - LINE_NUM != SkillListManager.getNum()) {
+            if (m_Top + LINE_NUM > g_SkillList.getNum() && m_Line != g_SkillList.getNum() - 1 && m_Line != LINE_NUM - 1
+                && m_Top - LINE_NUM != g_SkillList.getNum()) {
                 m_Line = LINE_NUM - 1;
-                m_Top = SkillListManager.getNum() - LINE_NUM;
-                if (m_Line >= SkillListManager.getNum()) {
-                    m_Line = SkillListManager.getNum() - 1;
-                } else if (SkillListManager.getNum() <= LINE_NUM) {
+                m_Top = g_SkillList.getNum() - LINE_NUM;
+                if (m_Line >= g_SkillList.getNum()) {
+                    m_Line = g_SkillList.getNum() - 1;
+                } else if (g_SkillList.getNum() <= LINE_NUM) {
                     m_Line = 0;
                 }
                 if (m_Top < 0) {
                     m_Top = 0;
                 }
-            } else if (m_Top + LINE_NUM >= SkillListManager.getNum()) {
+            } else if (m_Top + LINE_NUM >= g_SkillList.getNum()) {
                 m_Line = 0;
                 m_Top = 0;
             }
@@ -335,9 +335,9 @@ void cSubScrWaza::control() {
                     m_Top = 0;
                 } else {
                     m_Line = LINE_NUM - 1;
-                    m_Top = SkillListManager.getNum() - LINE_NUM;
-                    if (m_Line >= SkillListManager.getNum()) {
-                        m_Line = SkillListManager.getNum() - 1;
+                    m_Top = g_SkillList.getNum() - LINE_NUM;
+                    if (m_Line >= g_SkillList.getNum()) {
+                        m_Line = g_SkillList.getNum() - 1;
                     }
                     if (m_Top < 0) {
                         m_Top = 0;
@@ -357,7 +357,7 @@ void cSubScrWaza::control() {
             if (m_pListWork[LIST_NAME + m_Line]->m_TexNo == TEX_NAME_SET) {
                 int isFound = 0;
                 for (u32 i = 0; i < CoreSave.getComboMax(0); i++) {
-                    pData = SkillListManager.GetSaveData(m_Top + m_Line);
+                    pData = g_SkillList.GetSaveData(m_Top + m_Line);
                     if (!pData) {
                         break;
                     }
@@ -373,7 +373,7 @@ void cSubScrWaza::control() {
                 }
                 if (!isFound) {
                     for (u32 i = 1; i < KEY_NUM + 1; i++) {
-                        pData = SkillListManager.GetSaveData(m_Top + m_Line);
+                        pData = g_SkillList.GetSaveData(m_Top + m_Line);
                         if (!pData) {
                             break;
                         }
@@ -389,7 +389,7 @@ void cSubScrWaza::control() {
                 }
             }
             if (m_Page == PAGE_COMBO) {
-                pData = SkillListManager.GetSaveData(m_Top + m_Line);
+                pData = g_SkillList.GetSaveData(m_Top + m_Line);
                 if (!pData) {
                     break;
                 }
@@ -403,14 +403,14 @@ void cSubScrWaza::control() {
                     m_Cursor = STEP_COMBO;
                 }
             } else {
-                pData = SkillListManager.GetSaveData(m_Top + m_Line);
+                pData = g_SkillList.GetSaveData(m_Top + m_Line);
                 if (!pData) {
                     break;
                 }
                 CoreSave.setCombo(m_Select + 1, 0, (PL_SKILL)pData->m_SkillNo, 0);
                 m_Cursor = STEP_COMBO;
             }
-            SkillListManager.dropNewData(m_Top + m_Line);
+            g_SkillList.dropNewData(m_Top + m_Line);
         }
         if (Sys.m_Key.m_Push & KEY_MENU_CANCEL) {
             Snd.SeCall(SE_BLK_0, SE_NO_CANCEL, -1, -1, 0, 0);
@@ -438,7 +438,7 @@ void cSubScrWaza::setNext() {
 
 void cSubScrWaza::setSkillKind(u16 skill) {
     u8 num = 0;
-    SKILL_DATA *pData = SkillListManager.GetData(skill);
+    SKILL_DATA *pData = g_SkillList.GetData(skill);
     if (!pData) {
         return;
     }

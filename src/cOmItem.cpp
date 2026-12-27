@@ -618,7 +618,7 @@ void cOmItem::R0_wait() {
                 getCockpit()->m_Scroll.OnScroll(no, 0);
             } else {
                 PL_SKILL skill = (PL_SKILL)(m_DropItem - OBJ_ID_ITEM_SKILL);
-                SkillListManager.AddSkill(skill, 1);
+                g_SkillList.AddSkill(skill, 1);
                 getCockpit()->m_Scroll.OnScroll(skill, 1);
             }
             m_Rno2++;

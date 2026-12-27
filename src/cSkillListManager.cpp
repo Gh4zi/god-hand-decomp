@@ -2,7 +2,7 @@
 #include "string.h"
 #include "Sys.h"
 
-cSkillListManager SkillListManager;
+cSkillListManager g_SkillList;
 
 /* a blow that the player has from the beginning. GUESS: the name */
 static inline void addFirstSkill(cSkillListManager *pList, int skill) {
@@ -17,6 +17,10 @@ cSkillListManager::cSkillListManager() {
     m_pTable = 0;
     memset(&m_Head, 0, sizeof(m_Head));
     memset(m_List, 0, sizeof(m_List));
+}
+
+cSkillListManager::~cSkillListManager() {
+    AllRelease();
 }
 
 void cSkillListManager::AllRelease() {
@@ -131,11 +135,11 @@ void cSkillListManager::RenewList(u8 type) {
                 CoreSave.setSkill((PL_SKILL)i, SKILL_NONE);
             }
             break;
-        case LIST_NOT_FLAG_2:
-            Renew_List_Flag((PL_SKILL)i, num, SKILL_DATA::FLAG_2, 1);
+        case LIST_PUNCH:
+            Renew_List_Flag((PL_SKILL)i, num, SKILL_DATA::FLAG_PUNCH, 1);
             break;
-        case LIST_FLAG_2:
-            Renew_List_Flag((PL_SKILL)i, num, SKILL_DATA::FLAG_2, 0);
+        case LIST_KICK:
+            Renew_List_Flag((PL_SKILL)i, num, SKILL_DATA::FLAG_PUNCH, 0);
             break;
         case LIST_KIND_1:
             Renew_List_Flag((PL_SKILL)i, num, SKILL_DATA::FLAG_KIND_1, 1);
@@ -211,6 +215,37 @@ void cSkillListManager::Renew_List_Flag(PL_SKILL skill, u32 &num, u32 flag, u8 o
     }
 }
 
+/* By the number of the blow. GUESS: the game removed this function; known is its copy in the room r000 */
+void cSkillListManager::DataSort_DataNo() {
+    if (!m_pTable || !m_Num) {
+        return;
+    }
+    int isChange;
+    do {
+        u32 i;
+        isChange = 0;
+        for (i = 0; i < m_Num - 1; i++) {
+            if (m_pTable[m_List[i]].m_SkillNo > m_pTable[m_List[i + 1]].m_SkillNo) {
+                s8 skill = m_List[i];
+                m_List[i] = m_List[i + 1];
+                m_List[i + 1] = skill;
+                isChange = 1;
+            }
+        }
+        if (!isChange) {
+            break;
+        }
+        for (; i > 1; i--) {
+            if (m_pTable[m_List[i]].m_SkillNo < m_pTable[m_List[i - 1]].m_SkillNo) {
+                s8 skill = m_List[i];
+                m_List[i] = m_List[i - 1];
+                m_List[i - 1] = skill;
+                isChange = 1;
+            }
+        }
+    } while (isChange);
+}
+
 void cSkillListManager::DataSort_SortNo() {
     if (!m_pTable || !m_Num) {
         return;
@@ -232,6 +267,196 @@ void cSkillListManager::DataSort_SortNo() {
         }
         for (; i > 1; i--) {
             if (m_pTable[m_List[i]].m_SortNo < m_pTable[m_List[i - 1]].m_SortNo) {
+                s8 skill = m_List[i];
+                m_List[i] = m_List[i - 1];
+                m_List[i - 1] = skill;
+                isChange = 1;
+            }
+        }
+    } while (isChange);
+}
+
+/* By the number of the name. GUESS: the game removed this function; known is its copy in the room r000 */
+void cSkillListManager::DataSort_FontNo() {
+    if (!m_pTable || !m_Num) {
+        return;
+    }
+    int isChange;
+    do {
+        u32 i;
+        isChange = 0;
+        for (i = 0; i < m_Num - 1; i++) {
+            if (m_pTable[m_List[i]].m_NameNo > m_pTable[m_List[i + 1]].m_NameNo) {
+                s8 skill = m_List[i];
+                m_List[i] = m_List[i + 1];
+                m_List[i + 1] = skill;
+                isChange = 1;
+            }
+        }
+        if (!isChange) {
+            break;
+        }
+        for (; i > 1; i--) {
+            if (m_pTable[m_List[i]].m_NameNo < m_pTable[m_List[i - 1]].m_NameNo) {
+                s8 skill = m_List[i];
+                m_List[i] = m_List[i - 1];
+                m_List[i - 1] = skill;
+                isChange = 1;
+            }
+        }
+    } while (isChange);
+}
+
+/* Those with FLAG_4 last. GUESS: the game removed this function; known is its copy in the room r000 */
+void cSkillListManager::DataSort_TtoS() {
+    DataSort_DataNo();
+    if (!m_pTable || !m_Num) {
+        return;
+    }
+    int isChange;
+    do {
+        u32 i;
+        isChange = 0;
+        for (i = 0; i < m_Num - 1; i++) {
+            if ((m_pTable[m_List[i]].m_Flag & SKILL_DATA::FLAG_4) && !(m_pTable[m_List[i + 1]].m_Flag & SKILL_DATA::FLAG_4)) {
+                s8 skill = m_List[i];
+                m_List[i] = m_List[i + 1];
+                m_List[i + 1] = skill;
+                isChange = 1;
+            }
+        }
+        if (!isChange) {
+            break;
+        }
+        for (; i > 1; i--) {
+            if (!(m_pTable[m_List[i]].m_Flag & SKILL_DATA::FLAG_4) && (m_pTable[m_List[i - 1]].m_Flag & SKILL_DATA::FLAG_4)) {
+                s8 skill = m_List[i];
+                m_List[i] = m_List[i - 1];
+                m_List[i - 1] = skill;
+                isChange = 1;
+            }
+        }
+    } while (isChange);
+}
+
+/* Those with FLAG_4 first. GUESS: the game removed this function; known is its copy in the room r000 */
+void cSkillListManager::DataSort_StoT() {
+    DataSort_DataNo();
+    if (!m_pTable || !m_Num) {
+        return;
+    }
+    int isChange;
+    do {
+        u32 i;
+        isChange = 0;
+        for (i = 0; i < m_Num - 1; i++) {
+            if (!(m_pTable[m_List[i]].m_Flag & SKILL_DATA::FLAG_4) && (m_pTable[m_List[i + 1]].m_Flag & SKILL_DATA::FLAG_4)) {
+                s8 skill = m_List[i];
+                m_List[i] = m_List[i + 1];
+                m_List[i + 1] = skill;
+                isChange = 1;
+            }
+        }
+        if (!isChange) {
+            break;
+        }
+        for (; i > 1; i--) {
+            if ((m_pTable[m_List[i]].m_Flag & SKILL_DATA::FLAG_4) && !(m_pTable[m_List[i - 1]].m_Flag & SKILL_DATA::FLAG_4)) {
+                s8 skill = m_List[i];
+                m_List[i] = m_List[i - 1];
+                m_List[i - 1] = skill;
+                isChange = 1;
+            }
+        }
+    } while (isChange);
+}
+
+/* The kicks first. GUESS: the game removed this function; known is its copy in the room r000 */
+void cSkillListManager::DataSort_KtoP() {
+    DataSort_SortNo();
+    if (!m_pTable || !m_Num) {
+        return;
+    }
+    int isChange;
+    do {
+        u32 i;
+        isChange = 0;
+        for (i = 0; i < m_Num - 1; i++) {
+            if ((m_pTable[m_List[i]].m_Flag & SKILL_DATA::FLAG_PUNCH) && !(m_pTable[m_List[i + 1]].m_Flag & SKILL_DATA::FLAG_PUNCH)) {
+                s8 skill = m_List[i];
+                m_List[i] = m_List[i + 1];
+                m_List[i + 1] = skill;
+                isChange = 1;
+            }
+        }
+        if (!isChange) {
+            break;
+        }
+        for (; i > 1; i--) {
+            if (!(m_pTable[m_List[i]].m_Flag & SKILL_DATA::FLAG_PUNCH) && (m_pTable[m_List[i - 1]].m_Flag & SKILL_DATA::FLAG_PUNCH)) {
+                s8 skill = m_List[i];
+                m_List[i] = m_List[i - 1];
+                m_List[i - 1] = skill;
+                isChange = 1;
+            }
+        }
+    } while (isChange);
+}
+
+/* The punches first. GUESS: the game removed this function; known is its copy in the room r000 */
+void cSkillListManager::DataSort_PtoK() {
+    DataSort_SortNo();
+    if (!m_pTable || !m_Num) {
+        return;
+    }
+    int isChange;
+    do {
+        u32 i;
+        isChange = 0;
+        for (i = 0; i < m_Num - 1; i++) {
+            if (!(m_pTable[m_List[i]].m_Flag & SKILL_DATA::FLAG_PUNCH) && (m_pTable[m_List[i + 1]].m_Flag & SKILL_DATA::FLAG_PUNCH)) {
+                s8 skill = m_List[i];
+                m_List[i] = m_List[i + 1];
+                m_List[i + 1] = skill;
+                isChange = 1;
+            }
+        }
+        if (!isChange) {
+            break;
+        }
+        for (; i > 1; i--) {
+            if ((m_pTable[m_List[i]].m_Flag & SKILL_DATA::FLAG_PUNCH) && !(m_pTable[m_List[i - 1]].m_Flag & SKILL_DATA::FLAG_PUNCH)) {
+                s8 skill = m_List[i];
+                m_List[i] = m_List[i - 1];
+                m_List[i - 1] = skill;
+                isChange = 1;
+            }
+        }
+    } while (isChange);
+}
+
+/* By the price. GUESS: the game removed this function; known is its copy in the room r000 */
+void cSkillListManager::DataSort_Price() {
+    if (!m_pTable || !m_Num) {
+        return;
+    }
+    int isChange;
+    do {
+        u32 i;
+        isChange = 0;
+        for (i = 0; i < m_Num - 1; i++) {
+            if (m_pTable[m_List[i]].m_Price > m_pTable[m_List[i + 1]].m_Price) {
+                s8 skill = m_List[i];
+                m_List[i] = m_List[i + 1];
+                m_List[i + 1] = skill;
+                isChange = 1;
+            }
+        }
+        if (!isChange) {
+            break;
+        }
+        for (; i > 1; i--) {
+            if (m_pTable[m_List[i]].m_Price < m_pTable[m_List[i - 1]].m_Price) {
                 s8 skill = m_List[i];
                 m_List[i] = m_List[i - 1];
                 m_List[i - 1] = skill;
@@ -272,8 +497,35 @@ void cSkillListManager::AddListSkill(int no, u8 value) {
     }
 }
 
+/* Takes a blow from the player. GUESS: the game removed this function; known is its copy in the room r000 */
+void cSkillListManager::SubSkill(PL_SKILL skill) {
+    if (m_pTable) {
+        CoreSave.setSkill(skill, SKILL_NONE);
+    }
+}
+
 void cSkillListManager::SubListSkill(int no) {
     if (m_pTable) {
         CoreSave.setSkill((PL_SKILL)m_List[no], SKILL_NONE);
     }
+}
+
+/* The price of all blows of the shop that are in the combos. GUESS: the game removed this function; known is its copy in the room r000 */
+u32 cSkillListManager::GetShopGold() {
+    if (!m_pTable) {
+        return 0;
+    }
+    u32 gold = 0;
+    int i = 0;
+    for (i = 0; i < CoreSave.getComboST(); i++) {
+        if (CoreSave.getSkill((PL_SKILL)CoreSave.getCombo(0, i)) == SKILL_SHOP) {
+            gold += m_pTable[CoreSave.getCombo(0, i)].m_Price;
+        }
+    }
+    for (i = 0; i < 6; i++) {
+        if (CoreSave.getSkill((PL_SKILL)CoreSave.getCombo(i + 1, 0)) == SKILL_SHOP) {
+            gold += m_pTable[CoreSave.getCombo(i + 1, 0)].m_Price;
+        }
+    }
+    return gold;
 }
