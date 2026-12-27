@@ -31,3 +31,16 @@ main,0x1d6460,SetLoseMove__11BlackJackIdUs,ours
 main,0x1d65b0,SetDrawMove__11BlackJackIdUs,ours
 main,0x1d6700,SetBlackJackMove__11BlackJackIdUs,ours
 main,0x1d6850,SetFiveCardMove__11BlackJackIdUs,ours
+main,0x1d69a0,SetPlayerPointDisp__11BlackJackIdb,ours
+main,0x1d69e8,SetDealerPointDisp__11BlackJackIdb,ours
+main,0x1d6a30,SetDealerPoint__11BlackJackIdi,ours
+main,0x1d6a50,SetPlayerPoint__11BlackJackIdi,ours
+main,0x1d6a70,SetFilter__11BlackJackIdUc,ours
+main,0x1d6bc0,SetPlayerBustDisp__11BlackJackIdb,ours
+main,0x1d6be0,SetPlayerBlackJackDisp__11BlackJackIdb,ours
+main,0x1d6c28,SetPlayerFiveCardDisp__11BlackJackIdb,ours
+main,0x1d6c70,SetDealerBustDisp__11BlackJackIdb,ours
+main,0x1d6c90,SetDealerBlackJackDisp__11BlackJackIdb,ours
+main,0x1d6cd8,SetDealerFiveCardDisp__11BlackJackIdb,ours
+main,0x1d6d20,SetBetFront__11BlackJackIdb,ours
+main,0x1d6d68,SetGoldFront__11BlackJackIdb,ours

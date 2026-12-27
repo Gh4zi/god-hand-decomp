@@ -70,9 +70,9 @@ void BlackJackId::SetDisp(int no, bool isDisp) {
 
 void BlackJackId::SetDefaultDisp() {
     SetDisp(WORK_ALL, false);
-    SetDisp(1, true);
+    SetDisp(WORK_BET_NAME, true);
     SetDisp(WORK_BET_NO, true);
-    SetDisp(3, true);
+    SetDisp(WORK_GOLD_NAME, true);
     SetDisp(WORK_GOLD_NO, true);
     SetDisp(WORK_MAX_BET, true);
     SetDisp(WORK_BET, true);
@@ -655,5 +655,99 @@ void BlackJackId::SetFiveCardMove(u16 move) {
         SetDisp(WORK_FIVE_CARD, true);
         break;
     }
+    }
+}
+
+void BlackJackId::SetPlayerPointDisp(bool isDisp) {
+    SetDisp(WORK_PLAYER_POINT_NAME, isDisp);
+    SetDisp(WORK_PLAYER_POINT, isDisp);
+}
+
+void BlackJackId::SetDealerPointDisp(bool isDisp) {
+    SetDisp(WORK_DEALER_POINT_NAME, isDisp);
+    SetDisp(WORK_DEALER_POINT, isDisp);
+}
+
+void BlackJackId::SetDealerPoint(int point) {
+    m_Work[WORK_DEALER_POINT].SetNumber(point);
+}
+
+void BlackJackId::SetPlayerPoint(int point) {
+    m_Work[WORK_PLAYER_POINT].SetNumber(point);
+}
+
+void BlackJackId::SetFilter(u8 state) {
+    switch (state) {
+    case FILTER_OFF:
+        m_Work[WORK_FILTER].ResetColorAnim();
+        SetDisp(WORK_FILTER, false);
+        break;
+    case FILTER_IN: {
+        COL from;
+        COL to;
+        from.r = from.g = from.b = 0x80;
+        from.a = 0;
+        to.r = to.g = to.b = 0x80;
+        to.a = 0x40;
+        m_Work[WORK_FILTER].SetColorAnimNormal(from, to, 2);
+        SetDisp(WORK_FILTER, true);
+        break;
+    }
+    case FILTER_AWAY: {
+        COL to;
+        to.r = to.g = to.b = 0x80;
+        to.a = 0;
+        m_Work[WORK_FILTER].SetColorAnimNormal(to, 2);
+        SetDisp(WORK_FILTER, true);
+        break;
+    }
+    }
+}
+
+void BlackJackId::SetPlayerBustDisp(bool isDisp) {
+    SetDisp(WORK_PLAYER_BUST, isDisp);
+}
+
+void BlackJackId::SetPlayerBlackJackDisp(bool isDisp) {
+    SetDisp(WORK_PLAYER_BLACK_JACK, isDisp);
+    SetDisp(WORK_PLAYER_BLACK_JACK + 1, isDisp);
+}
+
+void BlackJackId::SetPlayerFiveCardDisp(bool isDisp) {
+    SetDisp(WORK_PLAYER_FIVE_CARD, isDisp);
+    SetDisp(WORK_PLAYER_FIVE_CARD + 1, isDisp);
+}
+
+void BlackJackId::SetDealerBustDisp(bool isDisp) {
+    SetDisp(WORK_DEALER_BUST, isDisp);
+}
+
+void BlackJackId::SetDealerBlackJackDisp(bool isDisp) {
+    SetDisp(WORK_DEALER_BLACK_JACK, isDisp);
+    SetDisp(WORK_DEALER_BLACK_JACK + 1, isDisp);
+}
+
+void BlackJackId::SetDealerFiveCardDisp(bool isDisp) {
+    SetDisp(WORK_DEALER_FIVE_CARD, isDisp);
+    SetDisp(WORK_DEALER_FIVE_CARD + 1, isDisp);
+}
+
+void BlackJackId::SetBetFront(bool isFront) {
+    if (isFront) {
+        m_Work[WORK_BET_NAME].SetLayer(LAYER_FRONT);
+        m_Work[WORK_BET_NO].SetLayer(LAYER_FRONT + 1);
+    } else {
+        m_Work[WORK_BET_NAME].ResetLayer();
+        m_Work[WORK_BET_NO].ResetLayer();
+    }
+}
+
+void BlackJackId::SetGoldFront(bool isFront) {
+    if (isFront) {
+        m_Work[WORK_GOLD_NAME].SetLayer(LAYER_FRONT);
+        m_Work[WORK_GOLD_NO].SetLayer(LAYER_FRONT + 1);
+    } else {
+        m_Work[WORK_GOLD_NAME].ResetLayer();
+        m_Work[WORK_GOLD_NO].ResetLayer();
     }
 }

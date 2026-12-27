@@ -50,6 +50,12 @@ public:
     void SetScaleXAnimNormal(f32 from, f32 to, u16 frames); /* GUESS: the name; the height stays */
     void SetScaleAnimSin(f32 from, f32 to, u16 frames);
     void ResetScaleAnim();
+    void SetLayer(u8 layer) {
+        m_pWork->m_Layer = layer;
+    }
+    void ResetLayer() {
+        m_pWork->m_Layer = m_Layer;
+    }
 
     int field_0x00;        /* 0x00 */
     cIDWork *m_pWork;      /* 0x04 */

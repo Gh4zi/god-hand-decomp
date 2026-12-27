@@ -20,7 +20,9 @@ public:
 
     /* m_Work */
     enum {
+        WORK_BET_NAME = 1,
         WORK_BET_NO = 2,
+        WORK_GOLD_NAME = 3,
         WORK_GOLD_NO = 4,
         WORK_STAND_LIGHT = 5,
         WORK_STAND = 6,
@@ -41,12 +43,21 @@ public:
         WORK_DRAW = 22,
         WORK_BLACK_JACK = 23,
         WORK_FIVE_CARD = 24,
+        WORK_DEALER_POINT_NAME = 26,
         WORK_DEALER_POINT = 27,
+        WORK_PLAYER_POINT_NAME = 28,
         WORK_PLAYER_POINT = 29,
+        WORK_FILTER = 30, /* darkens the table under a result */
+        WORK_DEALER_BUST = 31,
+        WORK_PLAYER_BUST = 32,
         WORK_EXIT_LIGHT = 33,
         WORK_EXIT = 34,
         WORK_BET_OFF = 35,
-        WORK_MAX_BET_OFF = 36
+        WORK_MAX_BET_OFF = 36,
+        WORK_DEALER_BLACK_JACK = 37, /* these have two parts each */
+        WORK_DEALER_FIVE_CARD = 39,
+        WORK_PLAYER_BLACK_JACK = 41,
+        WORK_PLAYER_FIVE_CARD = 43
     };
 
     /* a button */
@@ -64,6 +75,17 @@ public:
         MOVE_AWAY,
         MOVE_IN_OFF,          /* a button that cannot be chosen */
         MOVE_FADE = MOVE_IN_OFF /* a result appears where it stands */
+    };
+
+    /* SetFilter */
+    enum {
+        FILTER_OFF,
+        FILTER_IN,
+        FILTER_AWAY
+    };
+
+    enum {
+        LAYER_FRONT = 3 /* in front of WORK_FILTER */
     };
 
     BlackJackId();
@@ -101,8 +123,19 @@ public:
     void SetDrawMove(u16 move);
     void SetBlackJackMove(u16 move);
     void SetFiveCardMove(u16 move);
+    void SetPlayerPointDisp(bool isDisp);
+    void SetDealerPointDisp(bool isDisp);
     void SetDealerPoint(int point);
     void SetPlayerPoint(int point);
+    void SetFilter(u8 state);
+    void SetPlayerBustDisp(bool isDisp);
+    void SetPlayerBlackJackDisp(bool isDisp);
+    void SetPlayerFiveCardDisp(bool isDisp);
+    void SetDealerBustDisp(bool isDisp);
+    void SetDealerBlackJackDisp(bool isDisp);
+    void SetDealerFiveCardDisp(bool isDisp);
+    void SetBetFront(bool isFront);
+    void SetGoldFront(bool isFront);
 
     int field_0x0000;              /* 0x0000 */
     cIDBase m_Id;                  /* 0x0010 */
