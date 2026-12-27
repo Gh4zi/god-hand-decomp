@@ -1,8 +1,10 @@
-/* 66.25%, 1760 instructions for 1729; both halves (with and without a colour for each corner) read and in the right shape. Open, in the order to do it:
+/* 76.93%, 1734 instructions for 1729; both halves (with and without a colour for each corner) read and in the right shape. Open, in the order to do it:
    - the packet should be in $fp (here on the stack), the frame is 0x10 too large; ours keeps &side (sp + 0x70) in an $s register for the whole loop, the game sets it before each call.
    - the number of XYZ in the first half: `beqz; li 5; li 0xD` in the game, movn here: a value first and an `if` behind it.
    - the place i * 0x60 in the loop is multiplied here, counted up in the game.
-   Proven: bool isDepth and isMasked, `type` by if / else, the test of the screen written out, VIF1_NOP before the tag. */
+   Proven: bool isDepth and isMasked, `type` by if / else, the test of the screen written out, VIF1_NOP before the tag.
+   Taken from `esp37::Trans` (97%, almost the same text): the test of a corner as if / else with x and y, pointSize before size, the last registers through a u64 *.
+   Include: cCamera.h, display.h, texture.h, cModel.h. */
 void espStrip::Trans() {
     if (m_Flag & FLAG_HIDE) {
         return;
@@ -16,8 +18,8 @@ void espStrip::Trans() {
     }
     f32 rate = getFadeRate();
     if (m_StripFlag & STRIP_COLORS) {
-        u32 size = m_PointNum * sizeof(ESP_STRIP_COLOR_PACKET::POINT) + 0xC0;
         u32 pointSize = m_PointNum * sizeof(ESP_STRIP_COLOR_PACKET::POINT) + 0x30;
+        u32 size = m_PointNum * sizeof(ESP_STRIP_COLOR_PACKET::POINT) + 0xC0;
         ESP_STRIP_COLOR_PACKET *pPacket;
         if (Sys.m_FrameNo & 1) {
             pPacket = m_pColorPacket[0];
@@ -149,12 +151,21 @@ void espStrip::Trans() {
             sceVu0ApplyMatrix(screen, mtx, pos);
             sceVu0DivVector(screen, screen, screen[3]);
             sceVu0FTOI4Vector(place, screen);
-            if (place[2] < 0 || place[0] >> 4 < 0x400 - DISPLAY_W / 2 || place[0] >> 4 > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || place[1] >> 4 < DISPLAY_TOP - 0x400 ||
-                place[1] >> 4 > DISPLAY_TOP + DISPLAY_H + 0x400) {
+            if (place[2] < 0) {
                 outFlag |= 1;
+            } else {
+                int x = place[0] >> 4;
+                int y = place[1] >> 4;
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                    outFlag |= 1;
+                }
             }
             pPoints->point[i].side[0].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
-            pPoints->point[i].side[0].xyz.addr = outFlag & 7 ? SCE_GS_XYZ3 : SCE_GS_XYZ2;
+            if (outFlag & 7) {
+                pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ3;
+            } else {
+                pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ2;
+            }
             outFlag <<= 1;
             if (m_StripFlag & STRIP_SECOND_ROW) {
                 pos = m_pPoint2[i];
@@ -167,12 +178,21 @@ void espStrip::Trans() {
             sceVu0ApplyMatrix(screen, mtx, pos);
             sceVu0DivVector(screen, screen, screen[3]);
             sceVu0FTOI4Vector(place, screen);
-            if (place[2] < 0 || place[0] >> 4 < 0x400 - DISPLAY_W / 2 || place[0] >> 4 > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || place[1] >> 4 < DISPLAY_TOP - 0x400 ||
-                place[1] >> 4 > DISPLAY_TOP + DISPLAY_H + 0x400) {
+            if (place[2] < 0) {
                 outFlag |= 1;
+            } else {
+                int x = place[0] >> 4;
+                int y = place[1] >> 4;
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                    outFlag |= 1;
+                }
             }
             pPoints->point[i].side[1].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
-            pPoints->point[i].side[1].xyz.addr = outFlag & 7 ? SCE_GS_XYZ3 : SCE_GS_XYZ2;
+            if (outFlag & 7) {
+                pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ3;
+            } else {
+                pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ2;
+            }
             outFlag <<= 1;
         }
         if (m_StripFlag & STRIP_PICTURE) {
@@ -200,15 +220,13 @@ void espStrip::Trans() {
                 pPacket->points.point[i].side[0].st.t = pPacket->points.point[i].side[1].st.t = scroll + t + dt * i / (m_PointNum - 1) * m_RepeatT;
             }
         }
-        ESP_STRIP_END *pEnd = (ESP_STRIP_END *)&pPacket->points.point[m_PointNum];
-        pEnd->zbuf.data = SCE_GS_SET_ZBUF(0xF8, 0xA, 0);
-        pEnd->zbuf.addr = SCE_GS_ZBUF_1;
-        pEnd->frame.data = SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0);
-        pEnd->frame.addr = SCE_GS_FRAME_1;
+        u64 *pReg = (u64 *)&pPacket->points.point[m_PointNum];
+        putPacketReg(pReg, SCE_GS_SET_ZBUF(0xF8, 0xA, 0), SCE_GS_ZBUF_1);
+        putPacketReg(pReg, SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0), SCE_GS_FRAME_1);
         addOt(z, pPacket, 0);
     } else {
-        u32 size = m_PointNum * sizeof(ESP_STRIP_PACKET::POINT) + 0xC0;
         u32 pointSize = m_PointNum * sizeof(ESP_STRIP_PACKET::POINT) + 0x30;
+        u32 size = m_PointNum * sizeof(ESP_STRIP_PACKET::POINT) + 0xC0;
         ESP_STRIP_PACKET *pPacket;
         if (Sys.m_FrameNo & 1) {
             pPacket = m_pPacket[0];
@@ -344,9 +362,14 @@ void espStrip::Trans() {
             sceVu0ApplyMatrix(screen, mtx, pos);
             sceVu0DivVector(screen, screen, screen[3]);
             sceVu0FTOI4Vector(place, screen);
-            if (place[2] < 0 || place[0] >> 4 < 0x400 - DISPLAY_W / 2 || place[0] >> 4 > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || place[1] >> 4 < DISPLAY_TOP - 0x400 ||
-                place[1] >> 4 > DISPLAY_TOP + DISPLAY_H + 0x400) {
+            if (place[2] < 0) {
                 outFlag |= 1;
+            } else {
+                int x = place[0] >> 4;
+                int y = place[1] >> 4;
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                    outFlag |= 1;
+                }
             }
             pPoints->point[i].side[0].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
             if (outFlag & 7) {
@@ -366,9 +389,14 @@ void espStrip::Trans() {
             sceVu0ApplyMatrix(screen, mtx, pos);
             sceVu0DivVector(screen, screen, screen[3]);
             sceVu0FTOI4Vector(place, screen);
-            if (place[2] < 0 || place[0] >> 4 < 0x400 - DISPLAY_W / 2 || place[0] >> 4 > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || place[1] >> 4 < DISPLAY_TOP - 0x400 ||
-                place[1] >> 4 > DISPLAY_TOP + DISPLAY_H + 0x400) {
+            if (place[2] < 0) {
                 outFlag |= 1;
+            } else {
+                int x = place[0] >> 4;
+                int y = place[1] >> 4;
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                    outFlag |= 1;
+                }
             }
             pPoints->point[i].side[1].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
             if (outFlag & 7) {
@@ -404,11 +432,9 @@ void espStrip::Trans() {
                 pPacket->points.point[i].side[1].st.addr = SCE_GS_ST;
             }
         }
-        ESP_STRIP_END *pEnd = (ESP_STRIP_END *)&pPacket->points.point[m_PointNum];
-        pEnd->zbuf.data = SCE_GS_SET_ZBUF(0xF8, 0xA, 0);
-        pEnd->zbuf.addr = SCE_GS_ZBUF_1;
-        pEnd->frame.data = SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0);
-        pEnd->frame.addr = SCE_GS_FRAME_1;
+        u64 *pReg = (u64 *)&pPacket->points.point[m_PointNum];
+        putPacketReg(pReg, SCE_GS_SET_ZBUF(0xF8, 0xA, 0), SCE_GS_ZBUF_1);
+        putPacketReg(pReg, SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0), SCE_GS_FRAME_1);
         addOt(z, pPacket, 0);
     }
 }
