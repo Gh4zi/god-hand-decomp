@@ -3,6 +3,9 @@
    is stored before "1" and "0": in the game its pseudo register is made later than those of the other arrays.
    Proven by loops.py: the loop needs 210 or more instructions for loop.c, so that 0.0f and the numbers 3 and 4 stay inside; e6() is only a stand-in that
    adds them (the test of a flag of the room goes through several inline functions that return bool). m_Time is counted by an inline function.
+   Calculated (gcse.py, loops.py): the place of humans[] comes last only with a table of 309 or 359 (614 to 617 or 714 to 717 instructions). With `bool` through four plain inline
+   functions (614, table 309) all places are right, 96.6%; then the loop has 204 instructions and 210 are needed: 6 to 10 more in the loop, as many fewer behind it.
+   512 mixtures of the depth of the test in the first loop, in the `if` and behind the loop were tried: none has both.
    Excluded: goto, do, for, the tests in one ||, the order of the two arrays, humans[i] through a pointer or a reference. */
 static inline bool ckEv3(int no) { return ckEventFlag(no); }
 static inline void subTime2(f32 rate) { Room()->m_Time -= rate; }

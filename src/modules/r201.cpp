@@ -48,13 +48,13 @@ enum {
 
 /* the flags of the room */
 enum {
-    ROOM_FLAG_LOCK_FIRST = 0x80000000,   /* the door of the first part is unlocked */
-    ROOM_FLAG_LOCK_MACHINE = 0x40000000, /* that of the second part */
-    ROOM_FLAG_EM_FIRST = 0x20000000,     /* the enemies of the first part have started */
-    ROOM_FLAG_MACHINE = 0x10000000,      /* the machine has started */
-    ROOM_FLAG_BROKEN = 0x08000000,       /* both arms are broken */
-    ROOM_FLAG_EM_ADD = 0x04000000,       /* more enemies come */
-    ROOM_FLAG_FACE_DOOR = 0x01000000     /* the door with the face is closed */
+    ROOM_FLAG_LOCK_FIRST = 0,   /* the door of the first part is unlocked */
+    ROOM_FLAG_LOCK_MACHINE = 1, /* that of the second part */
+    ROOM_FLAG_EM_FIRST = 2,     /* the enemies of the first part have started */
+    ROOM_FLAG_MACHINE = 3,      /* the machine has started */
+    ROOM_FLAG_BROKEN = 4,       /* both arms are broken */
+    ROOM_FLAG_EM_ADD = 5,       /* more enemies come */
+    ROOM_FLAG_FACE_DOOR = 7     /* the door with the face is closed */
 };
 
 /* the bits of Sys.m_Flag5ec */
@@ -102,7 +102,7 @@ static int s_EndTimer = 120;
 static void taskPartFirst(void *arg);
 static void taskPartMachine(void *arg);
 static void taskFirst();
-extern "C" void func_00001248(void);
+static void taskMachine();
 static void taskFirstStart();
 static void taskMachineStart();
 static void taskAddPair();
@@ -182,7 +182,7 @@ void R201Init() {
     g_SceAt.AtDataSet_exec(AT_TO_FIRST_BACK, -1, (void *)taskPartFirst, (void *)1, AREA_TRG_NONE);
     g_SceAt.AtDataSet_exec(AT_TO_MACHINE, -1, (void *)taskPartMachine, (void *)0, AREA_TRG_NONE);
     g_SceAt.AtDataSet_exec(AT_TO_MACHINE_BACK, -1, (void *)taskPartMachine, (void *)1, AREA_TRG_NONE);
-    g_SceAt.AtDataSet_exec(AT_MACHINE, -1, (void *)func_00001248, 0, AREA_TRG_NONE);
+    g_SceAt.AtDataSet_exec(AT_MACHINE, -1, (void *)taskMachine, 0, AREA_TRG_NONE);
     g_SceAt.AtDataSet_exec(AT_FACE_DOOR, -1, (void *)taskFaceDoor, 0, AREA_TRG_NONE);
     g_SceAt.AtDataSet_exec(AT_BIT_ON, -1, (void *)taskBitOn, 0, AREA_TRG_NONE);
     g_SceAt.AtDataSet_exec(AT_BIT_OFF, -1, (void *)taskBitOff, 0, AREA_TRG_NONE);
@@ -190,7 +190,7 @@ void R201Init() {
 }
 
 void R201Move() {
-    if (Room()->m_Part == PART_MACHINE && !(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_BROKEN)) {
+    if (Room()->m_Part == PART_MACHINE && !g_RoomSave.ckFlag(ROOM_FLAG_BROKEN)) {
         int num = 0;
         if (Room()->m_pArm[0]) {
             if (bitCk(&Room()->m_pArm[0]->m_ArmFlag, 31)) {
@@ -208,7 +208,7 @@ void R201Move() {
         }
         if (num == cR201::ARM_NUM) {
             if (s_EndTimer-- < 0) {
-                g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_BROKEN;
+                g_RoomSave.onFlag(ROOM_FLAG_BROKEN);
                 Sce()->taskExec(taskDoorOpen, -1);
             }
         }
@@ -253,7 +253,7 @@ static void taskPartFirst(void *arg) {
     g_SceAt.SetDisable(AT_BIT_OFF);
     g_SceAt.SetDisable(AT_FACE_DOOR);
     g_SceAt.SetDisable(AT_PAIR_POS);
-    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_LOCK_FIRST)) {
+    if (!g_RoomSave.ckFlag(ROOM_FLAG_LOCK_FIRST)) {
         g_SceAt.AtDataSet_exec(g_SceAt.getJumpPointAt(JUMP_LOCK_FIRST), -1, (void *)taskLockFirst, 0, AREA_TRG_NONE);
         g_SceAt.SetEnable(AT_KEY_POS);
     } else {
@@ -281,7 +281,7 @@ static void taskPartMachine(void *arg) {
     cVec pos;
     g_SceAt.getCenterPos(AT_BOSS_POS, pos);
     if (Room()->m_pFaceDoor) {
-        if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_FACE_DOOR)) {
+        if (!g_RoomSave.ckFlag(ROOM_FLAG_FACE_DOOR)) {
             g_SceAt.SetEnable(AT_FACE_DOOR);
             Room()->m_pFaceDoor->setOpenFix();
         } else {
@@ -291,7 +291,7 @@ static void taskPartMachine(void *arg) {
         Room()->m_pFaceDoor->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
     }
     if (Room()->m_pDoorLeft) {
-        if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_BROKEN) {
+        if (g_RoomSave.ckFlag(ROOM_FLAG_BROKEN)) {
             Room()->m_pDoorLeft->setLock(false);
             Room()->m_pDoorLeft->setOpen(DOOR_OPEN_MINUS, true);
             Room()->m_pDoorLeft->setLock(true);
@@ -303,7 +303,7 @@ static void taskPartMachine(void *arg) {
         Room()->m_pDoorLeft->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
     }
     if (Room()->m_pDoorRight) {
-        if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_BROKEN) {
+        if (g_RoomSave.ckFlag(ROOM_FLAG_BROKEN)) {
             Room()->m_pDoorRight->setLock(false);
             Room()->m_pDoorRight->setOpen(DOOR_OPEN_PLUS, true);
             Room()->m_pDoorRight->setLock(true);
@@ -316,14 +316,14 @@ static void taskPartMachine(void *arg) {
     }
     if (Room()->m_pMachine) {
         Room()->m_pMachine->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
-        if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_BROKEN) {
+        if (g_RoomSave.ckFlag(ROOM_FLAG_BROKEN)) {
             if (Room()->m_pArm[0]) {
                 Room()->m_pArm[0]->setBreak();
             }
             if (Room()->m_pArm[1]) {
                 Room()->m_pArm[1]->setBreak();
             }
-        } else if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_MACHINE) {
+        } else if (g_RoomSave.ckFlag(ROOM_FLAG_MACHINE)) {
             if (Room()->m_pArm[0]) {
                 appearArm(Room()->m_pArm[0]);
             }
@@ -341,7 +341,7 @@ static void taskPartMachine(void *arg) {
     g_EmSet.setEm(boss.m_No);
     g_EmSet.setEm(em0.m_No);
     g_EmSet.setEm(em1.m_No);
-    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_MACHINE)) {
+    if (!g_RoomSave.ckFlag(ROOM_FLAG_MACHINE)) {
         g_EmSet.updateSetDataPos(6, pos);
         g_EmSet.updateSetDataRot(6, -PI / 2.0f);
         boss.setAlphaMode(false);
@@ -352,7 +352,7 @@ static void taskPartMachine(void *arg) {
     g_SceAt.SetEnable(AT_TO_FIRST_BACK);
     g_SceAt.SetDisable(AT_BIT_ON);
     g_SceAt.SetDisable(AT_BIT_OFF);
-    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_BROKEN)) {
+    if (!g_RoomSave.ckFlag(ROOM_FLAG_BROKEN)) {
         g_SceAt.SetEnable(AT_MACHINE);
         g_SceAt.SetEnable(AT_PAIR_POS);
     } else {
@@ -361,7 +361,7 @@ static void taskPartMachine(void *arg) {
     }
     g_SceAt.SetDisable(AT_KEY_POS);
     g_SceAt.SetDisable(g_SceAt.getJumpPointAt(JUMP_2));
-    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_LOCK_MACHINE)) {
+    if (!g_RoomSave.ckFlag(ROOM_FLAG_LOCK_MACHINE)) {
         g_SceAt.AtDataSet_exec(g_SceAt.getJumpPointAt(JUMP_LOCK_MACHINE), -1, (void *)taskLockMachine, 0, AREA_TRG_NONE);
     } else {
         g_SceAt.AtDataReset(g_SceAt.getJumpPointAt(JUMP_LOCK_MACHINE));
@@ -389,10 +389,10 @@ static void taskFirst() {
     cVec pos;
     u32 i;
     int step = FIRST_START;
-    if (bitCk(&g_RoomSave.m_pSave->m_Flag, 29)) {
+    if (g_RoomSave.ckFlag(ROOM_FLAG_EM_FIRST)) {
         step = FIRST_BATTLE;
     }
-    if (bitCk(&g_RoomSave.m_pSave->m_Flag, 31)) {
+    if (g_RoomSave.ckFlag(ROOM_FLAG_LOCK_FIRST)) {
         step = FIRST_END;
     }
     while (Room()->m_Part == PART_FIRST) {
@@ -448,7 +448,7 @@ static void taskFirst() {
     Sce()->exit();
 }
 
-/* the steps of func_00001248, the battle at the machine */
+/* the steps of taskMachine, the battle at the machine */
 enum {
     MACHINE_START,
     MACHINE_SCENE,  /* until the scene is over */
@@ -457,7 +457,88 @@ enum {
     MACHINE_END
 };
 
-INCLUDE_ASM(func_00001248);
+/* GUESS: that it is a function of its own */
+inline void startTask(void (&func)()) { Sce()->taskExec(func, -1); }
+
+static void taskMachine() {
+    cEmWrap add0(7);
+    cEmWrap add1(8);
+    cEmWrap add2(9);
+    cEmWrap add3(10);
+    cEmWrap add4(11);
+    int step = MACHINE_START;
+    int addTimer = 0;
+    int pairTimer = 0;
+    cEmWrap *adds[] = {&add0, &add1, &add2, &add3, &add4};
+    cEmWrap em0(4);
+    cEmWrap em1(5);
+    cEmWrap *ems[] = {&em0, &em1};
+    g_SceAt.SetDisable(AT_MACHINE);
+    if (g_RoomSave.ckFlag(ROOM_FLAG_MACHINE)) {
+        step = MACHINE_BATTLE;
+    }
+    if (g_RoomSave.ckFlag(ROOM_FLAG_EM_ADD)) {
+        step = MACHINE_ADD;
+    }
+    while (Room()->m_Part == PART_MACHINE) {
+        if (g_RoomSave.ckFlag(ROOM_FLAG_BROKEN)) {
+            break;
+        }
+        switch (step) {
+        case MACHINE_START:
+            startTask(taskMachineStart);
+            step = MACHINE_SCENE;
+            break;
+        case MACHINE_SCENE:
+            if (g_RoomSave.ckFlag(ROOM_FLAG_MACHINE)) {
+                step = MACHINE_BATTLE;
+            }
+            break;
+        case MACHINE_BATTLE: {
+            int num = 0;
+            for (u32 i = 0; i < 2; i++) {
+                if (ems[i]->isDead()) {
+                    num++;
+                }
+            }
+            if (num > 0) {
+                addTimer = 2700;
+                step++;
+                g_RoomSave.onFlag(ROOM_FLAG_EM_ADD);
+            }
+            break;
+        }
+        case MACHINE_ADD:
+            if ((u32)g_RoomSave.getFree(FREE_ADD_NUM) < 3) {
+                if (!bitCkTop((u32 *)&g_RoomSave.getFree(FREE_ADD_FLAG), g_RoomSave.getFree(FREE_ADD_NUM))) {
+                    if (addTimer++ > ADD_WAIT_TIME) {
+                        addTimer = 0;
+                        bitOnTop((u32 *)&g_RoomSave.getFree(FREE_ADD_FLAG), g_RoomSave.getFree(FREE_ADD_NUM));
+                        g_EmSet.setEm(adds[g_RoomSave.getFree(FREE_ADD_NUM)]->m_No);
+                        adds[g_RoomSave.getFree(FREE_ADD_NUM)]->setGoto(*Getplayer()->m_pPos, EM00_GOTO_2, 0, 999999.9f);
+                    }
+                } else {
+                    if (adds[g_RoomSave.getFree(FREE_ADD_NUM)]->isDead()) {
+                        g_RoomSave.getFree(FREE_ADD_NUM)++;
+                    }
+                }
+            }
+            if ((u32)g_RoomSave.getFree(FREE_PAIR_NUM) < 6 && getEmNum() < 2) {
+                if (pairTimer++ > ADD_WAIT_TIME) {
+                    pairTimer = 0;
+                    startTask(taskAddPair);
+                }
+            }
+            break;
+        }
+        if (step >= MACHINE_END) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    g_SceAt.SetDisable(AT_PAIR_POS);
+    Sce()->exit();
+}
 
 /* the camera shows the two enemies of the first part */
 static void taskFirstStart() {
@@ -476,7 +557,7 @@ static void taskFirstStart() {
     Snd.SeCall(SE_BLK_2, 150, -1, -1, 0, 0);
     Sce()->waitCam();
     Sce()->endSoftEvent();
-    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_EM_FIRST;
+    g_RoomSave.onFlag(ROOM_FLAG_EM_FIRST);
     cVec posOld = *Getplayer()->m_pPos;
     cVec angOld = Getplayer()->m_Rot;
     *Getplayer()->m_pPos = cVec(0.3f, 2.54f, 168.26f);
@@ -494,13 +575,13 @@ static void taskMachineStart() {
     cEmWrap em1(5);
     cVec pos;
     g_SceAt.getCenterPos(AT_BOSS_POS, pos);
-    if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_MACHINE) {
+    if (g_RoomSave.ckFlag(ROOM_FLAG_MACHINE)) {
         appearArm(Room()->m_pArm[0]);
         appearArm(Room()->m_pArm[1]);
         getCockpit()->m_MiddleBoss.m_Flag |= cCockMiddleBoss::FLAG_SHOW;
         boss.SetKeepPos(pos);
         boss.setGoto(pos, EM00_GOTO_6, 0, 999999.9f);
-        g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_MACHINE;
+        g_RoomSave.onFlag(ROOM_FLAG_MACHINE);
         setCheckPointAt(cVec(0.65f, 0.0f, 86.0f), cVec(0.0f, 3.106686f, 0.0f));
         Sce()->exit();
     }
@@ -532,7 +613,7 @@ static void taskMachineStart() {
     boss.setAlphaMode(true);
     em0.setGoto(*Getplayer()->m_pPos, EM00_GOTO_2, 0, 999999.9f);
     em1.setGoto(*Getplayer()->m_pPos, EM00_GOTO_2, 0, 999999.9f);
-    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_MACHINE;
+    g_RoomSave.onFlag(ROOM_FLAG_MACHINE);
     getCockpit()->m_MiddleBoss.m_Flag |= cCockMiddleBoss::FLAG_SHOW;
     setCheckPointAt(cVec(0.65f, 0.0f, 86.0f), cVec(0.0f, 3.106686f, 0.0f));
     Sce()->exit();
@@ -549,7 +630,7 @@ static void taskAddPair() {
     cEmWrap em4(16);
     cEmWrap em5(17);
     cEmWrap *ems[] = {&em0, &em1, &em2, &em3, &em4, &em5};
-    if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_FACE_DOOR) {
+    if (g_RoomSave.ckFlag(ROOM_FLAG_FACE_DOOR)) {
         Sce()->exit();
     }
     while (!Sce()->isEventStartOk()) {
@@ -584,7 +665,7 @@ static void taskFaceDoor() {
     while (!Sce()->isEventStartOk()) {
         Sce()->sleep(1);
     }
-    if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_FACE_DOOR) {
+    if (g_RoomSave.ckFlag(ROOM_FLAG_FACE_DOOR)) {
         Sce()->exit();
     }
     Sce()->startSoftEvent(SOFT_EVENT_0);
@@ -592,7 +673,7 @@ static void taskFaceDoor() {
     Room()->m_pFaceDoor->setClose();
     Sce()->waitCam();
     Sce()->endSoftEvent();
-    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_FACE_DOOR;
+    g_RoomSave.onFlag(ROOM_FLAG_FACE_DOOR);
     Sce()->exit();
 }
 
@@ -629,7 +710,7 @@ static void taskLockFirst() {
     Snd.SeCall(SE_BLK_2, 20, -1, -1, 0, 0);
     Sce()->execUpCut(0x1001, (const char *)0, false, 0, 1);
     CoreSave.setKeyNum(0);
-    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_LOCK_FIRST;
+    g_RoomSave.onFlag(ROOM_FLAG_LOCK_FIRST);
     g_SceAt.AtDataReset(g_SceAt.getJumpPointAt(JUMP_LOCK_FIRST));
     Sce()->exit();
 }
@@ -643,7 +724,7 @@ static void taskLockMachine() {
     Snd.SeCall(SE_BLK_2, 20, -1, -1, 0, 0);
     Sce()->execUpCut(0x1003, (const char *)0, false, 0, 1);
     CoreSave.setKeyNum(0);
-    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_LOCK_MACHINE;
+    g_RoomSave.onFlag(ROOM_FLAG_LOCK_MACHINE);
     g_SceAt.AtDataReset(g_SceAt.getJumpPointAt(JUMP_LOCK_MACHINE));
     Sce()->exit();
 }

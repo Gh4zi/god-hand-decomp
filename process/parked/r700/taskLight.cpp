@@ -1,7 +1,9 @@
 /* r700 0x1378 taskLight, 502 of 502 instructions, 98.4%.
    Stuck: case 0, the address of obj ($s3, needs to be made just in front of the loop over SearchScroll; ours makes it at the start of the case and gives it $s4, so step + 1 gets $s3
    in place of $s4). Excluded: one i for the function, u32 i, a local or a pointer in the loop, step++ first or in the middle, *(obj + i), an inline function for this loop or
-   for the moves, 5 minutes of tools/permute.py. Next: tools/gcse.py, which pass moves the address up. */
+   for the moves, 5 minutes of tools/permute.py. It is gcse: the loops of the cases 2 to 6 have
+   the same expression sp + 0x10, so it counts as known around the outer loop and goes up. In the game only loop.c takes it out, so there these loops (or case 0) reach obj in another way.
+   Excluded for it: obj as a member of a struct, a reference or getter for the element, &obj[0], eight forms of the loop in case 0, ckFlag / onFlag. Next: name and obj in one struct. */
 /* the scene in which the light comes down to the pyramid */
 static void taskLight() {
     const char *name[] = {"_p00", "_p01", "_p02", "_p03"};

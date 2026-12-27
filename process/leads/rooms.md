@@ -289,3 +289,6 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - Two arms that the game puts behind the whole outer loop: each ends with its own `break` out of the inner loop, the rarer case last (r700 `taskPillar`). A draw that is repeated until it fits: `while (1) { draw; if (free) break; if (count++ > 512) return 0; }` (r700 `addEm`).
 - `tools/retry_parked.py` knows a `static` function that is `func_...` in the room by the name of the text (`taskX.cpp`) and the address in its head comment (`func_000010E0` or `0x10E0`): write both.
 - Not looked at again: the open functions of r204, r103, r601, r201, r607, r600, r000, r304, r305, r105, r500.
+- **The flags of a room**: `g_RoomSave.ckFlag(n)`, `onFlag(n)`, `offFlag(n)` of `cRoomSave.h` (`bool`, the number counted from the highest bit). They gave r600 `taskBattle1`, r604 `taskLever` and r201 `taskMachine`, where
+  `m_pSave->m_Flag & X` had other registers or stack places; try them first in every parked room (r607 `initFire`, `taskIgnite` need the free functions of that file). No change in r204 `taskPartBox`, r304, r508, r607 `taskFire`; worse in r500.
+- r201: a task started through a small inline function with the task as parameter (`startTask(taskAddPair)`): its address then lives long enough for `loop.c` to take it out.
