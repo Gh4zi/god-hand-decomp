@@ -129,8 +129,9 @@ public:
 
     /* what is sent for the whole model in one frame. GUESS: the name */
     struct PACKET {
-        u8 field_0x00[0x70]; /* 0x00 */
-        u8 m_Last[0x10];     /* 0x70 */
+        u8 field_0x00[0x50]; /* 0x00 */
+        PACKET_TAG m_Prg[2]; /* 0x50 */
+        PACKET_TAG m_Last;   /* 0x70 */
     };
 
     PACKET *m_pPacket[2];    /* 0x220: for even and odd frames */

@@ -305,7 +305,7 @@ void cModel::addOtRate(s16 no) {
     int frame = Sys.m_FrameNo & 1;
     u32 flag = getMeshPtr(0)->m_Flag;
     PACKET *packet = m_pPacket[frame];
-    void *last = packet->m_Last;
+    void *last = &packet->m_Last;
     if (m_OtType == OT_NUM) {
         if (flag & MESH::SORT) {
             ADD_OT(OT_TYPE_2, no, packet, last)
@@ -322,12 +322,12 @@ void cModel::addOtScr(s16 no) {
     u32 flag = getMeshPtr(0)->m_Flag;
     if (m_OtType == OT_NUM) {
         if (flag & MESH::SORT) {
-            ADD_OT(OT_TYPE_2, no, packet, packet->m_Last)
+            ADD_OT(OT_TYPE_2, no, packet, &packet->m_Last)
         } else {
-            ADD_OT(OT_TYPE_1, 13, packet, packet->m_Last)
+            ADD_OT(OT_TYPE_1, 13, packet, &packet->m_Last)
         }
     } else {
-        ADD_OT(m_OtType, m_OtNo, packet, packet->m_Last)
+        ADD_OT(m_OtType, m_OtNo, packet, &packet->m_Last)
     }
 }
 

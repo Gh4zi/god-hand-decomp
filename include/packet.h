@@ -8,7 +8,9 @@
 /* the first word of a DMA tag: its kind and the number of quadwords behind it */
 enum {
     DMA_TAG_CNT = 0x10000000, /* what follows, then the next tag stands behind it */
+    DMA_TAG_NEXT = 0x20000000, /* what follows, then the tag at the address */
     DMA_TAG_REF = 0x30000000, /* data from another place, the next tag stands behind this one */
+    DMA_TAG_CALL = 0x50000000, /* like DMA_TAG_NEXT, DMA_TAG_RET comes back */
     DMA_TAG_RET = 0x60000000,
     DMA_TAG_END = 0x70000000
 };
@@ -16,9 +18,36 @@ enum {
 /* commands for VIF1, in the two last words of a DMA tag */
 enum {
     VIF1_NOP = 0,
+    VIF1_STCYCL = 0x01000000, /* + VIF1_CYCLE */
     VIF1_FLUSH = 0x11000000,
+    VIF1_MSCNT = 0x17000000, /* the program goes on */
     VIF1_DIRECT = 0x50000000 /* + the number of quadwords that go to the GIF */
 };
+
+/* VIF1 unpacks numbers into the memory of the vector unit: + how many << 16, flags and the place */
+enum {
+    VIF1_UNPACK_V2_16 = 0x65000000,
+    VIF1_UNPACK_V4_32 = 0x6C000000,
+    VIF1_UNPACK_V4_16 = 0x6D000000,
+    VIF1_UNPACK_V4_8 = 0x6E000000,
+    VIF1_UNPACK_USN = 0x4000, /* without a sign */
+    VIF1_UNPACK_TOPS = 0x8000 /* the place counts from the start of the present buffer */
+};
+
+/* wl quadwords are written, then cl - wl left out */
+#define VIF1_CYCLE(cl, wl) ((wl) << 8 | (cl))
+
+/* the address in a DMA tag */
+#define DMA_ADDR(p) ((u64)((u32)(p) & 0xFFFFFFF) << 32)
+
+/* a tag for qwc quadwords from another place. GUESS: the names of these two */
+inline u64 dmaRef(const void *pData, u32 qwc) {
+    return (DMA_TAG_REF | qwc) | DMA_ADDR(pData);
+}
+/* unpack: the format, the flags and the place */
+inline u32 vif1Unpack(u32 unpack, u32 num) {
+    return unpack | num << 16;
+}
 
 /* the q of SCE_GS_SET_RGBAQ: 1.0f */
 #define PACKET_Q_ONE 0x3F800000
@@ -67,6 +96,10 @@ struct PACKET_TAG {
 
     void set(u64 tag, u32 vif0, u32 vif1) {
         dma = tag;
+        vif[0] = vif0;
+        vif[1] = vif1;
+    }
+    void setVif(u32 vif0, u32 vif1) {
         vif[0] = vif0;
         vif[1] = vif1;
     }

@@ -73,3 +73,5 @@ Do not leave senseless code (`size++; size--;`, results nobody reads) as the ans
 - The bound is calculated in front of the loop and copied to a second register (`addu v1; sltu; daddu a2,v1`) -> no local for it: the expression stands in the condition (`while (p < (u64 *)((u8 *)pSave + SIZE))`, `i < size / 4`).
 - No test in front of a second loop though its counter was set far above (`sll v0,a2,2; addu ...` with a counter that is 0) -> `do { } while (no < NUM)` with a `break`.
 - Two pointers to one local array in a loop (`lbu a1,0(s1)` beside `daddu a0,s0`), one of them made anew from `sp`; ours has one -> the member is read through a getter: `set(list[i].getNo()); list[i].start();` (r601 `taskEm`, `R601Init`).
+- Packets written in a loop, other constants stay in front of it than in the game -> `p->set(a, b, c)` (inline: each constant lives until the stores) against three assignments, per packet; a limit as `int max = 38;` in the loop.
+- `slti` whose result nobody reads, and a value made twice around it -> an `if` whose two ways end in the same code.

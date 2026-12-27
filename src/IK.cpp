@@ -1,14 +1,30 @@
 #include "IK.h"
 #include "include_asm.h"
+#include "cHeap.h"
+#include "cModel.h"
+#include "libvu0.h"
 #include "mesh.h"
+#include "packet.h"
+#include "tim2.h"
+
+/* A piece of code for the vector unit, with the commands that load it. GUESS: the names */
+struct VU_PRG {
+    u32 m_Addr; /* 0x0 */
+    u32 m_Num;  /* 0x4 quadwords */
+};
+
+extern VU_PRG VuPrgTbl[36]; /* two for each program: the code and its start */
+
+/* the tag that sends one */
+#define VU_PRG_TAG(no) ((DMA_TAG_REF | VuPrgTbl[no].m_Num) | DMA_ADDR(VuPrgTbl[no].m_Addr))
 
 INCLUDE_ASM(setMotion__2IKP8cObjBaseP11MOTION_DATA);
 
 INCLUDE_ASM(InverseKinematics__2IKP8cObjBase);
 
-INCLUDE_ASM(func_00153158);
+INCLUDE_ASM(bendTwoParts__FP6cPartsN20);
 
-INCLUDE_ASM(func_00153808);
+INCLUDE_ASM(placeHand__FP8cObjBaseP6cPartsRC4cVec);
 
 INCLUDE_ASM(Trans_Clipmatrix_set__Fv);
 
@@ -16,39 +32,434 @@ INCLUDE_ASM(func_00153B00);
 
 INCLUDE_ASM(func_00154240);
 
-INCLUDE_ASM(func_00154A90);
+void *makeMeshPacketSkin(MESH *pMesh, void *pBuf, cHeap *pHeap) {
+    pMesh->m_ScrollU = 0.0f;
+    pMesh->m_ScrollV = 0.0f;
+    pMesh->m_Color.r = 1.0f;
+    pMesh->m_Color.g = 1.0f;
+    pMesh->m_Color.b = 1.0f;
+    pMesh->m_Color.a = 1.0f;
+    for (u32 frame = 0; frame < 2; frame++) {
+        MESH::GS_PACKET *pGs = &pMesh->m_Gs[frame];
+        MESH::VU_PACKET *pVu = &pMesh->m_Vu[frame];
+        sceVu0UnitMatrix(pVu->mtx);
+        sceVu0UnitMatrix(pVu->clipMtx);
+        pGs->vu.dma = DMA_ADDR(pVu) | DMA_TAG_REF | 13;
+        pGs->vu.vif[0] = VIF1_NOP;
+        pGs->vu.vif[1] = VIF1_NOP;
+        pVu->vif[0] = VIF1_NOP;
+        pVu->vif[1] = VIF1_NOP;
+        pVu->vif[2] = VIF1_STCYCL | VIF1_CYCLE(4, 4);
+        pVu->vif[3] = VIF1_UNPACK_V4_32 | 12 << 16 | 200;
+        pGs->direct.dma = DMA_TAG_CNT | 5;
+        pGs->direct.vif[0] = VIF1_NOP;
+        pGs->direct.vif[1] = VIF1_DIRECT | 5;
+        pGs->gif = SCE_GIF_SET_TAG(4, 1, 0, 0, SCE_GIF_PACKED, 1);
+        pGs->gifRegs[0] = SCE_GIF_PACKED_AD;
+        pGs->gifRegs[1] = 0;
+        if (pMesh->m_Flag & MESH::SORT_ALPHA) {
+            pGs->test = SCE_GS_SET_TEST(1, 6, 0, 0, 0, 0, 1, 2);
+        } else {
+            pGs->test = SCE_GS_SET_TEST(0, 6, 0, 0, 0, 0, 1, 2);
+        }
+        pGs->testAddr = SCE_GS_TEST_1;
+        pGs->tex1 = SCE_GS_SET_TEX1(0, 0, 1, 5, 1, 0, -200);
+        pGs->tex1Addr = SCE_GS_TEX1_1;
+        if (pMesh->m_Flag & MESH::SORT_ALPHA) {
+            pGs->alpha = SCE_GS_SET_ALPHA(0, 1, 0, 1, 128);
+        } else {
+            pGs->alpha = SCE_GS_SET_ALPHA(2, 2, 2, 0, 128);
+        }
+        pGs->alphaAddr = SCE_GS_ALPHA_1;
+        pGs->clamp = 0;
+        pGs->clampAddr = SCE_GS_CLAMP_1;
+        pGs->prg[0].dma = DMA_TAG_CNT;
+        pGs->prg[0].vif[0] = VIF1_NOP;
+        pGs->prg[0].vif[1] = VIF1_NOP;
+        pGs->prg[1].dma = DMA_TAG_CNT;
+        pGs->prg[1].vif[0] = VIF1_NOP;
+        pGs->prg[1].vif[1] = VIF1_NOP;
+        pGs->tex.dma = DMA_ADDR(pBuf) | DMA_TAG_CALL;
+        pGs->tex.vif[0] = VIF1_NOP;
+        pGs->tex.vif[1] = VIF1_NOP;
+        cMeshData data(pMesh->m_pData);
+        int num = pMesh->m_PartNum = data.getPartNum();
+        if (num > 16) {
+            return NULL;
+        }
+        int part = 0;
+        do {
+            pBuf = makeMeshTexPacketSkin(pMesh, pBuf, part, frame);
+            pMesh->m_pTex[frame][part]->next.dma = DMA_ADDR(pBuf) | DMA_TAG_NEXT;
+            pMesh->m_pTex[frame][part]->next.vif[0] = VIF1_NOP;
+            pMesh->m_pTex[frame][part]->next.vif[1] = VIF1_NOP;
+            part++;
+        } while (--num);
+        pMesh->m_pTex[frame][part - 1]->next.dma = DMA_TAG_RET;
+        pMesh->m_pTex[frame][part - 1]->next.vif[0] = VIF1_NOP;
+        pMesh->m_pTex[frame][part - 1]->next.vif[1] = VIF1_NOP;
+        pGs->last.dma = DMA_TAG_END;
+        pGs->last.vif[0] = VIF1_NOP;
+        pGs->last.vif[1] = VIF1_FLUSH;
+    }
+    return pBuf;
+}
 
-INCLUDE_ASM(func_00154DA0);
+void *makeMeshTexPacketSkin(MESH *pMesh, void *pBuf, int part, int frame) {
+    pMesh->m_pTex[frame][part] = (MESH::TEX_PACKET *)pBuf;
+    MESH::TEX_PACKET *pTex = (MESH::TEX_PACKET *)pBuf;
+    pTex->head.dma = DMA_TAG_CNT | 2;
+    pTex->head.vif[0] = VIF1_FLUSH;
+    pTex->head.vif[1] = VIF1_DIRECT | 2;
+    pTex->gif = SCE_GIF_SET_TAG(1, 1, 0, 0, SCE_GIF_PACKED, 1);
+    pTex->gifRegs[0] = SCE_GIF_PACKED_AD;
+    pTex->gifRegs[1] = 0;
+    cMeshData data(pMesh->m_pData);
+    cMeshPart meshPart(data.getPart(part));
+    pTex->tex0Bits = TexWork[pMesh->field_0x384 + meshPart.getTexNo()].tex0;
+    pTex->tex0Addr = SCE_GS_TEX0_1;
+    pBuf = pTex + 1;
+    pTex->head.dma = DMA_ADDR(pBuf) | DMA_TAG_CALL | 2;
+    pBuf = makeMeshVertexPacketSkin(pMesh, pBuf, part, frame);
+    *(u128 *)((PACKET_TAG *)pBuf - 1) = 0;
+    ((PACKET_TAG *)pBuf)[-1].dma = DMA_TAG_RET;
+    ((PACKET_TAG *)pBuf)[-1].vif[0] = VIF1_NOP;
+    ((PACKET_TAG *)pBuf)[-1].vif[1] = VIF1_NOP;
+    return pBuf;
+}
 
-INCLUDE_ASM(func_00154E98);
+/* the registers of a vertex: ST, RGBAQ, XYZF2 */
+enum { GIF_VERTEX_REGS = 0x412 };
 
-INCLUDE_ASM(func_00155138);
+/* num: vertices */
+static inline u64 getVertexGif(u32 num, u64 tag) {
+    return (num | 0x8000) | tag;
+}
 
-INCLUDE_ASM(func_001551C0);
+void *makeMeshVertexPacketSkin(MESH *pMesh, void *pBuf, int part, int frame) {
+    PACKET_TAG *p = (PACKET_TAG *)pBuf;
+    cMeshData data(pMesh->m_pData);
+    cMeshPart meshPart(data.getPart(part));
+    const u8 *pVertex = (const u8 *)meshPart.getVertex();
+    const u8 *pNormal = (const u8 *)meshPart.getNormal();
+    const u8 *pSt = (const u8 *)meshPart.getSt();
+    const u8 *pWeight = (const u8 *)meshPart.getWeight();
+    const u8 *pColor = (const u8 *)meshPart.getColor();
+    int rest = meshPart.getVertexNum();
+    do {
+        u32 num;
+        if (rest >= 26) {
+            num = 26;
+        } else {
+            num = rest;
+        }
+        p->set(DMA_TAG_CNT | 2, VIF1_STCYCL | VIF1_CYCLE(4, 4), VIF1_UNPACK_V4_32 | 2 << 16 | VIF1_UNPACK_TOPS);
+        p++;
+        /* FAKE: the game tests this, and both ways are the same there */
+        if (rest <= 26) {
+            p->dma = getVertexGif(num, SCE_GIF_SET_TAG(0, 0, 1, 0x7C, SCE_GIF_PACKED, 3));
+        } else {
+            p->dma = getVertexGif(num, SCE_GIF_SET_TAG(0, 0, 1, 0x7C, SCE_GIF_PACKED, 3));
+        }
+        p->setVif(GIF_VERTEX_REGS, 0);
+        p++;
+        p->set(getVertexGif(num, SCE_GIF_SET_TAG(0, 0, 1, 0x7D, SCE_GIF_PACKED, 3)), GIF_VERTEX_REGS, 0);
+        p++;
+        num += 7;
+        num /= 8;
+        p->dma = dmaRef(pVertex, num * 8);
+        p->vif[0] = VIF1_STCYCL | VIF1_CYCLE(6, 1);
+        p->vif[1] = vif1Unpack(VIF1_UNPACK_V4_32 | VIF1_UNPACK_TOPS | 2, num * 8);
+        p++;
+        p->set(dmaRef(pNormal, num * 2), VIF1_STCYCL | VIF1_CYCLE(6, 1), vif1Unpack(VIF1_UNPACK_V4_8 | VIF1_UNPACK_TOPS | 7, num * 8));
+        p++;
+        p->set(dmaRef(pColor, num * 2), VIF1_STCYCL | VIF1_CYCLE(6, 1), vif1Unpack(VIF1_UNPACK_V4_8 | VIF1_UNPACK_TOPS | VIF1_UNPACK_USN | 3, num * 8));
+        p++;
+        p->set(dmaRef(pSt, num * 2), VIF1_STCYCL | VIF1_CYCLE(6, 1), vif1Unpack(VIF1_UNPACK_V2_16 | VIF1_UNPACK_TOPS | 4, num * 8));
+        p++;
+        p->set(dmaRef(pWeight, num * 4), VIF1_STCYCL | VIF1_CYCLE(6, 2), VIF1_UNPACK_V4_8 | VIF1_UNPACK_TOPS | VIF1_UNPACK_USN | 5 | num * 16 << 16);
+        p++;
+        p->set(DMA_TAG_REF, VIF1_MSCNT, VIF1_STCYCL | VIF1_CYCLE(4, 4));
+        p++;
+        rest -= 24;
+        pVertex += 24 * 16;
+        pNormal += 24 * 4;
+        pSt += 24 * 4;
+        pWeight += 24 * 8;
+        pColor += 24 * 4;
+    } while (rest > 0);
+    *(u128 *)p = 0;
+    p->set(DMA_TAG_END, VIF1_NOP, VIF1_NOP);
+    return p + 1;
+}
 
-INCLUDE_ASM(func_001551E0);
+int getMeshPacketSizeSkin(MESH *pMesh) {
+    cMeshData data(pMesh->m_pData);
+    int num = pMesh->m_PartNum = data.getPartNum();
+    if (num > 16) {
+        return 0;
+    }
+    int part = 0;
+    int size = 0;
+    do {
+        size += getMeshTexPacketSizeSkin(pMesh, part++) * 2;
+    } while (--num);
+    return size;
+}
 
-INCLUDE_ASM(func_00155248);
+int getMeshTexPacketSizeSkin(MESH *pMesh, int part) {
+    return getMeshVertexPacketSizeSkin(pMesh, part) + sizeof(MESH::TEX_PACKET);
+}
 
-INCLUDE_ASM(func_001552D0);
+int getMeshVertexPacketSizeSkin(MESH *pMesh, int part) {
+    cMeshData data(pMesh->m_pData);
+    cMeshPart meshPart(data.getPart(part));
+    int num;
+    if (meshPart.getVertexNum() % 24) {
+        num = meshPart.getVertexNum() / 24 + 1;
+    } else {
+        num = meshPart.getVertexNum() / 24;
+    }
+    num *= 9 * sizeof(PACKET_TAG);
+    return num + sizeof(PACKET_TAG);
+}
 
-INCLUDE_ASM(func_001552F0);
+int getMeshPacketSize(MESH *pMesh) {
+    cMeshData data(pMesh->m_pData);
+    int num = pMesh->m_PartNum = data.getPartNum();
+    if (num > 16) {
+        return 0;
+    }
+    int part = 0;
+    int size = 0;
+    do {
+        size += getMeshTexPacketSize(pMesh, part++) * 2;
+    } while (--num);
+    return size;
+}
 
-INCLUDE_ASM(func_00155358);
+int getMeshTexPacketSize(MESH *pMesh, int part) {
+    return getMeshVertexPacketSize(pMesh, part) + sizeof(MESH::TEX_PACKET);
+}
 
-INCLUDE_ASM(func_00155678);
+int getMeshVertexPacketSize(MESH *pMesh, int part) {
+    cMeshData data(pMesh->m_pData);
+    cMeshPart meshPart(data.getPart(part));
+    int num;
+    if (meshPart.getVertexNum() % 24) {
+        num = meshPart.getVertexNum() / 24 + 1;
+    } else {
+        num = meshPart.getVertexNum() / 24;
+    }
+    num *= 7 * sizeof(PACKET_TAG);
+    return num + sizeof(PACKET_TAG);
+}
 
-INCLUDE_ASM(func_00155800);
+void *makeMeshPacket(MESH *pMesh, void *pBuf, cHeap *pHeap) {
+    pMesh->m_ScrollU = 0.0f;
+    pMesh->m_ScrollV = 0.0f;
+    pMesh->m_Color.r = 1.0f;
+    pMesh->m_Color.g = 1.0f;
+    pMesh->m_Color.b = 1.0f;
+    pMesh->m_Color.a = 1.0f;
+    for (int frame = 0; frame < 2; frame++) {
+        MESH::GS_PACKET *pGs = &pMesh->m_Gs[frame];
+        MESH::VU_PACKET *pVu = &pMesh->m_Vu[frame];
+        sceVu0UnitMatrix(pVu->mtx);
+        sceVu0UnitMatrix(pVu->clipMtx);
+        pGs->vu.dma = DMA_ADDR(pVu) | DMA_TAG_REF | 13;
+        pGs->vu.vif[0] = VIF1_NOP;
+        pGs->vu.vif[1] = VIF1_NOP;
+        pVu->vif[0] = VIF1_NOP;
+        pVu->vif[1] = VIF1_NOP;
+        pVu->vif[2] = VIF1_STCYCL | VIF1_CYCLE(4, 4);
+        pVu->vif[3] = VIF1_UNPACK_V4_32 | 12 << 16 | 8;
+        pGs->direct.dma = DMA_TAG_CNT | 5;
+        pGs->direct.vif[0] = VIF1_NOP;
+        pGs->direct.vif[1] = VIF1_DIRECT | 5;
+        pGs->gif = SCE_GIF_SET_TAG(4, 1, 0, 0, SCE_GIF_PACKED, 1);
+        pGs->gifRegs[0] = SCE_GIF_PACKED_AD;
+        pGs->gifRegs[1] = 0;
+        int ztst = (pMesh->m_Flag & MESH::TEST_ALWAYS) ? 1 : 2;
+        if (pMesh->m_Flag & MESH::SORT_ALPHA) {
+            pGs->test = SCE_GS_SET_TEST(1, 6, 1, 0, 0, 0, 1, ztst);
+        } else if (!(pMesh->m_Flag & MESH::TEST_OFF)) {
+            pGs->test = SCE_GS_SET_TEST(1, 6, 127, 0, 0, 0, 1, ztst);
+        } else {
+            pGs->test = SCE_GS_SET_TEST(0, 6, 1, 0, 0, 0, 1, ztst);
+        }
+        pGs->testAddr = SCE_GS_TEST_1;
+        pGs->tex1 = SCE_GS_SET_TEX1(0, 0, 1, 5, 1, 0, -200);
+        pGs->tex1Addr = SCE_GS_TEX1_1;
+        pGs->alpha = SCE_GS_SET_ALPHA(0, 1, 0, 1, 128);
+        pGs->alphaAddr = SCE_GS_ALPHA_1;
+        pGs->clamp = 0;
+        pGs->clampAddr = SCE_GS_CLAMP_1;
+        pGs->prg[0].dma = DMA_TAG_CNT;
+        pGs->prg[0].vif[0] = VIF1_NOP;
+        pGs->prg[0].vif[1] = VIF1_NOP;
+        pGs->prg[1].dma = DMA_TAG_CNT;
+        pGs->prg[1].vif[0] = VIF1_NOP;
+        pGs->prg[1].vif[1] = VIF1_NOP;
+        pGs->tex.dma = DMA_ADDR(pBuf) | DMA_TAG_CALL;
+        pGs->tex.vif[0] = VIF1_NOP;
+        pGs->tex.vif[1] = VIF1_NOP;
+        cMeshData data(pMesh->m_pData);
+        int num = pMesh->m_PartNum = data.getPartNum();
+        if (num > 16) {
+            return NULL;
+        }
+        int part = 0;
+        do {
+            pBuf = makeMeshTexPacket(pMesh, pBuf, part, frame);
+            pMesh->m_pTex[frame][part]->next.dma = DMA_ADDR(pBuf) | DMA_TAG_NEXT;
+            pMesh->m_pTex[frame][part]->next.vif[0] = VIF1_NOP;
+            pMesh->m_pTex[frame][part]->next.vif[1] = VIF1_NOP;
+            part++;
+        } while (--num);
+        pMesh->m_pTex[frame][part - 1]->next.dma = DMA_TAG_RET;
+        pMesh->m_pTex[frame][part - 1]->next.vif[0] = VIF1_NOP;
+        pMesh->m_pTex[frame][part - 1]->next.vif[1] = VIF1_NOP;
+        pGs->last.dma = DMA_TAG_END;
+        pGs->last.vif[0] = VIF1_NOP;
+        pGs->last.vif[1] = VIF1_FLUSH;
+    }
+    return pBuf;
+}
 
-INCLUDE_ASM(func_00155AE8);
+void *makeMeshTexPacket(MESH *pMesh, void *pBuf, int part, int frame) {
+    pMesh->m_pTex[frame][part] = (MESH::TEX_PACKET *)pBuf;
+    MESH::TEX_PACKET *pTex = (MESH::TEX_PACKET *)pBuf;
+    pTex->head.dma = DMA_TAG_CNT | 2;
+    pTex->head.vif[0] = VIF1_FLUSH;
+    pTex->head.vif[1] = VIF1_DIRECT | 2;
+    pTex->gif = SCE_GIF_SET_TAG(1, 1, 0, 0, SCE_GIF_PACKED, 1);
+    pTex->gifRegs[0] = SCE_GIF_PACKED_AD;
+    pTex->gifRegs[1] = 0;
+    cMeshData data(pMesh->m_pData);
+    cMeshPart meshPart(data.getPart(part));
+    pTex->tex0Bits = TexWork[pMesh->field_0x384 + meshPart.getTexNo()].tex0;
+    pTex->tex0Addr = SCE_GS_TEX0_1;
+    if (pMesh->m_Flag & 0x800) {
+        pTex->tex0 = SCE_GS_SET_TEX0(0x1400, 4, 0, 8, 8, 1, 0, 0x0, 0, 0, 0, 0);
+    }
+    if (pMesh->m_Flag & 0x8000) {
+        pTex->tex0 = SCE_GS_SET_TEX0(0x3B20, 8, 20, 9, 9, 1, 0, 0x1DC0, 0, 0, 0, 1);
+    }
+    pBuf = pTex + 1;
+    pTex->head.dma = DMA_ADDR(pBuf) | DMA_TAG_NEXT | 2;
+    pBuf = makeMeshVertexPacket(pMesh, pBuf, part, frame);
+    *(u128 *)((PACKET_TAG *)pBuf - 1) = 0;
+    ((PACKET_TAG *)pBuf)[-1].dma = DMA_ADDR(&pTex->next) | DMA_TAG_NEXT;
+    ((PACKET_TAG *)pBuf)[-1].vif[0] = VIF1_NOP;
+    ((PACKET_TAG *)pBuf)[-1].vif[1] = VIF1_NOP;
+    return pBuf;
+}
 
-INCLUDE_ASM(setModelRefTag__FP6cModelii);
+void *makeMeshVertexPacket(MESH *pMesh, void *pBuf, int part, int frame) {
+    PACKET_TAG *p = (PACKET_TAG *)pBuf;
+    cMeshData data(pMesh->m_pData);
+    cMeshPart meshPart(data.getPart(part));
+    const u8 *pVertex = (const u8 *)meshPart.getVertex();
+    const u8 *pSt = (const u8 *)meshPart.getSt();
+    const u8 *pColor = (const u8 *)meshPart.getColor();
+    int rest = meshPart.getVertexNum();
+    do {
+        int max = 38;
+        u32 num = rest;
+        if (rest >= max) {
+            num = max;
+        }
+        p->set(DMA_TAG_CNT | 2, VIF1_STCYCL | VIF1_CYCLE(4, 4), VIF1_UNPACK_V4_32 | 2 << 16 | VIF1_UNPACK_TOPS);
+        p++;
+        p->dma = getVertexGif(num, SCE_GIF_SET_TAG(0, 0, 1, 0x7C, SCE_GIF_PACKED, 3));
+        if (pMesh->m_Flag & MESH::NO_FOG) {
+            p->dma = getVertexGif(num, SCE_GIF_SET_TAG(0, 0, 1, 0x5C, SCE_GIF_PACKED, 3));
+        }
+        p->setVif(GIF_VERTEX_REGS, 0);
+        p++;
+        p->dma = getVertexGif(num, SCE_GIF_SET_TAG(0, 0, 1, 0x7D, SCE_GIF_PACKED, 3));
+        if (pMesh->m_Flag & MESH::NO_FOG) {
+            p->dma = getVertexGif(num, SCE_GIF_SET_TAG(0, 0, 1, 0x5D, SCE_GIF_PACKED, 3));
+        }
+        p->setVif(GIF_VERTEX_REGS, 0);
+        p++;
+        num += 7;
+        num /= 8;
+        if (!(pMesh->m_Flag & MESH::VERTEX_16)) {
+            p->set(dmaRef(pVertex, num * 8), VIF1_STCYCL | VIF1_CYCLE(3, 1), VIF1_UNPACK_V4_32 | VIF1_UNPACK_TOPS | 2 | num * 8 << 16);
+        } else {
+            p->set(dmaRef(pVertex, num * 4), VIF1_STCYCL | VIF1_CYCLE(3, 1), VIF1_UNPACK_V4_16 | VIF1_UNPACK_TOPS | 2 | num * 8 << 16);
+        }
+        p++;
+        p->set(dmaRef(pColor, num * 2), VIF1_STCYCL | VIF1_CYCLE(3, 1), VIF1_UNPACK_V4_8 | VIF1_UNPACK_TOPS | VIF1_UNPACK_USN | 3 | num * 8 << 16);
+        p++;
+        p->set(dmaRef(pSt, num * 2), VIF1_STCYCL | VIF1_CYCLE(3, 1), VIF1_UNPACK_V2_16 | VIF1_UNPACK_TOPS | 4 | num * 8 << 16);
+        p++;
+        p->dma = DMA_TAG_REF;
+        p->vif[0] = VIF1_MSCNT;
+        p->vif[1] = VIF1_STCYCL | VIF1_CYCLE(4, 4);
+        p++;
+        rest -= 36;
+        if (!(pMesh->m_Flag & MESH::VERTEX_16)) {
+            pVertex += 36 * 16;
+        } else {
+            pVertex += 36 * 8;
+        }
+        pSt += 36 * 4;
+        pColor += 36 * 4;
+    } while (rest > 0);
+    *(u128 *)p = 0;
+    p->set(DMA_TAG_END, VIF1_NOP, VIF1_NOP);
+    return p + 1;
+}
 
-INCLUDE_ASM(func_00155C68);
+void setMeshRefTag(MESH *pMesh, int no, int frame) {
+    if (no >= 0) {
+        no &= 0xFF;
+        MESH::GS_PACKET *pGs = &pMesh->m_Gs[frame];
+        pGs->prg[0].dma = VU_PRG_TAG(no);
+        pGs->prg[1].dma = VU_PRG_TAG(no + 1);
+    } else {
+        no &= 0xFF;
+        MESH::GS_PACKET *pGs = &pMesh->m_Gs[frame];
+        pGs->prg[0].dma = DMA_TAG_CNT;
+        pGs->prg[1].dma = VU_PRG_TAG(no + 1);
+    }
+}
 
-INCLUDE_ASM(setMeshTestReg__FP4MESHUli);
+void setModelRefTag(cModel *pModel, int no, int frame) {
+    cModel::PACKET *pPacket = pModel->m_pPacket[frame];
+    if (no >= 0) {
+        no &= 0xFF;
+        pPacket->m_Prg[0].dma = VU_PRG_TAG(no);
+        pPacket->m_Prg[1].dma = DMA_TAG_CNT;
+    } else {
+        pPacket->m_Prg[0].dma = DMA_TAG_CNT;
+        pPacket->m_Prg[1].dma = DMA_TAG_CNT;
+    }
+}
 
-void setMeshAlphaReg(MESH *pMesh, unsigned long alpha, int context) {
+void setRefTag(u64 *pPrg, u64 *pStart, int no) {
+    if (no >= 0) {
+        no &= 0xFF;
+        *pPrg = VU_PRG_TAG(no);
+        *pStart = VU_PRG_TAG(no + 1);
+    } else {
+        no &= 0xFF;
+        *pPrg = DMA_TAG_CNT;
+        *pStart = VU_PRG_TAG(no + 1);
+    }
+}
+
+void setMeshTestReg(MESH *pMesh, u64 test, int context) {
+    int num = pMesh->m_PartNum;
+    do {
+    } while (--num);
+    pMesh->m_Gs[context].test = test;
+}
+
+void setMeshAlphaReg(MESH *pMesh, u64 alpha, int context) {
     pMesh->m_Gs[context].alpha = alpha;
 }
 

@@ -8,14 +8,6 @@
 #include "Sys.h"
 #include "texture.h"
 
-extern "C" {
-int func_00155138(MESH *mesh);
-int func_00155248(MESH *mesh);
-int func_00155358(MESH *mesh, void *buf, cHeap *heap);
-int func_00154A90(MESH *mesh, void *buf, cHeap *heap);
-void func_00155AE8(MESH *mesh, int no, int frame);
-}
-
 /* the register ALPHA of the GS for each kind of blending */
 static u64 BlendTbl[8] = {
     0x8000000044LL, 0x8000000041LL, 0x8000000049LL, 0x80000000A1LL, 0x8000000009LL, 0x8000000048LL, 0x8000000042LL, 0x8000000006LL
@@ -67,22 +59,22 @@ bool MESH::setup(const MESH_DATA *pData, const void *pTexFile, u32 flag, int, cB
         cHeap::owner(m_pPacket)->free(m_pPacket);
     }
     if (data.isFloat()) {
-        int size = func_00155138(this);
+        int size = getMeshPacketSizeSkin(this);
         if (!pHeap) {
             m_pPacket = _MemoryAlloc(size, 16, *MemDefalutHeapPtr);
             if (!m_pPacket) {
                 return false;
             }
-            func_00154A90(this, m_pPacket, NULL);
+            makeMeshPacketSkin(this, m_pPacket, NULL);
         } else {
             m_pPacket = _MemoryAlloc(size, 16, *pHeap);
             if (!m_pPacket) {
                 return false;
             }
-            func_00154A90(this, m_pPacket, pHeap);
+            makeMeshPacketSkin(this, m_pPacket, pHeap);
         }
     } else {
-        int size = func_00155248(this);
+        int size = getMeshPacketSize(this);
         if (!pHeap) {
             m_pPacket = _MemoryAlloc(size, 16, *MemDefalutHeapPtr);
         } else {
@@ -91,7 +83,7 @@ bool MESH::setup(const MESH_DATA *pData, const void *pTexFile, u32 flag, int, cB
         if (!m_pPacket) {
             return false;
         }
-        func_00155358(this, m_pPacket, NULL);
+        makeMeshPacket(this, m_pPacket, NULL);
     }
     if (flag & VERTEX_16) {
         calcBox16(data, pBox);
@@ -110,14 +102,14 @@ u8 *MESH::setup(const MESH_DATA *pData, const void *pTexFile, u32 flag, int, cBo
     cMeshData data(pData);
     m_Type = data.getType();
     if (data.isFloat()) {
-        int size = func_00155138(this);
+        int size = getMeshPacketSizeSkin(this);
         m_pPacket = pBuf;
-        func_00154A90(this, pBuf, NULL);
+        makeMeshPacketSkin(this, pBuf, NULL);
         pBuf += size;
     } else {
-        int size = func_00155248(this);
+        int size = getMeshPacketSize(this);
         m_pPacket = pBuf;
-        func_00155358(this, pBuf, NULL);
+        makeMeshPacket(this, pBuf, NULL);
         pBuf += size;
     }
     if (flag & VERTEX_16) {
@@ -149,7 +141,7 @@ void MESH::setTexture(int no, const void *pTexFile, int func) {
 INCLUDE_ASM(setExtraTexture__4MESHi);
 
 void MESH::setRefTag(int no) {
-    func_00155AE8(this, no, Sys.m_FrameNo & 1);
+    setMeshRefTag(this, no, Sys.m_FrameNo & 1);
 }
 
 void MESH::setBlend(int no) {

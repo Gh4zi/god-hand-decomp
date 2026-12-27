@@ -5,14 +5,19 @@
 #include "types.h"
 #include "cBoundingBox.h"
 #include "cHeap.h"
+#include "packet.h"
 #include "tim2.h"
 #include "vec.h"
 
 /* The data of a mesh in the file of its model.
    GUESS: the names of these types and of their members */
 struct MESH_PART {
-    u32 m_OfsVertex;       /* 0x00 counted from this part */
-    u8 field_0x04[0x10];   /* 0x04 */
+    /* counted from this part */
+    u32 m_OfsVertex;       /* 0x00 */
+    u32 m_OfsNormal;       /* 0x04 */
+    u32 m_OfsSt;           /* 0x08 the place in the texture */
+    u32 m_OfsColor;        /* 0x0C */
+    u32 m_OfsWeight;       /* 0x10 the joints and how much each counts */
     u16 m_VertexNum;       /* 0x14 */
     u8 m_TexNo;            /* 0x16 */
 };
@@ -37,6 +42,10 @@ public:
     int getVertexNum() const { return m_pPart->m_VertexNum; }
     u8 getTexNo() const { return m_pPart->m_TexNo; }
     const void *getVertex() const { return (const void *)(m_pPart->m_OfsVertex + (u32)m_pPart); }
+    const void *getNormal() const { return (const void *)(m_pPart->m_OfsNormal + (u32)m_pPart); }
+    const void *getSt() const { return (const void *)(m_pPart->m_OfsSt + (u32)m_pPart); }
+    const void *getColor() const { return (const void *)(m_pPart->m_OfsColor + (u32)m_pPart); }
+    const void *getWeight() const { return (const void *)(m_pPart->m_OfsWeight + (u32)m_pPart); }
 
 private:
     const MESH_PART *m_pPart;
@@ -119,6 +128,10 @@ struct MESH {
     enum {
         NO_DISP = 0x1,          /* in m_Flag: is not drawn */
         TEX_FIRST = 0x4,        /* in m_Flag: all parts have the first texture of the file */
+        NO_FOG = 0x10,          /* in m_Flag */
+        SORT_ALPHA = 0x80,      /* in m_Flag: the first one of SORT, with a test of the alpha */
+        TEST_OFF = 0x200,       /* in m_Flag: also points without alpha are drawn */
+        TEST_ALWAYS = 0x80000,  /* in m_Flag: stands before everything */
         SORT = 0x4080,          /* in m_Flag, one of the two: goes into the drawing list by its distance */
         NO_TRANS = 0x2000,      /* in m_Flag: cModel::Trans leaves it out */
         VERTEX_16 = 0x1000000,  /* in m_Flag: the vertices are numbers of 16 bits, in hundredths */
@@ -132,25 +145,42 @@ struct MESH {
 
     /* the packet that sets the registers of the GS */
     struct GS_PACKET {
-        u8 field_0x00[0x50];
-        u64 alpha; /* 0x50 */
-        u8 field_0x58[0x48];
-        u8 last[0x10]; /* 0xA0 the end of the list from the texture to here */
+        PACKET_TAG vu;     /* 0x00 the VU_PACKET */
+        PACKET_TAG direct; /* 0x10 */
+        u64 gif;           /* 0x20 */
+        u32 gifRegs[2];    /* 0x28 */
+        u64 test;          /* 0x30 */
+        u64 testAddr;      /* 0x38 */
+        u64 tex1;          /* 0x40 */
+        u64 tex1Addr;      /* 0x48 */
+        u64 alpha;         /* 0x50 */
+        u64 alphaAddr;     /* 0x58 */
+        u64 clamp;         /* 0x60 */
+        u64 clampAddr;     /* 0x68 */
+        PACKET_TAG prg[2]; /* 0x70 the program of the vector unit and its start, see setMeshRefTag */
+        PACKET_TAG tex;    /* 0x90 the first TEX_PACKET */
+        PACKET_TAG last;   /* 0xA0 the end of the list from the texture to here */
     };
 
     /* the packet for the vector unit */
     struct VU_PACKET {
-        u8 field_0x00[0x50];
-        f32 texMtx[4][4]; /* 0x50 moves the texture */
-        u8 field_0x90[0x40];
+        u32 vif[4];        /* 0x00 */
+        f32 mtx[4][4];     /* 0x10 */
+        f32 texMtx[4][4];  /* 0x50 moves the texture */
+        f32 clipMtx[4][4]; /* 0x90 */
     };
 
+    /* the texture of a part, its vertices stand behind it */
     struct TEX_PACKET {
-        u8 field_0x00[0x20];
+        PACKET_TAG head; /* 0x00 */
+        u64 gif;         /* 0x10 */
+        u32 gifRegs[2];  /* 0x18 */
         union {
             u64 tex0; /* 0x20 */
             sceGsTex0 tex0Bits;
         };
+        u64 tex0Addr;    /* 0x28 */
+        PACKET_TAG next; /* 0x30 goes on with the next part */
     };
 
     struct COLOR {
@@ -208,6 +238,25 @@ void releaseMeshPool();
 void initMeshPool(u32 num);
 MESH *newMesh(); /* NULL: there is none left */
 void deleteMesh(MESH *pMesh);
+
+/* The packets of a mesh in pBuf, the end of them is returned, NULL: it has too many parts. Skin: the vertices have normals and weights.
+   GUESS: the names of all these */
+void *makeMeshPacketSkin(MESH *pMesh, void *pBuf, cHeap *pHeap);
+void *makeMeshTexPacketSkin(MESH *pMesh, void *pBuf, int part, int frame);
+void *makeMeshVertexPacketSkin(MESH *pMesh, void *pBuf, int part, int frame);
+void *makeMeshPacket(MESH *pMesh, void *pBuf, cHeap *pHeap);
+void *makeMeshTexPacket(MESH *pMesh, void *pBuf, int part, int frame);
+void *makeMeshVertexPacket(MESH *pMesh, void *pBuf, int part, int frame);
+/* how many bytes they need */
+int getMeshPacketSizeSkin(MESH *pMesh);
+int getMeshTexPacketSizeSkin(MESH *pMesh, int part);
+int getMeshVertexPacketSizeSkin(MESH *pMesh, int part);
+int getMeshPacketSize(MESH *pMesh);
+int getMeshTexPacketSize(MESH *pMesh, int part);
+int getMeshVertexPacketSize(MESH *pMesh, int part);
+/* the program of the vector unit that draws the mesh, and its start; negative: only the start */
+void setMeshRefTag(MESH *pMesh, int no, int frame);
+void setRefTag(u64 *pPrg, u64 *pStart, int no);
 /* the registers TEST and ALPHA of the drawing hardware; context: 0 or 1. GUESS: the names */
 void setMeshTestReg(MESH *pMesh, u64 test, int context);
 void setMeshAlphaReg(MESH *pMesh, u64 alpha, int context);
