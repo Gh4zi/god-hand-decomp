@@ -506,7 +506,7 @@ void cCoreSave::setClearNum(u16 num) {
     }
 }
 
-int cCoreSave::getClearNum() {
+u16 cCoreSave::getClearNum() {
     if (!m_pSave) {
         return 0;
     }
@@ -1079,7 +1079,7 @@ void cCoreSave::clearKillEmNum() {
     }
 }
 
-int cCoreSave::getKillEmNum(int level) {
+s16 cCoreSave::getKillEmNum(int level) {
     if (!m_pSave) {
         return 0;
     }
@@ -1113,7 +1113,7 @@ void cCoreSave::clearKillNpcNum() {
     }
 }
 
-int cCoreSave::getKillNpcNum() {
+s16 cCoreSave::getKillNpcNum() {
     if (!m_pSave) {
         return 0;
     }
@@ -1134,7 +1134,7 @@ void cCoreSave::addContinueNum() {
     }
 }
 
-u16 cCoreSave::getContinueNum() {
+int cCoreSave::getContinueNum() {
     if (!m_pSave) {
         return 0;
     }
@@ -1409,7 +1409,7 @@ void cCoreSave::clearAllKillEmNum() {
     }
 }
 
-int cCoreSave::getAllKillEmNum(int level) {
+u16 cCoreSave::getAllKillEmNum(int level) {
     if (!m_pSave) {
         return 0;
     }
@@ -1429,7 +1429,7 @@ void cCoreSave::clearAllKillNpcNum() {
     }
 }
 
-int cCoreSave::getAllKillNpcNum() {
+u16 cCoreSave::getAllKillNpcNum() {
     if (!m_pSave) {
         return 0;
     }
@@ -1442,7 +1442,7 @@ void cCoreSave::clearAllContinueNum() {
     }
 }
 
-int cCoreSave::getAllContinueNum() {
+u16 cCoreSave::getAllContinueNum() {
     if (!m_pSave) {
         return 0;
     }

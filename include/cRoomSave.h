@@ -112,7 +112,8 @@ public:
 /* GUESS: the values; the memory card keeps one of them */
 enum eSavePoint {
     SAVE_POINT_NONE = -1,
-    SAVE_POINT_0
+    SAVE_POINT_0,
+    SAVE_POINT_1
 };
 
 class cSaveLoad {

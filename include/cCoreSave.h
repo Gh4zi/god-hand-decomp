@@ -175,7 +175,7 @@ public:
     int getGameDifficulty();
     bool isHard() { return getGameDifficulty() == DIFFICULTY_HARD; } /* GUESS: the name */
     void setClearNum(u16 num);
-    int getClearNum();
+    u16 getClearNum();
     void setGold(int gold);
     int getGold();
     void addGold(int gold, bool a);
@@ -232,13 +232,13 @@ public:
     void addComboST(u8 num);
     int getComboST();
     void clearKillEmNum();
-    int getKillEmNum(int level);
+    s16 getKillEmNum(int level);
     void addKillEmNum();
     void clearKillNpcNum();
-    int getKillNpcNum();
+    s16 getKillNpcNum();
     void addKillNpcNum();
     void addContinueNum();
-    u16 getContinueNum();
+    int getContinueNum();
     void initContinueNum();
     void setContinueNum(u16 num);
     void setClearStage(u16 stage);
@@ -269,11 +269,11 @@ public:
     void SetFightingRingEmListNo(int no);
     int GetFightingRingEmListNo();
     void clearAllKillEmNum();
-    int getAllKillEmNum(int level);
+    u16 getAllKillEmNum(int level);
     void clearAllKillNpcNum();
-    int getAllKillNpcNum();
+    u16 getAllKillNpcNum();
     void clearAllContinueNum();
-    int getAllContinueNum();
+    u16 getAllContinueNum();
     void clearAllStageTime();
     void addAllStageTime(u32 time);
     void getAllStageTime(u32 *hour, u32 *min, u32 *sec);
