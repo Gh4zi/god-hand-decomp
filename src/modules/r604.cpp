@@ -78,10 +78,10 @@ inline cR604 *&Room() { return pRoom; }
 
 static void initRoom();
 static void taskEm();
-extern "C" void func_00000878(void);
+static void taskLastEm();
 static void taskAddEm();
 static void taskCam();
-extern "C" void func_00000DE0(void);
+static void taskOpen();
 extern "C" void func_000010E0(void);
 static void setArm(int mode);
 static int getArmState();
@@ -137,7 +137,7 @@ static void initRoom() {
         bitOff(Sys.m_Flag5ec, BIT_ARM_FIRE);
         bitOff(Sys.m_Flag5ec, BIT_ARM_OPEN);
         bitOff(Sys.m_Flag5ec, BIT_ARM_CLOSE);
-        Sce()->taskExec(func_00000DE0, -1);
+        Sce()->taskExec(taskOpen, -1);
         Sce()->taskExec(func_000010E0, -1);
         Sce()->taskExec(taskEm, -1);
         Sce()->taskExec(taskAddEm, -1);
@@ -156,7 +156,7 @@ static void initRoom() {
         for (u32 i = 0; i < 3; i++) {
             ems[i].release();
         }
-        Sce()->taskExec(func_00000878, -1);
+        Sce()->taskExec(taskLastEm, -1);
     }
     if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_CAM)) {
         Sce()->taskExec(taskCam, -1);
@@ -188,7 +188,55 @@ static void taskEm() {
     Sce()->exit();
 }
 
-INCLUDE_ASM(func_00000878);
+/* The message at the place where the enemy died depends on whether the player used the heat mode or a god item. */
+static void taskLastEm() {
+    cEmWrap em(0);
+    g_EmSet.setEm(em.m_No);
+    em.setDropItem((eObjId)0xA23);
+    g_EmManage.GetEm(em.m_No)->setNoLost();
+    while (!g_SceAt.isHit(AT_LAST_EM, SCE_HIT_0)) {
+        Sce()->sleep(1);
+    }
+    Sce()->waitEventStartOk();
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    Snd.SetBgmState(BGM_STATE_1);
+    em.setSuspend(false);
+    Sce()->setCam("A08");
+    Sce()->sleep(15);
+    {
+        cVec pos(-0.07f, -6.2f, -168.2f);
+        if (!em.CkActive()) {
+            em.setGoto(pos, EM00_GOTO_2, 0, 999999.9f);
+        }
+    }
+    bool isGodUsed = false;
+    Sce()->waitCam();
+    Sce()->endSoftEvent();
+    u32 itemNum = CoreSave.getGodItemNum();
+    while (!em.isDead()) {
+        if (!isGodUsed) {
+            u32 num = CoreSave.getGodItemNum();
+            if (g_HeatSys.m_HeatMode || num < itemNum) {
+                isGodUsed = true;
+            }
+            if (num > itemNum) {
+                itemNum = num;
+            }
+        }
+        Sce()->sleep(1);
+    }
+    cVec pos(em.getPos());
+    Room()->m_Mess.AtInit(SCE_AT_MESS, AREA_HIT_1, AREA_TRG_8, ACT_TYPE_2);
+    Room()->m_Mess.AreaSet(pos, 2.0f, 2.0f, AREA_TYPE_1);
+    if (isGodUsed) {
+        Room()->m_Mess.m_Mess.m_MessNo = 0x1001;
+    } else {
+        Room()->m_Mess.m_Mess.m_MessNo = 0x1000;
+    }
+    g_SceAt.addUnitData(&Room()->m_Mess, SCE_PRIORITY_1, 0, -1);
+    Snd.SetBgmState(BGM_STATE_0);
+    Sce()->exit();
+}
 
 /* three more enemies come when the first three are dead */
 static void taskAddEm() {
@@ -236,7 +284,48 @@ static void taskCam() {
     Sce()->exit();
 }
 
-INCLUDE_ASM(func_00000DE0);
+/* the burning arm was turned to the other side: the way opens */
+static void taskOpen() {
+    while (1) {
+        if (!bitCk(&Sys.m_Flag5ec, BIT_ARM_FIRE) || getArmState() != cOl2b::STATE_CLOSE) {
+            Sce()->sleep(1);
+        } else {
+            break;
+        }
+    }
+    Sce()->waitEventStartOk();
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    Sce()->setCam("A00");
+    setArm(ARM_INIT);
+    Sce()->sleep(20);
+    SetEffect(eEffDataType_1, eEffId_2, 0, 0, -1, (cObj *)-1);
+    Snd.SeCall(SE_BLK_2, 224, -1, -1, 0, 0);
+    Sce()->sleep(130);
+    displayScrollLayer(LAYER_10, true);
+    setAlphaScrollLayer(LAYER_10, 0.0f);
+    f32 alpha = 0.0f;
+    do {
+        alpha += 0.01f;
+        setAlphaScrollLayer(LAYER_10, alpha);
+        Sce()->sleep(1);
+    } while (alpha < 1.0f);
+    setAlphaScrollLayer(LAYER_10, 1.0f);
+    Sce()->waitCam();
+    Sce()->endSoftEvent();
+    setArm(ARM_FIRE_END);
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_OPEN;
+    cVec pos(0.46f, -7.73f, -107.01f);
+    cVec ang(0.0f, 3.11f, 0.0f);
+    SaveManager()->setCheckPoint(false, &pos, &ang);
+    Sce()->sleep(1);
+    r6xx_setLever("Lever01", R6XX_OBJ_LOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+    r6xx_setLever("Lever02", R6XX_OBJ_LOCK, R6XX_ROT_NONE, R6XX_ROT_NONE);
+    g_CollScr.SetCollEnable("EX_FLR01", true);
+    g_CollScr.SetCollEnable("EX_WAL01", true);
+    g_CollScr.SetCollEnable("ST_WAL01", false);
+    Sce()->taskExec(taskLastEm, -1);
+    Sce()->exit();
+}
 
 INCLUDE_ASM(func_000010E0);
 

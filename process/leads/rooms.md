@@ -204,7 +204,7 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 
 ## r604, r204 (written in one go, one round of repairs each)
 
-- r604 lacks `taskLastEm`, `taskOpen`, `taskLever`; r204 lacks `taskPartBox`, `taskBattle`, `taskWonEvent`, `taskLostEvent` (`process/parked/r604/`, `r204/`): 26 functions matched, the
+- r604 lacks `taskLever`; r204 lacks `taskPartBox`, `taskBattle`, `taskWonEvent`, `taskLostEvent` (`process/parked/r604/`, `r204/`): 26 functions matched, the
   parked ones had one or two tries only and say what comes next. Begin with them.
 - Not begun: r022, r601, r600, r000. `tools/newunit.py modules/r601`, `draft.py --unit modules/r601`, then `draft_tidy.py`. In r601 7 of 13 drafts match untouched.
   For r022, r600 and r000 the draft stops with a syntax error in the line `extern "C" cR022 *D_00003D0C;` (`_R600_MESS_HIT`, `DogRace`): the class is not declared there; write it (or its include) at the top of the source file first.
@@ -279,3 +279,13 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
   A room whose variables begin where the table of sections has `.sbss`: the column was wrong, they are `.bss` (r021, r022, r000): `NOT LANDED ... .bss of the file has 0x18 bytes, 0x0 in the game`.
 - r100 is whole: 13 of 21 functions at the first compile from the tidied draft. A wait that ends by a flag or by a longer test: one `if (flag || (a && b && c)) break;`, two `if`s are turned round (`taskGate`).
   Three `cEmWrap`s whose places on the stack are used again behind them stand in a block of their own (`taskEscape`). `!CoreSave.isHard()` gives `xori; beqz` (`R100Init`).
+
+## r700 (lacks `R700Init`, `taskLight`, `process/parked/r700/`), r604 (lacks `taskLever`)
+
+- `sll v0,i,2` with `i + 1` in a second register, against a pointer that counts (loop over a table of names): the scope of the counter decides. `for (int i ..)` and an array in a block of its own give the first form,
+  one `int i` at the top of the function with the array beside it the other (r700 `R700Init`, `setBossScene`).
+- `lqc2; sqc2` in place of three floats at a second use of the same place on the stack: not an assignment but a new `cVec pos(em.getPos())`, the first `cVec` stands in a block of its own (r604 `taskLastEm`, 80% to a match).
+- A wait whose `sleep` stands behind the test and jumps back to it: `if (!a || b != c) { sleep(1); } else { break; }` (r604 `taskOpen`). The first value of a fade is a `0.0f` of its own in front of `f32 alpha = 0.0f;`.
+- Two arms that the game puts behind the whole outer loop: each ends with its own `break` out of the inner loop, the rarer case last (r700 `taskPillar`). A draw that is repeated until it fits: `while (1) { draw; if (free) break; if (count++ > 512) return 0; }` (r700 `addEm`).
+- `tools/retry_parked.py` gives no result for a `static` function that is `func_...` in the room: put it into a copy of the room and compare with `-f taskX__Fv@r604:0x878`.
+- Not looked at again: the open functions of r204, r103, r601, r201, r607, r600, r000, r304, r305, r105, r500.

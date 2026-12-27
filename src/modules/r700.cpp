@@ -1,0 +1,561 @@
+#include "include_asm.h"
+
+#include <new>
+#include <stl_algobase.h>
+
+#include "bit.h"
+#include "cCockpit.h"
+#include "cCollisionScroll.h"
+#include "cEmBase.h"
+#include "cEmManage.h"
+#include "cEmSetParam.h"
+#include "cEmWrap.h"
+#include "cEvent.h"
+#include "cObjBaseArray.h"
+#include "cOl0e.h"
+#include "cPlBase.h"
+#include "cRoomSave.h"
+#include "cSaveManager.h"
+#include "cSceAtManager.h"
+#include "cScenario.h"
+#include "cScrArray.h"
+#include "cSnd.h"
+#include "classFADE.h"
+#include "dbObj.h"
+#include "espSys.h"
+#include "math.h"
+#include "pl00.h"
+#include "rnd.h"
+#include "setScrollFlagScrollLayer.h"
+#include "Sys.h"
+#include "types.h"
+#include "vec.h"
+
+/* The outside of the pyramid with five pillars, three of them are fakes. Behind the first real one waits an enemy in a place of
+   its own, the second one makes the light that takes the player into the pyramid. */
+class cR700 {
+};
+
+/* the numbers of the bits in the flags of the room */
+enum {
+    ROOM_BIT_PILLAR_1 = 30, /* the first of the two pillars is broken */
+    ROOM_BIT_LIGHT = 29,    /* the second one too: the light is there */
+    ROOM_BIT_BOSS_DEAD = 28
+};
+enum {
+    ROOM_FLAG_PILLAR_1 = 1 << ROOM_BIT_PILLAR_1,
+    ROOM_FLAG_LIGHT = 1 << ROOM_BIT_LIGHT,
+    ROOM_FLAG_BOSS_DEAD = 1 << ROOM_BIT_BOSS_DEAD
+};
+
+/* bits in Sys.m_Flag5ec, only as long as the player is in the room */
+enum {
+    NO5EC_NO_ADD_EM = 31, /* taskAddEm ends */
+    NO5EC_NO_PILLAR = 30, /* taskPillar ends */
+    NO5EC_BOSS_END = 29,  /* R700Move sets the enemies of the room again */
+    NO5EC_BOSS_AGAIN = 28 /* the player comes back into the battle with the boss */
+};
+enum {
+    FLAG5EC_NO_ADD_EM = 1 << NO5EC_NO_ADD_EM,
+    FLAG5EC_NO_PILLAR = 1 << NO5EC_NO_PILLAR,
+    FLAG5EC_BOSS_END = 1 << NO5EC_BOSS_END,
+    FLAG5EC_BOSS_AGAIN = 1 << NO5EC_BOSS_AGAIN
+};
+
+/* the free words of the room */
+enum {
+    FREE_PILLAR_1 = 0,    /* the numbers of the two real pillars */
+    FREE_PILLAR_2 = 1,
+    FREE_BROKEN_FLAG = 2, /* one bit for each pillar that is broken or a fake, from the highest one */
+    FREE_PILLAR_NO = 3,   /* the pillar that broke last */
+    FREE_ADD_NUM = 4,     /* how many new enemies came */
+    FREE_ADD_FLAG = 5,    /* one bit for each number of an enemy that came, from the highest one */
+    FREE_ADD_POS = 6,     /* where the last one came, a number in AddPos */
+    FREE_ADD_ON = 7,      /* taskAddEm runs */
+    FREE_PILLAR_ON = 8    /* taskPillar runs */
+};
+
+enum {
+    AT_EM = 9,
+    AT_LIGHT = 13,   /* in the light */
+    AT_MESS = 14,    /* the same place without the light */
+    AT_NUM = 15
+};
+
+/* the layers of the scenery */
+enum {
+    LAYER_FIELD = 1,
+    LAYER_BOSS = 2,
+    LAYER_FIELD_COLL = 3,  /* these two only hit */
+    LAYER_FIELD_COLL_2 = 60,
+    LAYER_LIGHT = 100
+};
+
+enum {
+    PILLAR_NUM = 5,
+    ADD_EM_TOP = 11, /* the numbers of the new enemies */
+    ADD_EM_END = 31,
+    ADD_EM_NUM = 20,
+    ADD_POS_NUM = 32
+};
+
+/* a layer for each pillar, the place around it */
+static u32 PillarLayer[] = {30, 40, 50, 20, 10, 0xFFFFFFFF};
+
+static const char *PillarName[PILLAR_NUM] = {"k00", "k01", "k02", "k03", "k04"};
+
+/* where the player stands in the battle at each pillar */
+static cVec PillarPos[PILLAR_NUM] = {
+    cVec(-28.1763f, 0.1419f, 82.3474f),
+    cVec(24.1199f, 0.1438f, 71.202f),
+    cVec(21.0138f, 0.0f, 41.7718f),
+    cVec(25.5948f, 0.1387f, 199.5453f),
+    cVec(-17.5061f, 0.1451f, 159.5478f)
+};
+
+/* where new enemies can come */
+static cVec AddPos[ADD_POS_NUM] = {
+    cVec(-7.4622f, -0.1021f, 35.6593f),
+    cVec(19.8992f, 0.0805f, 31.5129f),
+    cVec(9.9496f, 0.3491f, 42.7082f),
+    cVec(30.2633f, 0.1552f, 43.9552f),
+    cVec(-30.2633f, 0.0476f, 44.3668f),
+    cVec(-43.5294f, 0.3571f, 60.1232f),
+    cVec(-1.6583f, 0.1294f, 70.904f),
+    cVec(24.0448f, 0.007f, 80.0261f),
+    cVec(40.2129f, 0.0f, 71.7333f),
+    cVec(42.2857f, 0.0f, 84.1725f),
+    cVec(-28.605f, 0.0f, 72.9772f),
+    cVec(-36.4818f, 0.1539f, 82.9775f),
+    cVec(-11.6078f, 1.0908f, 89.9775f),
+    cVec(-2.4874f, 0.3338f, 92.4654f),
+    cVec(-5.3894f, 0.3438f, 108.2218f),
+    cVec(-16.9972f, 0.3163f, 114.0268f),
+    cVec(-44.3586f, -0.0071f, 109.4658f),
+    cVec(-39.7983f, 0.0f, 139.7347f),
+    cVec(-24.4594f, 0.0314f, 143.8811f),
+    cVec(-28.1905f, 0.0f, 159.6376f),
+    cVec(-12.8515f, 0.0f, 191.9797f),
+    cVec(-29.8487f, 0.0f, 207.7362f),
+    cVec(8.7059f, 0.0f, 207.7362f),
+    cVec(38.5546f, 0.0f, 208.1508f),
+    cVec(20.5622f, 0.0f, 168.9444f),
+    cVec(43.3225f, 0.2087f, 187.7656f),
+    cVec(35.5166f, 0.0f, 158.8786f),
+    cVec(37.4681f, 0.0f, 137.7989f),
+    cVec(43.3225f, 0.0f, 125.3072f),
+    cVec(45.2739f, 0.0f, 104.6179f),
+    cVec(-43.7995f, 0.0f, 119.712f),
+    cVec(-2.083f, 0.0f, 129.5886f)
+};
+
+static cR700 *pRoom;
+inline cR700 *&Room() { return pRoom; }
+
+static void taskAddEm();
+static void taskPillar();
+static void taskBoss();
+extern "C" void func_00001378(void); /* taskLight: the scene in which the light comes down to the pyramid */
+static void setBossScene(int no);
+static void resetBossScene(int no);
+static int addEm(const cVec &pos);
+static int getEmNum();
+static void taskEm();
+static void startBoss(int no);
+static void endBoss(int no);
+static void startAddedEm();
+static void taskMess();
+static void taskEnterPyramid();
+
+INCLUDE_ASM(R700Init__Fv);
+
+void R700Move() {
+    if (bitCk(&Sys.m_Flag5ec, NO5EC_BOSS_END)) {
+        g_EmSet.setEmAll();
+        startAddedEm();
+        g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_BOSS_DEAD;
+        SaveManager()->setCheckPoint(false, 0, 0);
+        Sce()->taskExec(taskAddEm, -1);
+        Sce()->taskExec(taskPillar, -1);
+        bitOff(Sys.m_Flag5ec, NO5EC_BOSS_END);
+    }
+}
+
+/* some time after there are less than two enemies the next one comes at the place nearest to the player */
+static void taskAddEm() {
+    if (g_RoomSave.getFree(FREE_ADD_ON)) {
+        Sce()->exit();
+        return;
+    }
+    int step = 0;
+    int timer = 0;
+    g_RoomSave.getFree(FREE_ADD_ON) = 1;
+    g_RoomSave.getFree(FREE_ADD_POS) = 0;
+    while ((u32)g_RoomSave.getFree(FREE_ADD_NUM) < ADD_EM_NUM) {
+        if (bitCk(Sys.m_Flag5e4, 29) || bitCk(&Sys.m_Flag5ec, NO5EC_NO_ADD_EM)) {
+            break;
+        }
+        bool isFew = getEmNum() < 2;
+        if (!isFew) {
+            step = 0;
+        }
+        switch (step) {
+        case 0:
+            if (isFew) {
+                timer = 750;
+                step = 1;
+            }
+            break;
+        case 1:
+            if (timer-- < 0) {
+                timer = 0;
+                step = 2;
+            }
+            break;
+        case 2: {
+            f32 min = 65535.0f;
+            int no = -1;
+            for (u32 i = 0; i < ADD_POS_NUM; i++) {
+                f32 dist = capVu0MagnitudeSqXZ(&Getplayer()->m_pPos->x, &AddPos[i].x);
+                if (dist < min && i != g_RoomSave.getFree(FREE_ADD_POS)) {
+                    min = dist;
+                    no = i;
+                }
+            }
+            if (no != -1) {
+                cVec pos(AddPos[no]);
+                step = 0;
+                addEm(pos);
+                g_RoomSave.getFree(FREE_ADD_POS) = no;
+            }
+            break;
+        }
+        }
+        Sce()->sleep(1);
+    }
+    g_RoomSave.getFree(FREE_ADD_ON) = 0;
+    Sce()->exit();
+}
+
+/* waits until one of the two pillars is broken: the first one brings the boss, the second one the light */
+static void taskPillar() {
+    if (g_RoomSave.getFree(FREE_PILLAR_ON)) {
+        Sce()->exit();
+        return;
+    }
+    g_RoomSave.getFree(FREE_PILLAR_ON) = 1;
+    u32 flag = g_RoomSave.getFree(FREE_BROKEN_FLAG);
+    int no[2] = {g_RoomSave.getFree(FREE_PILLAR_1), g_RoomSave.getFree(FREE_PILLAR_2)};
+    while (1) {
+        flag = g_RoomSave.getFree(FREE_BROKEN_FLAG);
+        if (bitCk(Sys.m_Flag5e4, 29) || bitCk(&Sys.m_Flag5ec, NO5EC_NO_PILLAR)) {
+            break;
+        }
+        for (int i = 0; i < 2; i++) {
+            if (Sce()->isOmBreak(PillarName[no[i]]) && !bitCkTop(&flag, no[i])) {
+                bitOnTop(&flag, no[i]);
+                g_RoomSave.getFree(FREE_PILLAR_NO) = no[i];
+                if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_PILLAR_1)) {
+                    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_PILLAR_1;
+                    Sce()->sleep(45);
+                    Sce()->taskExec(taskBoss, -1);
+                    break;
+                }
+                Sce()->sleep(45);
+                if (bitCk(&g_RoomSave.m_pSave->m_Flag, ROOM_BIT_BOSS_DEAD)) {
+                    Sce()->taskExec(func_00001378, -1);
+                    break;
+                }
+                bitOffTop(&flag, no[i]);
+                break;
+            }
+        }
+        g_RoomSave.getFree(FREE_BROKEN_FLAG) = flag;
+        Sce()->sleep(1);
+    }
+    g_RoomSave.getFree(FREE_PILLAR_ON) = 0;
+    Sce()->exit();
+}
+
+/* the battle with the boss at the first pillar */
+static void taskBoss() {
+    u8 step = 0;
+    bool isEnd = false;
+    cEmWrap em(0);
+    u8 no = g_RoomSave.getFree(FREE_PILLAR_NO);
+    if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_BOSS_DEAD) {
+        endBoss(no);
+        Sce()->exit();
+        return;
+    }
+    if (!bitCk(&Sys.m_Flag5ec, NO5EC_BOSS_AGAIN)) {
+        Sce()->waitEventStartOk();
+        Event.playStartWait(123);
+    } else {
+        cOmBase *pillar = objbaseArray.SearchOM(PillarName[no]);
+        if (pillar) {
+            ReleaseObj(pillar);
+        }
+        step = 4;
+        bitOn(Sys.m_Flag5ec, NO5EC_NO_ADD_EM);
+        bitOn(Sys.m_Flag5ec, NO5EC_NO_PILLAR);
+        setBossScene(no);
+        startBoss(no);
+    }
+    while (1) {
+        switch (step) {
+        case 0:
+            Sce()->startSoftEvent(SOFT_EVENT_0);
+            Getplayer()->setSuspend(false);
+            step++;
+            break;
+        case 1: {
+            cOmBase *pillar = objbaseArray.SearchOM(PillarName[no]);
+            if (pillar) {
+                ReleaseObj(pillar);
+            }
+            bitOn(Sys.m_Flag5ec, NO5EC_NO_ADD_EM);
+            bitOn(Sys.m_Flag5ec, NO5EC_NO_PILLAR);
+            setBossScene(no);
+            step++;
+            break;
+        }
+        case 2:
+            startBoss(no);
+            Fade.start(0, FADE_NO_ZTEST, FADE_BLEND_NORMAL, 0xFF000000, 0, 30);
+            step++;
+            break;
+        case 3:
+            if (Fade.m_Status) {
+                Sce()->endSoftEvent();
+                step++;
+            }
+            break;
+        case 4:
+            if (em.isDead()) {
+                Sce()->sleep(30);
+                isEnd = true;
+            }
+            break;
+        }
+        if (isEnd) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    step = 0;
+    isEnd = false;
+    Sce()->waitEventStartOk();
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    Getplayer()->setSuspend(false);
+    Fade.start(0, FADE_NO_ZTEST | FADE_KEEP, FADE_BLEND_NORMAL, 0, 0xFF000000, 30);
+    while (1) {
+        switch (step) {
+        case 0:
+            step = Fade.isEnd();
+            break;
+        case 1:
+            endBoss(no);
+            step = 2;
+            break;
+        case 2:
+            if (!bitCk(&Sys.m_Flag5ec, NO5EC_BOSS_END)) {
+                Fade.start(0, FADE_NO_ZTEST, FADE_BLEND_NORMAL, 0xFF000000, 0, 30);
+                isEnd = true;
+            }
+            break;
+        }
+        if (isEnd) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    Sce()->endSoftEvent();
+    Sce()->exit();
+}
+
+INCLUDE_ASM(func_00001378);
+
+/* the scenery for the battle at a pillar in place of the whole field */
+static void setBossScene(int no) {
+    for (int i = 0; i < PILLAR_NUM; i++) {
+        cOmBase *pillar = objbaseArray.SearchOM(PillarName[i]);
+        if (pillar) {
+            pillar->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+        }
+    }
+    displayScrollLayer(LAYER_FIELD, false);
+    g_CollScr.SetLayerCollEnable(LAYER_FIELD, false);
+    displayScrollLayer(LAYER_BOSS, true);
+    g_CollScr.SetLayerCollEnable(LAYER_BOSS, true);
+    g_CollScr.SetLayerCollEnable(LAYER_FIELD_COLL, false);
+    g_CollScr.SetLayerCollEnable(LAYER_FIELD_COLL_2, false);
+    displayScrollLayer(PillarLayer[no], true);
+    g_CollScr.SetLayerCollEnable(PillarLayer[no], true);
+    for (int i = 0; i < AT_NUM; i++) {
+        if (i != AT_EM && i != AT_LIGHT && i != AT_MESS) {
+            g_SceAt.SetDisable(i);
+        }
+    }
+}
+
+/* the whole field again */
+static void resetBossScene(int no) {
+    for (int i = 0; i < PILLAR_NUM; i++) {
+        cOmBase *pillar = objbaseArray.SearchOM(PillarName[i]);
+        if (pillar) {
+            pillar->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+        }
+    }
+    displayScrollLayer(LAYER_FIELD, true);
+    g_CollScr.SetLayerCollEnable(LAYER_FIELD, true);
+    displayScrollLayer(LAYER_BOSS, false);
+    g_CollScr.SetLayerCollEnable(LAYER_BOSS, false);
+    g_CollScr.SetLayerCollEnable(LAYER_FIELD_COLL, true);
+    g_CollScr.SetLayerCollEnable(LAYER_FIELD_COLL_2, true);
+    displayScrollLayer(PillarLayer[no], false);
+    g_CollScr.SetLayerCollEnable(PillarLayer[no], false);
+    for (int i = 0; i < AT_NUM; i++) {
+        if (i != AT_EM && i != AT_LIGHT && i != AT_MESS) {
+            g_SceAt.SetEnable(i);
+        }
+    }
+}
+
+/* one of the new enemies that was not there yet, by chance; 0: none came */
+static int addEm(const cVec &pos) {
+    if ((u32)g_RoomSave.getFree(FREE_ADD_NUM) >= ADD_EM_NUM) {
+        return 0;
+    }
+    u32 flag = g_RoomSave.getFree(FREE_ADD_FLAG);
+    u32 count = 0;
+    u32 no;
+    while (1) {
+        no = irand() % ADD_EM_NUM + ADD_EM_TOP;
+        if (!bitCkTop(&flag, no)) {
+            break;
+        }
+        if (count++ > 512) {
+            return 0;
+        }
+    }
+    bitOnTop(&flag, no);
+    g_RoomSave.getFree(FREE_ADD_FLAG) = flag;
+    cEmWrap em(no);
+    g_EmSet.updateSetDataPos(no, pos);
+    g_EmSet.setEm(em.m_No);
+    em.StartAction();
+    g_RoomSave.getFree(FREE_ADD_NUM)++;
+    return 1;
+}
+
+/* how many enemies of the two kinds live */
+static int getEmNum() {
+    int num = 0;
+    for (EM_NODE *p = g_EmManage.m_List.m_pTop; p; p = p->m_pNext) {
+        cEmBase *em = p->m_pEm;
+        if (em && em->checkDeadFlag() != true && (em->field_0x564 == OBJ_ID_EM26 || em->field_0x564 == OBJ_ID_EM0F)) {
+            num++;
+        }
+    }
+    return num;
+}
+
+static void taskEm() {
+    cEmWrap em0(5);
+    cEmWrap em1(7);
+    cEmWrap em2(8);
+    cEmWrap *ems[] = {&em0, &em1, &em2};
+    for (u32 i = 0; i < 3; i++) {
+        g_EmSet.setEm(ems[i]->m_No);
+        ems[i]->StartAction();
+    }
+    g_SceAt.SetDisable(AT_EM);
+    Sce()->exit();
+}
+
+/* the player and the boss stand at the pillar, all other enemies are gone */
+static void startBoss(int no) {
+    cEmWrap em(0);
+    cVec plPos(PillarPos[no]);
+    f32 plAng = 0.0f;
+    cVec emPos(PillarPos[no]);
+    f32 emAng = PI;
+    plPos.z -= 4.0f;
+    emPos.z += 4.0f;
+    g_EmManage.ReleaseEmAll();
+    g_EmSet.updateSetDataPos(0, emPos);
+    g_EmSet.updateSetDataRot(0, emAng);
+    Getplayer()->setPos(plPos);
+    Getplayer()->m_Rot.y = plAng;
+    ((pl00 *)Getplayer())->reset();
+    getCockpit()->m_MiddleBoss.m_Flag |= cCockMiddleBoss::FLAG_SHOW;
+    if (!(Sys.m_Flag5ec & FLAG5EC_BOSS_AGAIN)) {
+        SaveManager()->setCheckPoint(false, 0, 0);
+    }
+    g_EmSet.setEm(em.m_No);
+    em.setDropItem((eObjId)0x9C2);
+    Snd.SetBgmState(BGM_STATE_1);
+}
+
+/* back to the field */
+static void endBoss(int no) {
+    cEmWrap em(0);
+    cVec pos(PillarPos[no]);
+    *Getplayer()->m_pPos = pos;
+    Getplayer()->m_Rot.y = 0.0f;
+    getCockpit()->m_MiddleBoss.m_Flag &= ~cCockMiddleBoss::FLAG_SHOW;
+    em.release();
+    bitOff(Sys.m_Flag5ec, NO5EC_NO_ADD_EM);
+    bitOff(Sys.m_Flag5ec, NO5EC_NO_PILLAR);
+    resetBossScene(no);
+    bitOn(Sys.m_Flag5ec, NO5EC_BOSS_END);
+    Snd.SetBgmState(BGM_STATE_0);
+}
+
+/* the new enemies that were here before the battle */
+static void startAddedEm() {
+    u32 flag = g_RoomSave.getFree(FREE_ADD_FLAG);
+    for (int no = ADD_EM_TOP; no < ADD_EM_END; no++) {
+        if (bitCkTop(&flag, no)) {
+            cEmWrap em(no);
+            em.StartAction();
+        }
+    }
+}
+
+/* the player is at the pyramid, the light is not there */
+static void taskMess() {
+    Sce()->waitEventStartOk();
+    Sce()->execUpCut(0x1000, (const char *)0, false, 0, 1);
+    Sce()->exit();
+}
+
+/* the light takes the player into the pyramid */
+static void taskEnterPyramid() {
+    cVec pos;
+    g_SceAt.getCenterPos(AT_LIGHT, pos);
+    Getplayer()->m_MutekiTime = 90.0f;
+    g_EmManage.field_0x5b5 = 1;
+    *Getplayer()->m_pPos = pos;
+    cObjBase *jacket = GetJacket();
+    if (jacket) {
+        jacket->field_0x2f0 |= cObj::CLOTH_FOLLOW;
+    }
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    Snd.SeCall(SE_BLK_2, 257, -1, -1, 0, 0);
+    SetEffect(eEffDataType_1, eEffId_6, 0, 0, -1, (cObj *)0xFFFFFFFF);
+    Getplayer()->setSuspend(false);
+    GetJacket()->setSuspend(false);
+    ((pl00 *)Getplayer())->DiscardWeapon();
+    ((pl00 *)Getplayer())->DiscardThrowObj();
+    ((pl00 *)Getplayer())->setPyramidIn();
+    Sce()->sleep(90);
+    Fade.start(0, FADE_NO_ZTEST | FADE_KEEP, FADE_BLEND_NORMAL, 0, 0xFF000000, 30);
+    while (!Fade.isEnd()) {
+        Sce()->sleep(1);
+    }
+    Sce()->endSoftEvent();
+    Sce()->beginRoomJump(0x702, cVec(0.0f, 0.01f, 0.0f), 0.0f, 0, 0, 0);
+    Sce()->exit();
+}
