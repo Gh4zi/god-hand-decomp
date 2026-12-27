@@ -71,6 +71,7 @@ Do not leave senseless code (`size++; size--;`, results nobody reads) as the ans
   (`p < m_pList->m_pEnd`), or through a getter with the member's narrow type: `getPartsNum() != i` (`cOmDoor::Initialize`).
 - The game jumps to the test at the bottom (`b`), ours copies the test in front of the loop -> a part of the test is an inline function that takes a `const int &`: `i < getGroupEnd(group)` (`cOl12::breakGroup`).
   The copy is made only while the test has 20 instructions or fewer: a nested `bool` inline (`isZero(num) == true`) lengthens it and vanishes later (r040 `taskResult`).
+- `[i][0]`, `[i][1]`, `[i][2]` read as -8, -4, 0 from one pointer, and the loop counts down -> the element goes through an inline with `const int &`, and the float array beside it through one with `f32 &` (r020 `SetPos_LevelID`).
 - The bound is calculated in front of the loop and copied to a second register (`addu v1; sltu; daddu a2,v1`) -> no local for it: the expression stands in the condition (`while (p < (u64 *)((u8 *)pSave + SIZE))`, `i < size / 4`).
 - No test in front of a second loop though its counter was set far above (`sll v0,a2,2; addu ...` with a counter that is 0) -> `do { } while (no < NUM)` with a `break`.
 - Two pointers to one local array in a loop (`lbu a1,0(s1)` beside `daddu a0,s0`), one of them made anew from `sp`; ours has one -> the member is read through a getter: `set(list[i].getNo()); list[i].start();` (r601 `taskEm`, `R601Init`).

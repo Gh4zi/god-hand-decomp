@@ -1,7 +1,11 @@
-/* r020 0x2060 cR020::titleLevelSel, 79.6%, 565 of 578 instructions.
-   It is titleGameSel with m_LevelId[no][line] in place of ID + no * 3; solve SetPos_LevelID first, both hang on how that number is read.
-   The game reads [i][0] through a pointer of its own and [i][1], [i][2] as -4 and 0 from a second one; ours has three.
-   What helped: getLevelWork(no, line), setDispLevel (69 to 77%), setIdScale and setIdAlpha (to 80%). */
+/* r020 0x2060 cR020::titleLevelSel, 93.97%, 580 of 578 instructions.
+   What decided it: for one stage (m_Level, m_LevelOld) LINE_LIGHT and LINE_MOVE are read with one index (getLevelWorkAt, no * 3 + line), in the loops with two;
+   `m_ScaleX = 0.72f` written directly; the last loop with getWork(const int &); setAng with a reference in case 0. Both methods are in the class now.
+   Open: 1. loop of case 1 with setIdAlpha: the game reads [i][LINE_MOVE] through the pointer 0x58, ours as 8 from the pointer 0x50 (3 registers follow from it);
+   2. the loop with 3.5f: the game loads 1.0f first (the other arm first?); 3. two instructions too many in the loop of case 2.
+   Excluded in the loops: getLevelWorkAt or getWork for setDispLevel, setIdAlpha, 0.72f and m_X (48 combinations). Next: 1.0f through a parameter only in one arm, the arms of 2 turned round. */
+inline cIDWork *getLevelWorkAt(cR020 *p, int n) { return p->m_Id.getIDWork(p->m_LevelId[0][n]); }
+
 void cR020::titleLevelSel() {
     int i;
 
@@ -11,9 +15,9 @@ void cR020::titleLevelSel() {
         m_Id.setDispFamily(ID_LEVEL, true);
         for (i = 0; i < LEVEL_NUM; i++) {
             if (i == m_Level) {
-                m_LevelAng[i] = 0.0f;
+                setAng(m_LevelAng[i], 0.0f);
             } else {
-                m_LevelAng[i] = 0.0f;
+                setAng(m_LevelAng[i], 0.0f);
             }
             setDispLevel(i, LINE_NORMAL, true);
             setDispLevel(i, LINE_LIGHT, true);
@@ -72,10 +76,10 @@ void cR020::titleLevelSel() {
                 setDispLevel(i, LINE_MOVE, true);
                 if (i == m_LevelOld) {
                     setIdAlpha(m_LevelId[i][LINE_MOVE], 80);
-                    setIdScale(m_LevelId[i][LINE_MOVE], 1.0f);
+                    getWork(m_LevelId[i][LINE_MOVE])->m_ScaleX = 1.0f;
                 } else {
                     setIdAlpha(m_LevelId[i][LINE_MOVE], 48);
-                    setIdScale(m_LevelId[i][LINE_MOVE], 0.72f);
+                    getLevelWork(i, LINE_MOVE)->m_ScaleX = 0.72f;
                 }
             }
             if (getLevelWork(m_Level, LINE_NORMAL)->m_X < getLevelWork(m_LevelOld, LINE_NORMAL)->m_X) {
@@ -92,8 +96,8 @@ void cR020::titleLevelSel() {
                 getLevelWork(i, LINE_MOVE)->m_X += m_MoveX;
             }
         }
-        getLevelWork(m_LevelOld, LINE_MOVE)->m_ScaleX += 0.15f;
-        if (getLevelWork(m_LevelOld, LINE_MOVE)->m_ScaleX > 1.2f) {
+        getLevelWorkAt(this, m_LevelOld * 3 + LINE_MOVE)->m_ScaleX += 0.15f;
+        if (getLevelWorkAt(this, m_LevelOld * 3 + LINE_MOVE)->m_ScaleX > 1.2f) {
             SetPos_LevelID(m_Level);
             for (i = 0; i < LEVEL_NUM; i++) {
                 if (i == m_Level) {
@@ -111,13 +115,13 @@ void cR020::titleLevelSel() {
         }
         break;
     case 3:
-        getLevelWork(m_Level, LINE_MOVE)->m_ScaleX -= 0.15f;
-        if (getLevelWork(m_Level, LINE_MOVE)->m_ScaleX < 1.0f) {
+        getLevelWorkAt(this, m_Level * 3 + LINE_MOVE)->m_ScaleX -= 0.15f;
+        if (getLevelWorkAt(this, m_Level * 3 + LINE_MOVE)->m_ScaleX < 1.0f) {
             setDispLevel(m_Level, LINE_NORMAL, true);
-            setDispLevel(m_Level, LINE_LIGHT, true);
-            setDispLevel(m_Level, LINE_MOVE, false);
+            getLevelWorkAt(this, m_Level * 3 + LINE_LIGHT)->setHideFamily(!true);
+            getLevelWorkAt(this, m_Level * 3 + LINE_MOVE)->setHideFamily(!false);
             for (i = 0; i < LEVEL_NUM; i++) {
-                setIdScale(m_LevelId[i][LINE_MOVE], 1.0f);
+                getWork(m_LevelId[i][LINE_MOVE])->m_ScaleX = 1.0f;
             }
             setRno(m_Rno0, m_Rno1, 1, 0);
         }

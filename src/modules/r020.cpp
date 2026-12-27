@@ -120,6 +120,8 @@ public:
     void setDispId(int no, bool isDisp) { m_Id.getIDWork(no)->setHideFamily(!isDisp); }
     cIDWork *getLevelWork(int no, int line) { return m_Id.getIDWork(m_LevelId[no][line]); }
     void setDispLevel(int no, int line, bool isDisp) { getLevelWork(no, line)->setHideFamily(!isDisp); }
+    cIDWork *getWork(const int &id) { return m_Id.getIDWork(id); }
+    void setAng(f32 &ang, f32 value) { ang = value; }
     void setIdScale(int no, f32 scale) { m_Id.getIDWork(no)->m_ScaleX = scale; }
     void setIdAlpha(int no, u8 alpha) { m_Id.getIDWork(no)->m_Color.c.a = alpha; }
     bool isHardOpen() { return bitCk(&Sys.m_Flag584, 53); }
@@ -719,4 +721,25 @@ void cR020::SetPos_ModeID(int no) {
     }
 }
 
-INCLUDE_ASM(SetPos_LevelID__5cR020i);
+void cR020::SetPos_LevelID(int no) {
+    int x[LEVEL_NUM][LEVEL_NUM] = {
+        {-3, -192, 188},
+        {188, -3, -192},
+        {-192, 188, -3}
+    };
+    f32 scale[LEVEL_NUM][LEVEL_NUM] = {
+        {0.8f, 0.6f, 0.6f},
+        {0.45f, 0.8f, 0.45f},
+        {0.6f, 0.6f, 0.8f}
+    };
+
+    for (int i = 0; i < LEVEL_NUM; i++) {
+        setAng(m_LevelAng[i], 15.0f);
+        getWork(m_LevelId[i][LINE_NORMAL])->m_X = x[i][no];
+        getWork(m_LevelId[i][LINE_LIGHT])->m_X = x[i][no];
+        getWork(m_LevelId[i][LINE_MOVE])->m_X = x[i][no];
+        getWork(m_LevelId[i][LINE_NORMAL])->m_ScaleX = scale[i][no];
+        getWork(m_LevelId[i][LINE_LIGHT])->m_ScaleX = scale[i][no];
+        getWork(m_LevelId[i][LINE_MOVE])->m_ScaleX = scale[i][no];
+    }
+}
