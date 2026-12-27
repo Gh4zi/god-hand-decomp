@@ -279,7 +279,21 @@ void LineGetNearestPos(const cVec &from1, const cVec &to1, const cVec &from2, co
 
 INCLUDE_ASM(ObbCheckObb__FRC4cObbT0Pf);
 
-INCLUDE_ASM(ObbGetNearestPos__FRC4cVecRC4cObbR4cVec);
+void ObbGetNearestPos(const cVec &pos, const cObb &box, cVec &nearest) {
+    cVec dir = pos - box.m_Center;
+    nearest = box.m_Center;
+    for (int i = 0; i < 3; i++) {
+        cVec axis(box.m_Rot.m[i][0], box.m_Rot.m[i][1], box.m_Rot.m[i][2]);
+        f32 dist = sceVu0InnerProduct(dir, axis);
+        if (dist > box.m_Half.v[i]) {
+            dist = box.m_Half.v[i];
+        }
+        if (dist < -box.m_Half.v[i]) {
+            dist = -box.m_Half.v[i];
+        }
+        nearest += axis * dist;
+    }
+}
 
 int LineSphere(const cVec &from, const cVec &to, const cVec &pos, f32 radius, cVec *pHit) {
     cVec ofs = from - pos;

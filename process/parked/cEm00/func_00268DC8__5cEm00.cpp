@@ -40,7 +40,7 @@ void cEm00::func_00268DC8() {
     case OBJ_ID_EM56:
         if (m_Flag2 & 0x4400000) {
             m_TransFlag |= 0x10000000;
-            setTextureExchange((u32 *)field_0x284, (void *)(m_pData[33] + (u32)m_pData), 0);
+            setTextureExchange((u32 *)m_TexFile, (void *)(m_pData[33] + (u32)m_pData), 0);
             if (!(m_Flag2 & 0x800000)) {
                 m_Flag2 |= 0x800000;
                 SetEffect((eEffDataType)0xAE, eEffId_1, this, &param, 1, (cObj *)-1);
@@ -56,7 +56,7 @@ void cEm00::func_00268DC8() {
     case OBJ_ID_EM7E:
         if (m_Flag2 & 0x4400000) {
             m_TransFlag |= 0x10000000;
-            setTextureExchange((u32 *)field_0x284, (void *)(m_pData[36] + (u32)m_pData), 0);
+            setTextureExchange((u32 *)m_TexFile, (void *)(m_pData[36] + (u32)m_pData), 0);
             if (!(m_Flag2 & 0x800000)) {
                 m_Flag2 |= 0x800000;
                 SetEffect((eEffDataType)0, (eEffId)0x72, this, &param, 1, (cObj *)-1);
