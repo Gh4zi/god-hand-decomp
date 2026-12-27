@@ -100,3 +100,4 @@ So ask for each wrong register: does the value live in one block or in the whole
   the condition leaves at most one load at the top of the function (`lw Sys+0x210`), sometimes nothing. All filters of `classCFILTER_TAG`.
 - The square of a distance: `(a.x - b.x) * (a.x - b.x) + ..` written out in the inline function; with `x`, `y`, `z` in locals the second difference has other registers.
 - `swc1` of a constant that nobody loads again (a place on the stack for each call) -> `limit()` / `limit2()` of `range.h`: the limits are `const f32 &`.
+- Two registers changed places right behind a call whose result nobody uses (5 rows, no order of the statements helps) -> the callee returns `int`, not `void`: look at the return types of its sisters (`SetEffectPos`, `SetEffectParts`).

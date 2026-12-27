@@ -3,6 +3,8 @@
  * Proven by a trial: an address taken in the source in front of ChkHit gives exactly the game's order, but a variable of its own there moves the frame by 16 bytes. The frame is right as it stands.
  * Excluded: an inline function for all of it, from ChkHit on, the walls, the ground or both (10.0f and the addresses are no longer shared); `hit` or the AK_HIT_INFO outside; switch, else, do while; a named `move`.
  * Next idea: something small and inline between `posOld` and ChkHit that has a local of up to 16 bytes and leaves no code.
+ * Also excluded: loops of all forms around ChkHit or behind it, ChkHit in an `if`, a constant flag around it. The place in front of the arguments of a call is where the compiler puts such an address
+ *   when the call is the last instruction of its block: look for something that sets a label right behind ChkHit() and leaves no code.
  * The table R0_func needs its line in config/symbols/cEm00.csv (main,0x3bf1a0,R0_func,ours). */
 void SetAction68(cEm00 *pEm);
 void SetActionCatch(cEm00 *pEm);
@@ -234,7 +236,7 @@ void cEm00::Move() {
                 addStun(stun);
             }
         }
-        func_00271810();
+        setDamageEffect();
         if (m_pDamageTake) {
             s16 no = m_pDamageTake->field_0x44;
             int blk = m_pDamageTake->field_0x40;

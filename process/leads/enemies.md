@@ -757,3 +757,8 @@ address, size in bytes, what is visible
 - 0x22fae0 (state 23) and 0x232500 (state 69) still have no name. Both are attacks by kind; state 23 is taken by `OBJ_ID_EM56`, `OBJ_ID_EM7E` at 2 to 5 m from the player (nearer: 22), state 69 by 0x268068.
 - `cEm00`, not begun and still open for the owner of `cEm00.h`: `setup` (0x2022d0, 98.95%, parked), `ckDamage` (71%, compare its forms with the finished `pl00::checkDamage`), the leftover behind `getDamageTake__5cEm00`
   (two extra words from the source: an unused function of ours), a name for 0x20da18, the kind 0x65 in the first turn `switch` that `em_post.py` misses.
+- **15 of the parked ones are done** (27 December 2026), most in one or two compiles. What decided, in this order: each failed test has its own `return 0;` and the good case stands last (`ckR403Pair`, `ckJumpUp`, `CkDevilEvent`); a whole block written in every arm, never shared
+  (`setGotoPlayerSide`, the effect in `setDamageEffect`); the four `m_Rno` stores written out in place of `setRno(..)` when `li v0,1` of the return stands between them, `m_MutekiTime` behind them; a number chosen by a `switch` goes into a local (`f32 z;`) and the vector is filled behind it (0x253048);
+  vectors filled by single members, not by `set()`, before `*= mtx` (`ckFrontWall`); `SetEffectParts` returns `int` (0x2557f8: two registers changed places behind the call).
+- A fast loop for one function of `cEm00`: `try.py scratch/h.cpp --image main -f FUNC --variants V.cpp`, where `h.cpp` is the head of `cEm00.cpp` up to the first `/* ----`: 2 s per version in place of 15.
+- Open in `cEm00` now: `setup`, `ckDamage`, `Move`, 0x214de0, 0x21fd50, `GetPlMotion`, 0x249960, 0x252070, 0x268dc8, `createBomb`, 0x26e7a0, 0x271eb0, `offSunglass`.

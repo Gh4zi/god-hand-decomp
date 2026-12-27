@@ -1,7 +1,8 @@
 /* 98.6%, 829 of 830 instructions. Draws the meshes of the hands: which one of four the motion marks (field_0x3ac), and what lies in them.
    Left: in the right hand the 1 of getting no is in $a2 and movz stands in both arms of field_0x17c3; here it is $a3 and one shared movz.
    The left hand has exactly the form that ours gives. Excluded: 6 forms of the first step of no, no set in front of the if, the result of isRightHandFree() used as no,
-   permute.py (6 minutes). Next: isRightHandFree() with another form of its three tests; name: dispHands. */
+   permute.py (6 minutes). Next: isRightHandFree() with another form of its three tests; name: dispHands. 
+   Also excluded: 60 forms (one variable for no or one per hand, the arms turned round, no as `!= 0`, five forms of isRightHandFree). */
 inline int isRightHandFree(cEm00 *p) {
     int isDisp = isFlagClear(p->m_Flag2, 0x80);
     if (p->m_Flag2 & 0x100) {

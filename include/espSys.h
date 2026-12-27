@@ -450,6 +450,6 @@ void VanishEffect(cObj *pOwner, int ownerId, int mode, u8 frame);
 void VanishEffect(eEffDataType, eEffId, eEspEraseMode, u8, bool);
 int SetEffect(eEffDataType, eEffId, cObj *, tagEFF_PARAM *, int, cObj *);
 int SetEffectPos(eEffDataType, eEffId, cObj *, const cVec &, f32, int);
-void SetEffectParts(eEffDataType, eEffId, cObj *, int, f32, f32, f32, f32, int);
+int SetEffectParts(eEffDataType, eEffId, cObj *, int, f32, f32, f32, f32, int);
 
 #endif

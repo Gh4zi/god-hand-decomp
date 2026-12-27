@@ -184,7 +184,6 @@ public:
         }
         return ret;
     }
-    cParts *getBodyParts(int no) { return getParts(no); } /* GUESS: the name; moveNeck and moveShake go through it */
     int isKind(eObjId id) { return field_0x564 == id; } /* GUESS: the name */
     int ckGoto();
     bool CkActive();
@@ -530,7 +529,7 @@ public:
     void moveCloth();
     void getHitPos(cVec *pOut); /* GUESS: the name; the place for the effect of a blow */
     void func_002717D0();
-    void func_00271810();
+    void setDamageEffect();
     int func_00271EB0();
     int setGotoWeapon(); /* 1: it goes to a weapon on the ground */
     int canLostHead(); /* GUESS: the name; not in the Japanese version, not after setNoLost */
@@ -593,7 +592,7 @@ public:
     cOmItem *field_0x70c;         /* 0x70C */
     cOmWeapon *field_0x710[8];    /* 0x710 */
     cOmWeapon *field_0x730;       /* 0x730 */
-    cOmBase *field_0x734;         /* 0x734 */
+    cOmWeapon *field_0x734;        /* 0x734 */
     cOmWeapon *field_0x738;       /* 0x738 */
     cObj *field_0x73c;            /* 0x73C */
     cEm63 *m_pEm63;                /* 0x740: these hang on it */

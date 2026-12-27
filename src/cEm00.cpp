@@ -28675,7 +28675,41 @@ int cEm00::ckClimbWall() {
     return 1;
 }
 
-INCLUDE_ASM(ckJumpUp__5cEm00);
+/* 1: he jumps up to a higher place in front of him */
+int cEm00::ckJumpUp() {
+    switch (field_0x564) {
+    case OBJ_ID_EM20:
+    case OBJ_ID_EM21:
+    case OBJ_ID_EM22:
+        break;
+    default:
+        if ((Sys.m_FrameNo & 7) != (field_0x17d0 & 7)) {
+            return 0;
+        }
+        break;
+    }
+    if (Sys.m_RoomNo == 0x100) {
+        return 0;
+    }
+    cVec pos;
+    f32 angY;
+    f32 ang = Turn_dest(m_PosOld, m_Rot.y, field_0x16a0, PI);
+    if (absF(ang) > PI / 6.0f) {
+        return 0;
+    }
+    if (g_SceAt.getJumpUpPoint(*m_pPos, &pos, &angY) == 0) {
+        return 0;
+    }
+    ang = Turn_dest_dir(m_Rot.y, angY, PI);
+    ang = absF(ang);
+    if (ang > PI / 4.0f) {
+        return 0;
+    }
+    field_0x6d0 = pos;
+    field_0x6e0 = angY;
+    setRno(this, 0, 116, 0, 0);
+    return 1;
+}
 
 /* 1: a wall is behind him, he hits it */
 int cEm00::ckHitBackWall() {
@@ -32710,7 +32744,500 @@ void cEm00::R1_damageBlowFar() {
 
 INCLUDE_ASM(func_00252070__5cEm00);
 
-INCLUDE_ASM(func_00253048__5cEm00);
+void cEm00::func_00253048() {
+    u16 flag;
+    u32 motion;
+    u32 seq;
+
+    cPlBase *pPl = Getplayer();
+    cVec dir;
+    m_Flag |= 0x1020;
+    switch (m_Rno2) {
+    case 0:
+        dropWeapon();
+        field_0x17c2 = 0;
+        field_0x1710 = 0.0f;
+        if (m_pDamageTake) {
+            cGameObj *pHit = m_pDamageTake->m_pHitObj;
+            m_Rno3 = 0;
+            if (pHit) {
+                f32 ang = Turn_dest(*m_pPos, m_Rot.y, *pHit->m_pPos, PI);
+                ang = absF(ang);
+                if (pHit == Getplayer()) {
+                    m_Rot.y = Adjust_theta(Getplayer()->m_Rot.y + PI);
+                } else {
+                    SetTgtTurn(*pHit->m_pPos, PI);
+                }
+                if (ang > PI / 2.0f) {
+                    m_Rno3 = 1;
+                    m_Rot.y = Adjust_theta(m_Rot.y + PI);
+                }
+            }
+        }
+        flag = getMotionFlag();
+        switch (field_0x564) {
+        case OBJ_ID_EM7E:
+        default:
+            switch (irand() % 5) {
+            case 0:
+            default:
+                motion = m_pData[196] + (u32)m_pData;
+                seq = m_pData[197] + (u32)m_pData;
+                break;
+            case 1:
+                motion = m_pData[198] + (u32)m_pData;
+                seq = m_pData[199] + (u32)m_pData;
+                break;
+            case 2:
+                motion = m_pData[200] + (u32)m_pData;
+                seq = m_pData[201] + (u32)m_pData;
+                break;
+            case 3:
+                motion = m_pData[202] + (u32)m_pData;
+                seq = m_pData[203] + (u32)m_pData;
+                break;
+            case 4:
+                motion = m_pData[204] + (u32)m_pData;
+                seq = m_pData[205] + (u32)m_pData;
+                break;
+            }
+            break;
+        case OBJ_ID_EM14:
+        case OBJ_ID_EM15:
+            switch (irand() % 3) {
+            default:
+            case 0:
+                motion = m_pData[1754] + (u32)m_pData;
+                seq = m_pData[1755] + (u32)m_pData;
+                break;
+            case 1:
+                motion = m_pData[1756] + (u32)m_pData;
+                seq = m_pData[1757] + (u32)m_pData;
+                break;
+            case 2:
+                motion = m_pData[1758] + (u32)m_pData;
+                seq = m_pData[1759] + (u32)m_pData;
+                break;
+            }
+            break;
+        case OBJ_ID_EM56:
+            switch (irand() % 3) {
+            default:
+            case 0:
+                motion = m_pData[2817] + (u32)m_pData;
+                seq = m_pData[2818] + (u32)m_pData;
+                break;
+            case 1:
+                motion = m_pData[2819] + (u32)m_pData;
+                seq = m_pData[2820] + (u32)m_pData;
+                break;
+            case 2:
+                motion = m_pData[2821] + (u32)m_pData;
+                seq = m_pData[2822] + (u32)m_pData;
+                break;
+            }
+            break;
+        case OBJ_ID_EM0F:
+        case OBJ_ID_EM10:
+        case OBJ_ID_EM11:
+        case OBJ_ID_EM26:
+        case OBJ_ID_EM70:
+        case OBJ_ID_EM71:
+        case OBJ_ID_EM72:
+        case OBJ_ID_EM73:
+        case OBJ_ID_EM74:
+            switch (irand() % 5) {
+            case 0:
+            default:
+                motion = m_pData[949] + (u32)m_pData;
+                seq = m_pData[950] + (u32)m_pData;
+                break;
+            case 1:
+                motion = m_pData[951] + (u32)m_pData;
+                seq = m_pData[952] + (u32)m_pData;
+                break;
+            case 2:
+                motion = m_pData[953] + (u32)m_pData;
+                seq = m_pData[954] + (u32)m_pData;
+                break;
+            case 3:
+                motion = m_pData[955] + (u32)m_pData;
+                seq = m_pData[956] + (u32)m_pData;
+                break;
+            case 4:
+                motion = m_pData[957] + (u32)m_pData;
+                seq = m_pData[958] + (u32)m_pData;
+                break;
+            }
+            break;
+        case OBJ_ID_EM0A:
+        case OBJ_ID_EM0B:
+        case OBJ_ID_EM0C:
+        case OBJ_ID_EM0D:
+        case OBJ_ID_EM0E:
+        case OBJ_ID_EM18:
+        case OBJ_ID_EM45:
+        case OBJ_ID_EM46:
+        case OBJ_ID_EM47:
+        case OBJ_ID_EM4F:
+        case OBJ_ID_EM50:
+        case OBJ_ID_EM51:
+        case OBJ_ID_EM78:
+        case OBJ_ID_EM79:
+            switch (irand() % 5) {
+            case 0:
+            default:
+                motion = m_pData[677] + (u32)m_pData;
+                seq = m_pData[678] + (u32)m_pData;
+                break;
+            case 1:
+                motion = m_pData[679] + (u32)m_pData;
+                seq = m_pData[680] + (u32)m_pData;
+                break;
+            case 2:
+                motion = m_pData[681] + (u32)m_pData;
+                seq = m_pData[682] + (u32)m_pData;
+                break;
+            case 3:
+                motion = m_pData[683] + (u32)m_pData;
+                seq = m_pData[684] + (u32)m_pData;
+                break;
+            case 4:
+                motion = m_pData[685] + (u32)m_pData;
+                seq = m_pData[686] + (u32)m_pData;
+                break;
+            }
+            break;
+        case OBJ_ID_EM60:
+            switch (irand() % 3) {
+            default:
+            case 0:
+                motion = m_pData[3171] + (u32)m_pData;
+                seq = m_pData[3172] + (u32)m_pData;
+                break;
+            case 1:
+                motion = m_pData[3173] + (u32)m_pData;
+                seq = m_pData[3174] + (u32)m_pData;
+                break;
+            case 2:
+                motion = m_pData[3173] + (u32)m_pData;
+                seq = m_pData[3176] + (u32)m_pData;
+                break;
+            }
+            break;
+        case OBJ_ID_EM64:
+            switch (irand() & 1) {
+            default:
+            case 0:
+                motion = m_pData[3290] + (u32)m_pData;
+                seq = m_pData[3291] + (u32)m_pData;
+                if (m_pEm63) {
+                    m_pEm63->setMove_09(0);
+                }
+                break;
+            case 1:
+                motion = m_pData[3294] + (u32)m_pData;
+                seq = m_pData[3295] + (u32)m_pData;
+                if (m_pEm63) {
+                    m_pEm63->setMove_09(2);
+                }
+                break;
+            }
+            break;
+        case OBJ_ID_EM65:
+            if (m_Flag2 & 0x20000000) {
+                switch (irand() & 1) {
+                default:
+                case 0:
+                    motion = m_pData[3556] + (u32)m_pData;
+                    seq = m_pData[3557] + (u32)m_pData;
+                    break;
+                case 1:
+                    motion = m_pData[3558] + (u32)m_pData;
+                    seq = m_pData[3559] + (u32)m_pData;
+                    break;
+                }
+                break;
+            }
+            if (irand() & 1) {
+                motion = m_pData[3552] + (u32)m_pData;
+                seq = m_pData[3553] + (u32)m_pData;
+                if (m_pEm66) {
+                    m_pEm66->setMotion(0x30);
+                }
+            } else {
+                motion = m_pData[3554] + (u32)m_pData;
+                seq = m_pData[3555] + (u32)m_pData;
+                if (m_pEm66) {
+                    m_pEm66->setMotion(0x31);
+                }
+            }
+            break;
+        case OBJ_ID_EM05:
+        case OBJ_ID_EM06:
+        case OBJ_ID_EM07:
+        case OBJ_ID_EM08:
+        case OBJ_ID_EM24:
+        case OBJ_ID_EM41:
+            switch (irand() % 3) {
+            default:
+            case 0:
+                motion = m_pData[1486] + (u32)m_pData;
+                seq = m_pData[1487] + (u32)m_pData;
+                break;
+            case 1:
+                motion = m_pData[1488] + (u32)m_pData;
+                seq = m_pData[1489] + (u32)m_pData;
+                break;
+            case 2:
+                motion = m_pData[1490] + (u32)m_pData;
+                seq = m_pData[1491] + (u32)m_pData;
+                break;
+            }
+            break;
+        case OBJ_ID_EM09:
+        case OBJ_ID_EM1F:
+            switch (irand() % 3) {
+            default:
+            case 0:
+                motion = m_pData[1486] + (u32)m_pData;
+                seq = m_pData[1487] + (u32)m_pData;
+                break;
+            case 1:
+                motion = m_pData[1488] + (u32)m_pData;
+                seq = m_pData[1489] + (u32)m_pData;
+                break;
+            case 2:
+                motion = m_pData[1490] + (u32)m_pData;
+                seq = m_pData[1491] + (u32)m_pData;
+                break;
+            }
+            break;
+        case OBJ_ID_EM20:
+        case OBJ_ID_EM21:
+        case OBJ_ID_EM22:
+            switch (irand() % 5) {
+            case 0:
+            default:
+                motion = m_pData[1862] + (u32)m_pData;
+                seq = m_pData[1863] + (u32)m_pData;
+                break;
+            case 1:
+                motion = m_pData[1864] + (u32)m_pData;
+                seq = m_pData[1865] + (u32)m_pData;
+                break;
+            case 2:
+                motion = m_pData[1866] + (u32)m_pData;
+                seq = m_pData[1867] + (u32)m_pData;
+                break;
+            case 3:
+                motion = m_pData[1868] + (u32)m_pData;
+                seq = m_pData[1869] + (u32)m_pData;
+                break;
+            case 4:
+                motion = m_pData[1870] + (u32)m_pData;
+                seq = m_pData[1871] + (u32)m_pData;
+                break;
+            }
+            break;
+        case OBJ_ID_EM23:
+            switch (irand() % 5) {
+            case 0:
+            default:
+                motion = m_pData[2991] + (u32)m_pData;
+                seq = m_pData[2992] + (u32)m_pData;
+                break;
+            case 1:
+                motion = m_pData[2991] + (u32)m_pData;
+                seq = m_pData[2992] + (u32)m_pData;
+                break;
+            case 2:
+                motion = m_pData[2991] + (u32)m_pData;
+                seq = m_pData[2992] + (u32)m_pData;
+                break;
+            case 3:
+                motion = m_pData[2991] + (u32)m_pData;
+                seq = m_pData[2992] + (u32)m_pData;
+                break;
+            case 4:
+                motion = m_pData[2991] + (u32)m_pData;
+                seq = m_pData[2992] + (u32)m_pData;
+                break;
+            }
+            break;
+        case OBJ_ID_EM1A:
+        case OBJ_ID_EM1B:
+        case OBJ_ID_EM1C:
+        case OBJ_ID_EM1D:
+        case OBJ_ID_EM1E:
+        case OBJ_ID_EM25:
+        case OBJ_ID_EM2C:
+        case OBJ_ID_EM2D:
+        case OBJ_ID_EM2E:
+        case OBJ_ID_EM2F:
+        case OBJ_ID_EM48:
+        case OBJ_ID_EM49:
+        case OBJ_ID_EM4C:
+        case OBJ_ID_EM4D:
+        case OBJ_ID_EM4E:
+        case OBJ_ID_EM52:
+        case OBJ_ID_EM5A:
+            switch (irand() % 5) {
+            case 0:
+            default:
+                motion = m_pData[1216] + (u32)m_pData;
+                seq = m_pData[1217] + (u32)m_pData;
+                break;
+            case 1:
+                motion = m_pData[1218] + (u32)m_pData;
+                seq = m_pData[1219] + (u32)m_pData;
+                break;
+            case 2:
+                motion = m_pData[1220] + (u32)m_pData;
+                seq = m_pData[1221] + (u32)m_pData;
+                break;
+            case 3:
+                motion = m_pData[1222] + (u32)m_pData;
+                seq = m_pData[1223] + (u32)m_pData;
+                break;
+            case 4:
+                motion = m_pData[1224] + (u32)m_pData;
+                seq = m_pData[1225] + (u32)m_pData;
+                break;
+            }
+            break;
+        case OBJ_ID_EM75:
+        case OBJ_ID_EM76:
+            switch (irand() % 3) {
+            default:
+            case 0:
+                motion = m_pData[2288] + (u32)m_pData;
+                seq = m_pData[2289] + (u32)m_pData;
+                break;
+            case 1:
+                motion = m_pData[2290] + (u32)m_pData;
+                seq = m_pData[2291] + (u32)m_pData;
+                break;
+            case 2:
+                motion = m_pData[2292] + (u32)m_pData;
+                seq = m_pData[2293] + (u32)m_pData;
+                break;
+            }
+            break;
+        }
+        SetMotion(this, motion, seq, 0, 0.0f, flag, 0);
+        if (m_Rno3 == 0) {
+            m_WorkVec[0].x = 0.0f;
+            m_WorkVec[0].y = 0.0f;
+            m_WorkVec[0].z = -1.5f;
+            m_WorkVec[0].w = 1.0f;
+        } else {
+            m_WorkVec[0].x = 0.0f;
+            m_WorkVec[0].y = 0.0f;
+            m_WorkVec[0].z = 1.5f;
+            m_WorkVec[0].w = 1.0f;
+        }
+        m_WorkI[1] = 0;
+        m_WorkVec[0].y = 0.75f;
+        m_WorkI[0] = 40;
+        Snd.SeCall(SE_BLK_EM, (s16)(GetSeqSEBase(this) + 12), *this, 0, 0, 0, 0);
+        switch (field_0x564) {
+        default:
+            Snd.SeCall(SE_BLK_0, 0x2B, *this, 0, 0, 0, 0);
+            Snd.SeCall(SE_BLK_0, 0x2E, *this, 0, 0, 0, 0);
+            break;
+        case OBJ_ID_EM0F:
+        case OBJ_ID_EM10:
+        case OBJ_ID_EM11:
+        case OBJ_ID_EM26:
+        case OBJ_ID_EM70:
+        case OBJ_ID_EM71:
+        case OBJ_ID_EM72:
+        case OBJ_ID_EM73:
+        case OBJ_ID_EM74:
+            Snd.SeCall(SE_BLK_EM, 0x1E, *this, 0, 0, 0, 0);
+            break;
+        }
+        SetMotionEffect(this, eEffDataType_58, (eEffId)8, 0, eEspEraseMode_2, 0);
+        m_WorkVec[1] = *m_pPos;
+        if (m_Hp <= 0) {
+            dropItem();
+            if (field_0x564 != OBJ_ID_EM1F || !(m_Flag2 & 0x100000)) {
+                func_00273630();
+                if (checkDeadFlag() == 0 && m_DeadFlagNo != 0xFF) {
+                    CoreSave.addKillEmNum();
+                    setDeadFlag();
+                }
+            }
+        }
+        m_MutekiTime = 0.0f;
+        m_WorkTime[0] = 30.0f;
+        m_Rno2++;
+    case 1:
+        SetTgtTurn(*Getplayer()->m_pPos, PI / 16.0f);
+        m_Flag |= 0x10000;
+        f32 z;
+        switch (field_0x564) {
+        default:
+            z = 1.0f;
+            break;
+        case OBJ_ID_EM60:
+            z = 1.5f;
+            break;
+        case OBJ_ID_EM64:
+            z = 4.0f;
+            break;
+        case OBJ_ID_EM65:
+            z = 3.0f;
+            break;
+        }
+        dir.x = 0.0f;
+        dir.y = 0.0f;
+        dir.z = z;
+        dir *= pPl->m_Mtx;
+        dir = dir - *m_pPos;
+        f32 distance = fpuSqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
+        if (distance > 0.0f) {
+            dir = dir.normalize();
+            dir *= distance * 0.2f;
+            *m_pPos += dir;
+        }
+        cVec ground;
+        AK_HIT_INFO *info;
+        f32 y;
+        m_FloorAttr = 0;
+        field_0x480.x = 0.0f;
+        field_0x480.y = 1.0f;
+        field_0x480.z = 0.0f;
+        if (ChkCollScrGround(*this, 10.0f, &ground, &field_0x480, &info)) {
+            y = ground.y;
+            m_FloorAttr = info->m_Material;
+        } else {
+            y = m_pPos->y - 10.0f;
+            field_0x480.x = 0.0f;
+            field_0x480.y = 1.0f;
+            field_0x480.z = 0.0f;
+        }
+        if (m_pPos->y < y) {
+            m_pPos->y = y;
+            field_0x1710 = 0.0f;
+            m_Flag |= 0x4000000;
+        }
+        moveMotion(this);
+        m_WorkTime[0] -= m_MotionSpeed;
+        if (m_WorkTime[0] <= 0.0f) {
+            m_Stun = 0x1869F;
+            ckStun();
+            if (isDizzy()) {
+                setDizzy();
+            } else {
+                setNextAfterAttack();
+            }
+        }
+        break;
+    }
+    field_0x3ac |= 4;
+}
 
 void cEm00::func_00253DE8() {
     u16 flag;
@@ -33878,7 +34405,293 @@ void cEm00::R1_damageLaunch() {
     }
 }
 
-INCLUDE_ASM(func_002557F8__5cEm00);
+void cEm00::func_002557F8() {
+    cVec from = *m_pPos;
+    cVec to = *m_pPos;
+    cVec ground;
+    u16 flag;
+    u32 motion;
+    u32 seq;
+    m_Flag |= 0x1000;
+    switch (m_Rno2) {
+    case 0:
+        field_0x1710 = 0.0f;
+        m_WorkVec[0].y = 0.234f;
+        if (canGetWeapon()) {
+            if (irand() & 1) {
+                field_0x17c3 = 1;
+            } else {
+                field_0x17c3 = 0;
+            }
+        }
+        flag = getMotionFlag();
+        switch (field_0x564) {
+        default:
+            motion = m_pData[372] + (u32)m_pData;
+            seq = m_pData[373] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM56:
+        case OBJ_ID_EM7E:
+            motion = m_pData[2813] + (u32)m_pData;
+            seq = m_pData[2814] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM0F:
+        case OBJ_ID_EM10:
+        case OBJ_ID_EM11:
+        case OBJ_ID_EM26:
+        case OBJ_ID_EM70:
+        case OBJ_ID_EM71:
+        case OBJ_ID_EM72:
+        case OBJ_ID_EM73:
+        case OBJ_ID_EM74:
+            motion = m_pData[945] + (u32)m_pData;
+            seq = m_pData[946] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM0A:
+        case OBJ_ID_EM0B:
+        case OBJ_ID_EM0C:
+        case OBJ_ID_EM0D:
+        case OBJ_ID_EM0E:
+        case OBJ_ID_EM18:
+        case OBJ_ID_EM45:
+        case OBJ_ID_EM46:
+        case OBJ_ID_EM47:
+        case OBJ_ID_EM4F:
+        case OBJ_ID_EM50:
+        case OBJ_ID_EM51:
+        case OBJ_ID_EM78:
+        case OBJ_ID_EM79:
+            motion = m_pData[673] + (u32)m_pData;
+            seq = m_pData[674] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM60:
+            motion = m_pData[673] + (u32)m_pData;
+            seq = m_pData[674] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM64:
+            motion = m_pData[3264] + (u32)m_pData;
+            seq = m_pData[3265] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM65:
+            motion = m_pData[3590] + (u32)m_pData;
+            seq = m_pData[3591] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM05:
+        case OBJ_ID_EM06:
+        case OBJ_ID_EM07:
+        case OBJ_ID_EM08:
+        case OBJ_ID_EM24:
+        case OBJ_ID_EM41:
+            motion = m_pData[1482] + (u32)m_pData;
+            seq = m_pData[1483] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM09:
+        case OBJ_ID_EM1F:
+            motion = m_pData[1482] + (u32)m_pData;
+            seq = m_pData[1483] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM20:
+        case OBJ_ID_EM21:
+        case OBJ_ID_EM22:
+            motion = m_pData[1860] + (u32)m_pData;
+            seq = m_pData[1861] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM23:
+            motion = m_pData[2894] + (u32)m_pData;
+            seq = m_pData[2895] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM1A:
+        case OBJ_ID_EM1B:
+        case OBJ_ID_EM1C:
+        case OBJ_ID_EM1D:
+        case OBJ_ID_EM1E:
+        case OBJ_ID_EM25:
+        case OBJ_ID_EM2C:
+        case OBJ_ID_EM2D:
+        case OBJ_ID_EM2E:
+        case OBJ_ID_EM2F:
+        case OBJ_ID_EM48:
+        case OBJ_ID_EM49:
+        case OBJ_ID_EM4C:
+        case OBJ_ID_EM4D:
+        case OBJ_ID_EM4E:
+        case OBJ_ID_EM52:
+        case OBJ_ID_EM5A:
+            motion = m_pData[1212] + (u32)m_pData;
+            seq = m_pData[1213] + (u32)m_pData;
+            break;
+        }
+        SetMotion(this, motion, seq, 3, 0.0f, flag, 0);
+        Snd.SeCall(SE_BLK_EM, (s16)(GetSeqSEBase(this) + 4), *this, 0, 0, 0, 0);
+        Snd.SeCall(SE_BLK_0, 0xF6, *this, 0, 0, 0, 0);
+        m_MutekiTime = 10.0f;
+        field_0x16e8 += 0x3E7;
+        startAnger(0);
+        m_WorkI[0] = 0;
+        if (m_pDamageTake) {
+            cGameObj *pHit = m_pDamageTake->m_pHitObj;
+            if (pHit) {
+                m_WorkI[0] = 10;
+                m_WorkVec[1] = *pHit->m_pPos;
+            }
+        }
+        m_Rot.y += (fRand1_1() * 0.5235988f);
+        m_Rot.y = Adjust_theta(m_Rot.y);
+        m_Rno2++;
+    case 1:
+        m_Flag |= 0x10000;
+        m_pPos->y += m_WorkVec[0].y;
+        m_WorkVec[0].y -= 0.026f;
+        if (m_WorkVec[0].y <= 0.0f) {
+            from.y += 0.5f;
+            to.y = m_pPos->y - 10.0f;
+            if (ChkLine(from, to, &ground, 0, 2, 0x400U, 0, 0, 0, 0, 0, 0, true) == 1) {
+                if (m_pPos->y <= ground.y + 0.1f) {
+                    m_pPos->y = ground.y;
+                    m_Rno2 = 2;
+                }
+            }
+        } else {
+            cVec ceiling;
+            to.y = m_pPos->y + 10.0f;
+            if (ChkLine(from, to, &ceiling, 0, 7, 0, 0, 0, 0, 0, 0, 0, true) == 1) {
+                f32 y = ceiling.y - 1.5f;
+                if (y < m_pPos->y) {
+                    m_pPos->y = y;
+                    m_WorkVec[0].y = 0.0f;
+                }
+            }
+        }
+        field_0x434 |= 8;
+        moveMotion(this);
+        field_0x330.z = (m_MotionSpeed * -0.16f);
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        setAreaBlow(4);
+        break;
+    case 2:
+        flag = getMotionFlag();
+        switch (field_0x564) {
+        default:
+            motion = m_pData[374] + (u32)m_pData;
+            seq = m_pData[375] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM56:
+        case OBJ_ID_EM7E:
+            motion = m_pData[2815] + (u32)m_pData;
+            seq = m_pData[2816] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM0F:
+        case OBJ_ID_EM10:
+        case OBJ_ID_EM11:
+        case OBJ_ID_EM26:
+        case OBJ_ID_EM70:
+        case OBJ_ID_EM71:
+        case OBJ_ID_EM72:
+        case OBJ_ID_EM73:
+        case OBJ_ID_EM74:
+            motion = m_pData[947] + (u32)m_pData;
+            seq = m_pData[948] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM0A:
+        case OBJ_ID_EM0B:
+        case OBJ_ID_EM0C:
+        case OBJ_ID_EM0D:
+        case OBJ_ID_EM0E:
+        case OBJ_ID_EM18:
+        case OBJ_ID_EM45:
+        case OBJ_ID_EM46:
+        case OBJ_ID_EM47:
+        case OBJ_ID_EM4F:
+        case OBJ_ID_EM50:
+        case OBJ_ID_EM51:
+        case OBJ_ID_EM78:
+        case OBJ_ID_EM79:
+            motion = m_pData[675] + (u32)m_pData;
+            seq = m_pData[676] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM60:
+            motion = m_pData[675] + (u32)m_pData;
+            seq = m_pData[676] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM64:
+            motion = m_pData[3264] + (u32)m_pData;
+            seq = m_pData[3265] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM65:
+            motion = m_pData[3590] + (u32)m_pData;
+            seq = m_pData[3591] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM05:
+        case OBJ_ID_EM06:
+        case OBJ_ID_EM07:
+        case OBJ_ID_EM08:
+        case OBJ_ID_EM24:
+        case OBJ_ID_EM41:
+            motion = m_pData[1484] + (u32)m_pData;
+            seq = m_pData[1485] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM09:
+        case OBJ_ID_EM1F:
+            motion = m_pData[1484] + (u32)m_pData;
+            seq = m_pData[1485] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM20:
+        case OBJ_ID_EM21:
+        case OBJ_ID_EM22:
+            motion = m_pData[374] + (u32)m_pData;
+            seq = m_pData[375] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM23:
+            motion = m_pData[2894] + (u32)m_pData;
+            seq = m_pData[2895] + (u32)m_pData;
+            break;
+        case OBJ_ID_EM1A:
+        case OBJ_ID_EM1B:
+        case OBJ_ID_EM1C:
+        case OBJ_ID_EM1D:
+        case OBJ_ID_EM1E:
+        case OBJ_ID_EM25:
+        case OBJ_ID_EM2C:
+        case OBJ_ID_EM2D:
+        case OBJ_ID_EM2E:
+        case OBJ_ID_EM2F:
+        case OBJ_ID_EM48:
+        case OBJ_ID_EM49:
+        case OBJ_ID_EM4C:
+        case OBJ_ID_EM4D:
+        case OBJ_ID_EM4E:
+        case OBJ_ID_EM52:
+        case OBJ_ID_EM5A:
+            motion = m_pData[1214] + (u32)m_pData;
+            seq = m_pData[1215] + (u32)m_pData;
+            break;
+        }
+        SetMotion(this, motion, seq, 0, 0.0f, flag, 0);
+        SetEffectParts(eEffDataType_58, (eEffId) 2, this, 0, 0.0f, 0.0f, 0.0f, 1.0f, -1);
+        m_Rno2++;
+        m_WorkI[0] = 10;
+    case 3:
+        if (moveMotion(this)) {
+            if (ckR700Area()) {
+                return;
+            }
+            setNextAfterAttack();
+        }
+        addNullSpeed_Rotation(1.0f);
+        addNullSpeed(1.0f);
+        SetTgtTurn(*Getplayer()->m_pPos, m_MotionSpeed * (PI / 16.0f));
+        if (m_WorkI[0]) {
+            m_WorkI[0]--;
+        } else {
+            if (ckR700Area()) {
+                return;
+            }
+            setNextAttack();
+        }
+        break;
+    }
+}
 
 void cEm00::R1_damageSlam() {
     cVec from = *m_pPos;
@@ -44800,7 +45613,70 @@ void cEm00::createGroundBlow(int part, int isOther) {
 
 /* ---- going to a place; stun and anger; what is around it ---- */
 
-INCLUDE_ASM(setGotoAwayDanger__5cEm00);
+int cEm00::setGotoAwayDanger() {
+    if (!g_EmManage.CkDangerPos()) {
+        return 0;
+    }
+    if (field_0x16c0 > 0.0f) {
+        return 0;
+    }
+    cVec danger(g_EmManage.m_DangerPos);
+    f32 length = capVu0MagnitudeSqXZ(danger, *m_pPos);
+    if (length > 25.0f) {
+        return 0;
+    }
+    switch (field_0x564) {
+    case OBJ_ID_EM0A:
+    case OBJ_ID_EM0B:
+    case OBJ_ID_EM0C:
+    case OBJ_ID_EM0D:
+    case OBJ_ID_EM0E:
+    case OBJ_ID_EM18:
+    case OBJ_ID_EM45:
+    case OBJ_ID_EM46:
+    case OBJ_ID_EM47:
+    case OBJ_ID_EM4F:
+    case OBJ_ID_EM50:
+    case OBJ_ID_EM51:
+    case OBJ_ID_EM78:
+    case OBJ_ID_EM79:
+        m_Rno0 = 0;
+        m_Rno1 = 109;
+        m_Rno2 = 0;
+        m_Rno3 = 0;
+        return 1;
+    case OBJ_ID_EM20:
+    case OBJ_ID_EM21:
+    case OBJ_ID_EM22:
+    case OBJ_ID_EM23:
+    case OBJ_ID_EM6A:
+        return 0;
+    default:
+        break;
+    }
+    cVec dir;
+    cVec pos;
+    if (length == 0.0f) {
+        dir.x = 0.0f;
+        dir.y = 0.0f;
+        dir.z = 1.0f;
+        length = 1.0f;
+    } else {
+        dir = *m_pPos - danger;
+        dir.y = 0.0f;
+        length = fpuSqrt(length);
+    }
+    f32 rate = 10.0f / length;
+    dir.x *= rate;
+    dir.z *= rate;
+    pos = dir + *m_pPos;
+    setGoto(pos, EM00_GOTO_AWAY_DANGER, 0, 60.0f);
+    m_Rno0 = 0;
+    m_Rno1 = 19;
+    m_Rno2 = 0;
+    m_Rno3 = 1;
+    return 1;
+}
 
 int cEm00::setGotoOmbb() {
     if (Sys.m_RoomNo == 0x204) {
@@ -45233,7 +46109,28 @@ int cEm00::isDeadHit() {
     return 0;
 }
 
-INCLUDE_ASM(ckSeePlayer__5cEm00);
+int cEm00::ckSeePlayer() {
+    switch (field_0x564) {
+    case OBJ_ID_EM60:
+    case OBJ_ID_EM64:
+    case OBJ_ID_EM65:
+    case OBJ_ID_EM6A:
+        m_Flag |= FLAG_SEE_PLAYER;
+        return 1;
+    }
+    cVec from;
+    cVec to;
+    from = *m_pPos;
+    from.y += 1.0f;
+    to = *Getplayer()->m_pPos;
+    to.y += 1.0f;
+    if (ChkLine(from, to, 0, 0, 1, 0x10, 0, 0, 0, 0, 0, 0, true) == 1) {
+        m_Flag &= ~FLAG_SEE_PLAYER;
+        return 0;
+    }
+    m_Flag |= FLAG_SEE_PLAYER;
+    return 1;
+}
 
 /* The parts that hang between two others swing: by the angle between those, and by the way they made */
 void cEm00::moveSwing() {
@@ -45954,7 +46851,126 @@ void cEm00::func_002717D0() {
     SetEffectPos(eEffDataType_0, (eEffId)11, 0, pos, 1.0f, -1);
 }
 
-INCLUDE_ASM(func_00271810__5cEm00);
+/* the effects and sounds of the blow that hit it */
+void cEm00::setDamageEffect() {
+    pl00 *pPl = (pl00 *)Getplayer();
+    cVec pos;
+    tagEFF_PARAM param;
+    param.field_0x40 = m_Scale.y;
+    if (m_pDamageTake && m_pDamageTake->field_0x46 == 85) {
+        Snd.SeCall(SE_BLK_0, 299, *this, 0, 0, 0, 0);
+    }
+    switch (field_0x564) {
+    default:
+        if (m_pDamageTake && m_pDamageTake->field_0x46 < 54 && m_pDamageTake->field_0x46 >= 52) {
+            SetEffect(eEffDataType_58, (eEffId)0x9E, this, &param, -1, (cObj *)-1);
+            Snd.SeCall(SE_BLK_0, 299, *this, 0, 0, 0, 0);
+        }
+        break;
+    case OBJ_ID_EM07:
+    case OBJ_ID_EM40:
+    case OBJ_ID_EM49:
+    case OBJ_ID_EM4A:
+    case OBJ_ID_EM4E:
+        SetEffect(eEffDataType_58, (eEffId)0x9E, this, &param, -1, (cObj *)-1);
+        Snd.SeCall(SE_BLK_0, 299, *this, 0, 0, 0, 0);
+        break;
+    case OBJ_ID_EM75:
+    case OBJ_ID_EM76:
+        SetEffect((eEffDataType)0xCD, (eEffId)0x16, this, &param, -1, (cObj *)-1);
+        Snd.SeCall(SE_BLK_0, 299, *this, 0, 0, 0, 0);
+        break;
+    }
+    if (m_pDamageTake->field_0x46 == 35) {
+        switch (field_0x564) {
+        default: {
+            cParts *pParts;
+            switch (irand() & 7) {
+            case 0:
+            default:
+                pParts = getParts(1);
+                break;
+            case 1:
+                pParts = getParts(2);
+                break;
+            case 2:
+                pParts = getParts(3);
+                break;
+            case 3:
+                pParts = getParts(4);
+                break;
+            case 4:
+                pParts = getParts(9);
+                break;
+            case 5:
+                pParts = getParts(15);
+                break;
+            case 6:
+                pParts = getParts(18);
+                break;
+            case 7:
+                pParts = getParts(22);
+                break;
+            }
+            if (pParts == 0) {
+                return;
+            }
+            pos = *pParts->m_pPos;
+            pos.x += fRand1_1() * 0.1f;
+            pos.y += fRand1_1() * 0.1f;
+            pos.z += fRand1_1() * 0.1f;
+            SetEffectPos(eEffDataType_0, (eEffId)12, 0, pos, 1.0f, -1);
+            break;
+        }
+        case OBJ_ID_EM60:
+        case OBJ_ID_EM64:
+        case OBJ_ID_EM65:
+        case OBJ_ID_EM6A:
+            pos.x = fRand1_1() * 0.3f;
+            pos.y = fRand1_1() * 0.2f + 1.5f;
+            pos.z = fRand1_1() * 0.3f + 0.5f;
+            pos *= pPl->m_Mtx;
+            SetEffectPos(eEffDataType_0, (eEffId)12, 0, pos, 1.0f, -1);
+            break;
+        }
+    } else {
+        getHitPos(&pos);
+        if (g_EmManage.m_SlotWait > 0) {
+            SetEffectPos(eEffDataType_0, (eEffId)12, 0, pos, 1.0f, -1);
+            if (g_HeatSys.m_HeatMode || pPl->func_0012C748()) {
+                Snd.SeCall(SE_BLK_0, 289, *this, 0, 0, 0, 0);
+            }
+        } else if (field_0x3ac & 0x100) {
+            if ((Sys.m_Flag58c[1] & 0x800) == 0 && (m_Flag2 & 0x8000) == 0) {
+                if (g_EmManage.CkBigHitEffWait() == 0) {
+                    SetEffectPos(eEffDataType_58, (eEffId)0x12, 0, pos, 1.0f, -1);
+                }
+                Snd.SeCall(SE_BLK_0, 1, *this, 0, 0, 0, 0);
+            }
+            SetEffectPos(eEffDataType_0, (eEffId)0x40, 0, pos, 1.0f, -1);
+            Snd.SeCall(SE_BLK_0, 289, *this, 0, 0, 0, 0);
+        } else if (g_HeatSys.m_HeatMode || pPl->func_0012C748()) {
+            SetEffectPos(eEffDataType_0, (eEffId)0x40, 0, pos, 1.0f, -1);
+            Snd.SeCall(SE_BLK_0, 289, *this, 0, 0, 0, 0);
+        } else {
+            switch (CoreSave.getCostumeNo()) {
+            case 1:
+            case 3:
+            case 5:
+            case 7:
+                SetEffectPos(eEffDataType_0, (eEffId)0x40, 0, pos, 1.0f, -1);
+                break;
+            case 0:
+            case 2:
+            case 4:
+            case 6:
+            default:
+                SetEffectPos(eEffDataType_58, (eEffId)0x10, 0, pos, 1.0f, -1);
+                break;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM(func_00271EB0__5cEm00);
 
@@ -46733,7 +47749,15 @@ void cEm00::func_00273630() {
     int work[8]; /* not used */
 }
 
-INCLUDE_ASM(CkDevilEvent__5cEm00);
+int cEm00::CkDevilEvent() {
+    if (m_Rno0 != 0) {
+        return 0;
+    }
+    if (m_Rno1 != 4) {
+        return 0;
+    }
+    return m_Rno2 >= 2;
+}
 
 void cEm00::setSitChair(const cVec &pos, f32 ang) {
     m_Flag &= ~FLAG_START_ACTION;
@@ -46805,7 +47829,64 @@ void cEm00::func_00273748() {
     }
 }
 
-INCLUDE_ASM(setGotoPlayerSide__5cEm00f);
+int cEm00::setGotoPlayerSide(f32 distance) {
+    cMatrix mtx;
+    cVec from;
+    cVec to;
+    MtxInitRotY(mtx, Getplayer()->m_Rot.y);
+    /* in front of him */
+    from.x = 0.0f;
+    from.y = 0.5f;
+    from.z = 0.0f;
+    from *= mtx;
+    from += *Getplayer()->m_pPos;
+    to.x = 0.0f;
+    to.y = 0.5f;
+    to.z = distance + 0.5f;
+    to *= mtx;
+    to += *Getplayer()->m_pPos;
+    if (!ChkLine(from, to, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, true)) {
+        field_0x16e0 = 0;
+        m_Flag2 |= FLAG2_GOTO_PL_SIDE;
+        setGoto(to, EM00_GOTO_PL_SIDE, 1, 120.0f);
+        return 1;
+    }
+    /* to one side */
+    from.x = 0.0f;
+    from.y = 0.5f;
+    from.z = 0.0f;
+    from *= mtx;
+    from += *Getplayer()->m_pPos;
+    to.x = distance + 0.5f;
+    to.y = 0.5f;
+    to.z = distance + 0.5f;
+    to *= mtx;
+    to += *Getplayer()->m_pPos;
+    if (!ChkLine(from, to, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, true)) {
+        field_0x16e0 = 0;
+        m_Flag2 |= FLAG2_GOTO_PL_SIDE;
+        setGoto(to, EM00_GOTO_PL_SIDE, 1, 120.0f);
+        return 1;
+    }
+    /* to the other side */
+    from.x = 0.0f;
+    from.y = 0.5f;
+    from.z = 0.0f;
+    from *= mtx;
+    from += *Getplayer()->m_pPos;
+    to.x = -distance - 0.5f;
+    to.y = 0.5f;
+    to.z = distance + 0.5f;
+    to *= mtx;
+    to += *Getplayer()->m_pPos;
+    if (!ChkLine(from, to, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, true)) {
+        field_0x16e0 = 0;
+        m_Flag2 |= FLAG2_GOTO_PL_SIDE;
+        setGoto(to, EM00_GOTO_PL_SIDE, 1, 120.0f);
+        return 1;
+    }
+    return 0;
+}
 
 int cEm00::isBackFree() {
     cVec from;
@@ -46981,7 +48062,32 @@ void cEm00::setNoLost() {
     m_Flag2 |= FLAG2_NO_LOST;
 }
 
-INCLUDE_ASM(checkFall__5cEm00);
+int cEm00::checkFall() {
+    if (Sys.m_RoomNo != 0x200 && Sys.m_RoomNo != 0x204) {
+        return 0;
+    }
+    switch (field_0x564) {
+    default:
+        break;
+    case OBJ_ID_EM20:
+    case OBJ_ID_EM21:
+    case OBJ_ID_EM22:
+    case OBJ_ID_EM23:
+    case OBJ_ID_EM60:
+    case OBJ_ID_EM64:
+    case OBJ_ID_EM65:
+    case OBJ_ID_EM6A:
+        return 0;
+    }
+    if (m_FallTime > 0.0f) {
+        return 0;
+    }
+    if (g_SceAt.isHitFall(*m_pPos, &field_0x6c0) == 1) {
+        m_FallTime = 300.0f;
+        return 1;
+    }
+    return 0;
+}
 
 void cEm00::setGuard(u8 a) {
     if (!(m_Flag & 0x2000)) {
@@ -47441,9 +48547,99 @@ int cEm00::ckR700Area() {
     return 1;
 }
 
-INCLUDE_ASM(ckR403Pair__5cEm00);
+int cEm00::ckR403Pair() {
+    if (!isKind(OBJ_ID_EM1C) || Sys.m_RoomNo != 0x403 || field_0x1748 > 0.0f || g_EmManage.field_0x56c == 0 || g_EmManage.field_0x56c->m_Hp <= 0 ||
+        g_EmManage.field_0x568 == 0) {
+        return 0;
+    }
+    if (g_EmManage.field_0x568->m_Hp <= 0) {
+        return 0;
+    }
+    m_Rno0 = 0;
+    m_Rno1 = 0x7A;
+    m_Rno2 = 0;
+    m_Rno3 = 0;
+    return 1;
+}
 
-INCLUDE_ASM(setNextAfterDamage__5cEm00);
+void cEm00::setNextAfterDamage() {
+    if (m_Hp <= 0) {
+        if (m_Flag2 & 0x100000) {
+            m_Rno0 = 2;
+            m_Rno1 = 2;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+        } else if (m_Set.m_Flag & SET_FLAG_DEVIL_EVENT) {
+            m_Rno0 = 2;
+            m_Rno1 = 3;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+        } else if (createDevil(0x1000000, 0)) {
+            m_Rno0 = 2;
+            m_Rno1 = 2;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+        } else {
+            m_Rno0 = 2;
+            m_Rno1 = 1;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+        }
+        return;
+    }
+    if (ckR700Area()) {
+        return;
+    }
+    if (checkFall() || m_FallTime > 0.0f) {
+        m_Rno0 = 1;
+        m_Rno1 = 20;
+        m_Rno2 = 0;
+        m_Rno3 = 0;
+        m_MutekiTime = 5.0f;
+        return;
+    }
+    switch (field_0x564) {
+    default:
+        if (field_0x17c1 && !isDizzy() && m_TgtDistSq < 2.5f * 2.5f && (irand() & 3)) {
+            m_Rno0 = 1;
+            m_Rno1 = 20;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+            m_MutekiTime = 5.0f;
+        } else {
+            m_Rno0 = 1;
+            m_Rno1 = 13;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+        }
+        break;
+    case OBJ_ID_EM23:
+    case OBJ_ID_EM60:
+    case OBJ_ID_EM64:
+    case OBJ_ID_EM65:
+    case OBJ_ID_EM6A:
+        m_Rno0 = 1;
+        m_Rno1 = 13;
+        m_Rno2 = 0;
+        m_Rno3 = 0;
+        break;
+    case OBJ_ID_EM20:
+    case OBJ_ID_EM21:
+    case OBJ_ID_EM22:
+        if (isDizzy()) {
+            m_Rno0 = 1;
+            m_Rno1 = 13;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+        } else {
+            m_Rno0 = 1;
+            m_Rno1 = 14;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+        }
+        break;
+    }
+}
 
 void cEm00::setR302Switch() {
     if (isKind(OBJ_ID_EM52)) {
@@ -47468,7 +48664,66 @@ void cEm00::ckWaterSplash() {
     }
 }
 
-INCLUDE_ASM(setSuspend__5cEm00b);
+void cEm00::setSuspend(bool suspend) {
+    cGameObj::setSuspend(suspend);
+    if (field_0x6ec) {
+        field_0x6ec->setSuspend(suspend);
+    }
+    if (field_0x6f0) {
+        field_0x6f0->setSuspend(suspend);
+    }
+    if (field_0x6f8) {
+        field_0x6f8->setSuspend(suspend);
+    }
+    if (field_0x6fc) {
+        field_0x6fc->setSuspend(suspend);
+    }
+    if (field_0x700) {
+        field_0x700->setSuspend(suspend);
+    }
+    if (field_0x704) {
+        field_0x704->setSuspend(suspend);
+    }
+    if (field_0x708) {
+        field_0x708->setSuspend(suspend);
+    }
+    if (field_0x734) {
+        field_0x734->setSuspend(suspend);
+    }
+    if (field_0x6f4) {
+        field_0x6f4->setSuspend(suspend);
+    }
+    if (field_0x70c) {
+        field_0x70c->setSuspend(suspend);
+    }
+    if (field_0x1964) {
+        field_0x1964->setSuspend(suspend);
+    }
+    if (field_0x196c) {
+        field_0x196c->setSuspend(suspend);
+    }
+    if (field_0x1970) {
+        field_0x1970->setSuspend(suspend);
+    }
+    if (field_0x1974) {
+        field_0x1974->setSuspend(suspend);
+    }
+    if (m_pEm63) {
+        m_pEm63->setSuspend(suspend);
+    }
+    if (m_pEm66) {
+        m_pEm66->setSuspend(suspend);
+    }
+    if (m_pEm6b) {
+        m_pEm6b->setSuspend(suspend);
+    }
+    if (m_pEm6c) {
+        m_pEm6c->setSuspend(suspend);
+    }
+    if (m_pEm6c2) {
+        m_pEm6c2->setSuspend(suspend);
+    }
+}
 
 void cEm00::setDevilFlag() {
     switch (field_0x564) {
@@ -47582,9 +48837,98 @@ void cEm00::sinkOnSlope() {
     }
 }
 
-INCLUDE_ASM(ckFrontWall__5cEm00f);
+int cEm00::ckFrontWall(f32 length) {
+    cVec from;
+    cVec to;
+    cMatrix mtx;
+    MtxInitRotY(mtx, m_Rot.y);
+    MtxSetTrans(mtx, *m_pPos);
+    from.x = 0.0f;
+    from.y = 0.5f;
+    from.z = 0.0f;
+    to.x = 0.0f;
+    to.y = 0.5f;
+    to.z = length;
+    from *= mtx;
+    to *= mtx;
+    if (ChkLine(from, to, 0, 0, 1, 0x124, 0, 1, 0, 0, 0, 0, true)) {
+        return 1;
+    }
+    return 0;
+}
 
-INCLUDE_ASM(getLockOnPos__5cEm00);
+cVec *cEm00::getLockOnPos() {
+    cPlBase *pPl = Getplayer();
+    cVec pos;
+    cParts *pParts;
+    m_LockOnPos = *m_pPos;
+    switch (field_0x564) {
+    case OBJ_ID_EM64: {
+        pParts = getBodyParts(4);
+        f32 distSq = m_TgtDistSq;
+        if (pParts) {
+            distSq = capVu0MagnitudeSqXZ(*pPl->m_pPos, *pParts->m_pPos);
+            m_LockOnPos = *pParts->m_pPos;
+            m_LockOnPos.y = m_pPos->y;
+        }
+        pParts = getBodyParts(37);
+        if (pParts) {
+            if (capVu0MagnitudeSqXZ(*pPl->m_pPos, *pParts->m_pPos) < distSq) {
+                m_LockOnPos = *pParts->m_pPos;
+                m_LockOnPos.y = m_pPos->y;
+            }
+        }
+        break;
+    }
+    case OBJ_ID_EM65: {
+        pParts = getBodyParts(2);
+        if (pParts) {
+            m_LockOnPos = *pParts->m_pPos;
+            m_LockOnPos.y = m_pPos->y;
+        }
+        if (m_pEm66) {
+            pParts = m_pEm66->getBodyParts(3);
+            if (pParts) {
+                if (capVu0MagnitudeSqXZ(*pPl->m_pPos, *pParts->m_pPos) < m_TgtDistSq) {
+                    m_LockOnPos = *pParts->m_pPos;
+                    m_LockOnPos.y = m_pPos->y;
+                }
+            }
+        }
+        break;
+    }
+    case OBJ_ID_EM6A: {
+        pParts = getBodyParts(16);
+        if (pParts) {
+            pos.set(0.0f, 0.2f, 0.0f);
+            pos *= pParts->m_Mtx;
+            pos.y = pPl->m_pPos->y;
+            m_LockOnPos = pos;
+            capVu0MagnitudeSqXZ(*pPl->m_pPos, pos);
+        }
+        if (m_Flag & 0x1000000) {
+            pParts = getBodyParts(9);
+            if (pParts) {
+                pos.set(0.0f, 0.1f, 0.0f);
+                pos *= pParts->m_Mtx;
+                pos.y = pPl->m_pPos->y;
+                m_LockOnPos = pos;
+            }
+        }
+        if (m_Flag & 0x2000000) {
+            pParts = getBodyParts(14);
+            if (pParts) {
+                pos.set(0.0f, 0.1f, 0.0f);
+                pos *= pParts->m_Mtx;
+                pos.y = pPl->m_pPos->y;
+                m_LockOnPos = pos;
+            }
+        }
+        break;
+    }
+    }
+    return &m_LockOnPos;
+}
 
 int cEm00::isEm63Shooting() {
     if (field_0x564 != OBJ_ID_EM64) {
@@ -47651,7 +48995,76 @@ void cEm00::setNeckMoveOn() {
     m_Flag2 &= ~FLAG2_NECK_OFF;
 }
 
-INCLUDE_ASM(setPos__5cEm00RC4cVec);
+void cEm00::setPos(const cVec &pos) {
+    *m_pPos = pos;
+    m_PosOld = pos;
+    m_Mtx.m[3][0] = pos.x;
+    m_Mtx.m[3][1] = pos.y;
+    m_Mtx.m[3][2] = pos.z;
+    calcParts();
+    m_IK.InverseKinematics(this);
+    calcWorldParts();
+    if (field_0x6ec) {
+        field_0x6ec->calcParentPos();
+        field_0x6ec->calcParts();
+    }
+    if (field_0x6f0) {
+        field_0x6f0->calcParentPos();
+        field_0x6f0->calcParts();
+    }
+    if (field_0x6f8) {
+        field_0x6f8->calcParentPos();
+        field_0x6f8->calcParts();
+    }
+    if (field_0x6fc) {
+        field_0x6fc->calcParentPos();
+        field_0x6fc->calcParts();
+    }
+    if (field_0x700) {
+        field_0x700->calcParentPos();
+        field_0x700->calcParts();
+    }
+    if (field_0x704) {
+        field_0x704->calcParentPos();
+        field_0x704->calcParts();
+    }
+    if (field_0x708) {
+        field_0x708->calcParentPos();
+        field_0x708->calcParts();
+    }
+    if (field_0x734) {
+        field_0x734->calcParentPos();
+        field_0x734->calcParts();
+    }
+    if (field_0x6f4) {
+        field_0x6f4->calcParentPos();
+        field_0x6f4->calcParts();
+    }
+    if (field_0x70c) {
+        field_0x70c->moveParent();
+        field_0x70c->calcParts();
+    }
+    if (m_pEm63) {
+        m_pEm63->calcParentPos();
+        m_pEm63->calcParts();
+    }
+    if (m_pEm66) {
+        m_pEm66->calcParentPos();
+        m_pEm66->calcParts();
+    }
+    if (m_pEm6b) {
+        m_pEm6b->calcParentPos();
+        m_pEm6b->calcParts();
+    }
+    if (m_pEm6c) {
+        m_pEm6c->calcParentPos();
+        m_pEm6c->calcParts();
+    }
+    if (m_pEm6c2) {
+        m_pEm6c2->calcParentPos();
+        m_pEm6c2->calcParts();
+    }
+}
 
 int cEm00::getMotionFlag() {
     if (field_0x17c3) {
