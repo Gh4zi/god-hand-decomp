@@ -205,7 +205,36 @@ void cEventEnv::calcNextFrameStop() {
     }
 }
 
-INCLUDE_ASM(calcObjSync__9cEventEnv);
+/* has the motion that the cut waits for ended? */
+int cEventEnv::calcObjSync() {
+    if (!(m_pCut[m_CutNo].m_Flag & EVENT_CUT_WORK::FLAG_SYNC_OBJ)) {
+        return 1;
+    }
+
+    f32 frame;
+    u32 length;
+    s8 index = EventMotion.getObjIndex(m_pCut[m_CutNo].m_ObjId, m_pCut[m_CutNo].m_ObjNo);
+    if (index == cEventSeqPlayerCommon::PARENT) {
+        return 1;
+    }
+    if (index == cEventSeqPlayerCommon::CAMERA) {
+        frame = EventCamera.m_Frame;
+        length = EventCamera.getCutLength(m_CutNo);
+    } else {
+        s16 mainLength = EventActor.getMainMotionLength(index, m_CutNo);
+        s16 loopLength = EventActor.getLoopMotionLength(index, m_CutNo);
+        int type = EventActor.m_pWork[index].m_MotionType;
+        if (type == cEventActorWork::MOTION_NONE) {
+            return 1;
+        }
+        if (loopLength && type != cEventActorWork::MOTION_LOOP) {
+            return 0;
+        }
+        length = loopLength ? loopLength : mainLength;
+        frame = EventActor.m_pWork[index].m_MotionFrame;
+    }
+    return frame >= length - 1.0f;
+}
 
 void cEventEnv::calcNextFrameClip() {
     if (EventMessage.isEndMessage() && !isStayCut(m_CutNo)) {
@@ -346,7 +375,11 @@ void cEventEnv::setQuitFadeIn() {
     Game.m_NoSubScrTime = 15;
 }
 
-INCLUDE_ASM(checkSkip__9cEventEnv);
+void cEventEnv::checkSkip() {
+    if (canSkip() && (Sys.m_Key.m_Push & KEY_EVENT_SKIP)) {
+        setQuitFadeOut(true);
+    }
+}
 
 int cEventEnv::canSkip() const {
     if (debugIsToolMode()) {

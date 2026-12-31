@@ -15,7 +15,7 @@
   (`pJacket`, `pPl`, `costume`): a register copy or $v1 in place of $v0 that no form of the single block gives; `MOTION_DATA::getFrameNum()`, a getter inside `? :` (`beqz; move $v0, $zero; lhu`); two pointers `&pCut[i]` and `&pCut[i - 1]`, not `p - 1`;
   a small inline member that calls the function (`getMotMainPassing()`): "this" is copied first; stores of 0 in the loop of `allocateWork`: the store with a calculation is the first statement.
   A range of numbers is `bool isMin = id >= min; return isMin && id < max;` there (`xori` in front of the branch).
-- Left in the others: `cEventMessage::initPlay`, `cEventSeqPlayer<cEventSeqScrLayer>::getInitSeqPtr`, `cEventEnv::calcObjSync`, `ClutColorSetWorkInterpolate` (`process/parked/`); `checkNotMotion` still has its `goto`.
+- Left in the others: `cEventSeqPlayer<cEventSeqScrLayer>::getInitSeqPtr`, `ClutColorSetWorkInterpolate` (`process/parked/`); `checkNotMotion` and `moveCreateObj` have a `goto` (FAKE).
 - What gave the last matches: an inline function that returns `u16` (`getMainLength`) gives `beql; move; lhu`; `u32 length = getCutLength()` (the function returns `int`) gives the two ways to `f32`; one `return 1;` for each `case` stops the compiler from joining cases that stand side by side;
   an `if` whose two arms are the same leaves its test in the code (`setQuitFadeOut`); a flag that is written as `lui symbol+offset`, not through the object: `bitOn(s_Light.m_Flag, n)`.
 - `cWorldLight` has room for ten lights of rooms (0x15D00, 0x80 each), the scenes allow numbers up to 32: a mistake of the game.

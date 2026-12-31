@@ -138,7 +138,7 @@ public:
     void initPlay();
     void movePlay();
     void quitPlay();
-    int getObjIndex(u16 id, u8 no) const;
+    s8 getObjIndex(u16 id, u8 no) const;
     cObjBase *getObjPtr(u16 id, u8 no) const;
     int isMotionFrame(s8 actor, u8 cut, u8 type, f32 frame) const;
     f32 getMotMainPassing(s8 actor, u8 cut, u8 type, f32 frame) const;

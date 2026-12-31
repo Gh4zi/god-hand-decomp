@@ -1,7 +1,9 @@
 /* 93.8%, 208 of 210 instructions. The number of the next point: in the game the point that was just loaded for the test of ONE_WAY stays in $a0
    and is copied to the result in $a3 (bne; b; daddu $a3, $a0); here both are one register and the copy is gone.
-   Excluded: getOther() with one, two or three returns, with a local result, by reference, as u16, s16, u32, a point in a local before the test.
-   The two loads into $a0 in place of $v0 (m_pLineNo, isFound) follow from it. Next idea: what else keeps that point alive behind the test. */
+   With the two flag tests turned round (`(int)line->m_Flag < 0 && !(line->m_Flag & PATH_LINE::ENABLE)`) it is 97.14%, 210 of 210: that copy is right then, and only the order of these two
+   tests is wrong (the game asks ENABLE first), with isFound loaded into $v0 in place of $a0 at the end. So the cause is in the first test, not in getOther().
+   Excluded: getOther() with one, two or three returns, with a local result, by reference, as u16, s16, u32, with ? :, as a loop; inline functions (bool, int) for each of the two tests, nested ifs.
+   Next: another form of the first test that asks ENABLE first and still leaves one comparison more than now. */
 f32 PathFinding::search(int *pPointNo, u32 max, int start, int goal, int depth) {
     f32 result = 0.0f;
     bool isFound = false;

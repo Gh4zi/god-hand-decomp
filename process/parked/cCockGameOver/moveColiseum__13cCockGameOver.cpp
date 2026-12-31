@@ -1,7 +1,8 @@
 /* 0x13db50, 95.65%, whole code right. COL is a union with a u32 and has no constructor (even an empty one puts it on the stack): that was the cause.
    Left: 0x00FFFFFF gets $s1, the pointer to m_ColiseumWork[1] $s2, the game has them the other way round, and `addiu $a0, $s7, 0x310` stands before `or $a1`
    in case 3. tools/permute.py came to 99.52% by turning the test in case 5 round (STEP_FADE == m_Step) and one more step; go on from there.
-   Give each COL a name of its own when it lands. */
+   Give each COL a name of its own when it lands. Also excluded by hand: the turned test alone, one block for the colours of case 3, `!=` with an early break; setters for COL are far off (27%).
+   A second search: turned test 98.55%, one more statement moved 99.52%. */
 #include "cCockGameOver.h"
 
 void cCockGameOver::moveColiseum() {

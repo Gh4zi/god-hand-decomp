@@ -3,7 +3,7 @@
 #include "cEventCamera.h"
 #include "cObjBase.h"
 
-int cEventMotion::getObjIndex(u16 id, u8 no) const {
+s8 cEventMotion::getObjIndex(u16 id, u8 no) const {
     if (id == 0xFFFF) {
         return -1;
     }

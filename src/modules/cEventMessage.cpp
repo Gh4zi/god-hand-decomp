@@ -5,7 +5,20 @@
 #include "cMessage.h"
 #include "include_asm.h"
 
-INCLUDE_ASM(initPlay__13cEventMessage);
+void cEventMessage::initPlay() {
+    m_MessNo = EventConfig.m_pConfig->m_MessNo;
+
+    u16 no = Event.getMessNo();
+    if (no != cMessage::MESS_NONE) {
+        m_MessNo = no;
+    }
+    if (EventEnv.debugIsEditMode()) {
+        m_MessNo = cMessage::MESS_NONE;
+    }
+    if (m_MessNo != cMessage::MESS_NONE) {
+        m_WorkId = getMessage()->create(m_MessNo, 0, 0, 0);
+    }
+}
 
 void cEventMessage::movePlay() const {
 }

@@ -426,9 +426,50 @@ int cEventActor::allocateWork() {
     return 1;
 }
 
-INCLUDE_ASM(suspendUnneededObj__11cEventActor);
+/* GUESS: the names */
+static inline bool isIdFrom(int id, const int &min) {
+    return id >= min;
+}
 
-INCLUDE_ASM(unsuspendAllObj__11cEventActor);
+static inline bool isIdOutside(int id, const int &min, int max) {
+    return !isIdFrom(id, min) || id >= max;
+}
+
+void cEventActor::suspendUnneededObj() {
+    if (EventEnv.isNoCamera()) {
+        return;
+    }
+    for (cObj **p = objArray.begin(); p != objArray.end(); p++) {
+        cObj *pObj = *p;
+        int id = pObj->m_Id;
+        if (id == 0) {
+            continue;
+        }
+        if (id == OBJ_ID_OM76) {
+            (*p)->m_ModelFlag |= cObj::MODEL_SUSPEND;
+        } else if (isIdOutside(id, OBJ_ID_OM, OBJ_ID_EF)) {
+            (*p)->m_ModelFlag |= cObj::MODEL_SUSPEND;
+        }
+    }
+}
+
+void cEventActor::unsuspendAllObj() {
+    if (EventEnv.isNoCamera()) {
+        return;
+    }
+    for (cObj **p = objArray.begin(); p != objArray.end(); p++) {
+        cObj *pObj = *p;
+        int id = pObj->m_Id;
+        if (id == 0) {
+            continue;
+        }
+        if (id == OBJ_ID_OM76) {
+            (*p)->m_ModelFlag &= ~cObj::MODEL_SUSPEND;
+        } else if (isIdOutside(id, OBJ_ID_OM, OBJ_ID_EF)) {
+            (*p)->m_ModelFlag &= ~cObj::MODEL_SUSPEND;
+        }
+    }
+}
 
 void cEventActor::startCreateObj() {
     m_Flag &= ~FLAG_ERROR;
@@ -440,7 +481,129 @@ void cEventActor::threadCreateObj(void *pArg) {
     GlobalTask.m_pTask->exit();
 }
 
-INCLUDE_ASM(moveCreateObj__11cEventActor);
+static inline void setObjPos(cObjBase *pObj, cVec pos) {
+    *pObj->m_pPos = pos;
+    pObj->m_PosOld = *pObj->m_pPos;
+}
+
+static inline void setObjRot(cObjBase *pObj, const cVec &rot) {
+    pObj->m_Rot = rot;
+    pObj->m_Rot.x = Adjust_theta(pObj->m_Rot.x);
+    pObj->m_Rot.y = Adjust_theta(pObj->m_Rot.y);
+    pObj->m_Rot.z = Adjust_theta(pObj->m_Rot.z);
+}
+
+void cEventActor::moveCreateObj() {
+    cVec zero;
+    zero.set(0.0f, 0.0f, 0.0f);
+
+    for (int i = 0; i < m_WorkNum; i++) {
+        cEventActorInfo *pInfo = &m_pInfo[i];
+        cEventActorWork *pWork = &m_pWork[i];
+        bool isPack = false;
+        int packNo = -1;
+        int id = g_Sce->getObjIdFromStr(pInfo->m_Name);
+
+        u8 objNo = pInfo->m_ObjNo;
+        m_CrntCreateObjNo = objNo;
+        pWork->m_Id = id;
+        pWork->m_ObjNo = objNo;
+        int modelId = getCostumeModelId(id);
+        if (modelId == OBJ_ID_NONE) {
+            modelId = id;
+        }
+        int baseId = getBaseEmId(id);
+        if (baseId != OBJ_ID_NONE) {
+            id = baseId;
+        }
+        if (isPackEm(modelId)) {
+            cDataHolder *pHolder = g_EmdManager.m_pHolder;
+            for (int j = 0; j < g_EmdManager.m_Num; j++) {
+                modelId = pHolder[j].m_Id;
+                if (modelId == OBJ_ID_NONE) {
+                    continue;
+                }
+                packNo = GetEm00CharIndex((eObjId)modelId, (eObjId)id);
+                if (packNo != -1) {
+                    isPack = true;
+                    break;
+                }
+            }
+            if (packNo == -1) {
+                m_Flag |= FLAG_ERROR;
+                pWork->m_pObj = 0;
+                continue;
+            }
+        }
+        pWork->m_ModelId = modelId;
+        if (!isPack && !g_DataManager.seeDataAddress((eObjId)id)) {
+            pWork->m_Flag |= cEventActorWork::FLAG_DATA;
+        }
+        if (id == 0x500) {
+            pWork->m_pObj = (cObjSimple *)searchObj((eObjId)0x500);
+            if (pWork->m_pObj) {
+                continue;
+            }
+        }
+        pWork->m_Flag |= cEventActorWork::FLAG_CREATED;
+        cObjSimple *pObj = (cObjSimple *)CreateEventObj((eObjId)modelId, OBJ_ID_NONE);
+        if (isPack) {
+            pObj->SetPackIndex(packNo);
+        }
+        if (pObj) {
+            if (pObj->Initialize()) {
+                setObjPos(pObj, zero);
+                setObjRot(pObj, zero);
+                pObj->m_Scale.x = pObj->m_Scale.y = pObj->m_Scale.z = 1.0f;
+                pObj->R0_Init();
+                pObj->calcParts();
+                goto created; /* FAKE: the two ways that fail share the lines in front of the label */
+            } else {
+                delObj(pObj);
+            }
+        } else {
+            pWork->m_Flag &= ~cEventActorWork::FLAG_DATA;
+        }
+        m_Flag |= FLAG_ERROR;
+        pObj = 0;
+    created:
+        pWork->m_pObj = pObj;
+        if (pObj) {
+            pObj->m_pHeap = &RoomHeap;
+            pWork->m_pObj->m_ModelFlag |= cObj::MODEL_SUSPEND;
+            pWork->m_pObj->field_0x2f0 |= 0x1000;
+            if (!ExtraInitialize((eObjId)pWork->m_Id, i)) {
+                delObj(pWork->m_pObj);
+                pWork->m_pObj = 0;
+                m_Flag |= FLAG_ERROR;
+            }
+        }
+    }
+
+    cObjBase *pJacket = GetJacket();
+    if (pJacket && !(pJacket->m_ModelFlag & cObj::MODEL_SUSPEND)) {
+        for (cObj **p = objArray.begin(); p != objArray.end(); p++) {
+            cObj *pObj = *p;
+            if (pObj->m_Id == OBJ_ID_PL01) {
+                objArray.erase(p);
+                objArray.insert(objArray.end(), pObj);
+                break;
+            }
+        }
+    }
+    cObjBase *pPaper = ((pl00 *)Getplayer())->m_pPaper;
+    if (pPaper && !(pPaper->m_ModelFlag & cObj::MODEL_SUSPEND)) {
+        for (cObj **p = objArray.begin(); p != objArray.end(); p++) {
+            cObj *pObj = *p;
+            if (pObj->m_Id == 0x376) {
+                objArray.erase(p);
+                objArray.insert(objArray.end(), pObj);
+                break;
+            }
+        }
+    }
+    m_Flag |= FLAG_END_CREATE;
+}
 
 int cEventActor::isEndCreateObj() const {
     return m_Flag & FLAG_END_CREATE;
@@ -513,11 +676,11 @@ void cEventActor::quitPlay() {
     }
 }
 
-int cEventActor::getObjIndex(u16 id, u8 no) const {
+s8 cEventActor::getObjIndex(u16 id, u8 no) const {
     for (int i = 0; i < m_WorkNum; i++) {
         const cEventActorWork *pWork = &m_pWork[i];
         if (pWork->m_Id == id && pWork->m_ObjNo == no) {
-            return (s8)i;
+            return i;
         }
     }
     return INDEX_NONE;

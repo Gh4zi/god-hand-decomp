@@ -86,6 +86,7 @@ enum {
 
 /* the meanings that the menus use; a direction counts for the direction buttons and for the left stick */
 #define KEY_MENU_START 0x0000000000200000UL /* closes them, too */
+#define KEY_EVENT_SKIP 0x0000000000800000UL /* ends a scene */
 #define KEY_MENU_UP 0x0001000001000000UL
 #define KEY_MENU_DOWN 0x0002000002000000UL
 #define KEY_MENU_RIGHT 0x0008000004000000UL

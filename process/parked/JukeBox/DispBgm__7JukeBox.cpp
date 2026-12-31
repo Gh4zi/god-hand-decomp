@@ -5,6 +5,7 @@
    gets a register of its own.
    Excluded: getters for the two tables, a local for i + 0x30, setters for the message (they make it worse), wrappers of showFamily / hideFamily, u32 i.
    Also excluded: the 64 mixtures of showFamily and getIDWork(no)->m_Flag for the calls inside the loop (none is better).
+   With -mvu0-use-vf0-vf15 the same (66.85%), also the 64 mixtures. In the game &m_ID is set in both arms ($s3), so the loop pass could not move it: two settings of one variable.
    Next idea: more instructions in the loop at the time of that pass, so that the limit is not reached; the calls behind the loop
    (getIDWork(8) with the old address, then a new one for 9 and 8) are drawn from the same pattern. */
 void JukeBox::DispBgm() {

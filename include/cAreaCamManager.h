@@ -16,6 +16,10 @@ struct AREA_CAM {
         KIND_FIXED_HEIGHT
     };
 
+    /* GUESS: the name; is the place in the area? */
+    u8 isIn(const cVec &pos) const { return m_Area.HitCheck(pos); }
+    u8 isIn(const cVec &pos, f32 scale) const { return m_Area.HitCheck(pos, scale); }
+
     cArea m_Area;         /* 0x00 */
     f32 m_LeaveScale;     /* 0x30 the area is so much larger while the player is in it */
     f32 m_Rate;           /* 0x34 of the way in each frame */

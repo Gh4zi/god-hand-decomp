@@ -37,7 +37,33 @@ int cAreaCamManager::SetData(u32 data) {
     return 0;
 }
 
-INCLUDE_ASM(search__15cAreaCamManagerRC4cVec);
+int cAreaCamManager::search(const cVec &pos) {
+    if (!m_pArea) {
+        return 0;
+    }
+    AREA_CAM *hit = 0;
+    u8 priority = 0xFF;
+    for (u32 i = 0; i < m_Head.m_Num; i++) {
+        AREA_CAM *area = &m_pArea[i];
+        if (area == m_pHit) {
+            if (area->isIn(pos, area->m_LeaveScale) && area->m_Priority < priority) {
+                hit = area;
+                priority = area->m_Priority;
+            }
+        } else {
+            if (area->isIn(pos) && area->m_Priority < priority) {
+                hit = area;
+                priority = area->m_Priority;
+            }
+        }
+    }
+    if (hit) {
+        m_pHit = hit;
+        return 1;
+    }
+    m_pHit = 0;
+    return 0;
+}
 
 void cAreaCamManager::calcLookAt(f32 *pAngle, f32 *pDist, const cVec &pos, const cVec &rot) {
     AREA_CAM *area = m_pHit;

@@ -8,7 +8,7 @@ class cObjBase;
 
 class cEventMotion {
 public:
-    int getObjIndex(u16, u8) const;
+    s8 getObjIndex(u16, u8) const;
     cObjBase *getObjPtr(u16, u8) const;
     int isMotionFrame(s8, u8, u8, s16) const;
     int getMotionNo(s8) const;
