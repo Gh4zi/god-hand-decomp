@@ -1,4 +1,5 @@
 image,addr,name,from
+main,0x2fa620,addScreenCopy__F7eOtTypeUiUi,ours
 main,0x2fab88,PullEspLast__F6eEspId,ours
 main,0x2faca8,createEsp__Fi6eEspId,ours
 main,0x2fb060,isEspUsed__FP7espWork,ours
@@ -56,6 +57,7 @@ main,0x300060,createEsp__H1Z5esp36_Pv_PX01,ours
 main,0x300088,createEsp__H1Z5esp37_Pv_PX01,ours
 main,0x3000b0,createEsp__H1Z5esp38_Pv_PX01,ours
 main,0x3002b0,setAlphaReg__7espBaseP10PACKET_REG,ours
+main,0x3c3bbc,g_EspMaxZ,ours
 main,0x61b7a0,g_pEspGifTag,ours
 main,0x61b7a8,g_EspCornerQ,ours
 main,0x61b7c0,g_EspBuf,ours

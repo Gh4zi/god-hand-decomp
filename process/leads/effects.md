@@ -52,7 +52,7 @@
   written out in `esp08::calcPoint`, which matches; the same text is in `esp08::draw`, `esp18::Trans`, `espBase::calcCorner` (0x2fe0d8). `checkFlag` because plain `m_Flag & a && m_Flag & b` becomes one test. The places on the
   stack show the order of the declarations: matrices first, `pos` where it is set. A place that is given to the vector unit without a constructor is `sceVu0FVECTOR`, `mtx.h` functions take it.
 - `if (a) isOut = f(); else isOut = g(); if (isOut) return 0;` for two calls with one `bnez` behind them; four limits in one `if` with `||`, else the last one becomes `xori`.
-- 0x2ff8a0 is `addOt` with five numbers, 0x2fdda8 `calcDepth`, 0x2fde60 `calcDepthOffset` (`espWork.h`); none of the three is written yet.
+- 0x2ff8a0 is `addOt` with five numbers, 0x2fdda8 `calcDepth`, 0x2fde60 `calcDepthOffset` (`espWork.h`).
 - `s_FanOrder` {0, 1, 3, 2, 0} stands in `.data` (0x3c3b80 `esp07`, 0x3c3b98 `esp18`): not `const`.
 - The pictures over the screen (`esp18::Trans` 90%, `esp08::draw` 99.2%, both parked): `int tcc = 1;` for the texture keeps the 1 in a saved register and moves the depth to the stack; `Sys.isType578()`; the pointer of the packet
   copied behind its test. Not carried over yet: `esp07::Trans` has the same text (`tcc`, `isType578()`, the pointer), try these first there.
@@ -80,3 +80,9 @@
 - `esp03` (a layer around an arm: two tubes with eight sides, a ball at each joint; the family of `esp37`): constructor, destructor and `update` match. `setup` (99.02%, three registers at the top) and `Trans` (66%) are written out completely in
   `process/parked/esp03/`, each head says what is stuck. Found there: `cVec start; cVec end;`, not an array; a pointer from `getParts()` that is copied once more before its translation is read; a number in `.rodata` behind an array
   (6 at 0x44e2ec) = a local set in front of the loops that is only used as `(f32)div` inside them; `f32 y0;` declared in front of the first division puts it before the divisor on the stack.
+- **`espWork.cpp`**: open are `addScreenCopy` (0x2fa620, 1,008 bytes, not begun: `m2c` gives a readable draft; a packet of 0x3C0 bytes, strips of 64 points width), `draw`, `calcCorner`, `calcCornerFlat`, `TransEsp`, `stepColor`, `detach`
+  (all with a complete text in `process/parked/espWork/`). `espEmitter` and the three wrong leftovers were not begun in that session.
+- The test of a place on the screen in all four functions of `espWork.cpp`: `if (z < 0) return -1; int x = place[0]; int y = place[1]; if (x < 0xA0 || x > 0xFF60) return -1; if (y ..) return -1;`: x and y are read before the
+  first test (`lw` in the slot of its branch). Try the same in the other pictures (`esp07`, `esp08`, `esp18`, `esp31`).
+- `MtxApply(point, mtx.m, origin)` (`mtx.h`) in place of `sceVu0ApplyMatrix`: the address on the stack is made again further below (`calcDepthOffset`: 91% -> match).
+- `addOt(z, packet, unknown, copy, unknown2)`: with `copy` 1 or 2 the picture so far is copied (`addScreenCopy`).

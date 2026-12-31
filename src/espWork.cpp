@@ -5,6 +5,8 @@
 #include "dbEffErr.h"
 #include "cParts.h"
 #include "mtx.h"
+#include "cCamera.h"
+#include "cOtManager.h"
 #include "esp01.h"
 #include "esp02.h"
 #include "esp03.h"
@@ -59,8 +61,7 @@ T *createEsp(void *pBuf) {
 
 static espBase *createEsp(int no, eEspId id);
 
-
-INCLUDE_ASM(func_002FA620);
+INCLUDE_ASM(addScreenCopy__F7eOtTypeUiUi);
 
 void InitEspWork() {
     memset(g_EspBuf, 0, sizeof(g_EspBuf));
@@ -758,17 +759,89 @@ void espBase::stepSpeed() {
     m_Speed[2] = speed.z;
 }
 
-INCLUDE_ASM(calcDepth__FRC7cMatrixPi);
+int calcDepth(const cMatrix &mtx, int *pZ) {
+    sceVu0FVECTOR point;
+    sceVu0FVECTOR pos = {0.0f, 0.0f, 0.0f, 1.0f};
+    sceVu0IVECTOR place;
+    sceVu0ApplyMatrix(point, mtx, pos);
+    *pZ = (int)(point[3] * 10.0f) + 50;
+    sceVu0DivVector(point, point, point[3]);
+    sceVu0FTOI4Vector(place, point);
+    if (place[2] < 0) {
+        return -1;
+    }
+    int x = place[0];
+    int y = place[1];
+    if (x < 0xA0 || x > 0xFF60) {
+        return -1;
+    }
+    if (y < 0xA0 || y > 0xFF60) {
+        return -1;
+    }
+    return 0;
+}
 
-INCLUDE_ASM(calcDepthOffset__FRC7cMatrixRC4cVecfPiPf);
+int calcDepthOffset(const cMatrix &mtx, const cVec &pos, f32 offset, int *pZ, f32 *pOffset) {
+    f32 z;
+    {
+        sceVu0FVECTOR point;
+        sceVu0FVECTOR origin = {0.0f, 0.0f, 0.0f, 1.0f};
+        sceVu0IVECTOR place;
+        MtxApply(point, mtx.m, origin);
+        sceVu0DivVector(point, point, point[3]);
+        sceVu0FTOI4Vector(place, point);
+        z = place[2];
+        if (place[2] < 0) {
+            return -1;
+        }
+        int x = place[0];
+        int y = place[1];
+        if (x < 0xA0 || x > 0xFF60) {
+            return -1;
+        }
+        if (y < 0xA0 || y > 0xFF60) {
+            return -1;
+        }
+    }
+    cVec dir = pos - CamWork()->m_Pos;
+    cVec moved = pos + dir.normalize() * offset;
+    cMatrix screen;
+    sceVu0FVECTOR point;
+    sceVu0IVECTOR place;
+    MtxMultiply(screen, CamWork()->m_ProjMtx, CamWork()->m_ViewMtx);
+    sceVu0ApplyMatrix(point, screen, moved);
+    f32 w = point[3];
+    sceVu0DivVector(point, point, w);
+    sceVu0FTOI4Vector(place, point);
+    if (place[2] < 0) {
+        place[2] = g_EspMaxZ;
+        *pZ = 50;
+    } else {
+        *pZ = (int)(w * 10.0f) + 50;
+    }
+    *pOffset = place[2] - z;
+    return 0;
+}
 
 INCLUDE_ASM(calcCorner__7espBasePA3_i);
 
 INCLUDE_ASM(calcCornerFlat__7espBasePA3_i);
 
-INCLUDE_ASM(Trans__7espBase);
+void espBase::Trans() {
+    if (m_Flag & FLAG_HIDE) {
+        return;
+    }
+    if (m_pObj && m_pObj->m_ModelFlag & cModel::MODEL_NO_CLIP_OUT && !isFlag(FLAG_OWN_ALPHA)) {
+        return;
+    }
+    draw();
+}
 
-INCLUDE_ASM(killOf__7espBaseP4cObji);
+void espBase::killOf(cObj *pOwner, int ownerId) {
+    if (pOwner == m_pOwner && ownerId == m_OwnerId) {
+        kill();
+    }
+}
 
 void espWork::vanish(int) {
     kill();
@@ -777,18 +850,154 @@ void espWork::vanish(int) {
 void espWork::setEndFrame(int, int) {
 }
 
-INCLUDE_ASM(vanish__7espBasei);
+void espBase::vanish(int frame) {
+    m_VanishFrame = frame;
+}
 
-INCLUDE_ASM(setEndFrame__7espBaseii);
+void espBase::setEndFrame(int frame, int mode) {
+    u16 end = frame;
+    if (m_EndFrame == 0) {
+        m_EndFrame = end;
+        return;
+    }
+    int rest = m_EndFrame - m_Frame;
+    if (mode == 1 || (mode == 0 && rest < end)) {
+        m_EndFrame = m_Frame + end;
+    }
+}
 
 void espBase::vfunc_08() {
 }
 
 INCLUDE_ASM(draw__7espBase);
 
-INCLUDE_ASM(addOt__7espBaseiPvi);
+void espBase::addOt(int z, void *pPacket, int unknown) {
+    int type = 2;
+    if (!(m_Flag & FLAG_DEPTH)) {
+        type = 4;
+        switch (field_0x101) {
+        case -2:
+            z = 12;
+            break;
+        case -1:
+            z = 11;
+            break;
+        case 0:
+            z = 10;
+            break;
+        case 1:
+            z = 9;
+            break;
+        case 2:
+            z = 8;
+            break;
+        case 3:
+            type = 6;
+            z = 7;
+            break;
+        case 4:
+            type = 6;
+            z = 3;
+            break;
+        }
+    } else {
+        if (z >= 0x3FC) {
+            z = 0x3FC;
+        }
+        if (z < 0) {
+            z = 0;
+        }
+    }
+    if (m_Flag & 0x2000) {
+        if (m_Flag & 0x4000) {
+            type = 3;
+            z = 1;
+        } else {
+            type = 3;
+            z = 2;
+        }
+    } else if (m_Flag & 0x4000) {
+        type = 3;
+        z = 5;
+    }
+    if (field_0x101 >= 3) {
+        if (field_0x101 == 3) {
+            type = 6;
+            z = 7;
+        } else if (field_0x101 == 4) {
+            type = 6;
+            z = 3;
+        }
+    }
+    OtManager.add((eOtType)type, z, pPacket, (void *)unknown);
+}
 
-INCLUDE_ASM(addOt__7espBaseiPviii);
+void espBase::addOt(int z, void *pPacket, int unknown, int copy, int unknown2) {
+    int type = 2;
+    if (!(m_Flag & FLAG_DEPTH)) {
+        type = 4;
+        switch (field_0x101) {
+        case -2:
+            z = 12;
+            break;
+        case -1:
+            z = 11;
+            break;
+        case 0:
+            z = 10;
+            break;
+        case 1:
+            z = 9;
+            break;
+        case 2:
+            z = 8;
+            break;
+        case 3:
+            type = 6;
+            z = 7;
+            break;
+        case 4:
+            type = 6;
+            z = 3;
+            break;
+        }
+    } else {
+        if (z >= 0x3FC) {
+            z = 0x3FC;
+        }
+        if (z < 0) {
+            z = 0;
+        }
+    }
+    if (m_Flag & 0x2000) {
+        if (m_Flag & 0x4000) {
+            type = 3;
+            z = 1;
+        } else {
+            type = 3;
+            z = 2;
+        }
+    } else if (m_Flag & 0x4000) {
+        type = 3;
+        z = 5;
+    }
+    if (field_0x101 >= 3) {
+        if (field_0x101 == 3) {
+            type = 6;
+            z = 7;
+        } else if (field_0x101 == 4) {
+            type = 6;
+            z = 3;
+        }
+    }
+    if (copy == 2) {
+        addScreenCopy((eOtType)type, z, 0x3C00);
+    }
+    OtManager.add((eOtType)type, z, pPacket, (void *)unknown);
+    if (copy == 1) {
+        addScreenCopy((eOtType)type, z, 0x3C00);
+    }
+}
 
 inline void espBase::setAlphaReg(PACKET_REG *pReg) {
     switch (m_BlendId) {

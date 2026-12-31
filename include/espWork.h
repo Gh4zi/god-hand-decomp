@@ -6,6 +6,7 @@
 #include "cObj.h"
 #include "Sys.h"
 #include "bit.h"
+#include "cOtManager.h"
 #include "espSys.h"
 #include "libvu0.h"
 #include "packet.h"
@@ -365,7 +366,8 @@ public:
     int calcCorner(sceVu0IVECTOR *pCorner);     /* the four corners on the screen and g_EspCornerQ; returns the depth, below 0: not to be seen. GUESS: the names of both */
     int calcCornerFlat(sceVu0IVECTOR *pCorner); /* the same without the camera: the place is one on the screen */
     void addOt(int z, void *pPacket, int unknown); /* puts a packet into the drawing list. GUESS: the name */
-    void addOt(int z, void *pPacket, int unknown, int unknown2, int unknown3); /* the same for a picture that changes what is drawn so far */
+    /* the same for a picture that changes what is drawn so far; copy: 1 or 2, addScreenCopy behind or in front of it in the list */
+    void addOt(int z, void *pPacket, int unknown, int copy, int unknown2);
     inline void setAlphaReg(PACKET_REG *pReg);            /* by m_BlendId */
     void step();      /* the work of one frame: the picture, the colour, the movement. GUESS: the name */
     int stepColor();  /* 1: it is gone now. GUESS: the name */
@@ -686,9 +688,12 @@ int calcDepth(const cMatrix &mtx, int *pZ);
 int calcDepthOffset(const cMatrix &mtx, const cVec &pos, f32 offset, int *pZ, f32 *pOffset);
 
 extern int g_iObjCnt; /* 0x3C3BB8 ? */
+extern int g_EspMaxZ; /* 0x3C3BBC the depth that is farthest away. GUESS: the name */
 extern u16 *g_pEspGifTag; /* 0x61B7A0 the open GIF tag of a packet, or 0. GUESS: the names of both */
 extern f32 g_EspCornerQ[4]; /* 0x61B7A8 1 / w of the four corners */
 
+/* a packet that copies the picture as it is so far to addr (in the memory of the GS). GUESS: the name */
+void addScreenCopy(eOtType type, u32 no, u32 addr);
 void InitEspWork();
 espWork *PullEsp(eEspId);
 espWork *PullEspLast(eEspId); /* the same from the end of the buffer. GUESS: the name */
