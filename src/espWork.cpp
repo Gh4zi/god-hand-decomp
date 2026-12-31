@@ -832,7 +832,6 @@ INCLUDE_ASM(calcCorner__7espBasePA3_i);
 int espBase::calcCornerFlat(sceVu0IVECTOR *pCorner) {
     sceVu0FVECTOR place[4];
     f32 x1 = (1.0f - m_PivotX) * m_WidthRate;
-    f32 y0 = -m_PivotY;
     f32 y1 = 1.0f - m_PivotY;
     place[2][0] = -m_PivotX * m_WidthRate;
     place[0][0] = -m_PivotX * m_WidthRate;
