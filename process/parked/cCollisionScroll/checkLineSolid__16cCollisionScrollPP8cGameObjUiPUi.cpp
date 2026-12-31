@@ -1,7 +1,14 @@
-/* 71.60%, ours 683, original 680.
-   Next: the game takes the addresses of s_BoxFace[0][1] and [0][3] apart: another form of the index.
-   In the case of the board a pointer to m_Corner stays in a register ($s3 = p + 0xC0). Excluded: the edges as plain arrays or as arguments of
-   sceVu0OuterProduct (what checkSphereFace and checkSphereSolid needed). */
+/* 97.79%, ours 680, original 680: 18 registers.
+   What brought it from 71.60%: a pointer to the corners in both cases, and the numbers of the corners 1 and 3 of the box read through an inline function
+   (at(): the address of s_BoxFace[0][1] then lives one instruction longer, so loop.c takes it out of the loop; without that 90.59%).
+   Stuck: the 1 of the last `m_IsHit = true` gets $v1, needs $v0, in the case of the board and in that of the box; everything behind it is turned by it.
+   It is reload's round of $v0, $v1, $a0: in the game two reloads more (or one less) stand between the last `lw $v0, 0xB8($sp)` and that store, and leave no code.
+   One guess explains both places: a piece of the tail stands twice in the source and is joined after the registers are given; then s_BoxFace[i][1] and [3] would
+   have a third use and need no at().
+   Excluded: forms of m_IsHit = true (setter, local, |=), another order of m_DistMin and m_HitPos, the edges in a function (calcNormal(), with an array),
+   s_BoardFace through at(), s_BoxFace[0][i * 4 + n]. Next: which statement could stand twice. */
+inline int at(const int *p, int i) { return p[i]; }
+
 void cCollisionScroll::checkLineSolid(cGameObj **ppObj, u32 objMax, u32 *pObjNum) {
     cVec hit;
     if (pObjNum) {
@@ -24,11 +31,12 @@ void cCollisionScroll::checkLineSolid(cGameObj **ppObj, u32 objMax, u32 *pObjNum
             if (pInfo->m_Flag & m_NoMask) {
                 break;
             }
+            const cVec *pCorner = p->m_Corner;
             cVec pos[4];
-            pos[0] = p->m_Corner[s_BoardFace[0]];
-            pos[1] = p->m_Corner[s_BoardFace[1]];
-            pos[2] = p->m_Corner[s_BoardFace[2]];
-            pos[3] = p->m_Corner[s_BoardFace[3]];
+            pos[0] = pCorner[s_BoardFace[0]];
+            pos[1] = pCorner[s_BoardFace[1]];
+            pos[2] = pCorner[s_BoardFace[2]];
+            pos[3] = pCorner[s_BoardFace[3]];
             cVec normal;
             {
                 cVec edge[2];
@@ -55,8 +63,8 @@ void cCollisionScroll::checkLineSolid(cGameObj **ppObj, u32 objMax, u32 *pObjNum
                     m_Dist = getDistSq(m_From, hit);
                     if (m_Dist < m_DistMin) {
                         cVec edge[2];
-                        edge[0] = p->m_Corner[s_BoardFace[1]] - p->m_Corner[s_BoardFace[0]];
-                        edge[1] = p->m_Corner[s_BoardFace[3]] - p->m_Corner[s_BoardFace[0]];
+                        edge[0] = pCorner[s_BoardFace[1]] - pCorner[s_BoardFace[0]];
+                        edge[1] = pCorner[s_BoardFace[3]] - pCorner[s_BoardFace[0]];
                         sceVu0OuterProduct(m_HitNormal, edge[0], edge[1]);
                         sceVu0Normalize(m_HitNormal, m_HitNormal);
                         m_DistMin = m_Dist;
@@ -80,11 +88,12 @@ void cCollisionScroll::checkLineSolid(cGameObj **ppObj, u32 objMax, u32 *pObjNum
                 if (pInfo->m_Flag & m_NoMask) {
                     continue;
                 }
-                cVec pos[4];
-                pos[0] = p->m_Corner[s_BoxFace[i][0]];
-                pos[1] = p->m_Corner[s_BoxFace[i][1]];
-                pos[2] = p->m_Corner[s_BoxFace[i][2]];
-                pos[3] = p->m_Corner[s_BoxFace[i][3]];
+                const cVec *pCorner = p->m_Corner;
+            cVec pos[4];
+                pos[0] = pCorner[s_BoxFace[i][0]];
+                pos[1] = pCorner[at(&s_BoxFace[0][1], i * 4)];
+                pos[2] = pCorner[s_BoxFace[i][2]];
+                pos[3] = pCorner[at(&s_BoxFace[0][3], i * 4)];
                 cVec normal;
                 {
                     cVec edge[2];
@@ -118,8 +127,8 @@ void cCollisionScroll::checkLineSolid(cGameObj **ppObj, u32 objMax, u32 *pObjNum
                         m_Dist = getDistSq(m_From, hit);
                         if (m_Dist < m_DistMin) {
                             cVec edge[2];
-                            edge[0] = p->m_Corner[s_BoxFace[i][1]] - p->m_Corner[s_BoxFace[i][0]];
-                            edge[1] = p->m_Corner[s_BoxFace[i][3]] - p->m_Corner[s_BoxFace[i][0]];
+                            edge[0] = pCorner[s_BoxFace[i][1]] - pCorner[s_BoxFace[i][0]];
+                            edge[1] = pCorner[s_BoxFace[i][3]] - pCorner[s_BoxFace[i][0]];
                             sceVu0OuterProduct(m_HitNormal, edge[0], edge[1]);
                             sceVu0Normalize(m_HitNormal, m_HitNormal);
                             m_DistMin = m_Dist;
