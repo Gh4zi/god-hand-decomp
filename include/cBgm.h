@@ -81,7 +81,6 @@ public:
     void Resume(u32 set, u32 clear, f32 time);
 
     void ClearFlag(u32 flag) { m_Flag &= ~flag; }
-    int IsStandby() { return (m_Flag & FLAG_STANDBY) != 0; }
     int GetBlk() { return m_BlkAfsNo - AFS_NO; }
     int GetUser(int no) { return m_User[no]; }
 

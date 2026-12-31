@@ -555,7 +555,7 @@ void cSnd::BgmEventStart(eBgmReqNo no, int a, int b) {
             if (p->m_Flag & cBgm::FLAG_SUSPEND) {
                 continue;
             }
-            if (p != bgm && p->IsStandby() != 1) {
+            if (p != bgm && checkFlag(p, cBgm::FLAG_STANDBY) != 1) {
                 p->m_Flag |= 0x1000;
                 if (p->m_Step != cBgm::STEP_FADE_OUT) {
                     p->FadeOut(10.0f);
