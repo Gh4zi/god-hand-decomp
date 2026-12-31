@@ -1,6 +1,7 @@
 /* 89.1% as written (93.8% with ShopItemTbl[i].isNeed() for the test and a helper with two returns for the test of NO_NONE, but then a movn too many).
    Only the third loop (the items) is open: the game reads m_NeedNo with an address of its own, ShopItemTbl + 4 + i * 28, made in the loop, as moveItem does behind a label: so there is
    the end of a block between the test of m_No and this read (an if that the compiler removed?). It keeps 0x22 and 1 in $fp and $s7 over the loop, not ShopItemTbl and 28.
+   No change: the test as switch, as empty if with else, do { } while (0) in front; a second test of i behind it: 89.9%.
    The one i for all loops is right (it gets $s4 as soon as the third loop has the game's length); all other registers follow from this loop */
 void cSubScrShopMain::move() {
     int i;
