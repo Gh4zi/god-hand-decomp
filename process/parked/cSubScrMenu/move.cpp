@@ -1,7 +1,10 @@
-/* 95.3%, the same length, only registers left. `cCoreSave &save = CoreSave` as the first line of the loop over the photos gives all three calls the same saved address, as in the game
-   (without it 96.4%, but the third call makes it anew). Now save gets $s3, needs $s2; i gets $s2, needs $s3: tools/lreg.py gives i 9 uses (198.5) against 7 of save (179.5), so i has one use too many
-   in the loop; the same step swaps the 1 of the loop ($s6, needs $s7) with the upper half of CoreSave.
-   Excluded: a pointer or reference to the entry of PhotoTable, a running pointer, while, a local for the stage, int i. Next: another way to pass i to ckMenuFlag, or to count the photos */
+/* 97.18%, the same length, only registers, 13 rows, all in or in front of the loop over the photos.
+   Proven: the number of commands and the sum of the kills are ONE variable `u32 num` ($s5 in both).
+   With CoreSave written out (this version) the address for ckMenuFlag is made anew and gets $s5, needs $s2; with `cCoreSave &save = CoreSave;` as the first line of the loop (96.05%) all three calls
+   share it as in the game, but then i (198.5: 9 uses) comes before save (179.5: 7 uses) and the 1 (22.4) before the upper half of CoreSave (22.1).
+   With the body (m_PhotoNum++ and the test of ckMenuFlag) written in both arms, `if (ckClearStage(stage)) X else if (minute >= .. || hour) X`, save, i and the mask are right,
+   but `minute` gets a pointer of its own (532 instructions): so the game has more uses of save, by something that leaves no code, without a longer loop for the pointers.
+   Excluded: onFlag / offFlag / setFlag / setHide for the marks, i set further up, save in front of the loop, a pointer or reference to the entry of PhotoTable, `continue`, one joined if, the stage in a local. */
 void cSubScrMenu::move() {
     m_pWork[WORK_CURSOR]->m_Y = CursorY[m_Cursor];
     for (u16 i = 0; i < ITEM_NUM; i++) {
@@ -17,19 +20,19 @@ void cSubScrMenu::move() {
         m_pWork[WORK_MINUTE]->m_Number = 59;
         m_pWork[WORK_SECOND]->m_Number = 59;
     }
-    int commandNum = 0;
+    u32 num = 0;
     for (u32 i = 0; i < COMMAND_NO_NUM; i++) {
         if (CoreSave.ckGodReel((eCommandNo)i)) {
-            commandNum++;
+            num++;
         }
     }
-    m_pWork[WORK_COMMAND_NUM]->m_Number = commandNum - 2;
+    m_pWork[WORK_COMMAND_NUM]->m_Number = num - 2;
     m_pWork[WORK_COMMAND_MAX]->m_Number = COMMAND_NO_NUM - 2;
     m_pWork[WORK_KILL_NUM]->m_Number = CoreSave.getKillEmNum(1);
     m_pWork[WORK_KILL_NUM + 1]->m_Number = CoreSave.getKillEmNum(2);
     m_pWork[WORK_KILL_NUM + 2]->m_Number = CoreSave.getKillEmNum(3);
     m_pWork[WORK_KILL_NUM + 3]->m_Number = CoreSave.getKillEmNum(5);
-    u32 num = CoreSave.getKillEmNum(1) + CoreSave.getKillEmNum(2) + CoreSave.getKillEmNum(3) + CoreSave.getKillEmNum(5);
+    num = CoreSave.getKillEmNum(1) + CoreSave.getKillEmNum(2) + CoreSave.getKillEmNum(3) + CoreSave.getKillEmNum(5);
     int num1 = CoreSave.getKillEmNum(1);
     int num2 = CoreSave.getKillEmNum(2);
     int num3 = CoreSave.getKillEmNum(3);
@@ -46,11 +49,10 @@ void cSubScrMenu::move() {
     m_pWork[WORK_PHOTO_GROUP]->show();
     m_pWork[WORK_PHOTO_NEW]->hide();
     for (u32 i = 0; i < PHOTO_NUM; i++) {
-        cCoreSave &save = CoreSave;
-        if (save.ckClearStage(PhotoTable[i].stage - 1) || PhotoTable[i].stage == 1) {
-            if (save.ckClearStage(PhotoTable[i].stage) || minute >= PhotoTable[i].minute || hour) {
+        if (CoreSave.ckClearStage(PhotoTable[i].stage - 1) || PhotoTable[i].stage == 1) {
+            if (CoreSave.ckClearStage(PhotoTable[i].stage) || minute >= PhotoTable[i].minute || hour) {
                 m_PhotoNum++;
-                if (!save.ckMenuFlag(i)) {
+                if (!CoreSave.ckMenuFlag(i)) {
                     m_pWork[WORK_PHOTO_NEW]->show();
                 }
             }
@@ -143,3 +145,4 @@ void cSubScrMenu::move() {
     moveParts();
     m_IdBase.move();
 }
+
