@@ -55,7 +55,7 @@ void esp03::Trans() {
     pRegs->zbuf.addr = SCE_GS_ZBUF_1;
     int w;
     int h;
-    getTex0Size(&cVram_work.m_Tex0[texNo][Sys.m_FrameNo & 1], &w, &h);
+    getTex0Size(&cVram_work.m_Tex0[texNo][Sys.m_FrameNo & 1].m_Data, &w, &h);
     f32 ds = (f32)(w / m_PatCols) / w;
     f32 dt = (f32)(h / m_PatRows) / h;
     f32 s = m_PatPicNo % m_PatCols * ds;
