@@ -2,6 +2,7 @@
    (in the game it still lives when the sign of m_LineTop is made in $v1). Excluded: both orders of the two stores, the test inside the
    assignment, a local for m_LineTop, m_LineTop -= 6 in two steps, m_LineTop from m_Line, m_Line = 0 before or behind m_LineTop--.
    Excluded too: inline functions for both stores, for the clamp and for m_CommandNum (by reference), the 5 in a local (int, s8), m_LineTop from m_Line behind its store.
+   permute.py, 5 minutes, 4,681 versions: nothing better.
    Next: another type of m_Line / m_CommandNum in an expression, an inline function for the end of the list. */
 void cSubScrGodReel::control() {
     switch (m_Cursor) {
