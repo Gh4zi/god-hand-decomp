@@ -125,5 +125,7 @@ Do not leave senseless code (`size++; size--;`, results nobody reads) as the ans
   `s8` over `s8` leaves `sll; sra`, `int` over `s8` gives none (`cCockRader::move`, 90 to 99.5%).
 - Two constants of a loop in each other's saved register, one of them the mask of `bitOff` (`addiu -2`) with life 2: it is taken out in the second pass -> the mask as the argument of one more inline
   (`flagAnd(flag, ~(1 << no))`) lives 4 and goes in the first (r200 `R200Move`).
+- Values taken out of a short loop stand in another order in front of it (`srl` of a colour in front of `addiu p,pos,16`, ours behind) -> no walking pointer in the source: `pos[i - 1]` in the loop, the compiler makes the pointer
+  itself and sets it up after the values that `gcse` took out (`Gp_draw_sprite`, `_spriteFT4`, `_spriteTim2`: 94 to 100% in one step).
 - Of four equal tests `flag & BIT` in a loop one bit's constant is made at the test and the others are taken out -> the tests are written differently: `bitGet(&X.m_Flag, n)` leaves the constant a life of 2, `X() & (1 << n)` through a getter by reference 1,
   the bit as an argument 4 (r103 `taskGuard`; the numbers of `loops.py` gave the window).

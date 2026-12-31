@@ -24,11 +24,13 @@
 - `operator-` of Quaternion: the four results are the arguments of a constructor; `cVec = (const f32 *)quaternion` leaves w out.
 - `R0_wait` of cOl0c, cOl1c, cOl30, cOm57: a product and an inverse built with that constructor give 69% too.
 - `IK::setMotion` (0x152448), `isSeqData` (0x2c7f88), `unpackF16`, `unpackF16x4` (0x156508, 0x156550) are names of ours.
-- `Gp_draw_polyFT4` is done; the fan (90.68%) and the three sprites (94.22 to 98.53%) are parked, each with all of its instructions. What they need, and what brought polyFT4: head and end of the packet are written member by member
+- `Gp_draw_polyFT4` is done; what brought it, and the others need too: head and end of the packet are written member by member
   (`pPacket->head.dma = ..`, no method: that keeps an address of its own), the other registers with `set()`; `case TEX_FILE_NONE: return NULL;` last; the new s and t of `CUT_END` are worked out both, then stored.
   In `spriteFT4` and `spriteTim2` a `no` stands that nobody reads. The types of the packets of the sprites and the fan are in `Quaternion_2.cpp` already.
 - `cPlCamera` and `motion_math` are complete, but for `unpackF16`, `unpackF16x4`, `RoundFloat` (written in assembly, see `mtx.md`).
-- The four parked `Gp_draw_..` were not touched on 27 December: begin with `spriteTim2` (98.5%). `resetMotionPose` rose by itself to 95.1% (from 60.7%) with new headers: `tools/retry_parked.py` over `process/parked/Quaternion` first.
+- The four other `Gp_draw_..` are done. In the sprites the loop reads `pos[i - 1]`, with no pointer of its own (the compiler makes the same walking pointer, but sets it up behind the shifts of the colour, where a
+  `p = &pos[1];` comes in front of them). In the fan `DisplayW()` in place of `DISPLAY_W` (and only there: `DISPLAY_TOP` as it is) takes both addresses out of the long loop.
+- `setTransImage`, `setTransClut`: 99.2%, one `li` in another place; see the heads of the parked texts.
 - A local for the value in front of a sum (`f32 dist = sqrtf(..); f32 length = dist; .. length = x * dist + dist;`) turns the operands of `add.s` round (`bendTwoParts`).
 - `min()` of `range.h` (arguments by reference) in place of `?:` keeps an address on the stack in a register of its own (`LengthPositionToGivenLine`).
 - A value that is loaded again although it was just stored, and a `b` between two constants that would be one conditional: the whole piece stood in both arms of the `if` (`lookSubjective`).

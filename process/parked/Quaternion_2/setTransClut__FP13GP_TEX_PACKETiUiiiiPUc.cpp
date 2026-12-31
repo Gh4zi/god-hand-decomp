@@ -1,8 +1,7 @@
-/* 84.21%, 133 of 132 instructions, the middle is right; see setTransImage, it is the same difference.
-   size and num must be set in this order in each arm (num first). What is left is one allocation: in the game the constant VIF1_DIRECT | 2 gets $t4 (ours $t3), and 0x3F (SCE_GS_TEXFLUSH) is
-   loaded before the tag, ours last; everything else follows from it. In setTransImage 93.65% when the statement flushTag.vif[1] of GP_TRANS_FLUSH stands anywhere before the tag of the picture (then $t2, and its store is too early).
-   Excluded by search: every single move of one of the 25 statements, set() for each register and tag (1024 combinations), 700 shuffles of the groups. setTransImageFast matches with the macro as it is.
-   Next idea: a constant for the flush that is worked out in another way (its length in quadwords as a variable), so that its life is longer by one or two instructions. */
+/* 99.2%: one row in another place. `h << 32` of the size (num << 32 in setTransClut) is worked out in front of the registers of BITBLTBUF: that brought it from 85%.
+   Left: `li 0x3F` (SCE_GS_TEXFLUSH) stands right behind the two constants that are stored twice (0x11000000, 0xE), ours last. The scheduler puts a constant there when two instructions wait for it, or when it is
+   set first in the text; with a variable set first its store comes in front of the first tag (the last statement of the text goes first, because pPacket ends there), in the game as the second one.
+   Excluded: a function that returns int (with -fpermissive), return of the constant, loops that run once, every place of the variable and of the shift, a second equal store. */
 /* how many bytes a line of a picture has; 0: not known */
 #define TEX_LINE_SIZE(size, psm, w) \
     switch (psm) { \
@@ -45,5 +44,30 @@ void setTransClut(GP_TEX_PACKET *pPacket, int psm, u32 tbp, int tbw, int w, int 
         size = max;
     }
     u32 qwc = (size + 15) >> 4;
-    pPacket->setClut(pClut, qwc, tbp, tbw, psm, w, num);
+    u64 hh = (u64)num << 32;
+    pPacket->clut.tag.dma = DMA_TAG_CNT | 6;
+    pPacket->clut.tag.vif[0] = VIF1_FLUSH;
+    pPacket->clut.tag.vif[1] = VIF1_DIRECT | 6;
+    pPacket->clut.regs.gif.data = SCE_GIF_SET_TAG(4, 1, 0, 0, SCE_GIF_PACKED, 1);
+    pPacket->clut.regs.gif.addr = SCE_GIF_PACKED_AD;
+    *(u64 *)&pPacket->clut.regs.bitblt = SCE_GS_SET_BITBLTBUF(0, 0, 0, tbp, tbw, psm);
+    pPacket->clut.regs.bitblt.addr = SCE_GS_BITBLTBUF;
+    pPacket->clut.regs.trxPos.data = SCE_GS_SET_TRXPOS(0, 0, 0, 0, 0);
+    pPacket->clut.regs.trxPos.addr = SCE_GS_TRXPOS;
+    pPacket->clut.regs.trxReg.data = w | hh;
+    pPacket->clut.regs.trxReg.addr = SCE_GS_TRXREG;
+    pPacket->clut.regs.trxDir.data = 0;
+    pPacket->clut.regs.trxDir.addr = SCE_GS_TRXDIR;
+    pPacket->clut.regs.imageGif.data = SCE_GIF_SET_TAG(qwc, 1, 0, 0, SCE_GIF_IMAGE, 0);
+    pPacket->clut.regs.imageGif.addr = 0;
+    pPacket->clut.image.dma = DMA_TAG_REF | (qwc) | DMA_ADDR(pClut);
+    pPacket->clut.image.vif[0] = VIF1_NOP;
+    pPacket->clut.image.vif[1] = VIF1_DIRECT | (qwc);
+    pPacket->clut.flushTag.dma = DMA_TAG_CNT | 2;
+    pPacket->clut.flushTag.vif[0] = VIF1_FLUSH;
+    pPacket->clut.flushTag.vif[1] = VIF1_DIRECT | 2;
+    pPacket->clut.flushGif.data = SCE_GIF_SET_TAG(1, 1, 0, 0, SCE_GIF_PACKED, 1);
+    pPacket->clut.flushGif.addr = SCE_GIF_PACKED_AD;
+    pPacket->clut.texFlush.data = 0xFF;
+    pPacket->clut.texFlush.addr = SCE_GS_TEXFLUSH;
 }
