@@ -188,7 +188,8 @@ inline f32 vu0Atan(f32 a, f32 b, const f32 *tbl) {
         "qmfc2 $8, $vf7\n"
         "mtc1 $8, %0"
         : "=f"(r)
-        : "f"(a), "f"(b), "r"(tbl));
+        : "f"(a), "f"(b), "r"(tbl)
+        : "$8", "$9");
     return r;
 }
 
@@ -242,7 +243,8 @@ inline void vu0Inverse(f32 (*d)[4], const f32 (*m)[4], f32 det) {
         "sq $10, 32(%0)\n"
         "sq $11, 48(%0)"
         :
-        : "r"(d), "r"(m), "f"(det));
+        : "r"(d), "r"(m), "f"(det)
+        : "$8", "$9", "$10", "$11", "$12", "$13", "$14", "$15");
 }
 
 /* Holds each number of d between 0 and 1; the last row is multiplied by s first, but for its w */
@@ -268,7 +270,8 @@ inline void vu0ClampMatrix(f32 (*d)[4], f32 s) {
         "sqc2 $vf4, 32(%0)\n"
         "sqc2 $vf5, 48(%0)"
         :
-        : "r"(d), "f"(s));
+        : "r"(d), "f"(s)
+        : "$8");
 }
 
 #endif

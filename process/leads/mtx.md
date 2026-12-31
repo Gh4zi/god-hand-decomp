@@ -95,6 +95,6 @@ What speaks against them: each has a single place, so its borders are read from 
 In the draft of `setLightMatrix` the fifth parameter is `cVec &`; with `const cVec &` (as in the given name) `light.m[3] = last.v` does not compile: settle this before it goes in. Not added: the main session decides.
 
 ### In the source (31 December 2026)
-Allowed by the main session, landed: `vu0Atan`, `vu0Inverse`, `vu0ClampMatrix` in `include/vu0.h`. The texts are the reviewed ones without a list of clobbers (`$8` to `$15` are overwritten and not declared: with and without the list the code is the same).
-A new user of one of the three has to look at this first. `vu0ClampMatrix` has 1.0f as a parameter, loaded by the compiler and moved inside.
+Allowed by the main session, landed: `vu0Atan`, `vu0Inverse`, `vu0ClampMatrix` in `include/vu0.h`. The texts are the reviewed ones, with their lists of the general registers they overwrite; the vector registers are not named, as in all of `vu0.h`.
+`vu0ClampMatrix` has 1.0f as a parameter, loaded by the compiler and moved inside.
 The fifth parameter of `setLightMatrix` is `cVec &`: the compiler refuses `light.m[3] = rate.v` from a `const cVec &`, and both callers hand over a plain local. The table of `capVu0Atan2` is a `static const` inside of it (at the top of the file it comes behind that of `cBoundingBox`).
