@@ -16,7 +16,7 @@ public:
     };
 
     objScroll() : m_IsInit(0) {}
-    virtual ~objScroll();
+    virtual ~objScroll() {}
     virtual int Initialize();
     virtual void Move();
     virtual bool isClip() const;

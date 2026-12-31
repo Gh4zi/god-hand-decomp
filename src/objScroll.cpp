@@ -372,8 +372,6 @@ void objScroll::setMeshKind() {
     }
 }
 
-inline objScroll::~objScroll() {}
-
 inline void objScroll::onFlag(u32 no) { bitOnTop(m_ScrollFlag, no); }
 
 inline void objScroll::offFlag(u32 no) { bitOffTop(m_ScrollFlag, no); }

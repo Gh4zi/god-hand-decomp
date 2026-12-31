@@ -3,6 +3,7 @@
 #include "bit.h"
 #include "cOtManager.h"
 #include "include_asm.h"
+#include "moji.h"
 #include "mtx.h"
 #include "vec.h"
 
@@ -91,7 +92,31 @@ void cVram::roomInit() {
     }
 }
 
-INCLUDE_ASM(beginFrame__5cVram);
+void cVram::beginFrame() {
+    printf(80, 88, 0, 5, "TexObj num:%d/%d", m_TexNum, TEX_MAX);
+    printf(80, 96, 0, 5, "Textag:%d :: ClutTag:%d :: TotalTAG:%d/%d", m_ImageNum, m_ClutNum, m_ImageNum + m_ClutNum, TRANS_MAX / 2);
+    printf(80, 112, 0, 5, "DEF   :T32 0x%08X::CLUT 0x%08X", m_Pos[0].tbp, m_Pos[0].cbp);
+    printf(80, 120, 0, 5, "ALPHA :T32 0x%08X::CLUT 0x%08X", m_Pos[2].tbp, m_Pos[2].cbp);
+    printf(80, 128, 0, 5, "COKPIT:T32 0x%08X::CLUT 0x%08X", m_Pos[1].tbp, m_Pos[1].cbp);
+    m_Tbp = FRAME_TBP;
+    m_Cbp = FRAME_CBP;
+    m_TexNum = 0;
+    m_Pos[0].tbp = FRAME_TBP;
+    m_Pos[0].cbp = FRAME_CBP;
+    m_Pos[1].tbp = FRAME_TBP;
+    m_Pos[1].cbp = FRAME_CBP;
+    m_Pos[2].tbp = FRAME_TBP;
+    m_Pos[2].cbp = FRAME_CBP;
+    m_TransNum = 0;
+    const void *none = ENTRY_FREE;
+    for (int i = ENTRY_MAX; i != 0; i--) {
+        m_Entry[0][i - 1].pFile = none;
+        m_Entry[1][i - 1].pFile = none;
+        m_Entry[2][i - 1].pFile = none;
+    }
+    m_ImageNum = 0;
+    m_ClutNum = 0;
+}
 
 int cVram::loadStatic(void *pFile, int kind) {
     int no = -1;
@@ -152,7 +177,7 @@ int cVram::sendPack(const TEX_PACK::TRANS *pTrans, int bp, int flag, int type) {
     p->next.dma = DMA_TAG_NEXT | 5 | DMA_ADDR(&p->ref);
     p->next.vif[1] = VIF1_DIRECT | 5;
     p->head.bitbltbuf = pHead->bitbltbuf;
-    if ((flag ^ SEND_CLUT) & SEND_CLUT) { /* FAKE: !(flag & SEND_CLUT) turns the two instructions round */
+    if (!(flag & SEND_CLUT)) {
         p->head.bitbltbuf.part[1] += bp;
     } else {
         p->head.bitbltbuf.part[1] = bp | 1 << 16;
@@ -382,7 +407,52 @@ void cVram::loadTim2As32(TIM2_FILEHEADER *pFile, int *pTbp, int *pCbp, int type)
     *pCbp = cbp;
 }
 
-INCLUDE_ASM(loadSet__5cVramP7TEX_SETPiT2i);
+void cVram::loadSet(TEX_SET *pSet, int *pTbp, int *pCbp, int type) {
+    u32 *pOfs = pSet->ofs;
+    int num = pSet->num;
+    TIM2_FILEHEADER *pFile = (TIM2_FILEHEADER *)(pOfs[0] + (u32)pSet);
+    u8 *pImage = (u8 *)pFile + num * 0x40;
+    int tbp = *pTbp;
+    int cbp = *pCbp;
+    sendImage32(pImage, SCE_GS_PSMT4, tbp, 2, 128, (pSet->imageSize >> 13) << 7, 0, type);
+    m_ImageNum++;
+    u8 *pClut = pImage + pSet->imageSize;
+    u8 i = 0;
+    u8 rest = num;
+    do {
+        static const int psmtbl[] = { SCE_GS_PSMCT16, SCE_GS_PSMCT24, SCE_GS_PSMCT32, SCE_GS_PSMT4, SCE_GS_PSMT8 };
+        pFile = (TIM2_FILEHEADER *)(pOfs[i] + (u32)pSet);
+        TIM2_PICTUREHEADER *ph = (TIM2_PICTUREHEADER *)(pFile + 1);
+        int psm = psmtbl[ph->ImageType - 1];
+        ph->GsTex0.PSM = psm;
+        sceGsTex0 tex0 = ph->GsTex0;
+        int tbw = Tim2CalcBufWidth(psm, ph->ImageWidth);
+        tex0.TBP0 = tbp;
+        tex0.TBW = tbw;
+        tex0.TCC = 1;
+        tex0.CPSM = 0;
+        tex0.CSM = 0;
+        tex0.CSA = 0;
+        tex0.CLD = 1;
+        tex0.CBP = cbp;
+        u8 *pData = pClut;
+        pClut += ph->ClutSize;
+        if (ph->ImageType == TIM2_IDTEX8) {
+            sendImage(pData, SCE_GS_PSMCT32, cbp, 1, 16, 16, 0, type);
+        } else {
+            sendImage(pData, SCE_GS_PSMCT32, cbp, 1, 8, 8, 0, type);
+        }
+        m_ClutNum++;
+        cbp += 4;
+        m_Tex0[m_TexNum][Sys.m_FrameNo & 1].m_Data = *(u64 *)&tex0;
+        m_TexNum++;
+        tbp += ph->ImageSize / 256;
+        i++;
+        rest--;
+    } while (rest != 0);
+    *pTbp = tbp;
+    *pCbp = cbp;
+}
 
 const void *cVram::getPicture(const void *pFile, u8 no) {
     if (getTexFileKind(pFile) == TEX_FILE_SET) {
@@ -391,6 +461,23 @@ const void *cVram::getPicture(const void *pFile, u8 no) {
     return pFile;
 }
 
-INCLUDE_ASM(searchTexNo__FPCUiUl);
+/* the next multiple of align, n itself if it is one. GUESS: the name */
+static inline u32 alignUp(const u32 &n, const u32 &align) {
+    return n + (align - n % align) % align;
+}
+
+int searchTexNo(const u32 *pFile, u64 name) {
+    const TEX_SET *pSet = (const TEX_SET *)pFile;
+    const u64 *pName = (const u64 *)alignUp((u32)&pSet->ofs[pSet->num], 8);
+    if (getTexFileKind(pFile) != TEX_FILE_SET) {
+        return -1;
+    }
+    for (int i = 0; i < pSet->num; i++) {
+        if (pName[i] == name) {
+            return i;
+        }
+    }
+    return -1;
+}
 
 cVram cVram_work;

@@ -61,7 +61,8 @@ The information itself was taken out of the disc's files, but `-g` leaves two tr
 1. **`nop` in front of a division.** With `-g` the compiler writes a label in front of the first instruction of every source line. The assembler keeps `div.s` and `sqrt.s` two instructions away
    from every label and conditional branch, since a label can be the target of one. So a division that begins a line gets `nop; nop`, one that is the second instruction of a line gets one `nop`, one
    further inside gets none. `v->x /= l; v->y /= l; v->z /= l;` in three lines has the padding three times; `m->a * (r / 255.0f) * (g / 255.0f)` has none.
-2. **Inline functions and virtual tables** stand in `.text` and `.rodata` of their file. Without `-g` each one gets a section of its own, `.gnu.linkonce.*`.
+2. **Inline functions and virtual tables** stand in `.text` and `.rodata` of their file. Without `-g` each one gets a section of its own, `.gnu.linkonce.*`. The sound code of the main program shows both: its
+   inline functions (0x3bb058, `std::string` and `std::vector`) and the virtual table of `cAdx` (0x3bafe0) stand behind the libraries, and the removed ones left nothing in its `.text`.
 
 | | main program | modules |
 | --- | --- | --- |

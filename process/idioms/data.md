@@ -38,6 +38,9 @@ Its literals, tables and statics stay. So, with a function in the source that th
   Find one file that proves the header, then include it wherever the group stands, and nowhere else.
 - Write classes complete, unused inline functions included. A guessed one with an odd length where the game has nothing: shorten or lengthen it by one instruction (`bool` with `!= 0`, a `u16` parameter gives an `andi`), or it is
   a free inline function (leaves nothing) and not a member.
+- An inline method of an open class that leaves a word the game does not have, all callers in one file: a `static inline` function with the object as parameter leaves nothing (cModel `addOtPacket`, cEm00 `scaleTurnTime`).
+  The right word at another place in the row: the method stands in the class at another place, often the destructor is written in the class (objScroll).
+- Files without `-g` (sound): their inline functions leave nothing in `.text`.
 - A removed function with no text left: do not make it up, the build takes the leftover from the disc. One that is needed for its literals: write the simplest function that uses them, with the game's frame and an odd or even length
   as the leftover says; mark it `/* GUESS: ... */`. A gap in the middle of `.rodata` and a leftover with a large frame = a table in a local array: size of the table + saved registers = the frame.
 - A row of texts without a table of pointers = a row of `strcmp` or prints. 4 bytes not aligned to 8 = `static const u32 x` inside a function.

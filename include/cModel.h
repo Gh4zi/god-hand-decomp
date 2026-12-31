@@ -143,30 +143,6 @@ public:
     int makePacketScr();
     void addOtMeshFade(MESH *pMesh, s16 no); /* the mesh once more, only for the depth buffer. GUESS: the name */
     void addOtRate(s16 no);
-    /* flag: m_Flag of the first mesh */
-    void addOtExtra(u32 flag, void *packet, s16 no) {
-        if (m_OtType == OT_NUM) {
-            if (flag & MESH::SORT) {
-                OtManager.add(OT_TYPE_2, no, packet);
-            } else {
-                OtManager.add(OT_TYPE_1, 13, packet);
-            }
-        } else {
-            OtManager.add((eOtType)m_OtType, m_OtNo, packet);
-        }
-    }
-    /* flag: m_Flag of the first mesh */
-    void addOtPacket(u32 flag, void *first, void *last, s16 no) {
-        if (m_OtType == OT_NUM) {
-            if (flag & MESH::SORT) {
-                ADD_OT(OT_TYPE_2, no, first, last)
-            } else {
-                ADD_OT(OT_TYPE_1, 13, first, last)
-            }
-        } else {
-            ADD_OT(m_OtType, m_OtNo, first, last)
-        }
-    }
     void addOtScr(s16 no);
     void makeTagRate(); /* GUESS: the name */
     void makeTag();

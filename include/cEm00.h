@@ -131,25 +131,6 @@ public:
     void offSunglass(bool a);
     void setEm65Separate();
     void setGoto(const cVec &pos, EM00_GOTO_TYPE type, u32 a, f32 b);
-    /* GUESS: the name; the game only shows its code. In an attack m_WorkI[0] is the time while he turns to the player;
-       it is shorter at the lower levels */
-    void scaleTurnTime() {
-        switch (CoreSave.getGameLevel()) {
-        case 1:
-        default:
-            m_WorkI[0] = (int)(m_WorkI[0] * 0.75f);
-            break;
-        case 2:
-            m_WorkI[0] = (int)(m_WorkI[0] * 0.8f);
-            break;
-        case 3:
-        case 4:
-            m_WorkI[0] = (int)(m_WorkI[0] * 0.9f);
-            break;
-        case 5:
-            break;
-        }
-    }
     /* GUESS: the name; the game only shows its code. The higher the level, the larger field_0x16d8 may be */
     int canAttackAtLevel() {
         int ret = 1;
@@ -463,7 +444,6 @@ public:
     void getPartsLocalPos(int parts, cVec *pOut); /* GUESS: the name; the place of the part, seen from the enemy */
     void moveAttack(); /* switches the collisions of the blows on while the motion marks it */
     void setAreaBlow(u32 type); /* a blow around him */
-    void setCounterBlow(f32 radius);
     void setCounterBlow(); /* a blow around him after FLAG2_COUNTER_HIT */
     int ckAttackHit(); /* GUESS: the names of this one and the next ones; sets m_IsAttackHit */
     int setNextAttack(); /* 1: a new attack has begun */

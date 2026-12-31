@@ -1,0 +1,86 @@
+diff --git a/tools/cc.py b/tools/cc.py
+index 6326dfb4..c4237c91 100644
+--- a/tools/cc.py
++++ b/tools/cc.py
+@@ -124,7 +124,8 @@ def settings(src, profile=None, flags=None, image=None, add=""):
+     pre = [w for w in words if w[:2] in ("-D", "-U", "-I")]
+     out = {"cppflags": shlex.split(prof.get("cppflags", "")) + pre,
+            "cflags": [w for w in words if w not in pre], "asflags": shlex.split(prof.get("asflags", ""))}
+-    if re.match(r"src/(?!modules/).*\.cpp$", rel(src)) and any("ps2as.py" in w for s in prof["steps"] for w in s["cmd"]):     # in the main program inline functions stand in .text (tools/ps2as.py)
++    debug = next((w for w in reversed(words) if re.match(r"-g\d?$", w)), "") != "-g0"     # without -g they keep their sections, also in the main program
++    if debug and re.match(r"src/(?!modules/).*\.cpp$", rel(src)) and any("ps2as.py" in w for s in prof["steps"] for w in s["cmd"]):     # in the main program inline functions stand in .text (tools/ps2as.py)
+         out["asflags"].append("--inline-in-text")
+     return pid, prof, out
+ 
+diff --git a/tools/deadstrip.py b/tools/deadstrip.py
+index f59c516c..3aebdd88 100644
+--- a/tools/deadstrip.py
++++ b/tools/deadstrip.py
+@@ -12,7 +12,8 @@ be linked nearly as it is. Every function and table that is not compiled yet has
+ assembly, which stands behind all compiled files on the linker's command line (tools/split.py, tools/modsplit.py): it
+ counts only as long as no compiled file has it.
+ 
+-The main program is different. Its inline functions stand in .text among the others, where the compiler wrote them
++The main program is different. (Not its files without -g, those of the sound: their inline functions have sections as in a module, which stand behind the libraries,
++and leave nothing in .text. tools/cc.py.) Its inline functions stand in .text among the others, where the compiler wrote them
+ (tools/ps2as.py --inline-in-text), and its linker took out the functions that nobody uses and every copy but the first of
+ an inline function. It cut whole units of 8 bytes, and a function starts at a multiple of 8. So one with an odd number of
+ instructions left its last instruction and the padding word behind (`residue` in tools/image.py), one with an even number nothing:
+@@ -441,7 +442,7 @@ def strip(e, unit, read, partial, say):
+             s[1] = moved(s[1]) or 0
+ 
+ 
+-def inline(e, unit, partial):
++def inline(e, unit, read, partial):
+     """The sections of their own: inline functions and virtual tables. -> the functions that belong to this file; the
+     copies of functions that an earlier file has are taken out."""
+     out, theirs = [], {f[0]: f for f in unit['inline']}
+@@ -458,12 +459,26 @@ def inline(e, unit, partial):
+                 out += f
+             elif n in unit['once']:
+                 e.drop(i)
++            elif unit.get('apart'):                          # a file of main without -g: the game has it behind the libraries, or the linker took it out
++                f[0].at, f[0].long = next((a for a, x in unit['called'].items() if x == n), None), f[0].hi
++                if f[0].at is not None:
++                    same(e, f[0], read, None)
++                else:
++                    unit['gone'].append(n)
++                e.drop(i)
+             else:
+                 raise Error('the source gives an inline function that the game does not have: %s%s' % (n, unit['why'](n)))
+         elif kind == 'd.' and n not in unit['tables'] and not n.startswith('_vt$') and unit['elsewhere'](n, len(e.body[i])) is not None:
+             if e.rels.get(i) or unit['elsewhere'](n, len(e.body[i])) != bytes(e.body[i]):
+                 raise Error('%s differs from the game' % n)
+             e.drop(i)
++        elif kind == 'd.' and unit.get('apart') and n in unit['places']:  # a file of main without -g: the table stands behind the libraries too
++            at, ours = unit['places'][n], {off: e.sym_name(e.syms[info >> 8]) for off, info in e.rels.get(i, [])}
++            for off in range(0, len(e.body[i]), 4):
++                w = read(at + off)
++                if ours.get(off, word(e.body[i], off)) != (unit['called'].get(w, 'func_%08X' % w) if off in ours else w):
++                    raise Error('%s: another word at 0x%X in the game' % (n, at + off))
++            e.drop(i)
+         elif kind == 'd.' and n not in unit['tables']:
+             raise Error('the source gives a virtual table that the game does not have: %s' % n)
+         elif kind == 'r.':                              # the jump tables of an inline function
+@@ -655,7 +670,7 @@ def fit(data, unit, bytes_of, partial, module=None, say=lambda s: None):
+     elif any(f.inline for i, n in enumerate(e.name) if n.startswith(('.text', '.gnu.linkonce.t.')) and e.sh[i][1] == 1 for f in functions(e, i)):
+         raise Error('INCLUDE_INLINE in a module, where an inline function needs no line')
+     plain = ordinary(e, unit, module)
+-    own = inline(e, unit, partial)
++    own = inline(e, unit, read, partial)
+     check_tables(e, unit)
+     if not partial:
+         if any(f.stub for f in plain):
+diff --git a/tools/split.py b/tools/split.py
+index 8560a3f9..beccef14 100644
+--- a/tools/split.py
++++ b/tools/split.py
+@@ -212,6 +212,8 @@ class Unit:
+         self.info['names'] = {'func_%08X' % a: n for a, n in given_in(table[unit]).items()}
+         self.info['places'] = tables()
+         self.info['called'] = {**{a: ns[0][0] for a, ns in names.items()}, **given.names('main')}
++        import cc
++        self.info['apart'] = '--inline-in-text' not in cc.settings(os.path.join(ROOT, 'src', unit + '.cpp'))[2]['asflags']      # without -g: its inline functions are not in .text
+ 
+ 
+ def given_in(places):

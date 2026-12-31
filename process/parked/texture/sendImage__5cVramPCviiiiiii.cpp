@@ -1,6 +1,6 @@
 /* 75.19%, 129 instructions for 128. The test for 0 (beql; break 7) shows a division by pitch whose result nobody reads.
    Open: the product pitch * h lies in LO first (mult $0; mflo $a2), ours goes to $a2 at once, so one register is missing and $s0 is saved. In all other places of the
-   game LO is taken when the only use of a product is a copy to another register. Next: what stands between the product and the shift. */
+   game LO is taken when the only use of a product is a copy to another register. Excluded too: 40 forms of product, quotient and size, also through helpers with const &. Next: what stands between the product and the shift. */
 int cVram::sendImage(const void *pImage, int psm, int bp, int bw, int w, int h, int flag, int type) {
     if (flag >= 0 && bitCk(Sys.m_Flag58c, cSys::FLAG58C_NO_TEX)) {
         return -1;

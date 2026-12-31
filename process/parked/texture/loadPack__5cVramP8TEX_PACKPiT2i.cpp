@@ -1,5 +1,5 @@
 /* 94.82%, 193 of 193 instructions. Open: num and this have each other's saved register ($fp, $s7). lreg.py: num 178.6 (5 uses, length 56), this 177.8 (8 uses, length 135):
-   num must live one instruction longer (57) and stay above 176. `(u16)num * 4` does it but leaves an andi. Excluded: order of the declarations, types, clutAddr as a variable. */
+   num must live one instruction longer (57) and stay above 176. `(u16)num * 4` does it but leaves an andi. Excluded: order of the declarations, types, clutAddr as a variable, helpers for the number, the product and the two addresses, the place of num and frame. */
 static inline u64 clutAddr(u64 no, u64 size) {
     return no * size;
 }

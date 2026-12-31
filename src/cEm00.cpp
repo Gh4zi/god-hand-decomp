@@ -13640,6 +13640,26 @@ void cEm00::func_00216760() {
     moveAttack();
 }
 
+/* GUESS: the name; the game only shows its code. In an attack m_WorkI[0] is the time while he turns to the player;
+   it is shorter at the lower levels */
+static inline void scaleTurnTime(cEm00 *em) {
+    switch (CoreSave.getGameLevel()) {
+    case 1:
+    default:
+        em->m_WorkI[0] = (int)(em->m_WorkI[0] * 0.75f);
+        break;
+    case 2:
+        em->m_WorkI[0] = (int)(em->m_WorkI[0] * 0.8f);
+        break;
+    case 3:
+    case 4:
+        em->m_WorkI[0] = (int)(em->m_WorkI[0] * 0.9f);
+        break;
+    case 5:
+        break;
+    }
+}
+
 void cEm00::func_00216B58() {
     u16 flag;
     u32 motion;
@@ -13665,7 +13685,7 @@ void cEm00::func_00216B58() {
         }
         SetMotion(this, motion, seq, 3, 0.0f, flag, 0);
         m_WorkI[0] = 10;
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkI[1] = 1;
         m_WorkTime[0] = m_Rot.y;
         m_Rno2++;
@@ -13779,7 +13799,7 @@ void cEm00::func_002170B8() {
         flag = getMotionFlag();
         SetMotion(this, m_pData[114] + (u32)m_pData, m_pData[115] + (u32)m_pData, 3, 0.0f, flag, 0);
         m_WorkI[0] = 30;
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkTime[0] = m_Rot.y;
         m_Rno2++;
     case 1:
@@ -13821,7 +13841,7 @@ void cEm00::func_00217310() {
         flag = getMotionFlag();
         SetMotion(this, m_pData[117] + (u32)m_pData, m_pData[118] + (u32)m_pData, 3, 0.0f, flag, 0);
         m_WorkI[0] = 30;
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkTime[0] = m_Rot.y;
         m_Rno2++;
     case 1:
@@ -20455,7 +20475,7 @@ void cEm00::func_00225E30() {
         m_WorkI[3] = 0;
         SetMotion(this, motion, seq, 10, 0.0f, flag, 0);
         m_WorkI[0] = 44;
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkI[2] = 0;
         m_Rno2++;
     case 1:
@@ -20479,7 +20499,7 @@ void cEm00::func_00225E30() {
             shoot(4, 0);
         }
         m_WorkI[0] = 30;
-        scaleTurnTime();
+        scaleTurnTime(this);
     } else {
         m_WorkI[2] = 0;
     }
@@ -20578,7 +20598,7 @@ void cEm00::func_00226450() {
         seq = m_pData[1646] + (u32)m_pData;
         m_WorkI[0] = 15;
         SetMotion(this, motion, seq, 10, 0.0f, flag, 0);
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkI[3] = 0;
         m_WorkI[1] = 100;
         setAttackWait(0, 0);
@@ -20867,7 +20887,7 @@ void cEm00::func_002269F0() {
             break;
         }
         SetMotion(this, motion, seq, 10, 0.0f, flag, 0);
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkI[2] = 1;
         m_WorkTime[0] = m_Rot.y;
         m_Rno2++;
@@ -21389,7 +21409,7 @@ void cEm00::func_002282B8() {
         setAttack(20, 3, 70, -1, 0);
         SetMotion(this, m_pData[1404] + (u32)m_pData, m_pData[1405] + (u32)m_pData, 10, 0.0f, flag, 0);
         m_WorkI[0] = 15;
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkI[3] = 0;
         m_Rno2++;
     case 1:
@@ -21449,7 +21469,7 @@ void cEm00::func_002284C8() {
         }
         SetMotion(this, motion, seq, 3, 0.0f, flag, 0);
         m_WorkI[0] = 15;
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_StateTimer = 1;
         m_WorkTime[0] = m_Rot.y;
         if (CoreSave.getGameLevel() >= 2) {
@@ -21473,7 +21493,7 @@ void cEm00::func_002284C8() {
         }
         if (moveMotion(this)) {
             m_WorkI[0] = 15;
-            scaleTurnTime();
+            scaleTurnTime(this);
             m_WorkTime[0] = m_Rot.y;
             if (m_IsAttackHit != 0) {
                 m_StateTimer = 0;
@@ -21531,7 +21551,7 @@ void cEm00::func_002289B8() {
         }
         SetMotion(this, motion, seq, 3, 0.0f, flag, 0);
         m_WorkI[0] = 15;
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkI[3] = 0;
         m_Rno2++;
     case 1:
@@ -21559,7 +21579,7 @@ void cEm00::func_002289B8() {
         }
         SetMotion(this, motion, seq, 1, 0.0f, flag, 0);
         m_WorkI[0] = 5;
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_Rno2++;
     case 3:
         if (m_WorkI[0]) {
@@ -21604,7 +21624,7 @@ void cEm00::func_00228E18() {
         }
         SetMotion(this, motion, seq, 3, 0.0f, flag, 0);
         m_WorkI[0] = 30;
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkI[3] = 0;
         m_Rno2++;
     case 1:
@@ -21632,7 +21652,7 @@ void cEm00::func_00228E18() {
         }
         SetMotion(this, motion, seq, 1, 0.0f, flag, 0);
         m_WorkI[0] = 20;
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_Rno2++;
     case 3:
         if (m_WorkI[0]) {
@@ -21673,7 +21693,7 @@ void cEm00::func_00229268() {
         seq = m_pData[1952] + (u32)m_pData;
         m_WorkI[0] = 15;
         SetMotion(this, motion, seq, 10, 0.0f, flag, 0);
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkI[3] = 0;
         setAttackWait(0, 0);
         m_Rno2++;
@@ -22630,7 +22650,7 @@ void cEm00::func_0022B790() {
         }
         SetMotion(this, motion, seq, 5, 0.0f, flag, 0);
         m_WorkI[0] = 10;
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkI[3] = 0;
         m_Rno2++;
     case 1:
@@ -24520,7 +24540,7 @@ void cEm00::func_0022FAE0() {
         if (hasEffect) {
             SetMotionEffect(this, effectType, effectId, 0, erase, pWeapon);
         }
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkI[3] = 0;
         m_WorkTime[0] = m_Rot.y;
         m_Rno2++;
@@ -25137,7 +25157,7 @@ void cEm00::R1_turnBlow() {
         }
         SetMotion(this, motion, seq, 3, 0.0f, flag, 0);
         m_WorkI[0] = 30;
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_Rno2++;
         case 1:
         if (m_WorkTime[1] > 0.0f) {
@@ -25179,7 +25199,7 @@ void cEm00::R1_turnBlow() {
             SetMotionEffect(this, (eEffDataType)0x77, (eEffId)0x17, 0, (eEspEraseMode)2, field_0x704);
         }
         m_WorkI[0] = 30;
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkTime[0] = m_Rot.y + PI;
         m_WorkTime[0] = Adjust_theta(m_WorkTime[0]);
         m_WorkI[3] = 0;
@@ -25511,7 +25531,7 @@ void cEm00::func_00232500() {
             setAttack(30, 29, 62, -1, 0);
             break;
         }
-        scaleTurnTime();
+        scaleTurnTime(this);
         SetMotion(this, motion, seq, 10, 0.0f, flag, 0);
         hasEffect = effectType != 1250;
         if (hasEffect) {
@@ -25613,7 +25633,7 @@ void cEm00::func_00233248() {
             m_WorkTime[1] = 20.0f;
             break;
         }
-        scaleTurnTime();
+        scaleTurnTime(this);
         SetMotion(this, motion, seq, 5, frame, flag, 0);
         if (field_0x6f0) {
             field_0x6f0->setActA0();
@@ -25768,7 +25788,7 @@ void cEm00::R1_swingWeapon() {
                 }
             }
         }
-        scaleTurnTime();
+        scaleTurnTime(this);
         if (m_Rno3) {
             m_WorkI[0] = 10;
         }
@@ -25897,7 +25917,7 @@ void cEm00::R1_attackOm66() {
             m_WorkI[0] = 25;
             break;
         }
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkI[3] = 0;
         m_Rno2++;
     case 1:
@@ -26138,7 +26158,7 @@ void cEm00::func_002349F8() {
         SetMotion(this, motion, seq, 10, 0.0f, flag, 0);
         m_WorkI[0] = 30;
         setAttack(40, 18, 58, 0, 274);
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkI[1] = 1;
         m_WorkI[3] = 0;
         m_Rno2++;
@@ -26506,7 +26526,7 @@ void cEm00::R1_reachForPlayer() {
             }
             break;
         }
-        scaleTurnTime();
+        scaleTurnTime(this);
         SetMotion(this, motion, seq, 10, 0.0f, flag, 0);
         m_WorkTime[3] = 0.0f;
         m_WorkI[3] = 0;
@@ -34958,7 +34978,7 @@ void cEm00::R1_createEm1F() {
             SetMotionEffect(this, (eEffDataType)0x77, (eEffId)10, 0, (eEspEraseMode)2, field_0x704);
         }
         m_WorkI[0] = 15;
-        scaleTurnTime();
+        scaleTurnTime(this);
         m_WorkTime[0] = m_Rot.y;
         m_Rno2++;
     case 5:
@@ -50186,20 +50206,21 @@ void cEm00::setAreaBlow(u32 type) {
     field_0x690->setHandOn(-1, 0);
 }
 
-inline void cEm00::setCounterBlow(f32 radius) {
-    field_0x680->setNo46(0x49);
-    field_0x680->SetDamageCollRadius(field_0x684, radius);
-    field_0x680->m_Damage = 0;
-    field_0x680->SetDamageCollActive(true);
-    field_0x680->SetDmgGiveHitVec(ZeroVec);
-    field_0x680->setHandOn(-1, 0);
+/* GUESS: the name */
+static inline void setCounterBlowRadius(cEm00 *em, f32 radius) {
+    em->field_0x680->setNo46(0x49);
+    em->field_0x680->SetDamageCollRadius(em->field_0x684, radius);
+    em->field_0x680->m_Damage = 0;
+    em->field_0x680->SetDamageCollActive(true);
+    em->field_0x680->SetDmgGiveHitVec(ZeroVec);
+    em->field_0x680->setHandOn(-1, 0);
 }
 
 void cEm00::setCounterBlow() {
     if (field_0x564 != OBJ_ID_EM60) {
-        setCounterBlow(2.0f);
+        setCounterBlowRadius(this, 2.0f);
     } else {
-        setCounterBlow(3.0f);
+        setCounterBlowRadius(this, 3.0f);
     }
 }
 

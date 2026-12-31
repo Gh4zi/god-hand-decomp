@@ -353,6 +353,32 @@ void cModel::setLayerDisplay(int layer, bool disp) {
     }
 }
 
+/* flag: m_Flag of the first mesh */
+static inline void addOtExtra(cModel *model, u32 flag, void *packet, s16 no) {
+    if (model->m_OtType == OT_NUM) {
+        if (flag & MESH::SORT) {
+            OtManager.add(OT_TYPE_2, no, packet);
+        } else {
+            OtManager.add(OT_TYPE_1, 13, packet);
+        }
+    } else {
+        OtManager.add((eOtType)model->m_OtType, model->m_OtNo, packet);
+    }
+}
+
+/* flag: m_Flag of the first mesh */
+static inline void addOtPacket(cModel *model, u32 flag, void *first, void *last, s16 no) {
+    if (model->m_OtType == OT_NUM) {
+        if (flag & MESH::SORT) {
+            ADD_OT(OT_TYPE_2, no, first, last)
+        } else {
+            ADD_OT(OT_TYPE_1, 13, first, last)
+        }
+    } else {
+        ADD_OT(model->m_OtType, model->m_OtNo, first, last)
+    }
+}
+
 void cModel::Trans() {
     int frame = Sys.m_FrameNo & 1;
     if (m_OtType == OT_NUM) {
@@ -441,7 +467,7 @@ void cModel::Trans() {
     }
     for (u8 i = 2; i > 0; i--) {
         if (m_pExtraPacket[i - 1][frame]) {
-            addOtExtra(getMeshPtr(0)->m_Flag, m_pExtraPacket[i - 1][frame], no);
+            addOtExtra(this, getMeshPtr(0)->m_Flag, m_pExtraPacket[i - 1][frame], no);
         }
     }
 }
@@ -579,7 +605,7 @@ void cModel::Tag_set_rate(int no, bool isFar) {
         }
         last = mesh;
         lastPrg = prg;
-        addOtPacket(last->m_Flag, &last->m_Gs[frame], &last->m_Gs[frame].last, no);
+        addOtPacket(this, last->m_Flag, &last->m_Gs[frame], &last->m_Gs[frame].last, no);
     }
     if (last) {
         setMeshRefTag(last, lastPrg, frame);
@@ -597,7 +623,7 @@ void cModel::Tag_set_rate(int no, bool isFar) {
             p++;
             ((PACKET_REG *)p)->set(SCE_GS_SET_FRAME(0x70, DisplayW() / 64, 0, 0), SCE_GS_FRAME_1);
             p++;
-            addOtExtra(getMeshPtr(0)->m_Flag, top, no);
+            addOtExtra(this, getMeshPtr(0)->m_Flag, top, no);
         }
         for (MESH *mesh = getMeshPtr(0); mesh; mesh = mesh->m_pNext) {
             if (mesh->m_Flag & MESH::NO_DISP) {
@@ -630,7 +656,7 @@ void cModel::Tag_set_rate(int no, bool isFar) {
             p->set(dmaRef(m_pMtxPacket[frame], 21), VIF1_NOP, VIF1_NOP);
             p++;
             p->set(0, VIF1_NOP, VIF1_NOP);
-            addOtPacket(getMeshPtr(0)->m_Flag, top, p, otNo);
+            addOtPacket(this, getMeshPtr(0)->m_Flag, top, p, otNo);
         }
     }
 }
@@ -793,7 +819,7 @@ void cModel::addOtMeshFade(MESH *pMesh, s16 no) {
     p++;
     p->set(0, VIF1_NOP, VIF1_NOP);
     setRefTag(&prgTag->dma, &startTag->dma, prg);
-    addOtPacket(pMesh->m_Flag, top, p, no);
+    addOtPacket(this, pMesh->m_Flag, top, p, no);
 }
 
 void cModel::addOtMeshRate(MESH *pMesh, s16 no) {
