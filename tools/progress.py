@@ -257,7 +257,7 @@ def removed(src, obj, partial=None):
                       deadstrip.partial(src) if partial is None else partial)
     except deadstrip.Error:
         return set()
-    return set(u.info["gone"])
+    return set(u.info.get("gone", ()))
 
 
 def not_compared(obj, org, res, a, e, table):

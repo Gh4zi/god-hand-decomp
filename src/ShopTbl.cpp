@@ -1,5 +1,3 @@
-/* Complete, both tables equal. It cannot stand in src/ yet: tools/progress.py, removed(), stops with KeyError "gone" at a file without functions
-   (it needs u.info.get("gone", ()); the file is protected). Then name the unit literals_42ab60 ShopTbl in config/units.csv and config/sections.csv. */
 #include "cSubScrShopMain.h"
 
 /* what the shop sells besides the blows: number, number that is needed before, texts of name and help, price, difficulty, how many, stage */
