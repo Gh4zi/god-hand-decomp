@@ -1,5 +1,5 @@
-/* main:0x299ba0. 97.2%, 144 of 144 instructions. The game computes addr << 32 at once, in the delay slot of the first loop (dsll32 $s1, $a1, 0);
-   here $s1 holds addr and the shift stands at the BITBLTBUF. Next: the type of addr, a local for the register's value. */
+/* main:0x299ba0. 99.31%, 144 of 144 instructions, class regs: two rows have another register. (u32)addr in the BITBLTBUF gives the early dsll32 $s1, $a1, 0 of the game; a local u32,
+   wherever it stands, gives the same result. Next: tools/lreg.py on the two rows, the order of num and i in the loops. */
 void classCFILTER_TAG::loadClutAlpha(int addr, u32 *pClut, int color) {
     int num = 256;
     for (int i = 0; num; i++, num--) {
@@ -25,7 +25,7 @@ void classCFILTER_TAG::loadClutAlpha(int addr, u32 *pClut, int color) {
     }
     beginGif(0, SCE_GIF_PACKED_AD);
     addReg(SCE_GS_TEXFLUSH, 0xFF);
-    addReg(SCE_GS_BITBLTBUF, SCE_GS_SET_BITBLTBUF(0, 0, 0, addr, 1, 0));
+    addReg(SCE_GS_BITBLTBUF, SCE_GS_SET_BITBLTBUF(0, 0, 0, (u32)addr, 1, 0));
     addReg(SCE_GS_TRXPOS, 0);
     addReg(SCE_GS_TRXREG, SCE_GS_SET_TRXREG(16, 16));
     addReg(SCE_GS_TRXDIR, 0);
