@@ -2,6 +2,7 @@
 #include <stl_algobase.h>
 #include "bit.h"
 #include "capVu0.h"
+#include "cCamera.h"
 #include "cCamManager.h"
 #include "cCockpit.h"
 #include "cCollisionScroll.h"
@@ -12,6 +13,7 @@
 #include "cEmManage.h"
 #include "cEmSetParam.h"
 #include "cEmWrap.h"
+#include "cEvent.h"
 #include "cHeap.h"
 #include "cIDBase.h"
 #include "cIDManager.h"
@@ -22,16 +24,20 @@
 #include "cPlBase.h"
 #include "cRoomSave.h"
 #include "cSaveManager.h"
+#include "cSceAtManager.h"
 #include "cScenario.h"
 #include "cScrArray.h"
 #include "cSnd.h"
 #include "dbObj.h"
+#include "espSys.h"
+#include "fpu.h"
 #include "include_asm.h"
 #include "math.h"
 #include "objId.h"
 #include "objScroll.h"
 #include "pl00.h"
 #include "range.h"
+#include "rnd.h"
 #include "setScrollFlagScrollLayer.h"
 #include "stageData.h"
 #include "string.h"
@@ -47,6 +53,11 @@ enum {
     UFO_HIT_NUM = 2,
     SHELL_NUM = 15
 };
+
+/* an angle from -PI to PI for a part of a turn */
+inline f32 getTurnAngle(f32 turn) { return fpuFraction(turn) * (PI * 2.0f) - PI; }
+
+inline cVec getScaleVector(const f32 &scale) { return cVec(scale, scale, scale); }
 
 inline int minInt(int a, int b) { return a < b ? a : b; }
 
@@ -71,8 +82,144 @@ public:
         ANIM_RETIRE
     };
 
-    cVec WorldPosition() const { return m_Center + m_Pos + cVec(0.0f, capVu0Sin(m_Swing * (PI * 2.0f) - PI), 0.0f); }
-    void move();
+    void resetMesh() {
+        m_pModel->setMeshDisplay("ufo1", true);
+        m_pModel->setMeshDisplay("ufo2", false);
+        m_pModel->setMeshDisplay("ufo3", false);
+        m_pModel->setMeshDisplay("ufo4", false);
+    }
+    UFO(cOmBase *model) {
+        m_pModel = model;
+        resetMesh();
+        bitOff(m_pModel->m_OmFlag, cOmBase::OM_FLAG_CALC_ALWAYS);
+        m_RotZ = 0.0f;
+        m_Roll = 0.0f;
+        m_Swing = 0.0f;
+        m_ShipZ = 0.0f;
+        m_AnimFrame = 0;
+        m_Alpha = 0.0f;
+        m_Center.set(4.33f, 0.0f, 200.5f);
+        m_Scale = 1.0f;
+        m_Damage = 0;
+        m_State = STATE_WAIT;
+        m_IsStraight = 0;
+        m_IsRetire = 0;
+        m_IsFallen = 0;
+    }
+    void update() {
+        move();
+        m_pModel->m_ModelFlag &= ~2;
+        *m_pModel->m_pPos = WorldPosition();
+        m_pModel->m_Rot = cVec(0.0f, CamWork()->m_Rot.y,
+                               Adjust_theta((m_RotZ + 0.5f) * (PI * 2.0f) - PI + capVu0Sin(getTurnAngle(m_Roll)) * 20.0f * (PI / 180.0f)));
+        m_pModel->setRotationOrder(4);
+        m_pModel->m_Color.w = m_Alpha;
+        m_pModel->m_Scale = getScaleVector(Size) * m_Scale;
+        m_pModel->calcParts();
+        if (m_AnimFrame >= 0) {
+            if (m_AnimFrame > 0) {
+                m_pModel->setMeshDisplay(UFOMeshNames[AnimationTable[m_AnimNo][m_AnimFrame - 1]], false);
+            }
+            m_pModel->setMeshDisplay(UFOMeshNames[AnimationTable[m_AnimNo][m_AnimFrame]], true);
+            m_AnimFrame++;
+            if (AnimationTable[m_AnimNo][m_AnimFrame] == 0xFF) {
+                m_AnimFrame = -1;
+            }
+        }
+    }
+    cVec WorldPosition() { return m_Center + m_Pos + cVec(0.0f, capVu0Sin(m_Swing * (PI * 2.0f) - PI), 0.0f); }
+    void move() {
+        switch (m_State) {
+        case STATE_WAIT:
+            m_Alpha = 0.0f;
+            break;
+        case STATE_START:
+            m_IsStraight = fRand0_1() < 0.5f;
+            m_Pos.z = m_IsStraight ? frand(-35.0f, 35.0f) : m_ShipZ;
+            m_Pos.y = frand(20.0f, 30.0f);
+            m_Pos.x = frand(-25.0f, 25.0f);
+            if (m_IsStraight) {
+                m_Speed = V0001;
+            } else {
+                f32 speed = frand(0.05f, 0.1f);
+                m_Speed.set(m_Pos.x < 0.0f ? speed : -speed, 0.0f, 0.0f);
+            }
+            m_State = STATE_ENTER;
+            m_AnimFrame = 0;
+            m_Roll = 0.0f;
+            if (m_IsStraight) {
+                m_AnimNo = ANIM_ENTRY;
+            } else {
+                m_AnimNo = ANIM_ENTRY2;
+            }
+            m_Alpha = 0.0f;
+            m_Timer = m_IsStraight ? 8.0f : 30.0f;
+            Snd.SeCall(SE_BLK_2, 240, -1, -1, 0, 0);
+        case STATE_ENTER:
+            m_Pos.y -= 0.125f;
+            m_Alpha += (1.0f - m_Alpha) * 0.3f;
+            m_Timer -= 1.0f;
+            if (m_Timer <= 0.0f) {
+                m_Alpha = 1.0f;
+                m_Timer = (int)(m_IsStraight ? frand(1.0f, 8.0f) : frand(90.0f, 120.0f));
+                m_State = STATE_FLY;
+            }
+            break;
+        case STATE_FLY:
+            if (!m_IsStraight) {
+                m_Roll = fpuFraction(m_Roll + 0.08f);
+            }
+            m_Swing = fpuFraction(m_Swing + 0.016f);
+            m_Pos += m_Speed;
+            m_Timer -= 1.0f;
+            if (m_Timer <= 0.0f) {
+                m_State = STATE_LEAVE_START;
+            }
+            break;
+        case STATE_LEAVE_START:
+            m_Timer = 8.0f;
+            m_AnimFrame = 0;
+            m_AnimNo = ANIM_RETIRE;
+            m_LeaveSpeed = cVec(frand(-0.1f, 0.1f), frand(-0.1f, 0.1f), frand(-0.1f, 0.1f));
+            m_State = STATE_LEAVE;
+        case STATE_LEAVE:
+            m_Pos += m_LeaveSpeed;
+            m_Pos.y += 0.125f;
+            m_Alpha += (0.0f - m_Alpha) * 0.3f;
+            m_Timer -= 1.0f;
+            if (m_Timer <= 0.0f) {
+                m_Alpha = 0.0f;
+                if (m_IsRetire) {
+                    m_State = STATE_WAIT;
+                } else {
+                    m_State = STATE_START;
+                }
+            }
+            break;
+        case STATE_REST_START:
+            m_Timer = 30.0f;
+            m_State = STATE_REST;
+            m_AnimNo = ANIM_RETIRE;
+            m_AnimFrame = 0;
+        case STATE_REST:
+            m_Timer -= 1.0f;
+            if (m_Timer <= 0.0f) {
+                m_State = STATE_START;
+            }
+            break;
+        case STATE_FALL:
+            m_Pos.y -= 0.4f;
+            m_RotZ = fpuFraction(m_RotZ + 0.08726646f);
+            if (m_Pos.y <= 0.0f) {
+                SetEffectPos(eEffDataType_0, (eEffId)0x55, 0, WorldPosition(), 2.0f, -1);
+                Snd.SeCall(SE_BLK_2, 80, -1, -1, 0, 0);
+                m_Alpha = 0.0f;
+                m_IsFallen = 1;
+                m_State = STATE_WAIT;
+            }
+            break;
+        }
+    }
 
     static const f32 Size;
     static const u8 EntryPattern[];
@@ -732,6 +879,17 @@ public:
     static int NumberNpc(); /* the others that live */
     static void VillagerTask(cR501 *room);
     void MoveScroll();
+    /* the scenery follows the ship of the scene. GUESS: the name */
+    void moveScrollEvent() {
+        cObjBase *ship = Event.getObjPtr(OBJ_ID_EM17, 1);
+        if (ship) {
+            for (int i = 0; i < BOSS_SHIP_NUM && m_pBossShip[i]; i++) {
+                m_pBossShip[i]->m_pPos->z = ship->m_pPos->z;
+            }
+            m_ScrollZ = ship->m_pPos->z;
+            MoveScroll();
+        }
+    }
 
     enum { ROOM_FLAG_BOSS = 0x40000000 };
 
@@ -766,6 +924,7 @@ const f32 cR501::ShipPitch2 = 0.3f;
 const f32 cR501::ShipPitchSpeed = 0.002f;
 
 static cR501 *pRoom;
+inline cR501 *&Room() { return pRoom; }
 
 void R501Init() {
     pRoom = new cR501;
@@ -887,7 +1046,15 @@ cR501::cR501() {
 
 INCLUDE_ASM(EnemyShipTask__5cR501P5cR501);
 
-INCLUDE_ASM(UFOTask__5cR501P5cR501);
+void cR501::UFOTask(cR501 *room) {
+    UFO ufo(room->m_pUFOModel);
+    Room()->m_pUFO = &ufo;
+    UFO *p = &ufo;
+    while (1) {
+        p->update();
+        Sce()->sleep(1);
+    }
+}
 
 void cR501::CannonTask(cR501 *room) {
     cOm4f *lever = (cOm4f *)objbaseArray.SearchOM("Lever");
@@ -921,7 +1088,25 @@ void cR501::CannonTask(cR501 *room) {
 
 INCLUDE_ASM(Move__5cR501);
 
-INCLUDE_ASM(EventTask__5cR501P5cR501);
+void cR501::EventTask(cR501 *room) {
+    if (!bitCk(Sys.m_Flag58c, 0x35)) {
+        Sce()->startSoftEvent(SOFT_EVENT_PLAY);
+        bitOff(Sys.m_Flag5ec, 31);
+        bitOff(Sys.m_Flag5ec, 30);
+        Event.playStart(90);
+        while (Event.isPlay()) {
+            if (Event.isPlaying()) {
+                room->moveScrollEvent();
+            }
+            Sce()->sleep(1);
+        }
+        bitOn(Sys.m_Flag5ec, 31);
+        bitOn(Sys.m_Flag5ec, 30);
+        Sce()->endSoftEvent();
+    }
+    Sce()->taskExec(BossControlTask, -1);
+    Sce()->exit();
+}
 
 void cR501::MakeBoss1() {
     g_EmManage.ReleaseEmAll();
@@ -975,7 +1160,24 @@ int cR501::NumberNpc() {
     return num;
 }
 
-INCLUDE_ASM(VillagerTask__5cR501P5cR501);
+void cR501::VillagerTask(cR501 *room) {
+    cEmWrap em(15);
+    cSceAtUnit unit;
+    {
+        cVec pos(em.getPos());
+        unit.AtInit(SCE_AT_MESS, AREA_HIT_1, AREA_TRG_8, ACT_TYPE_14);
+        unit.AreaSet(pos, 2.0f, 2.0f, AREA_TYPE_1);
+    }
+    unit.m_Mess.m_MessNo = 0x1005;
+    g_SceAt.addUnitData(&unit, SCE_PRIORITY_1, 0, -1);
+    while (!em.isDead() && room->m_IsVillager) {
+        cVec pos(em.getPos());
+        unit.AreaSet(pos, 2.0f, 2.0f, AREA_TYPE_1);
+        Sce()->sleep(1);
+    }
+    g_SceAt.delUnitData(&unit);
+    Sce()->exit();
+}
 
 INCLUDE_ASM(MoveScroll__5cR501);
 

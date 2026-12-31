@@ -130,6 +130,7 @@ public:
     cObjBase *getObjPtr(eObjId id, u8 no);
     void setBgmInitFunc(void (*func)());
     void setMessNo(u16 no);
+    bool isPlay() const { return flagCk(FLAG_PLAY); } /* from playStart() to the end. GUESS: the name */
     int getMessNo() const { return flagCk(FLAG_MESS) ? m_MessNo : 0xFFFF; } /* GUESS: the name */
     bool flagCk(eFlag flag) const { return (m_Flag & flag) != 0; }
 

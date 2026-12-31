@@ -4,13 +4,16 @@
    `no << 2` is computed inside of the loop that waits for the camera, the game does it in front of it ($fp).
    Excluded for the loop over the groups: for, do, while (1), a comparison by value; `no` declared later.
    func_00002C50 is the constructor of the five static vectors here (69 instructions, the game 68): the zeros are `sw $zero` in the game, here one register for all five; the three vectors of CannonGame come behind.
-   EventTask, BossControlTask: flagCk is a call in the game: the call must stand in an inline function that is defined before flagCk. VillagerTask 89%.
-   CannonTask, setgamecamera, result, SetView match and are in src/modules/r501.cpp; the texts here are the same.
+   BossControlTask (97.40%, 4 places): only the registers $s5 and $s6 of the addresses of g_CollScr and "High_WAL" are exchanged. The compiler sorts them by a hash of the name of the string, that is by its number:
+   with 38 or 39 literals in front of "High_WAL" in the file it matches (tried with 30 and 31 more than src/modules/r501.cpp had), this draft has 19. So the text is right, and the literals of inline functions are missing in front of
+   the constructor (texts for debugPrint, probably in CannonGame::game, StateNeutral, StateMove, StateWait). Compile it again after each of these; do not change its text.
+   CannonTask, setgamecamera, result, SetView, UFOTask, UFO::move, WorldPosition, VillagerTask, EventTask match and are in src/modules/r501.cpp; the texts here are the same.
    StateNeutral (48.5%, 237 instructions, the game 236): it stands in the class, and cR501 with pRoom in front of CannonGame, else the constants are folded. Left: the game stores the four values of the cannon and
    then loads m_Pitch again (0x17C); its limits end with bc1tl (the result shares the register of the upper limit), here the value is kept in a register; the 0.25f is loaded behind the two products.
    Excluded: limit, limit2, clamp, clampTo, min(max()) of range.h in 6 forms; / 128.0f. Next: a form in which the limit reads the member again (a reference to it, or an inline for one axis).
    CannonPanel: a function that names its parts by constants keeps &m_Panel in a register ($a1 + 0x28, as in the game), m_pWork[no] with a parameter gives the offset from `this`: use the first for setDamage in game() too.
-   Move, MoveScroll and UFO::move (compared with the line `void (UFO::*UfoMove)() = &UFO::move;` at the end, here it goes into UFOTask, in the game it is called) match with fpuFraction and fpuRemainder (process/leads/asm_conv_review.md). fpuRemainder is not allowed: Move and MoveScroll stay as they are. UFO::move needs only fpuFraction (fpu.h) and goes in with UFOTask, which calls it. */
+   Move and MoveScroll match with fpuFraction and fpuRemainder (process/leads/asm_conv_review.md). fpuRemainder is not allowed: they stay as they are. Not looked at: C++ around fpuFraction in its place.
+   EnemyShipTask (56.5%), StateMove (80.8%), StateWait (85.0%), game (36%) were not touched since: begin with the order of the methods of EnemyShip (a method that is called stands behind its caller) and the constructor of Ship, as in UFO. */
 #include <new>
 #include <stl_algobase.h>
 #include "bit.h"
@@ -88,6 +91,7 @@ inline int getBetween(int a, int b, int rate, int max) { return (a * rate + b * 
 
 inline f32 getBetween(f32 a, f32 b, f32 rate) { return a + (b - a) * rate; }
 
+inline cVec getScaleVector(const f32 &scale) { return cVec(scale, scale, scale); }
 class UFO {
 public:
     enum eState {
@@ -107,17 +111,23 @@ public:
         ANIM_RETIRE
     };
 
+    void resetMesh() {
+        m_pModel->setMeshDisplay("ufo1", true);
+        m_pModel->setMeshDisplay("ufo2", false);
+        m_pModel->setMeshDisplay("ufo3", false);
+        m_pModel->setMeshDisplay("ufo4", false);
+    }
     UFO(cOmBase *model) {
         m_pModel = model;
         resetMesh();
-        m_pModel->m_OmFlag &= ~8;
-        m_Center.set(4.33f, 0.0f, 200.5f);
+        bitOff(m_pModel->m_OmFlag, cOmBase::OM_FLAG_CALC_ALWAYS);
         m_RotZ = 0.0f;
         m_Roll = 0.0f;
         m_Swing = 0.0f;
         m_ShipZ = 0.0f;
         m_AnimFrame = 0;
         m_Alpha = 0.0f;
+        m_Center.set(4.33f, 0.0f, 200.5f);
         m_Scale = 1.0f;
         m_Damage = 0;
         m_State = STATE_WAIT;
@@ -125,14 +135,15 @@ public:
         m_IsRetire = 0;
         m_IsFallen = 0;
     }
-    void draw() {
+    void update() {
+        move();
         m_pModel->m_ModelFlag &= ~2;
         *m_pModel->m_pPos = WorldPosition();
         m_pModel->m_Rot = cVec(0.0f, CamWork()->m_Rot.y,
                                Adjust_theta((m_RotZ + 0.5f) * (PI * 2.0f) - PI + capVu0Sin(getTurnAngle(m_Roll)) * 20.0f * (PI / 180.0f)));
         m_pModel->setRotationOrder(4);
         m_pModel->m_Color.w = m_Alpha;
-        m_pModel->m_Scale = cVec(Size, Size, Size) * m_Scale;
+        m_pModel->m_Scale = getScaleVector(Size) * m_Scale;
         m_pModel->calcParts();
         if (m_AnimFrame >= 0) {
             if (m_AnimFrame > 0) {
@@ -145,7 +156,7 @@ public:
             }
         }
     }
-    cVec WorldPosition() const { return m_Center + m_Pos + cVec(0.0f, capVu0Sin(m_Swing * (PI * 2.0f) - PI), 0.0f); }
+    cVec WorldPosition() { return m_Center + m_Pos + cVec(0.0f, capVu0Sin(m_Swing * (PI * 2.0f) - PI), 0.0f); }
     void move() {
         switch (m_State) {
         case STATE_WAIT:
@@ -237,12 +248,6 @@ public:
             }
             break;
         }
-    }
-    void resetMesh() {
-        m_pModel->setMeshDisplay("ufo1", true);
-        m_pModel->setMeshDisplay("ufo2", false);
-        m_pModel->setMeshDisplay("ufo3", false);
-        m_pModel->setMeshDisplay("ufo4", false);
     }
     void start() {
         m_Alpha = 0.0f;
@@ -812,6 +817,7 @@ public:
 };
 
 static cR501 *pRoom;
+inline cR501 *&Room() { return pRoom; }
 
 class CannonGame {
 public:
@@ -1529,10 +1535,10 @@ void cR501::EnemyShipTask(cR501 *room) {
 
 void cR501::UFOTask(cR501 *room) {
     UFO ufo(room->m_pUFOModel);
-    pRoom->m_pUFO = &ufo;
+    Room()->m_pUFO = &ufo;
+    UFO *p = &ufo;
     while (1) {
-        ufo.move();
-        ufo.draw();
+        p->update();
         Sce()->sleep(1);
     }
 }
@@ -1599,7 +1605,7 @@ void cR501::EventTask(cR501 *room) {
         bitOff(Sys.m_Flag5ec, 31);
         bitOff(Sys.m_Flag5ec, 30);
         Event.playStart(90);
-        while (Event.flagCk((cEvent::eFlag)1)) {
+        while (Event.isPlay()) {
             if (Event.isPlaying()) {
                 room->moveScrollEvent();
             }
@@ -1787,7 +1793,7 @@ void cR501::BossControlTask() {
     bitOff(Sys.m_Flag5ec, 30);
     displayScrollLayer(20, false);
     g_CollScr.SetCollEnable("High_WAL", false);
-    while (Event.flagCk((cEvent::eFlag)1)) {
+    while (Event.isPlay()) {
         if (Event.isPlaying()) {
             room->moveScrollEvent();
         }
@@ -1830,13 +1836,15 @@ int cR501::NumberNpc() {
 void cR501::VillagerTask(cR501 *room) {
     cEmWrap em(15);
     cSceAtUnit unit;
-    cVec pos(em.getPos());
-    unit.AtInit(SCE_AT_MESS, AREA_HIT_1, AREA_TRG_8, ACT_TYPE_14);
-    unit.AreaSet(pos, 2.0f, 2.0f, AREA_TYPE_1);
+    {
+        cVec pos(em.getPos());
+        unit.AtInit(SCE_AT_MESS, AREA_HIT_1, AREA_TRG_8, ACT_TYPE_14);
+        unit.AreaSet(pos, 2.0f, 2.0f, AREA_TYPE_1);
+    }
     unit.m_Mess.m_MessNo = 0x1005;
     g_SceAt.addUnitData(&unit, SCE_PRIORITY_1, 0, -1);
     while (!em.isDead() && room->m_IsVillager) {
-        pos = em.getPos();
+        cVec pos(em.getPos());
         unit.AreaSet(pos, 2.0f, 2.0f, AREA_TYPE_1);
         Sce()->sleep(1);
     }
