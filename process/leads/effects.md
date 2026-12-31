@@ -97,3 +97,5 @@
 - **`esp18::Trans` matches.** The places of a texture: `m_Zoom + (f32)(gsToPixel(corner[0][0]) + DISPLAY_W / 2) / DISPLAY_WF ..` with `gsToPixel(x)` = `(x >> 4) - 0x800` as an inline function (91 -> 99.5%); written out, the two constants are joined.
   `TEX0`: `int tcc = 1; int th = 9;` in front of the packet, `th` used in the first arm, `tcc` in the second one: decides which constants of the register are joined.
 - `calcGs(pos, half)` with `DISPLAY_H / 2` as the argument (`addScreenCopy`) loads the constant behind the address of `DISPLAY_H`; `calcGsY(y)` with the division inside (`esp06`) in front of it.
+- Next in this group: `esp07::Trans` (84.7%, one cause, in the head of its draft), then `espBase::init` and `calcCorner` (not touched since `nextGifTag` and `gsToPixel` were found), `esp31`, `esp06::blur`, `esp36`, `esp21`, `espSys`.
+  `esp06::blur` needs `calcGsX` / `calcGsY` as they are: `calcGs(pos, half)` makes it and `drawGlow` worse.
