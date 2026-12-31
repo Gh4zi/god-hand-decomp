@@ -59,4 +59,30 @@ public:
     u32 m_SpuSize;          /* 0x90 of the piece that is on that way */
 } __attribute__((aligned(64)));
 
+/* The orders that wait, one after the other.
+   GUESS: the names of this class and of all in it */
+class cSndTransferList {
+public:
+    enum {
+        TRANSFER_MAX = 16
+    };
+
+    cSndTransferList();
+    void Move();
+    int IsEnd(int id); /* id: what the functions below returned */
+    /* all return the number of the order, 0: no room */
+    int Send(int mode, u8 *pSrc, u32 dst, u32 size);
+    int SendIop(u8 *pSrc, u32 dst, u32 size);
+    int SendIop(u8 *pSrc, void **ppIop, u32 size); /* gets the memory there, too */
+    int SendSpu(u8 *pSrc, u32 dst, u32 size);
+    cSndTransfer *GetFree(); /* the next one behind m_pNow */
+    int GetNewId();
+
+    cSndTransfer *m_pNow;                  /* 0x000 0: there is nothing to do */
+    cSndTransfer m_Transfer[TRANSFER_MAX]; /* 0x040 */
+    int m_LastId;                          /* 0xC40 */
+};
+
+extern cSndTransferList SndTransferList;
+
 #endif

@@ -449,13 +449,13 @@ void cBgm::Fade(f32 vol, f32 time) {
     setFade(vol, time, CH_ALL);
 }
 
-void cBgm::Suspend(f32 time, u32 flag) {
+void cBgm::Suspend(u32 flag, f32 time) {
     m_SuspendTime = time;
     m_Flag |= flag;
     setFade(0.01f, time, CH_ALL);
 }
 
-void cBgm::Resume(f32 time, u32 set, u32 clear) {
+void cBgm::Resume(u32 set, u32 clear, f32 time) {
     m_SuspendTime = time;
     m_Flag = (m_Flag | set) & ~clear;
     if (isPause() == 1) {

@@ -77,12 +77,14 @@ public:
     void FadeIn(f32 time);
     void FadeOut(f32 time);
     void Fade(f32 vol, f32 time);
-    void Suspend(f32 time, u32 flag);
-    void Resume(f32 time, u32 set, u32 clear);
+    void Suspend(u32 flag, f32 time);
+    void Resume(u32 set, u32 clear, f32 time);
 
     void ClearFlag(u32 flag) { m_Flag &= ~flag; }
+    u32 CheckFlag(u32 flag) { return m_Flag & flag; }
+    int IsStandby() { return m_Flag & FLAG_STANDBY; }
     int GetBlk() { return m_BlkAfsNo - AFS_NO; }
-    u8 GetUser(int no) { return m_User[no]; }
+    int GetUser(int no) { return m_User[no]; }
 
     cBgm *m_pPrev;         /* 0x84 */
     cBgm *m_pNext;         /* 0x88 */

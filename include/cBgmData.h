@@ -39,6 +39,7 @@ public:
     int CkFlag(int flag); /* 1: all of these bits are set */
     int LoadAfs();
     SDE_LONG_HED *GetHeadPtr(); /* 0: not there yet */
+    SDE_LONG_TBL *GetTblPtr(int no);
 
     u8 field_0x00;         /* 0x00 */
     u8 field_0x01;         /* 0x01 */

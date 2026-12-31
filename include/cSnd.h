@@ -5,6 +5,7 @@
 #include "types.h"
 #include "cObj.h"
 #include "libvu0.h"
+#include "cSceAtManager.h"
 
 class cParts;
 
@@ -37,7 +38,9 @@ enum eBgmState {
     BGM_STATE_0,
     BGM_STATE_1,
     BGM_STATE_2,
-    BGM_STATE_3
+    BGM_STATE_3,
+    BGM_STATE_4,
+    BGM_STATE_NUM
 };
 
 /* who plays the music. GUESS: the names; a value only gives the type its size */
@@ -58,7 +61,6 @@ class cBgmData;
 class cSeData;
 class cSe;
 class cSescr;
-struct BGM_HEAD;
 
 /* GUESS: the names */
 struct SE_AREA {
@@ -79,6 +81,76 @@ struct SE_HEAD {
     int m_EfxNo;    /* 0x10: cSnd::SetEfx */
     u8 field_0x14[0xC]; /* 0x14 */
     SE_AREA m_Area[1];  /* 0x20: m_AreaNum of them, the last one counts first */
+};
+
+/* an area of a room that changes the music. GUESS: the names of the members */
+struct BGM_HIT : public cSceHitArea {
+    enum {
+        /* m_Kind */
+        KIND_ATTR,      /* m_No0: a bit of cSnd::m_BgmAttr, m_No1: ATTR_... */
+        KIND_VOL,       /* m_Vol, m_VolAdd */
+        KIND_LEVEL,
+        KIND_START,     /* begins a piece */
+        KIND_DEF_ATTR,  /* as KIND_ATTR, for m_BgmDefAttr */
+        KIND_HIT,       /* switches the areas with the number m_No0 on or off */
+        KIND_DISTANCE,  /* a piece that gets louder near a place */
+        KIND_SUSPEND,   /* sets or clears a bit of m_SuspendFlag */
+        /* m_No1 */
+        ATTR_SET = 0,
+        ATTR_ADD,
+        ATTR_CLEAR,
+        /* m_State: the player */
+        STATE_IN = 0x1,
+        STATE_ENTER = 0x2,
+        STATE_LEAVE = 0x4,
+        /* m_Shape */
+        SHAPE_AREA = 0, /* the middle of the area */
+        SHAPE_POINT,
+        SHAPE_LINE,
+        /* m_Ear */
+        EAR_CAMERA = 0,
+        EAR_PLAYER
+    };
+
+    bool isOut() { return !(m_State & STATE_IN); }
+
+    union {
+        int m_Blk;       /* 0x2C */
+        f32 m_Vol;
+    };
+    union {
+        int m_BgmNo;     /* 0x30 */
+        f32 m_VolAdd;
+        bool m_On;
+    };
+    union {
+        int m_Level;     /* 0x34 */
+        f32 m_FadeTime;
+    };
+    union {
+        f32 m_LevelTime; /* 0x38 */
+        f32 m_AddVol;
+    };
+    u8 m_IsAlone;        /* 0x3C: the other pieces are silent meanwhile */
+    u8 m_Group;          /* 0x3D: the piece goes on while the player is in another area of the group */
+    u8 m_Ear;            /* 0x3E */
+    u8 m_Shape;          /* 0x3F */
+    f32 m_Pos0[3];       /* 0x40 */
+    f32 m_Pos1[3];       /* 0x4C */
+    u8 field_0x58[4];    /* 0x58 */
+    int m_State;         /* 0x5C */
+    u8 field_0x60[8];    /* 0x60 */
+    u32 m_Kind;          /* 0x68 */
+};
+
+/* what a room says about its music (BMH). GUESS: the names of the members */
+struct BGM_HEAD {
+    char m_Name[4];         /* 0x00 */
+    f32 m_Version;          /* 0x04 */
+    u16 m_HitNum;           /* 0x08 */
+    u8 field_0x0a[2];       /* 0x0A */
+    f32 m_VolAdd;           /* 0x0C: cSnd::m_DefVolAdd */
+    BGM_HIT m_Hit[1];       /* 0x10: m_HitNum of them */
 };
 
 /* GUESS: the names of both */
@@ -134,9 +206,11 @@ public:
     };
     /* m_SuspendFlag. GUESS: the names */
     enum {
+        SUSPEND_EVENT_BGM = 0x10000000, /* a scene has its own music */
         SUSPEND_SE = 0x4000000,
         SUSPEND_FADE_OUT = 0x800000,
         SUSPEND_START = 0x400000,
+        SUSPEND_ROOM_BGM = 0x200000, /* the room has its music */
         SUSPEND_DIE = 0x100000
     };
     /* m_ListenerKind: where the sounds are heard. GUESS: the names */
@@ -267,6 +341,12 @@ public:
     void ClearBgmDefAttr(u32 attr);
     void SetBgmOutTime(f32 time);
     int IsEmThere(int id); /* alive */
+    void ChangeRoomBgm();          /* in a new room */
+    int GetRoomBgmNo(u16 roomNo);
+    void MoveRoomBgm();
+    void MoveBgmHit();
+    f32 GetBgmVolAdd();
+    void BgmEvFadeOut(eBgmPt pt, eBgmReqNo no);
     int GetEmBgmNo();      /* BGM_REQ_ROOM: no enemy has a piece of his own */
     int BgmEvIsReady(eBgmPt pt, eBgmReqNo no);
     cBgm *GetFreeBgm();    /* 0: all are in use */
@@ -286,7 +366,7 @@ public:
     cBgm *m_pBgmTop;       /* 0x018 */
     cSe *m_pSeTop;         /* 0x01C */
     SE_HEAD *m_pSeHead;    /* 0x020 */
-    u32 *m_pBgmHead;       /* 0x024 */
+    BGM_HEAD *m_pBgmHead;  /* 0x024 */
     u32 *m_pSescrData;     /* 0x028 */
     cSescr *m_pSescrTop;   /* 0x02C */
     BGM_TBL *m_pBgmTbl;    /* 0x030 GUESS: the name */
@@ -295,16 +375,17 @@ public:
     cSeData *m_pSeData;    /* 0x03C */
     cBgmData *m_pBgmData;  /* 0x040 */
     int field_0x044;       /* 0x044 */
-    u8 field_0x048[0x8];   /* 0x048 */
+    int field_0x048;       /* 0x048 */
+    u8 field_0x04c[0x4];   /* 0x04C */
     u32 m_BgmAttr;         /* 0x050 */
-    u8 field_0x054[0x4];   /* 0x054 */
+    u32 m_OldBgmAttr;      /* 0x054 */
     u32 m_BgmDefAttr;      /* 0x058 */
     u32 field_0x05c;       /* 0x05C */
     f32 m_Vol[VOL_NUM];    /* 0x060: goes to m_VolEnd in steps */
     f32 m_VolEnd[VOL_NUM]; /* 0x074 */
     f32 m_VolAdd[VOL_NUM]; /* 0x088 */
-    f32 field_0x09c;       /* 0x09C */
-    f32 field_0x0a0;       /* 0x0A0 */
+    f32 m_DefVol;          /* 0x09C: of the music, m_VolEnd without an area */
+    f32 m_DefVolAdd;       /* 0x0A0 */
     int field_0x0a4;       /* 0x0A4 */
     int field_0x0a8;       /* 0x0A8 */
     u32 m_SuspendFlag;     /* 0x0AC SUSPEND_... */
@@ -318,10 +399,11 @@ public:
     int m_LevelNo;         /* 0x11C */
     int m_Level;           /* 0x120 */
     f32 m_LevelTime;       /* 0x124 */
-    int field_0x128;       /* 0x128 */
+    int m_RoomBgmNo;       /* 0x128: the piece of the room */
     s16 field_0x12c;       /* 0x12C */
     int m_EfxNo;           /* 0x130 */
-    u8 field_0x134[0x8];   /* 0x134 */
+    int m_ChangeWait;      /* 0x134: frames until the next piece begins */
+    int m_RoomBgmWait;     /* 0x138: frames until MoveRoomBgm begins */
     int m_BgmState;        /* 0x13C eBgmState */
     int m_StopId[STOP_MAX]; /* 0x140 SeStop: faded out once more in the next frame */
     SE_LOG m_SeLog[LOG_MAX]; /* 0x160 */

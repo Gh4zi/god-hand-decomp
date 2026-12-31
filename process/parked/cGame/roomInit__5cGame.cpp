@@ -141,7 +141,7 @@ void cGame::roomInit() {
     bitOff(&Sys.m_Flag584, 4);
     bitOff(&Sys.m_Flag584, 8);
     World_light_work.Light_curent_set(0);
-    func_002D0850(&Snd);
+    Snd.ChangeRoomBgm();
     m_NoSubScrTime = 15;
     if (Sys.m_RoomNo == 0x20) {
         Getplayer()->m_MutekiTime = 30.0f;

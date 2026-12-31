@@ -1,10 +1,9 @@
 /* InitRoom__4cSnd: 96.38%. Registers only: the address of "TS" gets $s3, needs $s4; the pointer to m_VolEnd the other way round.
    This text matched while the rows of the file (SndSeData, SndSe, ...) were only declared `extern`, not defined: so look first at what the definitions in front of it change
    (lreg.py: priorities of the three). Excluded: order of m_MemSize and m_EfxNo, the stores of the loop apart.
-   Needs in the extern "C" block: f32 func_002D2CF0(cSnd *pSnd);
-   and two inline functions of the class, with their bodies in src/cSnd.cpp in front of SndEfxTbl (in cSnd.h their texts come into every file that includes it: too much .rodata in cOl06 and others):
+   Needs two inline functions of the class, with their bodies in src/cSnd.cpp in front of SndEfxTbl (in cSnd.h their texts come into every file that includes it: too much .rodata in cOl06 and others):
        void SetSeHead(u32 *data) { m_pSeHead = (SE_HEAD *)SearchData(data, "SEH", 0); }
-       void SetBgmHead(u32 *data) { m_pBgmHead = SearchData(data, "BMH", 0); } */
+       void SetBgmHead(u32 *data) { m_pBgmHead = (BGM_HEAD *)SearchData(data, "BMH", 0); } */
 void cSnd::InitRoom() {
     int memSize = 0xC8000;
     SetBgmHead(Sys.m_pRoomData);
@@ -36,11 +35,11 @@ void cSnd::InitRoom() {
     u32 *data = SearchData(Sys.m_pRoomData, "TS", 0);
     m_pSescrData = data;
     SetSescr(data);
-    field_0x09c = 1.0f;
-    field_0x0a0 = func_002D2CF0(this);
+    m_DefVol = 1.0f;
+    m_DefVolAdd = this->GetBgmVolAdd();
     for (int i = 0; i < VOL_NUM; i++) {
-        m_Vol[i] = m_VolEnd[i] = field_0x09c;
-        m_VolAdd[i] = field_0x0a0;
+        m_Vol[i] = m_VolEnd[i] = m_DefVol;
+        m_VolAdd[i] = m_DefVolAdd;
     }
     m_LevelBlk = -1;
     m_LevelNo = -2;

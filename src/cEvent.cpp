@@ -43,8 +43,6 @@
 /* the module that plays the scenes */
 #define EVENT_REL "dll/Release/Event.rel"
 
-extern "C" void func_002D1E18(cSnd *, eBgmPt, eBgmReqNo);
-
 cEvent Event;
 
 /* the number in the name of the file */
@@ -293,7 +291,7 @@ int cEvent::moveLoad() {
             break;
         }
         if (!EventActor.isEndNormal()) {
-            func_002D1E18(&Snd, (eBgmPt)1, (eBgmReqNo)-1);
+            Snd.BgmEvFadeOut(BGM_PT_1, BGM_REQ_NONE);
             setState(STATE_QUIT);
             return 0;
         }

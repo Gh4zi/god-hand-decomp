@@ -1,11 +1,38 @@
 #include "Sys.h"
 #include "cBgm.h"
 #include "cBgmData.h"
+#include "cCamera.h"
+#include "bit.h"
+#include "cDoor.h"
 #include "cEmBase.h"
 #include "cEmManage.h"
+#include "cEvent.h"
+#include "cHeatSys.h"
+#include "cPlBase.h"
+#include "cSceAtManager.h"
 #include "cSnd.h"
+#include "cSndTransfer.h"
+#include "cSubScr.h"
 #include "include_asm.h"
+#include "motion_math.h"
 #include "objId.h"
+#include "string.h"
+
+/* pieces of music. GUESS: the names */
+enum {
+    BGM_NO_EM_1 = 1,     /* of the enemies 0x220 to 0x222 */
+    BGM_NO_HEAT = 0xA,   /* while the power of the God Hand is on */
+    BGM_NO_EM_1B = 0x1B, /* of the enemy 0x209 */
+    BGM_NO_BATTLE = 0x26, /* of the rooms 0x604 and 0x606 */
+    BGM_NO_EM_2E = 0x2E  /* of the enemy 0x223 */
+};
+
+/* the music of a room, one piece for each state. GUESS: the name */
+struct BGM_ROOM {
+    u16 m_RoomNo;
+    int m_BgmNo[BGM_STATE_NUM];
+};
+
 
 SDE_LONG_HED *cBgmData::GetHeadPtr() {
     if (!IsReady()) {
@@ -14,7 +41,12 @@ SDE_LONG_HED *cBgmData::GetHeadPtr() {
     return m_pHead;
 }
 
-INCLUDE_ASM(GetTblPtr__8cBgmDatai);
+SDE_LONG_TBL *cBgmData::GetTblPtr(int no) {
+    if (!IsReady()) {
+        return 0;
+    }
+    return &m_pTbl[no];
+}
 
 BGM_LEVEL *cSnd::GetBgmLevel(int no) {
     if (!m_pBgmTbl) {
@@ -37,13 +69,47 @@ s16 *cSnd::GetBgmTrackVol(int no) {
     return &m_pBgmTbl->m_pTrackVol[no];
 }
 
-INCLUDE_ASM(GetBgmRoomAttr__4cSndiPi);
+BGM_ROOM_ATTR *cSnd::GetBgmRoomAttr(int no, int *pNum) {
+    if (!m_pBgmTbl) {
+        return 0;
+    }
+    BGM_ROOM_ATTR_LIST *list = m_pBgmTbl->m_pList;
+    list += no;
+    if (list->m_Num == 0) {
+        return 0;
+    }
+    *pNum = list->m_Num;
+    return &m_pBgmTbl->m_pRoomAttr[list->m_Top];
+}
 
 void cSnd::SetBgmTblNo(u32 a, int b) {
     SetBgmRoomAttr(a, b, 0.0f);
 }
 
-INCLUDE_ASM(SetBgmRoomAttr__4cSndUiif);
+void cSnd::SetBgmRoomAttr(u32 attr, int no, f32 time) {
+    int num;
+
+    if (!m_pBgmTbl) {
+        return;
+    }
+    if (attr == 0) {
+        attr = 0x80000000;
+    }
+    BGM_ROOM_ATTR *room = GetBgmRoomAttr(no >> 8, &num);
+    if (!room) {
+        return;
+    }
+    SetBgmOutTime(time);
+    for (int i = 0; i < num; i++, room++) {
+        if (room->m_RoomNo == no) {
+            room->m_Attr = attr;
+            if (no == Sys.m_RoomNo) {
+                m_BgmDefAttr = attr;
+            }
+            return;
+        }
+    }
+}
 
 void cSnd::SetBgmAttr(u32 attr, f32 time) {
     m_BgmAttr = attr;
@@ -84,17 +150,174 @@ void cSnd::SetBgmOutTime(f32 time) {
     }
 }
 
-INCLUDE_ASM(func_002D0850);
+void cSnd::ChangeRoomBgm() {
+    int no = GetRoomBgmNo(Sys.m_RoomNo);
+    for (cBgm *bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
+        if (bgm->m_Step != cBgm::STEP_FADE_OUT && bgm->m_BgmNo != no) {
+            bgm->FadeOut(15.0f);
+        }
+    }
+    if (Sys.m_RoomNo != 0x20 && Sys.m_RoomNo != 0x23) {
+        m_RoomBgmNo = BGM_REQ_ROOM;
+        m_SuspendFlag2 |= SUSPEND_ROOM_BGM;
+        m_SuspendFlag |= SUSPEND_ROOM_BGM;
+    }
+    m_RoomBgmWait = 3;
+    field_0x044 = 0;
+    field_0x048 = 0;
+}
 
-INCLUDE_ASM(BgmControl__4cSnd);
+void cSnd::BgmControl() {
+    cBgm *bgm;
+
+    for (bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
+        bgm->Move();
+    }
+    if (m_SuspendFlag & SUSPEND_EVENT_BGM) {
+        int found = 0;
+        for (cBgm *p = m_pBgmTop; p; p = p->m_pNext) {
+            if (p->m_Kind == cBgm::KIND_EVENT_2) {
+                found = 1;
+                break;
+            }
+        }
+        if (!found) {
+            BgmEventStop(false);
+        }
+    }
+    if (isFlag(Sys.m_Flag5e4[0], 0x20000000) || isFlag(Sys.m_Flag5e4[0], 0x80000)) {
+        for (bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
+            if (bgm->m_Step != cBgm::STEP_FADE_OUT && bgm->GetUser(4) && !bgm->isFadeOut()) {
+                bgm->FadeOut(30.0f);
+            }
+        }
+        m_RoomBgmNo = BGM_REQ_ROOM;
+        m_RoomBgmWait = 3;
+    }
+    if (isFlag(m_SuspendFlag, SUSPEND_ROOM_BGM) && !isFlag(m_SuspendFlag, SUSPEND_DIE)) {
+        if (!isFlag(Sys.m_Flag5e4[0], 0x20000000) && !isFlag(Sys.m_Flag5e4[0], 0x80000)) {
+            MoveRoomBgm();
+        }
+    }
+}
 
 void cSnd::SetBgmState(eBgmState state) {
     m_BgmState = state;
 }
 
-INCLUDE_ASM(SetBgmTbl__FUs9eBgmReqNo9eBgmState);
+/* for a room that is not in the table */
+static BGM_ROOM BgmRoomDef = { 0x100, { 2, 2, 2, 0, 0 } };
 
-INCLUDE_ASM(func_002D0B88);
+static BGM_ROOM BgmRoomTbl[] = {
+    { 0x000, { 31, 31, 35, 36, 37 } },
+    { 0x001, { 47, 31, 31, 31, 31 } },
+    { 0x005, { 47, 31, 49, 31, 31 } },
+    { 0x006, { 47, 31, 49, 31, 31 } },
+    { 0x007, { 39, 31, 42, 43, 31 } },
+    { 0x021, { 2, 2, 2, 2, 2 } },
+    { 0x022, { 2, 2, 2, 2, 2 } },
+    { 0x040, { 32, 32, 32, 32, 32 } },
+    { 0x041, { 32, 32, 32, 32, 32 } },
+    { 0x042, { 32, 32, 32, 32, 32 } },
+    { 0x043, { 32, 32, 32, 32, 32 } },
+    { 0x044, { 32, 32, 32, 32, 32 } },
+    { 0x045, { 32, 32, 32, 32, 32 } },
+    { 0x04C, { 32, 32, 32, 32, 32 } },
+    { 0x04D, { 32, 32, 32, 32, 32 } },
+    { 0x04E, { 32, 32, 32, 32, 32 } },
+    { 0x04F, { 32, 32, 32, 32, 32 } },
+    { 0x103, { 2, 12, 11, 2, 2 } },
+    { 0x104, { 2, 13, 2, 2, 2 } },
+    { 0x202, { 3, 13, 3, 3, 3 } },
+    { 0x203, { 3, 14, 3, 3, 3 } },
+    { 0x204, { 3, 3, 29, 3, 3 } },
+    { 0x301, { 4, 16, 33, 34, 4 } },
+    { 0x302, { 4, 17, 4, 4, 4 } },
+    { 0x303, { 4, 15, 4, 4, 4 } },
+    { 0x401, { 5, 19, 5, 5, 5 } },
+    { 0x403, { 5, 14, 5, 5, 5 } },
+    { 0x406, { 5, 18, 5, 5, 5 } },
+    { 0x501, { 6, 20, 26, 33, 6 } },
+    { 0x504, { 6, 21, 6, 6, 6 } },
+    { 0x506, { 6, 20, 6, 6, 6 } },
+    { 0x602, { 7, 23, 7, 7, 7 } },
+    { 0x603, { 7, 16, 7, 7, 7 } },
+    { 0x604, { 7, 38, 7, 7, 7 } },
+    { 0x605, { 7, 22, 7, 7, 7 } },
+    { 0x606, { 7, 38, 7, 7, 7 } },
+    { 0x700, { 8, 30, 8, 8, 8 } },
+    { 0x703, { 8, 28, 8, 8, 8 } },
+    { 0x704, { 8, 24, 8, 8, 8 } },
+    { 0x801, { 9, 25, 9, 9, 9 } },
+    { 0x803, { 9, 48, 9, 9, 9 } },
+    { 0x804, { 9, 15, 9, 9, 9 } },
+    { 0x805, { 9, 28, 9, 9, 9 } },
+    { 0x806, { 9, 18, 44, 9, 9 } },
+};
+enum {
+    BGM_ROOM_NUM = sizeof(BgmRoomTbl) / sizeof(BgmRoomTbl[0])
+};
+
+/* 0: the room is not in the table */
+inline BGM_ROOM *SearchBgmRoom(u16 roomNo) {
+    BGM_ROOM *ret = 0;
+    for (u32 i = 0; i < BGM_ROOM_NUM; i++) {
+        if (BgmRoomTbl[i].m_RoomNo == roomNo) {
+            ret = &BgmRoomTbl[i];
+        }
+    }
+    return ret;
+}
+
+void SetBgmTbl(u16 roomNo, eBgmReqNo no, eBgmState state) {
+    BGM_ROOM *room = SearchBgmRoom(roomNo);
+    if (!room) {
+        return;
+    }
+    Snd.SetBgmState(state);
+    switch (state) {
+    case BGM_STATE_0:
+    default:
+        room->m_BgmNo[BGM_STATE_0] = no;
+        break;
+    case BGM_STATE_1:
+        room->m_BgmNo[BGM_STATE_1] = no;
+        break;
+    case BGM_STATE_2:
+        room->m_BgmNo[BGM_STATE_2] = no;
+        break;
+    case BGM_STATE_3:
+        room->m_BgmNo[BGM_STATE_3] = no;
+        break;
+    case BGM_STATE_4:
+        room->m_BgmNo[BGM_STATE_4] = no;
+        break;
+    }
+}
+
+static BGM_ROOM *GetBgmRoom(u16 roomNo) {
+    BGM_ROOM *room = 0;
+    for (u32 i = 0; i < BGM_ROOM_NUM; i++) {
+        if (BgmRoomTbl[i].m_RoomNo == roomNo) {
+            room = &BgmRoomTbl[i];
+        }
+    }
+    if (!room) {
+        int no = 2;
+        u8 stage = roomNo >> 8;
+        if (stage >= 1 && stage <= 8) {
+            no = stage + 1;
+        }
+        BgmRoomDef.m_RoomNo = roomNo;
+        BgmRoomDef.m_BgmNo[BGM_STATE_0] = no;
+        BgmRoomDef.m_BgmNo[BGM_STATE_1] = no;
+        BgmRoomDef.m_BgmNo[BGM_STATE_2] = no;
+        BgmRoomDef.m_BgmNo[BGM_STATE_3] = no;
+        BgmRoomDef.m_BgmNo[BGM_STATE_4] = no;
+        room = &BgmRoomDef;
+    }
+    return room;
+}
 
 int cSnd::IsEmThere(int id) {
     for (EM_NODE *node = g_EmManage.m_List.m_pTop; node; node = node->m_pNext) {
@@ -119,22 +342,185 @@ int cSnd::GetEmBgmNo() {
     int no = BGM_REQ_ROOM;
 
     if (IsEmThere(0x209)) {
-        no = 0x1B;
+        no = BGM_NO_EM_1B;
     } else if (IsEmThere(0x223)) {
-        no = 0x2E;
+        no = BGM_NO_EM_2E;
     } else if (IsEmThere(0x220) || IsEmThere(0x221) || IsEmThere(0x222)) {
-        no = 1;
+        no = BGM_NO_EM_1;
     }
     return no;
 }
 
-INCLUDE_ASM(func_002D0D70);
+int cSnd::GetRoomBgmNo(u16 roomNo) {
+    if ((SubScr->m_Id == SUB_SCR_MAP || SubScr->m_Id == SUB_SCR_SAVE) && !SubScr->isFirst()) {
+        u16 next;
+        if (Event.m_pReserve->m_Flag & 1) {
+            next = Event.m_pReserve->m_RoomNo;
+        } else {
+            next = Door.m_CasinoJump.m_RoomNo;
+        }
+        if (roomNo == 0x21) {
+            next = 0x100;
+        }
+        return GetBgmRoom(next)->m_BgmNo[BGM_STATE_0];
+    }
+    if (g_HeatSys.isHeatMode()) {
+        return BGM_NO_HEAT;
+    }
+    BGM_ROOM *room = GetBgmRoom(roomNo);
+    if (m_BgmState == BGM_STATE_1) {
+        return room->m_BgmNo[BGM_STATE_1];
+    }
+    int no = GetEmBgmNo();
+    if (no != BGM_REQ_ROOM) {
+        return no;
+    }
+    switch (m_BgmState) {
+    case BGM_STATE_0:
+    default:
+        return room->m_BgmNo[BGM_STATE_0];
+    case BGM_STATE_2:
+        return room->m_BgmNo[BGM_STATE_2];
+    case BGM_STATE_3:
+        return room->m_BgmNo[BGM_STATE_3];
+    case BGM_STATE_4:
+        return room->m_BgmNo[BGM_STATE_4];
+    }
+}
 
-INCLUDE_ASM(func_002D0EA0);
+void cSnd::MoveRoomBgm() {
+    cBgm *bgm;
 
-INCLUDE_ASM(BattleBgmAllPause__4cSndf);
+    m_RoomBgmWait--;
+    if (m_RoomBgmWait > 0) {
+        return;
+    }
+    m_RoomBgmWait = -1;
+    int no = GetRoomBgmNo(Sys.m_RoomNo);
+    if (no != BGM_REQ_ROOM && no != m_RoomBgmNo) {
+        for (bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
+            f32 time = 30.0f;
+            if (bgm->m_Step == cBgm::STEP_FADE_OUT || bgm->m_BgmNo == no) {
+                continue;
+            }
+            if (Sys.getStage() == 8 && no != BGM_NO_HEAT && no != BGM_NO_EM_1 && bgm->m_BgmNo != BGM_NO_EM_2E && no != BGM_NO_EM_1B) {
+                bgm->FadeOut(10.0f);
+                continue;
+            }
+            if (bgm->CheckFlag(cBgm::FLAG_SUSPEND) || bgm->isFadeOut()) {
+                continue;
+            }
+            if (bgm->m_BgmNo == BGM_NO_EM_1 || bgm->m_BgmNo == BGM_NO_EM_2E) {
+                bgm->FadeOut(30.0f);
+                continue;
+            }
+            if (bgm->GetUser(3)) {
+                time = 70.0f;
+                m_ChangeWait = 50;
+            } else if (bgm->GetUser(5)) {
+                m_ChangeWait = 30;
+                bgm->FadeOut(40.0f);
+                continue;
+            } else {
+                m_ChangeWait = 0;
+            }
+            if (no == BGM_NO_HEAT || no == BGM_NO_EM_1 || bgm->m_BgmNo == BGM_NO_EM_2E || no == BGM_NO_EM_1B) {
+                bgm->Suspend(cBgm::FLAG_SUSPEND_0, time);
+            } else {
+                bgm->FadeOut(time);
+            }
+        }
+        m_ChangeWait--;
+        if (m_ChangeWait <= 0) {
+            int found = 0;
+            m_ChangeWait = 0;
+            m_RoomBgmNo = no;
+            for (bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
+                if (bgm->m_Step != cBgm::STEP_FADE_OUT && bgm->m_BgmNo == m_RoomBgmNo && !bgm->GetUser(5)) {
+                    if (bgm->m_Flag & cBgm::FLAG_SUSPEND) {
+                        found = 1;
+                        if (bgm->m_Flag & cBgm::FLAG_SUSPEND_1) {
+                            bgm->Resume(0x400000, cBgm::FLAG_SUSPEND_1, 15.0f);
+                        }
+                        if (bgm->m_Flag & cBgm::FLAG_SUSPEND_0) {
+                            bgm->Resume(0x200000, cBgm::FLAG_SUSPEND_0, 40.0f);
+                        }
+                    }
+                }
+            }
+            if (!found) {
+                bgm = GetFreeBgm();
+                if (bgm) {
+                    bgm->Start(0, m_RoomBgmNo, cBgm::KIND_EVENT, 0xFFFFFFFF, 0, 0);
+                    bgm->setOutVol(0.0f, -1);
+                    bgm->FadeIn(40.0f);
+                }
+            }
+        }
+    }
+    if (Sys.m_RoomNo != 0) {
+        if (!g_HeatSys.isHeatMode()) {
+            for (bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
+                if (bgm->m_Step != cBgm::STEP_FADE_OUT && bgm->m_BgmNo == BGM_NO_HEAT && !bgm->isFadeOut()) {
+                    bgm->FadeOut(60.0f);
+                }
+            }
+        }
+        if (GetEmBgmNo() == BGM_REQ_ROOM || (m_BgmState == BGM_STATE_1 && (Sys.m_RoomNo == 0x604 || Sys.m_RoomNo == 0x606))) {
+            for (bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
+                if (bgm->m_Step != cBgm::STEP_FADE_OUT && !bgm->isFadeOut()) {
+                    if (bgm->m_BgmNo == BGM_NO_EM_1 || bgm->m_BgmNo == BGM_NO_EM_2E || bgm->m_BgmNo == BGM_NO_EM_1B) {
+                        bgm->FadeOut(20.0f);
+                    }
+                }
+            }
+        }
+        if (m_BgmState != BGM_STATE_1 && (Sys.m_RoomNo == 0x604 || Sys.m_RoomNo == 0x606)) {
+            for (bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
+                if (bgm->m_Step != cBgm::STEP_FADE_OUT && !bgm->isFadeOut() && bgm->m_BgmNo == BGM_NO_BATTLE) {
+                    bgm->FadeOut(20.0f);
+                }
+            }
+        }
+    }
+    if (m_SuspendFlag & SUSPEND_START) {
+        for (bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
+            if (bgm->m_Step != cBgm::STEP_FADE_OUT && bgm->m_BgmNo == m_RoomBgmNo) {
+                if (!bgm->CheckFlag(cBgm::FLAG_SUSPEND_0) && !bgm->CheckFlag(0x20000)) {
+                    bgm->Fade(0.2f, 10.0f);
+                    bgm->m_Flag |= 0x20000;
+                    bgm->ClearFlag(0x40000);
+                }
+            }
+        }
+    } else {
+        for (bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
+            if (bgm->m_Step != cBgm::STEP_FADE_OUT && bgm->m_BgmNo == m_RoomBgmNo) {
+                if (!bgm->CheckFlag(cBgm::FLAG_SUSPEND_0) && !bgm->CheckFlag(0x40000)) {
+                    bgm->Fade(1.0f, 10.0f);
+                    bgm->m_Flag |= 0x40000;
+                    bgm->ClearFlag(0x20000);
+                }
+            }
+        }
+    }
+}
 
-INCLUDE_ASM(BattleBgmAllPauseOff__4cSndf);
+void cSnd::BattleBgmAllPause(f32 a) {
+    for (cBgm *bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
+        if (bgm->m_Step != cBgm::STEP_FADE_OUT) {
+            bgm->Suspend(cBgm::FLAG_SUSPEND_1, a);
+        }
+    }
+}
+
+void cSnd::BattleBgmAllPauseOff(f32 a) {
+    for (cBgm *bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
+        if (bgm->m_Step != cBgm::STEP_FADE_OUT && (bgm->m_Flag & cBgm::FLAG_SUSPEND_1)) {
+            bgm->Resume(0x400000, cBgm::FLAG_SUSPEND_1, a);
+        }
+    }
+}
 
 int cSnd::BgmEventCheck(eBgmReqNo no) {
     return Snd.SearchBgm(0, no) != 0;
@@ -147,7 +533,34 @@ void cSnd::BgmEventSet(eBgmReqNo no, int a, int b) {
     }
 }
 
-INCLUDE_ASM(BgmEventStart__4cSnd9eBgmReqNoii);
+void cSnd::BgmEventStart(eBgmReqNo no, int a, int b) {
+    cBgm *bgm = SearchBgm(0, no);
+    if (bgm && (bgm->m_Flag & cBgm::FLAG_STANDBY)) {
+        bgm->Signal();
+    } else {
+        bgm = GetFreeBgm();
+        if (!bgm) {
+            BgmEventStop(false);
+            return;
+        }
+        bgm->Start(0, no, cBgm::KIND_EVENT_2, 0xFFFFFFFF, a, b);
+    }
+    m_SuspendFlag2 |= SUSPEND_EVENT_BGM;
+    m_SuspendFlag |= SUSPEND_EVENT_BGM;
+    if (bgm->GetUser(2) == 0) {
+        for (cBgm *p = m_pBgmTop; p; p = p->m_pNext) {
+            if (p->m_Flag & cBgm::FLAG_SUSPEND) {
+                continue;
+            }
+            if (p != bgm && p->IsStandby() != 1) {
+                p->m_Flag |= 0x1000;
+                if (p->m_Step != cBgm::STEP_FADE_OUT) {
+                    p->FadeOut(10.0f);
+                }
+            }
+        }
+    }
+}
 
 void cSnd::BgmEventFade(eBgmReqNo no, f32 a, f32 b, f32 c) {
     cBgm *bgm = SearchBgm(0, no);
@@ -159,7 +572,22 @@ void cSnd::BgmEventFade(eBgmReqNo no, f32 a, f32 b, f32 c) {
     }
 }
 
-INCLUDE_ASM(BgmEventStop__4cSndb);
+void cSnd::BgmEventStop(bool a) {
+    m_SuspendFlag2 &= ~SUSPEND_EVENT_BGM;
+    m_SuspendFlag &= ~SUSPEND_EVENT_BGM;
+    for (cBgm *bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
+        if (bgm->m_Kind == cBgm::KIND_EVENT_2) {
+            if (a != true) {
+                bgm->FadeOut(0.0f);
+            }
+        } else if (bgm->m_Flag & 0x1000) {
+            bgm->ClearFlag(0x1000);
+            if (!(bgm->m_Flag & cBgm::FLAG_HOLD) && bgm->m_Step != cBgm::STEP_FADE_OUT) {
+                bgm->FadeIn(15.0f);
+            }
+        }
+    }
+}
 
 void cSnd::BgmEvDataInit(u32 a) {
     GetBgmData(1)->Release();
@@ -182,9 +610,44 @@ int cSnd::BgmEvDataCheck() {
     return GetBgmData(1)->IsReady();
 }
 
-INCLUDE_ASM(BgmEvCutSet__4cSndi);
+void cSnd::BgmEvCutSet(int cut) {
+    if (!GetBgmData(1)->IsReady()) {
+        return;
+    }
+    SDE_LONG_HED *head = GetBgmData(1)->GetHeadPtr();
+    for (u32 i = 0; i < head->m_Num; i++) {
+        SDE_LONG_TBL *tbl = GetBgmData(1)->GetTblPtr(i);
+        if (!tbl || tbl->m_Kind == 0x80) {
+            continue;
+        }
+        if (tbl->m_User[0] == cut) {
+            BgmEvStart(BGM_PT_1, (eBgmReqNo)i, 0);
+        } else if (tbl->m_User[1] == 0) {
+            if (tbl->m_User[0] == cut + 1) {
+                BgmEvSet(BGM_PT_1, (eBgmReqNo)i);
+            }
+        } else if (tbl->m_User[1] == cut) {
+            BgmEvSet(BGM_PT_1, (eBgmReqNo)i);
+        }
+    }
+}
 
-INCLUDE_ASM(BgmEvCutCheck__4cSndi);
+int cSnd::BgmEvCutCheck(int cut) {
+    if (!GetBgmData(1)->IsReady()) {
+        return 1;
+    }
+    SDE_LONG_HED *head = GetBgmData(1)->GetHeadPtr();
+    for (u32 i = 0; i < head->m_Num; i++) {
+        SDE_LONG_TBL *tbl = GetBgmData(1)->GetTblPtr(i);
+        if (!tbl || tbl->m_Kind == 0x80) {
+            continue;
+        }
+        if (tbl->m_User[0] == cut && BgmEvIsReady(BGM_PT_1, (eBgmReqNo)i) != 1) {
+            return 0;
+        }
+    }
+    return 1;
+}
 
 int cSnd::BgmEvSet(eBgmPt pt, eBgmReqNo no) {
     cBgm *bgm = SearchBgm(pt, no);
@@ -228,7 +691,9 @@ int cSnd::BgmEvIsReady(eBgmPt pt, eBgmReqNo no) {
     return 1;
 }
 
-INCLUDE_ASM(func_002D1E18);
+void cSnd::BgmEvFadeOut(eBgmPt pt, eBgmReqNo no) {
+    BgmEvFadeSet(pt, no, 0.0f, 15.0f, -1.0f);
+}
 
 void cSnd::BgmEvPause(eBgmPt pt, eBgmReqNo no) {
     for (cBgm *bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
@@ -309,11 +774,33 @@ cBgm *cSnd::SearchBgm(int blk, int no) {
     return 0;
 }
 
-INCLUDE_ASM(func_002D22F0);
+INCLUDE_ASM(MoveBgmHit__4cSnd);
 
-INCLUDE_ASM(BgmHitBeSet__4cSndbUs);
+void cSnd::BgmHitBeSet(bool on, u16 a) {
+    if (!m_pBgmHead || strcmp(m_pBgmHead->m_Name, "BMH") != 0 || m_pBgmHead->m_Version != 1.3f) {
+        return;
+    }
+    if (m_pBgmHead->m_HitNum == 0) {
+        return;
+    }
+    BGM_HIT *hit = m_pBgmHead->m_Hit;
+    for (u32 i = 0; i < m_pBgmHead->m_HitNum; i++, hit++) {
+        if (hit->m_No == a) {
+            if (on == true) {
+                hit->m_Flag |= cSceHitArea::FLAG_ENABLE;
+            } else {
+                hit->m_Flag &= ~cSceHitArea::FLAG_ENABLE;
+            }
+        }
+    }
+}
 
-INCLUDE_ASM(func_002D2CF0);
+f32 cSnd::GetBgmVolAdd() {
+    if (m_pBgmHead && strcmp(m_pBgmHead->m_Name, "BMH") == 0 && m_pBgmHead->m_Version == 1.3f) {
+        return m_pBgmHead->m_VolAdd;
+    }
+    return 0.018f;
+}
 
 void cSnd::SetBgmLevel(int a, eBgmReqNo no, int b, f32 c) {
     m_LevelBlk = a;
@@ -330,24 +817,107 @@ cBgm *cSnd::GetBgm(int no) {
     return &m_pBgm[no];
 }
 
-INCLUDE_ASM(func_002D2DC8);
+cSndTransferList SndTransferList;
 
-INCLUDE_ASM(func_002D2E38);
+cSndTransferList::cSndTransferList() : m_pNow(0), m_LastId(1) {
+}
 
-INCLUDE_ASM(func_002D2EE8);
+void cSndTransferList::Move() {
+    if (!m_pNow) {
+        return;
+    }
+next: /* FAKE: a jump back out of the inner loop; with break or a loop around it the test of the counter is done twice */
+    m_pNow->move();
+    if (m_pNow->isUse()) {
+        return;
+    }
+    for (int i = 1; i < TRANSFER_MAX; i++) {
+        m_pNow++;
+        if (m_pNow >= &m_Transfer[TRANSFER_MAX]) {
+            m_pNow = m_Transfer;
+        }
+        if (m_pNow->isUse() == 1) {
+            goto next;
+        }
+    }
+    m_pNow = 0;
+}
 
-INCLUDE_ASM(func_002D2F78);
+int cSndTransferList::IsEnd(int id) {
+    if (id == 0) {
+        return 1;
+    }
+    if (!m_pNow) {
+        return 1;
+    }
+    if (m_pNow->m_Id == id) {
+        return 0;
+    }
+    cSndTransfer *transfer = m_Transfer;
+    for (int i = 0; i < TRANSFER_MAX; i++, transfer++) {
+        if (transfer->isUse() && transfer->m_Id == id) {
+            return 0;
+        }
+    }
+    return 1;
+}
 
-INCLUDE_ASM(func_002D3020);
+int cSndTransferList::Send(int mode, u8 *pSrc, u32 dst, u32 size) {
+    cSndTransfer *transfer = GetFree();
+    if (!transfer) {
+        return 0;
+    }
+    int id = GetNewId();
+    transfer->start(mode, pSrc, dst, size, id);
+    if (!m_pNow) {
+        m_pNow = transfer;
+    }
+    return id;
+}
 
-INCLUDE_ASM(func_002D3050);
+int cSndTransferList::SendIop(u8 *pSrc, u32 dst, u32 size) {
+    return Send(cSndTransfer::MODE_IOP, pSrc, dst, size);
+}
 
-INCLUDE_ASM(func_002D30E0);
+int cSndTransferList::SendIop(u8 *pSrc, void **ppIop, u32 size) {
+    *ppIop = 0;
+    void *iop = sceSifAllocIopHeap(size);
+    if (iop) {
+        int id = SendIop(pSrc, (u32)iop, size);
+        if (id) {
+            *ppIop = iop;
+            return id;
+        }
+        sceSifFreeIopHeap(iop);
+    }
+    return 0;
+}
 
-INCLUDE_ASM(func_002D3110);
+int cSndTransferList::SendSpu(u8 *pSrc, u32 dst, u32 size) {
+    return Send(cSndTransfer::MODE_SPU, pSrc, dst, size);
+}
 
-INCLUDE_ASM(func_002D3190);
+cSndTransfer *cSndTransferList::GetFree() {
+    cSndTransfer *transfer = m_Transfer;
+    if (m_pNow) {
+        transfer = m_pNow;
+        for (int i = 1; i < TRANSFER_MAX; i++) {
+            transfer++;
+            if (transfer >= &m_Transfer[TRANSFER_MAX]) {
+                transfer = m_Transfer;
+            }
+            if (!transfer->isUse()) {
+                break;
+            }
+        }
+    }
+    return transfer;
+}
 
-INCLUDE_ASM(func_002D31B0);
-
-INCLUDE_ASM(func_002D31E0);
+int cSndTransferList::GetNewId() {
+    m_LastId++;
+    if (m_LastId == 0) {
+        m_LastId = 1;
+    }
+    return m_LastId;
+}

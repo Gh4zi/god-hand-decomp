@@ -158,7 +158,7 @@ public:
     };
     f32 m_Low;         /* 0x20 the height; the center of a sphere */
     f32 m_High;        /* 0x24 */
-    u8 field_0x28;     /* 0x28 */
+    s8 m_No;           /* 0x28 cSnd::BgmHitBeSet */
     u8 m_Flag;         /* 0x29 */
 };
 

@@ -12,6 +12,7 @@
 #include "capVu0.h"
 #include "HideModelMgr.h"
 #include "libvu0.h"
+#include "cSndTransfer.h"
 #include "memory.h"
 #include "rnd.h"
 #include "sde_iss.h"
@@ -22,11 +23,7 @@
 #include "Sys.h"
 
 extern "C" {
-int func_002D2EE8(void *p, int id);
-int func_002D3050(void *p, void *data, void **pIop, int size);
-int func_002D30E0(void *p, void *data, int adrs, int size);
 void func_003B5A50(void *p);
-extern u8 D_00603A40[];
 }
 
 /* the beginnings of the names of the files */
@@ -94,7 +91,7 @@ void cSe::Move() {
             if (rate > 1.0f) {
                 rate = 1.0f;
             }
-            Snd.field_0x09c = rate;
+            Snd.m_DefVol = rate;
         }
         switch ((u32)SdeIssStatGet(m_Id)) {
         case SDE_ISS_STAT_REQ:
@@ -765,7 +762,7 @@ int cSeData::SendIop() {
         return 0;
     }
     if (m_pData->m_pIop != (u8 *)m_pData) {
-        m_IopSendId = func_002D3050(D_00603A40, m_pData->m_pIop, &m_pIop, m_pData->m_IopSize);
+        m_IopSendId = SndTransferList.SendIop(m_pData->m_pIop, &m_pIop, m_pData->m_IopSize);
     }
     SetFlag(FLAG_IOP);
     return 1;
@@ -784,14 +781,14 @@ int cSeData::SendSpu() {
         if (Sys.m_Flag58c[2] & 0x10000000) {
             printf("spu2Trans() alloc [ID = %04x] [blk = %d] [size = 0x%08X]\n", m_Id, m_No, m_pData->m_SpuSize);
         }
-        m_SpuSendId = func_002D30E0(D_00603A40, pSpu, m_SpuAdrs, m_pData->m_SpuSize);
+        m_SpuSendId = SndTransferList.SendSpu(pSpu, m_SpuAdrs, m_pData->m_SpuSize);
     }
     SetFlag(FLAG_SPU);
     return 1;
 }
 
 int cSeData::IsSendEnd() {
-    if (!func_002D2EE8(D_00603A40, m_IopSendId) || !func_002D2EE8(D_00603A40, m_SpuSendId)) {
+    if (!SndTransferList.IsEnd(m_IopSendId) || !SndTransferList.IsEnd(m_SpuSendId)) {
         return 0;
     }
     return 1;

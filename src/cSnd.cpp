@@ -10,6 +10,7 @@
 #include "cSeData.h"
 #include "cSescr.h"
 #include "cSnd.h"
+#include "cSndTransfer.h"
 #include "cSpuHeap.h"
 #include "cSubScr.h"
 #include "cTaskManager.h"
@@ -48,16 +49,13 @@ static cBgm SndBgm[cSnd::BGM_MAX];
 extern "C" {
 int func_003A11F8();
 void func_00325DD8();
-void func_002D2E38(void *p);
 void func_0032D250();
 void func_00324AC8();
 void ADXM_ShutdownThrd();
-void func_002D22F0(cSnd *pSnd);
 void func_002CB200(cSnd *pSnd);
 void func_00325DC0(int a);
 void func_002CA690();
 int func_002C0A98(SE_AREA *pArea, cVec *pPos, int a);
-extern u8 D_00603A40[];
 }
 
 /* the blocks of cSnd for the enemies */
@@ -129,7 +127,7 @@ void cSnd::InitWork() {
     m_BgmDefAttr = 0x80000000;
     m_BgmAttr = 0x80000000;
     field_0x12c = 0;
-    field_0x128 = -2;
+    m_RoomBgmNo = -2;
     m_ListenerPos[0] = m_ListenerPos[1] = m_ListenerPos[2] = 0.0f;
     m_ListenerPos[3] = 1.0f;
     sceVu0UnitMatrix(m_ListenerMtx);
@@ -222,7 +220,7 @@ void cSnd::MoveDriver() {
     SdeSystemMain();
     SdeSystemSend();
     MoveData();
-    func_002D2E38(D_00603A40);
+    SndTransferList.Move();
     for (u32 i = 0; i < STOP_MAX; i++) {
         if (m_StopId[i]) {
             SeFadeOut((eSndId)m_StopId[i], 5);
@@ -233,7 +231,7 @@ void cSnd::MoveDriver() {
 
 void cSnd::Move() {
     MoveListener();
-    func_002D22F0(this);
+    MoveBgmHit();
     MoveSescr();
     func_002CB200(this);
 }
@@ -355,10 +353,10 @@ void cSnd::FadeOutRoom() {
             p->FadeOut(20.0f);
             p->m_Flag |= cBgm::FLAG_STOP;
         } else {
-            p->Suspend(20.0f, cBgm::FLAG_SUSPEND_1);
+            p->Suspend(cBgm::FLAG_SUSPEND_1, 20.0f);
         }
     }
-    field_0x128 = -2;
+    m_RoomBgmNo = -2;
     ClearRoomData();
 }
 

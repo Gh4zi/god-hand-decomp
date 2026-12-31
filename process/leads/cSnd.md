@@ -12,7 +12,6 @@
 
 ## `cSnd_2` (0x2d0500 on)
 
-- `BGM_TBL` (`m_pBgmTbl`) has a line for each kind of room. The music of a room: 0x3c3138, 176 lines of 0x18 bytes: the room (`u16`), then five numbers of pieces, one for each `eBgmState` (0 to 4, so `eBgmState` lacks a value 4); 0x3c3120 is one more line, filled by `func_002D0B88` for a room that is not in the table.
-- `m_pBgmHead` ("BMH", version 1.3 at 0x4, number at 0x8, a time at 0xC): entries of 0x6C bytes from 0x40 on, each begins with an area that has `HitCheck(pos, 1)` (`cSceAtManager.h`), then number 0x28, bit 0x1 of the byte 0x29 on, the values 0x2C to 0x54, state 0x5C, kind 0x68. `func_002D22F0` walks over them.
-- 0x2d2dc8 to 0x2d3190 are the methods of a queue of 16 `cSndTransfer` (the one in work 0x0, the work 0x40, the last number 0xC40, aligned to 64) at `SpuHeapRoom` + 0x3A0; 0x2d31b0 and 0x2d31e0 are written by the compiler for that object. `src/cSeData.cpp` declares three of them by hand: give them the class together.
-- `draft.py --unit cSnd_2` gives nearly right text for the rest; `cBgm::GetUser(no)` in place of `m_User[no]`, `GetBlk()` in place of `m_BlkAfsNo - 0x80`. `cBgm::ClearFlag(x)` in place of `m_Flag &= ~x` (decided `BgmEvAllSignal`, so try it in `BgmEventStop`).
+- Only `MoveBgmHit` (0x2d22f0, 98.29%) is open: parked. `BGM_HEAD`, `BGM_HIT` (the areas of the music) and `BGM_ROOM` (44 rooms, 0x3c3138) are written; `cSndTransferList` (`SndTransferList`, 0x603a40) stands in `cSndTransfer.h`.
+- What solved it: `cBgm::Suspend(flag, time)` and `Resume(set, clear, time)` with the time last; `CheckFlag(flag)` for two tests in a row that the compiler must not join; `int GetUser(no)`; `cSys::getStage()`; `!hit->isOut()` for `lbu; xori 1; andi 1; bnez`.
+- `cSnd::GetBgmVolAdd` (0x2d2cf0) is the default of `m_DefVolAdd`; `InitRoom` calls it.
