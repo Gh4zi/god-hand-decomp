@@ -1,11 +1,14 @@
-/* 98.1%: every instruction is right, only four stack places are exchanged. The game has &m_pListWork (first loop) at 0x14, i + LIST_NAME of the second
+/* 98.53%: every instruction is right, only stack places are exchanged (10 rows). The game has &m_pListWork (first loop) at 0x14, i + LIST_NAME of the second
    loop at 0x18, of the first loop at 0x1C and &m_PowerTime at 0x20; ours 0x1C, 0x14, 0x20, 0x18.
    They are the places of the hash table of gcse (tools/gcse.py): now 746 instructions, table 375, i of the first loop r420, of the second r655.
+   The numbers here are those with an i in each loop (98.09%). Better since: the i of the second loop declared at the top of the function, the one of the first in its loop.
+   Not better: the first loop's i at the top, two names, one i for both (83%). The permuter (5 minutes) found nothing beyond this.
    The game's order needs a table of 369 (734 to 737 instructions) with r420 at 349 or lower, or of 379 (754 to 757) with r420 at 543 or higher, or of 389 (774 to 777) with r420 at 553 or higher.
    Measured: a bitOnTop / bitOffTop written out: -10 numbers, +0 instructions; hide() as bitOn(flag, 27): +3 numbers; a helper for the help text (two stores): +5 instructions, but
    other code; getNum() / m_Num, getSubScr() / SubScr: nothing. Next: helpers in front of the loops that give more numbers and few instructions */
 void cSubScrShopMain::moveSkill() {
     SKILL_DATA *pData;
+    u16 i;
     m_pPl->m_Rot = cVec(0.0f, 0.0f, 0.0f);
     bitOffTop(&Sys.m_StopFlag2, 8);
     bitOffTop(&Sys.m_StopFlag2, 0);
@@ -125,7 +128,7 @@ void cSubScrShopMain::moveSkill() {
         }
         break;
     case SHOP_SELL:
-        for (u16 i = 0; i < LINE_NUM; i++) {
+        for (i = 0; i < LINE_NUM; i++) {
             m_pListWork[LIST_NO + i]->m_Number = m_Top + i + 1;
             bitOn(m_pListWork[LIST_HAVE + i]->m_Flag, HIDE_NO);
             m_pListWork[LIST_NAME + i]->m_MessageNo = MESS_NO_NAME;
