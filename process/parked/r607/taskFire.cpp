@@ -1,7 +1,4 @@
-/* r607 0x610 taskFire (until all three braziers burn), 90.3%, 321 of 320 instructions.
-   What decided it: cEmWrap::getNo() for both loops over ems[], and the waiting loop as while (1) with if (ckRoomFlag(3)) break; at the top.
-   Open: the test i < 32 of offRoomFlag(i): the game takes the result of ckRoomFlag(i) in $a1 again, here $a2, and the order of the instructions
-   behind it (0xB4 to 0xE8, 0x374 on). Next: the return type and the form of ckRoomFlag and offRoomFlag (u8, int; two returns). */
+/* r607 0x610 taskFire (until all three braziers burn). MATCHES with -mvu0-use-vf0-vf15 (90.3% without it): put it into src/modules/r607.cpp in the landing that brings the option. */
 static void taskFire() {
     eEffId eff[] = {eEffId_4, eEffId_5, eEffId_6};
     while (1) {

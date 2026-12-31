@@ -304,3 +304,11 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
   First to try in all of them: a `bool` inline that calls `bitCk` (see `idioms/code.md`), comparisons with `const int &`, `state++` for the next state, one `cR... *room = Room();` in front of a loop.
 - A place on the stack that is used again by a later local: the `cEmWrap`s before it stand together in one block (r204 `taskPartBox`).
 - When a room becomes whole the check also wants: `<stl_algobase.h>` if its symbols have `lexicographical_compare`; `.bss` in `config/module_sections.csv` where `.sbss` stood (r200); a table that the module does not name is `static` (r003, r105 `FlagName`).
+
+## r101, r103, r500, r508: whole; what is ready for `-mvu0-use-vf0-vf15` (31 December 2026)
+
+- **Lands together with the option, not before**: r607 `taskFire` (`process/parked/r607/`, matches as it stands) and r103 `taskGuard` (`process/parked/r103/`): the form in `src/modules/r103.cpp` was fitted to 64 and is lost with the option.
+- Compared again with the option, open: r300 `taskMachines` 46.6%, r301 `ExecCountDownAnim` 78.4%, r304 `taskDoors` 99.2%, r000 `taskTicketDoor` 82.1%, r700 `taskLight` 98.4% (all unchanged), r601 `taskBattle` 91.7% (its stand-in `e6()`
+  only made the loop longer for T = 64: take it out first, `ckEventFlag(n)` alone, then count again). r101 is whole: `ems[i]->getNo()` in `taskEmAdd` (92 to 100%).
+- r000 `taskTicketDoor`: 36 places of a `do { } while (0)` around its statements give no copy of the address. Next: the forms of the waits and the first `exit()` as in `idioms/flow.md`, last entry of the waiting loops.
+- r700 `taskLight`: the address of `obj` is made for the loop only; try its six loops and `case 0` again with `loops.py` and the option.

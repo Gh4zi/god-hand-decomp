@@ -124,3 +124,6 @@
 - Many `case`s with the same call, each with its own `jal`, ours has one -> `return f();` in each case and `default: return ..;` as the **first** case (`MessScript::runCode`).
 - `b` over a single instruction that is the same in both ways (`b L; daddu a0,s1; daddu a0,s1; L: jal`), and a 0 in a saved register -> the call stands in both arms with all that follows it
   (`if (t > 0.0f) { blend = t / all; f(p); p->rate = blend; } else { f(p); p->rate = 0.0f; }`): joined from the `jal` on (`moveMotion`).
+- **Waiting loops of the rooms: each has one of three forms, try them for every loop on its own** (with `sleep(1)` inside): `do { if (c) { what follows; break; } sleep; } while (1);`, `while (1) { if (c) { what follows; break; } sleep; }`
+  and `while (1) { if (!c) { sleep; } else { break; } }`; two reasons to stop can each have their own (`if (dead) { ..; break; } if (!won) { sleep; } else { break; }`). The statement behind the wait stood in the `if` in front of its `break`:
+  sign: only the register of one address differs, a copy of it (`daddu s3,s0`) is used behind the loop, or a constant's `lui` stands in another place (r508 `checkBridge`, r500 `QuoitsEventHuman`, `QuoitsEventEnemy` 70% to a match).

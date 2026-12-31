@@ -80,9 +80,86 @@ void cR500::QuoitsEventTask() {
     Sce()->exit();
 }
 
-INCLUDE_ASM(QuoitsEventHuman__5cR500);
+/* the game is lost when the man dies before it is won */
+void cR500::QuoitsEventHuman() {
+    do {
+        if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_EVENT) {
+            break;
+        }
+        Sce()->sleep(1);
+    } while (1);
+    cEmWrap human(10);
+    while (1) {
+        if (human.isDead()) {
+            g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_FAILED;
+            break;
+        }
+        if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_SUCCESS)) {
+            Sce()->sleep(1);
+        } else {
+            break;
+        }
+    }
+    if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_FAILED) {
+        Sce()->taskExec(cR500::QuoitsEventFailed, -1);
+    }
+    Sce()->exit();
+}
 
-INCLUDE_ASM(QuoitsEventEnemy__5cR500);
+/* the enemies who throw: they wait for the game, then have to be beaten before the man dies */
+void cR500::QuoitsEventEnemy() {
+    cEmWrap em0(3);
+    cEmWrap em1(4);
+    cEmWrap em2(5);
+    while (1) {
+        if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_EVENT)) {
+            em0.setMutekiTimer(2.0f);
+            em0.setLockOff(true);
+            em1.setMutekiTimer(2.0f);
+            em1.setLockOff(true);
+            em2.setMutekiTimer(2.0f);
+            em2.setLockOff(true);
+            Sce()->sleep(1);
+        } else {
+            break;
+        }
+    }
+    em0.setLockOff(false);
+    em1.setLockOff(false);
+    em2.setLockOff(false);
+    em0.StartAction();
+    em1.StartAction();
+    em2.StartAction();
+    while (1) {
+        if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_FAILED) && !g_SceAt.isHit(2, SCE_HIT_0)) {
+            Sce()->sleep(1);
+        } else {
+            break;
+        }
+    }
+    g_SceAt.SetDisable(2);
+    em0.setGoto(em0.getPos(), EM00_GOTO_2, 0, 999999.9f);
+    em2.setGoto(em2.getPos(), EM00_GOTO_2, 0, 999999.9f);
+    while (1) {
+        if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_FAILED) && (!em0.isDead() || !em2.isDead())) {
+            Sce()->sleep(1);
+        } else {
+            break;
+        }
+    }
+    em1.setGoto(em1.getPos(), EM00_GOTO_2, 0, 999999.9f);
+    while (1) {
+        if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_FAILED) && em0.isDead() && em1.isDead() && em2.isDead()) {
+            g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_SUCCESS;
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_SUCCESS) {
+        Sce()->taskExec(cR500::QuoitsEventSuccess, -1);
+    }
+    Sce()->exit();
+}
 
 void cR500::QuoitsEventSuccess() {
     Sce()->waitEventStartOk();

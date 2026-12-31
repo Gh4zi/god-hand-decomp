@@ -74,7 +74,8 @@ enum {
 };
 
 enum {
-    CARD_NUM = 3
+    CARD_NUM = 3,
+    EM_ADD_MAX = 4 /* so many enemies come at most for the dead ones */
 };
 
 static cR101 *pRoom;
@@ -87,7 +88,7 @@ static void taskCardDoor();
 static void taskBattle();
 static void onDoor(int no);
 static void setPlace();
-extern "C" void func_00001698(void);
+static void taskEmAdd();
 static int getEmNum();
 static void taskCountDead();
 
@@ -97,7 +98,7 @@ void R101Init() {
     g_SceAt.SetDoorFunc(g_SceAt.getJumpPointAt(JUMP_OUT), (void *)onDoor, (void *)JUMP_OUT);
     setPlace();
     if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_EM_ADD)) {
-        Sce()->taskExec(func_00001698, -1);
+        Sce()->taskExec(taskEmAdd, -1);
     }
     Sce()->taskExec(taskCountDead, -1);
     setKeyCard();
@@ -481,7 +482,28 @@ static void setPlace() {
     displayScrollLayer(LAYER_FENCE, false);
 }
 
-INCLUDE_ASM(func_00001698);
+/* as many enemies come as are dead, four at most */
+static void taskEmAdd() {
+    Sce()->sleep(1);
+    while (g_SceAt.isHit(AT_EM_ADD, SCE_HIT_0) != 1) {
+        Sce()->sleep(1);
+    }
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_EM_ADD;
+    cEmWrap em0(18);
+    cEmWrap em1(20);
+    cEmWrap em2(19);
+    cEmWrap em3(21);
+    cEmWrap *ems[] = {&em0, &em1, &em2, &em3};
+    u32 num = g_RoomSave.getFree(FREE_DEAD_NUM);
+    if (num >= EM_ADD_MAX) {
+        num = EM_ADD_MAX;
+    }
+    for (u32 i = 0; i < num; i++) {
+        g_EmSet.setEm(ems[i]->getNo());
+        Room()->m_EmNum++;
+    }
+    Sce()->exit();
+}
 
 static int getEmNum() {
     int num = 0;

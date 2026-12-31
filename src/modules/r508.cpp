@@ -61,7 +61,25 @@ void cR508::initBridge() {
     }
 }
 
-INCLUDE_ASM(checkBridge__5cR508);
+/* waits until the first bridge has moved, lets the second one down and opens the way when it lies */
+void cR508::checkBridge() {
+    do {
+        if (Room()->m_pBridge->isActive() == 1) {
+            g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_BRIDGE;
+            break;
+        }
+        Sce()->sleep(1);
+    } while (1);
+    Room()->m_pBridge2->setClose();
+    while (1) {
+        if (!Room()->m_pBridge->isActive()) {
+            g_CollScr.SetCollEnable("MOV_BRD1", false);
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    Sce()->exit();
+}
 
 void cR508::ShipCheckTask() {
     while (!g_SceAt.isHit(0, SCE_HIT_0)) {

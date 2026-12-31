@@ -130,7 +130,7 @@ Do not leave senseless code (`size++; size--;`, results nobody reads) as the ans
   (`flagAnd(flag, ~(1 << no))`) lives 4 and goes in the first (r200 `R200Move`).
 - Values taken out of a short loop stand in another order in front of it (`srl` of a colour in front of `addiu p,pos,16`, ours behind) -> no walking pointer in the source: `pos[i - 1]` in the loop, the compiler makes the pointer
   itself and sets it up after the values that `gcse` took out (`Gp_draw_sprite`, `_spriteFT4`, `_spriteTim2`: 94 to 100% in one step).
-- Of four equal tests `flag & BIT` in a loop one bit's constant is made at the test and the others are taken out -> the tests are written differently: `bitGet(&X.m_Flag, n)` leaves the constant a life of 2, `X() & (1 << n)` through a getter by reference 1,
-  the bit as an argument 4 (r103 `taskGuard`; the numbers of `loops.py` gave the window).
+- The masks of several flag tests in one loop: only some are taken out of it -> count the instructions with `loops.py`; `bitCk` behind one more `bool` inline (`ckFlag5ec(no)`) makes the loop 2 longer per test
+  (r103 `taskGuard`, uniform and plain with T = 79; the mixed tests that matched with 64 were wrong).
 - The game loads the bound (`p->num`) again in each round though nothing in the loop writes, ours keeps it in a register -> the test in front of the loop reads it through another variable than the loop: the typed pointer is
   declared inside the test of the parameter, `if (pMotion) { MOTION_DATA *motion = (MOTION_DATA *)pMotion; for (..)`, not above it (`MotionGetParam`: 71 to 100%).
