@@ -1,41 +1,23 @@
-/* first draft, 24%, 292 of 286 instructions; the meaning is complete. Open: the test of PSM (two beq, 0x13 first) and the order of the
-   changes of tex0; the registers follow from them. Compared before TEX_WORK::image
-   got its right place (0x30): measure again first */
-#define GIF_TAG(nloop, eop, flg, nreg) ((u64)(nloop) | (u64)(eop) << 15 | (u64)(flg) << 58 | (u64)(nreg) << 60)
-#define GIF_AD 0xE /* the register that takes data with the number of a register */
-
-/* the start of a transfer, behind its tag */
-struct TRANS_HEAD {
-    u64 giftag[2];
-    union {
-        struct {
-            u32 src;
-            u32 dbp; /* the place, and the width and kind of pixels above it */
-        } f;
-        struct {
-            u16 sbp;
-            u16 sbw;
-            u16 dbp;
-            u16 dbw;
-        } s;
-    } bitbltbuf;
+/* 76.22%, same operations, 286 of 286. The second half (the tags) and everything behind GetClutAddr is right but for the registers. Proven: tex0 is a union of the bits and a u64
+   that is read by shifts, PSM by an inline function with const u64 &, the size stands in front of w and h, TBP0 behind them, pReg is one variable for both loops, the flush packets are written member by member.
+   Open: pTex has $s2, pImage $s3, i $s4 in the game, ours $s4, $s2, $s3; the order of the row w, h, size, clutNo (h * w: the game loads h first and shifts TW in front of w).
+   Next: lreg.py; the order of the statements between TBP0 and num. Needs in the enum: VIF_FLUSH = 0x11000000, VIF_DIRECT = 0x50000000 */
+static inline u64 getPsm(const u64 &tex0) { return tex0 >> 20 & 0x3F; }
+/* a picture that is on its way: the register behind the giftag */
+union TRANS_REG {
+    struct {
+        u32 src;
+        u32 dbp; /* the place, and the width and kind of pixels above it */
+    } f;
+    struct {
+        u16 sbp;
+        u16 sbw;
+        u16 dbp;
+        u16 dbw;
+    } s;
 };
 
-static inline void setNext(DMA_TAG *pTag, void *pNext) {
-    pTag->tag = (u64)((u32)pNext & 0x0FFFFFFF) << 32 | DMA_NEXT;
-    pTag->vif[0] = 0;
-    pTag->vif[1] = 0;
-}
-
-static inline void setFlush(TEX_FLUSH *p) {
-    p->tag.tag = DMA_END | 2;
-    p->tag.vif[0] = 0;
-    p->tag.vif[1] = VIF_DIRECT | 2;
-    p->giftag[0] = GIF_TAG(1, 1, 0, 1);
-    p->giftag[1] = GIF_AD;
-    p->data = 0xFF;
-    p->addr = SCE_GS_TEXFLUSH;
-}
+#define DMA_NEXT_TAG(p) ((u64)((u32)(p) & 0x0FFFFFFF) << 32 | DMA_TAG_NEXT)
 
 static inline void setClutLoad(sceGsTex0 &tex0, int mode) {
     switch (mode) {
@@ -47,7 +29,6 @@ static inline void setClutLoad(sceGsTex0 &tex0, int mode) {
         break;
     }
 }
-
 void TexPackLoad(int no, TEX_PACK *pPack, u32 tbp, int clutNo, int option) {
     TEX_WORK *pFirst = &TexWork[no + pPack->tex[0].no];
     TEX_PACK::TRANS *pImage = (TEX_PACK::TRANS *)((u8 *)pPack + pPack->ofsImage);
@@ -59,55 +40,81 @@ void TexPackLoad(int no, TEX_PACK *pPack, u32 tbp, int clutNo, int option) {
         TEX_WORK *p = &TexWork[no + pTex->no];
         p->used = 1;
         p->type = TEX_WORK::TYPE_PACK;
-        sceGsTex0 tex0 = pTex->tex0;
+        union {
+            u64 data;
+            sceGsTex0 bits;
+        } tex0;
+        tex0.bits = pTex->tex0;
         if (pTex->clutNum != 0) {
-            if (tex0.PSM == SCE_GS_PSMT8 || tex0.PSM == SCE_GS_PSMT4) {
+            if (getPsm(tex0.data) == SCE_GS_PSMT8 || getPsm(tex0.data) == SCE_GS_PSMT4) {
                 p->clutNum = pTex->clutNum;
             } else {
                 p->clutNum = 0;
             }
         }
-        p->w = 1 << tex0.TW;
-        p->h = 1 << tex0.TH;
-        tex0.TBP0 = tex0.TBP0 + tbp;
-        u16 clut = tex0.CBP;
-        p->clutNo = clut + clutNo;
-        p->num = num;
         p->size = pPack->w * pPack->h / 64;
+        p->w = 1 << (tex0.data >> 26 & 0xF);
+        p->h = 1 << (tex0.data >> 30 & 0xF);
+        tex0.bits.TBP0 = tex0.bits.TBP0 + tbp;
+        u16 clut = tex0.data >> 37;
+        p->clutNo = (clut & 0x3FFF) + clutNo;
+        p->num = num;
         p->pImage = pImage;
         p->pClut = pClut;
         p->pPack = pPack;
-        tex0.CBP = GetClutAddr(clutNo + clut);
-        setClutLoad(tex0, option == 1);
-        tex0.TCC = 1;
-        p->tex0 = tex0;
+        tex0.bits.CBP = GetClutAddr(clutNo + (clut & 0x3FFF));
+        setClutLoad(tex0.bits, option == 1);
+        tex0.bits.TCC = 1;
+        p->tex0 = tex0.bits;
         p->tex1 = pTex->tex1;
         pTex++;
     }
     if (!(pPack->num & TEX_PACK::READY)) {
+        TRANS_REG *pReg;
         u8 *pBase = (u8 *)pImage;
-        setNext(&pFirst->image.next, pImage);
+        pFirst->image.next.tag = DMA_NEXT_TAG(pImage);
+        pFirst->image.next.vif[0] = 0;
+        pFirst->image.next.vif[1] = 0;
         for (i = 0; i < pPack->imageNum; i++) {
             pImage->addr += (u32)pBase;
             pImage->vif[0] = VIF_FLUSH;
             pImage->vif[1] = pImage->qwc | VIF_DIRECT;
-            ((TRANS_HEAD *)pImage->addr)->bitbltbuf.f.dbp += tbp;
+            pReg = (TRANS_REG *)(pImage->addr + 0x10);
+            pReg->f.dbp += tbp;
             pImage++;
         }
-        setNext((DMA_TAG *)pImage, &pFirst->image.tag);
-        setFlush(&pFirst->image);
+        ((DMA_TAG *)pImage)->tag = DMA_NEXT_TAG(&pFirst->image.tag);
+        ((DMA_TAG *)pImage)->vif[0] = 0;
+        ((DMA_TAG *)pImage)->vif[1] = 0;
+        pFirst->image.tag.tag = DMA_TAG_END | 2;
+        pFirst->image.tag.vif[0] = 0;
+        pFirst->image.tag.vif[1] = VIF_DIRECT | 2;
+        pFirst->image.giftag[0] = GIF_TAG(1, 1, 0, 1);
+        pFirst->image.giftag[1] = GIF_AD;
+        pFirst->image.data = 0xFF;
+        pFirst->image.addr = SCE_GS_TEXFLUSH;
         pBase = (u8 *)pClut;
-        setNext(&pFirst->clut.next, pClut);
+        pFirst->clut.next.tag = DMA_NEXT_TAG(pClut);
+        pFirst->clut.next.vif[0] = 0;
+        pFirst->clut.next.vif[1] = 0;
         for (i = 0; i < pPack->clutNum; i++) {
             pClut->addr += (u32)pBase;
             pClut->vif[0] = VIF_FLUSH;
             pClut->vif[1] = pClut->qwc | VIF_DIRECT;
-            TRANS_HEAD *pHead = (TRANS_HEAD *)pClut->addr;
-            pHead->bitbltbuf.s.dbp = GetClutAddr(clutNo + pHead->bitbltbuf.s.dbp);
+            pReg = (TRANS_REG *)(pClut->addr + 0x10);
+            pReg->s.dbp = GetClutAddr(clutNo + pReg->s.dbp);
             pClut++;
         }
-        setNext((DMA_TAG *)pClut, &pFirst->clut.tag);
-        setFlush(&pFirst->clut);
+        ((DMA_TAG *)pClut)->tag = DMA_NEXT_TAG(&pFirst->clut.tag);
+        ((DMA_TAG *)pClut)->vif[0] = 0;
+        ((DMA_TAG *)pClut)->vif[1] = 0;
+        pFirst->clut.tag.tag = DMA_TAG_END | 2;
+        pFirst->clut.tag.vif[0] = 0;
+        pFirst->clut.tag.vif[1] = VIF_DIRECT | 2;
+        pFirst->clut.giftag[0] = GIF_TAG(1, 1, 0, 1);
+        pFirst->clut.giftag[1] = GIF_AD;
+        pFirst->clut.data = 0xFF;
+        pFirst->clut.addr = SCE_GS_TEXFLUSH;
         pPack->num |= TEX_PACK::READY;
     }
     FlushCache(0);

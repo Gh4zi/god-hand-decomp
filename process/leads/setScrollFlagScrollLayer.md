@@ -1,8 +1,8 @@
 # `setScrollFlagScrollLayer` (0x2da038, 74 functions, 18,576 bytes)
 
-67 of 74 stand in `src/`; seven are open (with parked versions in `process/parked/setScrollFlagScrollLayer/`). `hitCkCylinder` and `hitCkBox` matched with the vector (0, 0, z) in a local instead of a temporary.
+70 of 74 stand in `src/`; four are open (with parked versions in `process/parked/setScrollFlagScrollLayer/`). `hitCkCylinder` and `hitCkBox` matched with the vector (0, 0, z) in a local instead of a temporary.
 - An angle without its sign: `diff = f(..); diff = absV(diff);` with `const f32 &` and two `return`s. In `Turn_dest_dir` only a copy (`f32 a = ang; a = absAng(a);`) matches.
-- `slti; xori; beqz` for a number in a range: an inline `id >= min` with a `bool` result inside of the inline function (`isIdIn`), not `isIdInRange`.
+- `slti; xori; beqz` for a number in a range: an inline `id >= min` with `const int &` parameters and a `bool` result inside of the inline function (`isIdIn`), not `isIdInRange`.
 - A test for the player (`IS_ACT_ENABLE`) is a macro: an inline function keeps its result in a register.
 - `return 0` behind the good case (`if (dist < range) { ..; return 1; } return 0;`) gives the `bc1fl` with `$v0 = 0`.
 - `getFloorHeight` never looks at `pos` for the line: `from` and `to` stay {0, 0, 0, 1}. That is the game's own mistake.

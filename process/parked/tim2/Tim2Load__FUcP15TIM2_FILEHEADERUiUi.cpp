@@ -1,12 +1,12 @@
-/* 61%, 118 of 119 instructions. Open: the switch over ImageType gives beql, the game has beq with the constant 4 in $a1; after it the
-   saved registers are exchanged (no: $s3, needs $s4). Next: other forms of the test of ClutColors and of the division */
+/* 78.15%, 119 of 119 instructions. Proven: no change of cbp, tex0 is copied as one u64 and tex1 as a struct of bits (sceGsTex1, still u64 in tim2.h).
+   Open: the constant 4 of the first case is in $a1 and ImageType in $v0 (ours $v0, $v1), so 4 lives over more than its block; from there no is $s3, needs $s4; `num = 1` is loaded behind no + 1.
+   Excluded: if / else if, default, a local for the type, seven orders of the last statements, inline functions with the type as int or const &. Next: permute.py */
 void Tim2Load(u8 no, TIM2_FILEHEADER *pFile, u32 tbp, u32 cbp) {
     TIM2_PICTUREHEADER *ph = pFile->FormatId == 0 ? (TIM2_PICTUREHEADER *)((u8 *)pFile + 0x10) : (TIM2_PICTUREHEADER *)((u8 *)pFile + 0x80);
     int clutNo;
     if (cbp < CLUT_ADDR) {
-        cbp -= CLUT_ADDR;
-        clutNo = cbp / 32;
-        clutNo += (cbp % 32 - 4) / 8;
+        clutNo = (cbp - CLUT_ADDR) / 32;
+        clutNo += ((cbp - CLUT_ADDR) % 32 - 4) / 8;
     } else {
         clutNo = (cbp - CLUT_ADDR) / 4 + 32;
     }
@@ -33,8 +33,8 @@ void Tim2Load(u8 no, TIM2_FILEHEADER *pFile, u32 tbp, u32 cbp) {
         TexWork[no].num = 1;
         TexWork[no].w = ph->ImageWidth;
         TexWork[no].h = ph->ImageHeight;
-        TexWork[no].tex0 = ph->GsTex0;
-        TexWork[no].tex1 = ph->GsTex1;
+        *(u64 *)&TexWork[no].tex0 = *(u64 *)&ph->GsTex0;
+        *(sceGsTex0 *)&TexWork[no].tex1 = *(sceGsTex0 *)&ph->GsTex1;
         no++;
         ph = (TIM2_PICTUREHEADER *)((u8 *)ph + ph->TotalSize);
     }

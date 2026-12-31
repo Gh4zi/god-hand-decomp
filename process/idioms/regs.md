@@ -126,6 +126,9 @@ So ask for each wrong register: does the value live in one block or in the whole
 
 - **`lui` of address halves alternates between `$v0` and `$v1` (or the other way round) far above the real difference**: these halves were moved in front of a loop, found no register and are made again at each use, with the spare registers in turn.
   One place that needs a second spare register changes all of them. Look at the end of the block first: in `softReset` the order of the last three stores put 20 rows right.
+- **A small constant (`slt v0,v1,t3` with 0x300 in a register, ours `slti`) stands in front of the loop, and an object, a number or a pointer is copied behind the load (`daddu a3,a2`), both copies used later**
+  -> an inline test in the loop takes its number and limit by `const int &` (`isFrom(const int &id, const int &min)`). `displayOmLayer` 38%, `searchWeapon` 87% -> matches.
+- `daddu` of a size in front of a loop, ours sets it at once -> the pointer has a wider type and the size is divided (`u128 *p; p += size / 16;`): `Tim2LoadClut`.
 - The result of a call goes into the register of a parameter (`daddu $t1, $v0`), ours keeps `$v0` -> `no = func(no);` whose variable is still used or set behind the next test (`cScenario::execUpCut`).
 - A product of a temporary object loads y, z, w again through a register and x not: the object came as the returned reference of an inline method (`rot = parentRot.Inverse() * rot`, `Inverse()` returns `*this`).
 - Two equal loads in the wrong order next to `speed *= rate`: write the product out at each use (`(speed * rate) * (speed * rate)`), no changed variable.
