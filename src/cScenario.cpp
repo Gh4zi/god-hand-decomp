@@ -32,6 +32,7 @@ extern "C" void func_00306140();
 
 enum {
     ROOM_NONE = 0xFFFF,
+    ROOM_NO_SAVE = 0xFFFF,
     TASK_NUM = 16,
     /* the numbers of the bits of cTaskManager::m_StopFlag */
     STOP_SOFT_EVENT = 0,
@@ -40,6 +41,53 @@ enum {
 
 void upCutTask();
 static void skipTask();
+
+/* The modules of the rooms write their functions into it when they are loaded. */
+SCE_ROOM_DATA SceRoomTable[] = {
+    {0x000, ROOM_NO_SAVE, 0, 0, 0, 1}, {0x001, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0x002, ROOM_NO_SAVE, 0, 0, 0, 1}, {0x003, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0x004, ROOM_NO_SAVE, 0, 0, 0, 1}, {0x005, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0x006, ROOM_NO_SAVE, 0, 0, 0, 1}, {0x007, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0x008, ROOM_NO_SAVE, 0, 0, 0, 1}, {0x020, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0x021, ROOM_NO_SAVE, 0, 0, 0, 1}, {0x022, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0x023, ROOM_NO_SAVE, 0, 0, 0, 1}, {0x040, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0x041, ROOM_NO_SAVE, 0, 0, 0, 1}, {0x042, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0x043, ROOM_NO_SAVE, 0, 0, 0, 1}, {0x044, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0x045, ROOM_NO_SAVE, 0, 0, 0, 1}, {0x046, ROOM_NO_SAVE, 0, 0, 0, 0},
+    {0x047, ROOM_NO_SAVE, 0, 0, 0, 0}, {0x048, ROOM_NO_SAVE, 0, 0, 0, 0},
+    {0x049, ROOM_NO_SAVE, 0, 0, 0, 0}, {0x04A, ROOM_NO_SAVE, 0, 0, 0, 0},
+    {0x04B, ROOM_NO_SAVE, 0, 0, 0, 0}, {0x04C, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0x04D, ROOM_NO_SAVE, 0, 0, 0, 1}, {0x04E, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0x04F, ROOM_NO_SAVE, 0, 0, 0, 1}, {0x050, ROOM_NO_SAVE, 0, 0, 0, 0},
+    {0x051, ROOM_NO_SAVE, 0, 0, 0, 0}, {0x052, ROOM_NO_SAVE, 0, 0, 0, 0},
+    {0x053, ROOM_NO_SAVE, 0, 0, 0, 0}, {0x100, 0, 0, 0, 0, 1}, {0x101, 0, 0, 0, 0, 1},
+    {0x102, 1, 0, 0, 0, 1}, {0x103, 0, 0, 0, 0, 1}, {0x104, 0, 0, 0, 0, 1}, {0x105, 2, 0, 0, 0, 1},
+    {0x110, 0, 0, 0, 0, 1}, {0x200, 0, 0, 0, 0, 1}, {0x201, 0, 0, 0, 0, 1}, {0x202, 0, 0, 0, 0, 1},
+    {0x203, 0, 0, 0, 0, 1}, {0x204, 1, 0, 0, 0, 1}, {0x205, 0, 0, 0, 0, 1}, {0x206, 0, 0, 0, 0, 1},
+    {0x207, 0, 0, 0, 0, 1}, {0x300, 1, 0, 0, 0, 1}, {0x301, 0, 0, 0, 0, 1}, {0x302, 0, 0, 0, 0, 1},
+    {0x303, 0, 0, 0, 0, 1}, {0x304, 2, 0, 0, 0, 1}, {0x305, 0, 0, 0, 0, 1}, {0x400, 0, 0, 0, 0, 1},
+    {0x401, 0, 0, 0, 0, 1}, {0x402, 0, 0, 0, 0, 1}, {0x403, 0, 0, 0, 0, 1}, {0x404, 1, 0, 0, 0, 1},
+    {0x405, 0, 0, 0, 0, 1}, {0x406, 0, 0, 0, 0, 1}, {0x407, 0, 0, 0, 0, 1}, {0x408, 0, 0, 0, 0, 1},
+    {0x409, 0, 0, 0, 0, 1}, {0x500, 0, 0, 0, 0, 1}, {0x501, 1, 0, 0, 0, 1}, {0x503, 2, 0, 0, 0, 1},
+    {0x504, 0, 0, 0, 0, 1}, {0x505, 0, 0, 0, 0, 1}, {0x506, 0, 0, 0, 0, 1}, {0x507, 0, 0, 0, 0, 1},
+    {0x508, 0, 0, 0, 0, 1}, {0x509, 3, 0, 0, 0, 1}, {0x600, 0, 0, 0, 0, 1}, {0x601, 0, 0, 0, 0, 1},
+    {0x602, 0, 0, 0, 0, 1}, {0x603, 0, 0, 0, 0, 1}, {0x604, 0, 0, 0, 0, 1}, {0x605, 0, 0, 0, 0, 1},
+    {0x606, 0, 0, 0, 0, 1}, {0x607, 2, 0, 0, 0, 1}, {0x608, 0, 0, 0, 0, 1}, {0x700, 0, 0, 0, 0, 1},
+    {0x701, 1, 0, 0, 0, 1}, {0x702, 0, 0, 0, 0, 1}, {0x703, 0, 0, 0, 0, 1}, {0x704, 0, 0, 0, 0, 1},
+    {0x800, 1, 0, 0, 0, 1}, {0x801, 0, 0, 0, 0, 1}, {0x802, 3, 0, 0, 0, 1}, {0x803, 0, 0, 0, 0, 1},
+    {0x804, 0, 0, 0, 0, 1}, {0x805, 0, 0, 0, 0, 1}, {0x806, 2, 0, 0, 0, 1},
+    {0xF00, ROOM_NO_SAVE, 0, 0, 0, 1}, {0xF01, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0xF02, ROOM_NO_SAVE, 0, 0, 0, 1}, {0xF03, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0xF04, ROOM_NO_SAVE, 0, 0, 0, 1}, {0xF05, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0xF06, ROOM_NO_SAVE, 0, 0, 0, 1}, {0xF07, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0xF08, ROOM_NO_SAVE, 0, 0, 0, 1}, {0xF09, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0xF0A, ROOM_NO_SAVE, 0, 0, 0, 1}, {0xF0B, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0xF0C, ROOM_NO_SAVE, 0, 0, 0, 1}, {0xF0D, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0xF0E, ROOM_NO_SAVE, 0, 0, 0, 1}, {0xF0F, ROOM_NO_SAVE, 0, 0, 0, 1},
+    {0xF10, ROOM_NO_SAVE, 0, 0, 0, 1}, {ROOM_NONE, ROOM_NO_SAVE, 0, 0, 0, 0},
+};
+/* GUESS: the name; nothing reads it */
+int SceRoomNum = sizeof(SceRoomTable) / sizeof(SceRoomTable[0]);
 
 static cScenario Scenario;
 cScenario *g_Sce = &Scenario;
@@ -135,7 +183,27 @@ void cScenario::moveBegin() {
     g_ActBtn.move();
 }
 
-INCLUDE_ASM(move__9cScenario);
+void cScenario::move() {
+    checkPlayerDead(this);
+    if (bitCk(Sys.m_Flag58c, 31) || bitCk(Sys.m_Flag5e4, 27) || flagTest(Sys.m_Flag584, 3) || bitCk(Sys.m_StopFlag, 16) ||
+        bitCk(Sys.m_Flag58c, 32)) {
+        return;
+    }
+    cSceTaskManager *task = &m_Task;
+    if (!bitTest(m_Task.m_StopFlag, STOP_PLAYER_DEAD)) {
+        g_SceAt.move();
+        if (m_pRoom->pMoveFunc) {
+            m_pRoom->pMoveFunc();
+        }
+        task->move();
+        checkSkip();
+    } else {
+        if (m_pRoom->pMoveFunc) {
+            m_pRoom->pMoveFunc();
+        }
+        task->move();
+    }
+}
 
 void cScenario::trans() {}
 
@@ -176,9 +244,112 @@ void cScenario::clearTaskWork(int no) {
     }
 }
 
-INCLUDE_ASM(startSoftEvent__9cScenario14eSoftEventType);
+void cScenario::startSoftEvent(eSoftEventType type) {
+    if (++m_SoftEventNum > 1) {
+        return;
+    }
+    m_SoftEventType = type;
+    if (type == SOFT_EVENT_5) {
+        HideModelMgr::g_Singleton.ResetHiddenModels();
+        HideModelMgr::g_Singleton.ClearHiddenModelList();
+    } else {
+        bitOn(Sys.m_Flag5e4[0], 30);
+        bitOn(Sys.m_Flag5e4[0], 6);
+        KeyStop();
+        bitOn(Sys.m_StopFlag[0], 22);
+        bitOn(Sys.m_StopFlag[0], 20);
+        bitOn(Sys.m_StopFlag2, 20);
+        bitOn(Sys.m_StopFlag2, 25);
+        ((pl00 *)Getplayer())->clearActionButton();
+        switch (m_SoftEventType) {
+        case SOFT_EVENT_0:
+        case SOFT_EVENT_1:
+        case SOFT_EVENT_3:
+            bitOn(Sys.m_StopFlag[0], 18);
+            bitOn(Sys.m_Flag5e4[0], 16);
+            bitOn(Sys.m_Flag5e4[0], 26);
+            HideModelMgr::g_Singleton.ResetHiddenModels();
+            HideModelMgr::g_Singleton.ClearHiddenModelList();
+            g_EmManage.setSuspend(true);
+            setOmSuspend(true);
+            SuspendEffObj(true);
+            Getplayer()->setSuspend(true);
+            bitOn(Sys.m_Flag5e4[0], 24);
+            break;
+        case SOFT_EVENT_2:
+            bitOn(Sys.m_StopFlag[0], 18);
+            bitOn(Sys.m_StopFlag[0], 31);
+            bitOn(Sys.m_StopFlag[0], 30);
+            bitOn(Sys.m_StopFlag[0], 29);
+            bitOn(Sys.m_StopFlag[0], 28);
+            bitOn(Sys.m_StopFlag[0], 27);
+            bitOn(Sys.m_StopFlag[0], 26);
+            bitOn(Sys.m_StopFlag[0], 23);
+            break;
+        case SOFT_EVENT_PLAY:
+            bitOn(Sys.m_Flag5e4[0], 19);
+            bitOn(Sys.m_StopFlag[0], 30);
+            bitOn(Sys.m_StopFlag[0], 31);
+            bitOn(Sys.m_StopFlag[0], 29);
+            bitOn(Sys.m_StopFlag[0], 28);
+            bitOn(Sys.m_StopFlag[0], 26);
+            break;
+        case SOFT_EVENT_5:
+            break;
+        }
+    }
+    m_Task.onStopMask(m_Task.m_TaskNo, STOP_SOFT_EVENT);
+    bitOn(m_Task.m_StopFlag, STOP_SOFT_EVENT);
+}
 
-INCLUDE_ASM(endSoftEvent__9cScenario);
+void cScenario::endSoftEvent() {
+    if (m_SoftEventNum <= 0 || --m_SoftEventNum > 0) {
+        return;
+    }
+    bitOff(Sys.m_Flag5e4[0], 30);
+    bitOff(Sys.m_Flag5e4[0], 6);
+    bitOff(Sys.m_StopFlag[0], 25);
+    bitOff(Sys.m_StopFlag[0], 22);
+    bitOff(Sys.m_StopFlag[0], 20);
+    bitOff(Sys.m_StopFlag[0], 18);
+    bitOff(Sys.m_Flag5e4[0], 16);
+    bitOff(Sys.m_Flag5e4[0], 26);
+    bitOff(Sys.m_Flag5e4[0], 24);
+    bitOff(Sys.m_StopFlag2, 20);
+    bitOff(Sys.m_StopFlag[0], 31);
+    bitOff(Sys.m_StopFlag[0], 30);
+    bitOff(Sys.m_StopFlag[0], 29);
+    bitOff(Sys.m_StopFlag[0], 28);
+    bitOff(Sys.m_StopFlag[0], 27);
+    bitOff(Sys.m_StopFlag[0], 26);
+    bitOff(Sys.m_StopFlag[0], 23);
+    switch (m_SoftEventType) {
+    case SOFT_EVENT_0:
+    case SOFT_EVENT_1:
+    case SOFT_EVENT_3:
+        bitOff(Sys.m_StopFlag2, 25);
+        SuspendEffObj(false);
+        resetCam();
+        break;
+    case SOFT_EVENT_2:
+        bitOff(Sys.m_StopFlag2, 25);
+        SuspendEffObj(false);
+        break;
+    case SOFT_EVENT_PLAY:
+        bitOff(Sys.m_Flag5e4[0], 19);
+        ((pl00 *)Getplayer())->reset();
+        resetCam();
+        break;
+    case SOFT_EVENT_5:
+        resetCam();
+        break;
+    }
+    g_EmManage.setSuspend(false);
+    setOmSuspend(false);
+    Getplayer()->setSuspend(false);
+    m_Task.offStopMask(m_Task.m_TaskNo, STOP_SOFT_EVENT);
+    bitOff(m_Task.m_StopFlag, STOP_SOFT_EVENT);
+}
 
 int cScenario::isEventStartOk() {
     if (bitCk(Sys.m_Flag5e4, 30)) {
@@ -243,9 +414,53 @@ void cScenario::execUpCut(u16 mess, const char *cam, bool asTask, u8 noWait, int
     execUpCut(mess, cam ? SearchCameraData(cam) : 0, asTask, noWait, no);
 }
 
-INCLUDE_ASM(execUpCut__9cScenarioUsPUibUci);
+void cScenario::execUpCut(u16 mess, u32 *cam, bool asTask, u8 noWait, int no) {
+    m_UpCutMess = mess;
+    m_pUpCutCam = cam;
+    m_UpCutTask = asTask;
+    m_UpCutNoWait = noWait;
+    if (asTask == true) {
+        do { /* FAKE: the loop that runs once; the number stays in the variable of the parameter */
+            no = taskExec(upCutTask, no);
+        } while (0);
+        m_Task.onStopMask(no, STOP_SOFT_EVENT);
+    } else {
+        upCutTask();
+    }
+}
 
-INCLUDE_ASM(upCutTask__Fv);
+void upCutTask() {
+    bool isCam = false;
+    if (Sce()->m_pUpCutCam) {
+        isCam = true;
+        Sce()->setCam(Sce()->m_pUpCutCam);
+    }
+    bool isMess = false;
+    if (Sce()->m_UpCutMess != cMessage::MESS_NONE) {
+        isMess = true;
+        Sce()->setMess(Sce()->m_UpCutMess);
+    }
+    eSoftEventType type = SOFT_EVENT_1;
+    if (!isCam && isMess == true) {
+        type = SOFT_EVENT_2;
+    } else if (isCam == true && !isMess) {
+        type = SOFT_EVENT_3;
+    }
+    Sce()->startSoftEvent(type);
+    if (isMess == true) {
+        if (Sce()->isUpCutWait()) {
+            Sce()->waitMess();
+        }
+    } else if (isCam) {
+        if (Sce()->isUpCutWait()) {
+            Sce()->waitCam();
+        }
+    }
+    Sce()->endSoftEvent();
+    if (Sce()->m_UpCutTask == true) {
+        Sce()->exit();
+    }
+}
 
 void cScenario::setMess(u32 no) {
     if (m_MessNo != cMessage::MESS_NONE) {
@@ -298,7 +513,68 @@ void cScenario::beginRoomJumpForce(u16 room, const cVec &pos, f32 angY, u8 a, u3
     Door.setJump(room, pos, angY, a, b, c);
 }
 
-INCLUDE_ASM(beginExtraGame__9cScenarioUsRC4cVecf);
+void cScenario::beginExtraGame(u16 room, const cVec &pos, f32 angY) {
+    if (m_IsExtraGame) {
+        return;
+    }
+    g_EmManage.ReleaseEmAll();
+    m_IsExtraGame = 1;
+    m_BackRoomNo = Sys.m_RoomNo;
+    m_BackPos = *Getplayer()->getPos();
+    m_BackAngY = Getplayer()->getRot()->y;
+    execRoomExitFunc();
+    SaveManager()->setCheckPoint(false, 0, 0);
+    bitOn(Sys.m_Flag584, 27);
+    cVec jumpPos(pos);
+    switch (Sys.m_RoomNo) {
+    case 0x105:
+        jumpPos.set(0.0f, 1.05f, 5.5f);
+        room = 0x42;
+        angY = 3.1415927f;
+        break;
+    case 0x102:
+        jumpPos.set(4.8f, 1.6f, 0.0f);
+        room = 0x44;
+        angY = -1.5707964f;
+        break;
+    case 0x300:
+        jumpPos.set(0.0f, 0.0f, 2.0f);
+        room = 0x41;
+        angY = 3.1415927f;
+        break;
+    case 0x404:
+        jumpPos.set(4.8f, 1.6f, 0.0f);
+        room = 0x4C;
+        angY = -1.5707964f;
+        break;
+    case 0x503:
+        jumpPos.set(0.0f, 1.6f, 5.5f);
+        room = 0x43;
+        angY = 3.1415927f;
+        break;
+    case 0x607:
+        jumpPos.set(0.0f, 1.05f, 5.5f);
+        room = 0x40;
+        angY = 3.1415927f;
+        break;
+    case 0x701:
+        jumpPos.set(4.8f, 1.6f, 0.0f);
+        room = 0x4D;
+        angY = -1.5707964f;
+        break;
+    case 0x204:
+        jumpPos.set(0.0f, 41.66f, 5.0f);
+        room = 0x45;
+        angY = 3.1415927f;
+        break;
+    case 0x802:
+        jumpPos.set(0.0f, 41.66f, 5.0f);
+        room = 0x45;
+        angY = 3.1415927f;
+        break;
+    }
+    beginRoomJump(room, jumpPos, angY, 0, 0, 1);
+}
 
 void cScenario::endExtraGame() {
     if (m_IsExtraGame == 1) {

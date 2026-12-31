@@ -40,7 +40,7 @@ const u16 *cMessage::getMessageAddr(u16 no) const {
 
 INCLUDE_ASM(getRubyAddr__C8cMessageUs);
 
-int cMessage::getMessNo(u16 kind, u16 no) {
+u16 cMessage::getMessNo(u16 kind, u16 no) {
     u16 messNo = m_pData[DATA_ROOM]->m_RoomTop + no;
     return messNo | (DATA_ROOM << 12);
 }

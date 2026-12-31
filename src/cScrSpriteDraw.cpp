@@ -15,6 +15,9 @@ enum { DIGIT_MINUS = -1 };
 
 enum { TIM2_FILE_ID = 0x324D4954 }; /* "TIM2" */
 
+static cScrSpriteDraw ScrSpriteDraw;
+cScrSpriteDraw *ScrDraw = &ScrSpriteDraw;
+
 /* a number below zero gives 0 */
 static inline u32 toColor(f32 x) {
     return x < 0.0f ? 0 : ftoi(x);

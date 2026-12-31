@@ -427,7 +427,16 @@ static int execMess(cSceAtUnit *unit, u32 trg) {
     return 1;
 }
 
-INCLUDE_ASM(messTask__FPv);
+void messTask(void *arg) {
+    cSceAtUnit *unit = (cSceAtUnit *)arg;
+    cSceAtUnit::Mess *mess = &unit->m_Mess;
+    u16 no = mess->m_MessNo;
+    if (no < 0x1000) {
+        no = Message->getMessNo(*(u16 *)unit->m_Data, no);
+    }
+    Sce()->execUpCut(no, mess->m_pCam, false, 0, 1);
+    Sce()->exit();
+}
 
 static int exec5(cSceAtUnit *unit, u32 trg) {
     g_SceAt.m_pAt5 = unit;
