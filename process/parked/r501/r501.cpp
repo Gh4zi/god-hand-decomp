@@ -1,9 +1,9 @@
 /* The whole room as a draft. Compile it with `tools/try.py process/parked/r501/r501.cpp --all --image r501`.
    What matches of the room's own functions and does not need the fraction is in src/modules/r501.cpp.
-   EmControlTask (94.6%): the start of the loop over the groups gets one constant 0xFF too few in front of it ($t2 in the game, a second one beside $t4), `no` gets $s4, needs $s2;
-   `no << 2` is computed inside of the loop that waits for the camera, the game does it in front of it ($fp).
-   Excluded for the loop over the groups: for, do, while (1), a comparison by value; `no` declared later.
-   func_00002C50 is the constructor of the five static vectors here (69 instructions, the game 68): the zeros are `sw $zero` in the game, here one register for all five; the three vectors of CannonGame come behind.
+   All scores: 31 December 2026, with -mvu0-use-vf0-vf15 (until config/compiler.json has it: --add " -mvu0-use-vf0-vf15").
+   EmControlTask (500 instructions) matches with that option as it stands here, and only with it. It is not in src/modules/r501.cpp yet: it names BossRoomPos and BossRoomAng, whose constructor is func_00002C50.
+   func_00002C50 is the constructor of the five static vectors here (69 instructions, the game 68; 29%): the zeros are `sw $zero` in the game, here one float register for all five; the three vectors of CannonGame come behind.
+   Solve it first (or a way to name the two vectors in an open file): then both go in, 2,000 and 272 bytes.
    BossControlTask (97.40%, 4 places): only the registers $s5 and $s6 of the addresses of g_CollScr and "High_WAL" are exchanged. The compiler sorts them by a hash of the name of the string, that is by its number:
    with 38 or 39 literals in front of "High_WAL" in the file it matches (tried with 30 and 31 more than src/modules/r501.cpp had), this draft has 19. So the text is right, and the literals of inline functions are missing in front of
    the constructor (texts for debugPrint, probably in CannonGame::game, StateNeutral, StateMove, StateWait). Compile it again after each of these; do not change its text.
@@ -13,7 +13,9 @@
    Excluded: limit, limit2, clamp, clampTo, min(max()) of range.h in 6 forms; / 128.0f. Next: a form in which the limit reads the member again (a reference to it, or an inline for one axis).
    CannonPanel: a function that names its parts by constants keeps &m_Panel in a register ($a1 + 0x28, as in the game), m_pWork[no] with a parameter gives the offset from `this`: use the first for setDamage in game() too.
    Move and MoveScroll match with fpuFraction and fpuRemainder (process/leads/asm_conv_review.md). fpuRemainder is not allowed: they stay as they are. Not looked at: C++ around fpuFraction in its place.
-   EnemyShipTask (56.5%), StateMove (80.8%), StateWait (85.0%), game (36%) were not touched since: begin with the order of the methods of EnemyShip (a method that is called stands behind its caller) and the constructor of Ship, as in UFO. */
+   EnemyShipTask 57.7%, game 36.4%: not touched; begin with the order of the methods of EnemyShip (a method that is called stands behind its caller) and the constructor of Ship, as in UFO.
+   StateWait 92.9% (one instruction too many: `bnel` in place of `bnez` in front of the call of UFO::start, 0x178; there the game writes m_Alpha, m_State, m_RotZ, m_IsRetire; eight orders in start() change nothing).
+   StateMove 81.4%: the game keeps the address of `dir` in one more register ($s4) and has 0x10 more on the stack; without the block around `front` there is one instruction too many. */
 #include <new>
 #include <stl_algobase.h>
 #include "bit.h"
@@ -503,8 +505,8 @@ public:
             ship.m_Alpha += (1.0f - ship.m_Alpha) * 0.1f;
         }
         {
-            cVec front(*(const cVec *)V0011);
             Quaternion rot;
+            cVec front(*(const cVec *)V0011);
             rot.SetVectorRotation(front, dir.normalize());
             rot.GetEulerXYZ(ship.m_Rot);
             ship.m_Rot.y = -ship.m_Rot.y;
@@ -517,8 +519,8 @@ public:
             ship.m_MoveNum++;
             if (ship.m_MoveNum < 6) {
                 ship.setNextTarget();
-                ship.m_State = STATE_MOVE;
                 ship.m_Timer = 30;
+                ship.m_State = STATE_MOVE;
                 ship.m_IsTarget = 1;
                 ship.m_Alpha = 0.0f;
                 ship.m_pUFO->m_ShipZ = ship.m_Pos.z;
@@ -528,8 +530,8 @@ public:
                     }
                 }
             } else {
-                ship.m_State = STATE_END;
                 ship.m_IsEnd = 1;
+                ship.m_State = STATE_END;
             }
         }
     }
