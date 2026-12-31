@@ -847,9 +847,57 @@ f32 cIDBase::getKeyValue(s16 frame, int num, cIDKey *pKey) {
     return pKey[no].value + (pKey[no + 1].value - pKey[no].value) * getKeyRate(frame, no, pKey);
 }
 
-INCLUDE_ASM(getPosCurve__7cIDBasePfT1P7cIDWorkf);
+int cIDBase::getPosCurve(f32 *pX, f32 *pY, cIDWork *pWork, f32 rate) {
+    f32 length[cIDParam::POS_KEY_NUM * 2];
 
-INCLUDE_ASM(getPosLine__7cIDBasePfT1P7cIDWorkf);
+    if (rate > 1.0f) {
+        return 0;
+    }
+    int num = pWork->m_pParam->m_PosNum;
+    int i;
+    f32 to = 0.0f;
+    for (i = 1; i < num - 2; i++) {
+        to = rate * pWork->m_PosLength;
+        length[i] = getDistance(pWork->m_pPos[i], pWork->m_pPos[i + 1]) + length[i - 1];
+        if (length[i] > to) {
+            break;
+        }
+    }
+    if (num >= 4) {
+        f32 t = (to - length[i - 1]) / (length[i] - length[i - 1]);
+        cIDPoint *p = pWork->m_pPos;
+        *pX = ESLib::ESCatMullRom(t, p[i - 1].x, p[i].x, p[i + 1].x, p[i + 2].x);
+        *pY = ESLib::ESCatMullRom(t, p[i - 1].y, p[i].y, p[i + 1].y, p[i + 2].y);
+        return 1;
+    }
+    return 0;
+}
+
+int cIDBase::getPosLine(f32 *pX, f32 *pY, cIDWork *pWork, f32 rate) {
+    f32 length[cIDParam::POS_KEY_NUM * 2];
+
+    if (rate > 1.0f) {
+        return 0;
+    }
+    int num = pWork->m_pParam->m_PosNum;
+    int i;
+    f32 to = 0.0f;
+    for (i = 1; i < num - 2; i++) {
+        to = rate * pWork->m_PosLength;
+        length[i] = getDistance(pWork->m_pPos[i], pWork->m_pPos[i + 1]) + length[i - 1];
+        if (length[i] > to) {
+            break;
+        }
+    }
+    if (num >= 4) {
+        f32 t = (to - length[i - 1]) / (length[i] - length[i - 1]);
+        cIDPoint *p = pWork->m_pPos;
+        *pX = p[i].x + (p[i + 1].x - p[i].x) * t;
+        *pY = p[i].y + (p[i + 1].y - p[i].y) * t;
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM(restartWorkAnim__7cIDBaseP7cIDWorkUs);
 

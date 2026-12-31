@@ -4,7 +4,8 @@
    2. pos gets $s6 only with 32 or more uses (5 * 32 / 1114; the plain text has 29 = 104, the address of the second temporary 113.5; tools/lreg.py).
       In this version two uses come from `p` at `y += 1.2f` and in the last loop; exactly these are wrong: the game reads 0x34($sp) there and makes sp + 0x30 anew.
    So wanted: three more uses of pos (one inside the loop over the lines counts two) that leave no code, with `pos[0].y += 1.2f` and isHitLine(.., pos, ..).
-   Excluded for that: getters, references, a wrapper of ChkLine, pairs, i + i or a local for the number of the point; p[1] to p[9] (78%). */
+   Excluded for that: getters, references, a wrapper of ChkLine, pairs, i + i or a local for the number of the point; p[1] to p[9] (78%).
+   31 December 2026: the option -mvu0-use-vf0-vf15 changes nothing; 48 mixtures of p and pos were compared with it, none is better than this one. */
 static inline bool isHideOm(cOmBase *p) { return bitTest(p->m_OmFlag, cOmBase::OM_FLAG_HIDE); }
 static inline bool isHit(cGameObj *p, cVec *v, int n) { return p->m_Box.isHitLine(p->m_Mtx, v, n); }
 void HideModelMgr::move() {

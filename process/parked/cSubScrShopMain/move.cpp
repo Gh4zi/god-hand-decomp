@@ -1,12 +1,4 @@
-/* 94.66%, 485 of 487 instructions (tools/try.py). Only the third loop (the items) is open; all other registers follow from it.
-   Solved: the 34 stays in $fp because it comes from an inline function that returns int (life 3). The 1 of `getShopItem(need) == 1` needs the same (getHave(), then it is moved out, too).
-   Left: the game reads m_NeedNo with an address of its own, lui / addiu ShopItemTbl + 4, addu with i * 28, as moveItem does behind a label; ours takes it from the address of the table. For that the first pass of
-   cse has to see the end of a block (a label that is used) between the test of m_No and this read. With `int need` read first and then isNeed(need) the rest of the block has the game's form (89.9%);
-   the member function isNeed() here reads 4($s3) and is better only by the score.
-   No label came from: the test as switch, bool / int inline functions with one or two returns, an empty if, for (;;) { break; }, do { } while (0) around each of the statements. Next: a test of i against SHOP_ITEM_NUM
-   inside an inline function that moveItem uses, too. */
-static inline int getNone() { return SHOP_ITEM::NO_NONE; }
-static inline bool isHave(int no) { return CoreSave.getShopItem(no) == 1; }
+/* MATCH with the option -mvu0-use-vf0-vf15 (process/leads/vu0_option.md): goes into the source as soon as the option is in the build. */
 void cSubScrShopMain::move() {
     int i;
     bitOnTop(&Sys.m_StopFlag2, 0);
@@ -41,20 +33,24 @@ void cSubScrShopMain::move() {
     }
     m_CommandNum = 0;
     for (i = 0; i < SHOP_COMMAND_NUM; i++) {
-        if (ShopCommandTbl[i].m_Stage != -1 && (ShopCommandTbl[i].m_Stage < CoreSave.getNextStage() || CoreSave.getClearNum())) {
-            m_CommandNum++;
+        if (ShopCommandTbl[i].m_Stage != -1) {
+            if (ShopCommandTbl[i].m_Stage < CoreSave.getNextStage()) {
+                m_CommandNum++;
+            } else if (CoreSave.getClearNum()) {
+                m_CommandNum++;
+            }
         }
     }
     m_ItemNum = 0;
     for (i = 0; i < SHOP_ITEM_NUM; i++) {
         ItemNo = i;
-        if (ShopItemTbl[i].m_No == getNone()) {
+        if (ShopItemTbl[i].m_No == SHOP_ITEM::NO_NONE) {
             continue;
         }
         int need = ShopItemTbl[i].m_NeedNo;
-        if (ShopItemTbl[i].isNeed()) {
+        if (isNeed(need)) {
             if (ShopItemTbl[i].m_Stage < CoreSave.getNextStage() || CoreSave.getClearNum()) {
-                if (isHave(need) && ShopItemTbl[i].m_NameNo != ShopItemTbl[need].m_NameNo
+                if (CoreSave.getShopItem(need) == 1 && ShopItemTbl[i].m_NameNo != ShopItemTbl[need].m_NameNo
                     && ShopItemTbl[i].m_Difficulty >= CoreSave.getGameDifficulty()) {
                     m_ItemNum++;
                 }

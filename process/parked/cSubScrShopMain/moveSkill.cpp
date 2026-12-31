@@ -5,7 +5,11 @@
    Not better: the first loop's i at the top, two names, one i for both (83%). The permuter (5 minutes) found nothing beyond this.
    The game's order needs a table of 369 (734 to 737 instructions) with r420 at 349 or lower, or of 379 (754 to 757) with r420 at 543 or higher, or of 389 (774 to 777) with r420 at 553 or higher.
    Measured: a bitOnTop / bitOffTop written out: -10 numbers, +0 instructions; hide() as bitOn(flag, 27): +3 numbers; a helper for the help text (two stores): +5 instructions, but
-   other code; getNum() / m_Num, getSubScr() / SubScr: nothing. Next: helpers in front of the loops that give more numbers and few instructions */
+   other code; getNum() / m_Num, getSubScr() / SubScr: nothing. Next: helpers in front of the loops that give more numbers and few instructions
+   31 December 2026: the option -mvu0-use-vf0-vf15 changes nothing here. move() of this class was solved by code written in both arms, `if (A) { n++; } else if (B) { n++; }` for `if (A || B) { n++; }`
+   (4 instructions more in front of gcse). The same kind is wanted here: 8 to 11 or 28 to 31 instructions more that are joined later (now 746 with the i as in this version).
+   Measured: hide() for bitOn(.., HIDE_NO) 92.6%; the two tests for the mark "new" as one `||` 729 instructions, 91.0%; the block at the end (SubscreenMotSet) in two arms 790, 96.9%;
+   DataSort_SortNo() in each case 751, 96.9%; without effect: the place of `if (pData)`, `continue` or else, --x in the test, int j. */
 void cSubScrShopMain::moveSkill() {
     SKILL_DATA *pData;
     u16 i;

@@ -53,3 +53,5 @@
   Constants: 0x41fe50 {19, 148, 278, 407} (x of the menu), 0x41fe60 {85, 117, 150, 183, 216, 249} (y of the lines), 0x41fe78 {62, 186} (yes / no); 0x3bd9ec s32: a counter that lies in the data.
   In `open` and `close` still without a name: 0x2d9778 and 0x2d98a0, two functions of `World_light_work` (the light of the sub screen on and off).
 - The drafts come with `process/tools/draft.py --unit cSubScrShopMain` once the members stand in the header.
+- `cSubScrShopMain::move` is ready in `process/parked/cSubScrShopMain/move.cpp`: MATCH with the option of `vu0_option.md` only, with the plain text of the third loop. Places on the stack that are exchanged come from the
+  table of gcse: `if (A) { n++; } else if (B) { n++; }` in place of `||` is joined later but counts 4 instructions there. Try that on `moveSkill`, `cSubScrWaza::move` and `cSubScrMenu::move` (both unchanged by the option alone).
