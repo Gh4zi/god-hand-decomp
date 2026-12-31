@@ -7,6 +7,7 @@ Conditional moves: flow.md. Constants in and out of loops: loops.md. Packets and
 - A single pointer in a local is stored to the stack and loaded again after each call, though nobody takes its address -> a small class around the pointer with a destructor of its own, `~cFoo() {}`
   (a type with a destructor never lives in a register). Without the destructor the frame is 0x10 too small. Example: `cMeshData`, `cMeshPart` in `mesh.h`.
 - A member is loaded again after a store in the game, ours keeps it -> the store or load goes through a reference or pointer: `flagOn(work->m_Flag, bit)`, `setAdr(m_Data, x)`, an inline getter with `u8 *p`.
+- A member is loaded again behind an `if` though nothing could have changed it, ours keeps the value of the tests before -> a block of `cse` ended there: the lines in front stand in an inline function (`do { } while (0);` as a test shows it).
   Two `|=` on one flag word that load the pointer twice are two calls of such an inline.
 - **A stack local is loaded again after a store -> an expression or the local was passed to an inline function by reference**: `const f32 &`, `T &out`. Without the reference the compiler keeps the register.
 - A member keeps its register over a branch where ours loads it again -> a local: `u8 no = m_No;`. The last use through the member if the game loads it there again.

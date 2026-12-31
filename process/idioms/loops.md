@@ -49,6 +49,7 @@ Do not leave senseless code (`size++; size--;`, results nobody reads) as the ans
 - A constant stays inside in the game, ours takes it out: too many instructions are missing, or it is a variable set inside the body and used in another block:
   `int closed = 2; if (flag) { if (p->getStatus() == closed) ..`. Set in the branch, or as a plain number, it moves out.
 - A constant is taken out in the game: a local at the top of the body, `float ofs = 1792.0f;`; two uses by `if (a) { X } else if (b) { X }` in place of `||`.
+- Two limits compared in the last lines of a loop, one pair of `slt` turned round -> the far limits are locals in front of all tests (`int maxX = ..; int maxY = ..;`), the near ones are written out (`calcCornerFlat`).
 - One constant in two registers for an `int` compare and a byte store is what the build's compiler does by itself. Write the plain form with literals.
 - An invariant part (`row * 8`) is computed in front in the game, inside in ours -> a variable as the first line of the body; `(w / 2)` written out at each use, also in the condition,
   gives `srl v0; daddu a3,v0` in front.

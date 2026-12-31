@@ -61,7 +61,7 @@
   `espEmitter.cpp` has the same pool loops as `espWork.cpp` (0x3005d8 to 0x300e30); copy them: `getEsp(i)` inline, `if (used && !kill && !old) { pointer; if (..) ..; }`, removed ones with the bits in the same order.
 - `cEspVecPool` (`espSys.h`, 0x306d18 to 0x307060): read and declared, not written yet. `espSys::m_IsInArea` is set by `checkArea` (0x305c20).
 - 0x2fa350 (`addFrameRate`) and 0x2fa3e0 belong to `effEvent`, see `process/leads/asm_conv/effEvent.cpp`.
-- `espEmitter.cpp`: all but `PullEmitter` (57.9%, only constants that the game takes out of the loop) and `espBase::init` (99.11%), both in `process/parked/espEmitter/`; each head says what is stuck. `EST_DATA` is read as a whole there: `EST_EMITTER` (0x198) is the movement of the emitter. `if`s in a row, not `switch`, on `m_Axis`.
+- `espEmitter.cpp`: all but `PullEmitter` (57.9%, only constants that the game takes out of the loop) and `espBase::init` (99.75%), both in `process/parked/espEmitter/`; each head says what is stuck. `EST_DATA` is read as a whole there: `EST_EMITTER` (0x198) is the movement of the emitter. `if`s in a row, not `switch`, on `m_Axis`.
   Found there: the block that puts an emitter on its part stands written out in `Move`, `getMakeNum` and `init`; as an inline function the addresses of its matrices are made anew for each call. `cParts *p = pObj->getParts(no); pParts = p;` in the arm that calls it,
   `pParts = pObj` in the other one. `checkFlag(FLAG_END)` as a method: the constant lives one instruction longer and leaves the loop.
 - The leftovers of the game behind `__tf7espBase` show inline setters of `espBase` that are not in its header yet: `m_PatCols` (`sb 0x245`), `m_PivotX`, `m_ScaleAdd`, `m_SpeedZ`, `m_RotSpeed`, `m_OwnerId`, eight or more that end with a store to `m_Flag`
@@ -84,8 +84,11 @@
 - For `Trans` of `espStrip`, found in `esp03::Trans` (66 to 94% with them): a variable that lies on the stack and is only written in one loop is one variable for both loops; an index that the game multiplies in each pass
   (`madd`) is a local set at the top of the body (`u32 p = j * 6 + first;`); `do { } while (0)` around the two TEX0 lines ends a part of the schedule there. Each `getParts()` with its `getWorldTranslation()` written out in both arms.
 - `esp37`: `.rodata` 0x10 bytes short with everything matched = `#include <new>` first.
-- **`espWork.cpp`**: open are `addScreenCopy` (0x2fa620, 1,008 bytes, not begun: `m2c` gives a readable draft; a packet of 0x3C0 bytes, strips of 64 points width), `draw`, `calcCorner`, `calcCornerFlat`, `TransEsp`, `stepColor`, `detach`
-  (all with a complete text in `process/parked/espWork/`). `espEmitter` and the three wrong leftovers were not begun in that session.
+- **`espWork.cpp`**: open are `addScreenCopy` (0x2fa620, 1,008 bytes, not begun: `m2c` gives a readable draft; a packet of 0x3C0 bytes, strips of 64 points width), `draw` (98.31%), `calcCorner` (98.59%), `TransEsp`, `stepColor`, `detach`
+  (all with a complete text in `process/parked/espWork/`; the three wrong leftovers are not begun).
+- **For the drawing functions of `esp18`, `esp08`, `esp07`, `esp01`** (found in `calcCorner` and `draw`, not carried over yet): `m_Flag` loaded again behind the turning of the pivots = the turning is an inline function;
+  1.0f and 0.0f in saved registers during a loop = the argument of an inline function or a local; alpha: `if (m_pObj) { if (!isFlag(FLAG_OWN_ALPHA)) { .. } else { color.a *= rate; } } else { color.a *= rate; }`.
+  The end (closing tag, ZBUF, FRAME, `addOt`) is the same open place in `esp01::draw`, `esp08::draw` and `espBase::draw`: solve it once; the nearest forms stand in the head of `process/parked/espWork/draw__7espBase.cpp`.
 - The test of a place on the screen in all four functions of `espWork.cpp`: `if (z < 0) return -1; int x = place[0]; int y = place[1]; if (x < 0xA0 || x > 0xFF60) return -1; if (y ..) return -1;`: x and y are read before the
   first test (`lw` in the slot of its branch). Try the same in the other pictures (`esp07`, `esp08`, `esp18`, `esp31`).
 - `MtxApply(point, mtx.m, origin)` (`mtx.h`) in place of `sceVu0ApplyMatrix`: the address on the stack is made again further below (`calcDepthOffset`: 91% -> match).

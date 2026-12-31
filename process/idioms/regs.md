@@ -91,6 +91,7 @@ So ask for each wrong register: does the value live in one block or in the whole
 - **`lw $a0; beqz $a0; move $s0, $a0` where ours loads $s0 and copies to $a0, or $v1 in place of $v0 in one `case`**: the variable is declared once at the top of the
   function and several `case`s set it (`pl01 *pJacket;`), not one variable per block. Solved three functions of `cEventActor` that the permuter could not.
 - The game copies a loaded pointer (`lw v0,..; daddu a1,v0`) and uses the copy much later, ours loads the member again -> `gcse` keeps a value only if no call stands in front of the load in its block. A test without an effect ended that
+- `li $s6,1` in front of a test and used far below in `bne` -> the test calls an inline function with `if (..) { return 1; } return 0;`: `cse` keeps its 1 for the later comparison (`espBase::init`).
   block in the source: `ang = Turn_dest(..); ang = absF(ang);` with `ang` not used (nothing of it is left in the code; `cEm00::ckDamageEm75`).
 - `addiu a1,sp,X` anew for each call, ours keeps the address of the local in a saved register -> each use through an inline function with a reference parameter that hands on `m.m` / `v.v`; a conversion operator
   or one direct call with the local makes the register again (`MtxInitUnit`, `MtxRotVec`, `MtxMul` of `mtx.h`).

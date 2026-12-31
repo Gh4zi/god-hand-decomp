@@ -1,8 +1,9 @@
-/* 99.11%, the lengths are equal (it needs the header with (u32)FLAG_CAMERA_ROT in setCameraRot). Left:
-   - 0x544: m_PatPicNo gets $v1, needs $a0, and the comparison takes it, not its copy (`no < ..`, `!(no < ..)`, `picNo >= ..` tried);
-   - 0xBE0: the address of m_RandSeed for frand(min, max) of X and Y stands behind the two mov.s, in the slot of jal (a member function around frand and max before min: no change);
-   - 0xD38: the constant 1 for `field_0x141 == 1` is loaded in front of the first test of FLAG2_ORBIT and kept in $s6. No loop is there. `switch` makes it worse, an `int` local does nothing.
-     Next: a variable that is 1 there and used in the comparison. The rest (0xF08) follows from it. */
+/* 99.75%, the lengths are equal. One thing is left, at 0xBD4 and 0xC04: in the arms for X and Y of FLAG_TRANS_RAND_.. the game sets $f12 and $f13 first and the address of m_RandSeed in the slot of the jal,
+   ours the address first. In the arm for Z both do it like the game, because min and max die there (the scheduler takes the instruction that frees a register first): so in the game the `mov.s` of X and Y
+   free something too, that is, min and max are copied once more in front of each call and the copy lives until the scheduling.
+   Excluded: inline functions with values, references, another order of the arguments, the seed as a pointer or a reference, locals in each arm, min and max read anew in each arm, permute.py (6 minutes, 3200 versions).
+   Solved: the constant 1 in $s6 comes from an inline function with `if (..) { return 1; } return 0;` around the FIRST test of FLAG2_ORBIT only (not the second);
+   `if (no >= 0 && no < cols * rows) { picNo = no; }` with the member itself gives the registers of the picture number. */
 #include <new>
 #include <string.h>
 #include "espEmitter.h"
@@ -58,6 +59,7 @@ inline espEmitter *createEmitter(void *pBuf, u8 id) {
     return pEmitter;
 }
 
+inline int isFlagSet(u32 f, u32 b) { if (f & b) { return 1; } return 0; }
 void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int effId, cObj *pObj, cObj *pOwner, int ownerId, int paramFlag, int dataType,
                    int emitterFlag, u32 seed, u16 endFrame) {
     int isMirror = isFlagOn(pParam->m_Flag, 0x80);
@@ -137,12 +139,8 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
     if (pEst->m_Flag & EST_DATA::FLAG_PIC_RAND) {
         picNo = irand(&m_RandSeed) % (u32)(pEst->m_PatCols * pEst->m_PatRows);
     } else {
-        int no = pEst->m_PatPicNo;
-        if (no >= 0) {
-            picNo = no;
-            if (picNo >= pEst->m_PatCols * pEst->m_PatRows) {
-                picNo = 0;
-            }
+        if (pEst->m_PatPicNo >= 0 && pEst->m_PatPicNo < pEst->m_PatCols * pEst->m_PatRows) {
+            picNo = pEst->m_PatPicNo;
         }
     }
     m_PatPicNo = picNo;
@@ -302,7 +300,7 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
         }
         trans *= 1.0f / pParam->field_0x40;
     }
-    if (pEst->m_Flag2 & EST_DATA::FLAG2_ORBIT) {
+    if (isFlagSet(pEst->m_Flag2, EST_DATA::FLAG2_ORBIT)) {
         m_OrbitAng[0] = m_OrbitAng[1] = m_OrbitAng[2] = (pEst->m_OrbitAng + pEst->m_OrbitAngRand * fRand1_1(&m_RandSeed)) * (PI / 100.0f);
         m_OrbitScale = pEst->m_OrbitScaleRand * 0.01f * fRand1_1(&m_RandSeed) + 1.0f;
         m_OrbitSpeedRate = pEst->m_OrbitSpeedRand * 0.0001f * fRand1_1(&m_RandSeed) + 0.01f;
@@ -462,3 +460,4 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
         }
     }
 }
+

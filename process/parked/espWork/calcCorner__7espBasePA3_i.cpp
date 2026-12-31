@@ -1,16 +1,27 @@
-/* 92.6%, 497 instructions for 498; order, branches and frame are right. Two things are open:
-   1. The second loop: the game takes 1.0f and 0.0f out of it ($f21, $f23), ours leaves them in. tools/loops.py: the loop has 68 instructions in the second run and both constants have life 1,
-      so the loop has to be a few instructions shorter (0x800 and the addresses of DISPLAY_W.. must stay in). Excluded: q or the depth as a local, `if (..) left++`, `* 16`, do while, pointer to g_EspCornerQ[i], MtxApply.
-   2. m_Flag is loaded again for the test of FLAG_BIT_200, behind the stores to `size`; ours keeps the value of the two tests before it. Excluded: checkFlag, size as sceVu0FVECTOR, a local for the test. */
-/* Needs in espWork.cpp: cCamera.h, display.h, fpu.h, gp.h, mtx.h, texture.h, the texts below. */
-/* set in front of each use */
+/* 98.59%, 498 instructions for 498. Needs `static` for the four arrays below.
+   Open: 1. in front of the second loop `mov.s $f21,$f20` (1.0f, taken out of the loop) stands two instructions too early: ours is taken out by the first run of loop.c, in front of the address of g_EspCornerQ;
+   the game has it behind that address. 2. the second loop: `x < (0x800 - DISPLAY_W / 2) << 4`: with the plain text 0x800 is loaded too early and all registers of the block change (96.6%);
+   `-(DISPLAY_W / 2) + 0x800` puts them right but gives `negu; addiu` for `li; subu`. All orders of the four tests and all limits as locals are excluded for the second loop.
+   Solved: m_Flag is loaded again for FLAG_BIT_200 when the two pivots are turned in an inline function (its end ends the block of cse); 1.0f and 0.0f leave the second loop when they are values with a life of
+   more than one instruction: an argument of an inline function, or a local. The same inline function may help esp18::Trans, esp08, esp01, draw. */
+static sceVu0FVECTOR s_Center;
+static sceVu0FVECTOR s_Origin;
+static sceVu0FVECTOR s_Place[4];
+static sceVu0IVECTOR s_Corner[4]; /* the place of each corner on the screen */
 
-extern sceVu0FVECTOR s_Center;
-extern sceVu0FVECTOR s_Origin;
-extern sceVu0FVECTOR s_Place[4];
-extern sceVu0IVECTOR s_Corner[4]; /* the place of each corner on the screen */
+inline f32 divide(f32 a, f32 b) { return a / b; }
 
-int espBase::calcCorner(sceVu0IVECTOR *pCorner) {
+inline void flipPivot(int flag, f32 &x, f32 &y) {
+    if (flag & espBase::FLAG_FLIP_S) {
+        x = 1.0f - x;
+    }
+    if (flag & espBase::FLAG_FLIP_T) {
+        y = 1.0f - y;
+    }
+}
+
+int espBase::calcCorner(sceVu0IVECTOR *pCorner)
+{
     int z;
     f32 offset;
     cMatrix mtx;
@@ -59,12 +70,7 @@ int espBase::calcCorner(sceVu0IVECTOR *pCorner) {
     }
     f32 pivotX = m_PivotX;
     f32 pivotY = m_PivotY;
-    if (m_Flag & FLAG_FLIP_S) {
-        pivotX = 1.0f - pivotX;
-    }
-    if (m_Flag & FLAG_FLIP_T) {
-        pivotY = 1.0f - pivotY;
-    }
+    flipPivot(m_Flag, pivotX, pivotY);
     cVec size(m_WidthRate, 1.0f, 0.0f);
     if (m_Flag & FLAG_BIT_200) {
         s_Origin[0] = 0.0f;
@@ -170,10 +176,11 @@ int espBase::calcCorner(sceVu0IVECTOR *pCorner) {
         for (int i = 0; i < 4; i++) {
             sceVu0FVECTOR point;
             sceVu0ApplyMatrix(point, mtx, place[i]);
-            g_EspCornerQ[i] = 1.0f / point[3];
+            g_EspCornerQ[i] = divide(1.0f, point[3]);
             sceVu0ScaleVector(point, point, g_EspCornerQ[i]);
             sceVu0FTOI4Vector(pCorner[i], point);
-            if (m_DepthOffset != 0.0f) {
+            f32 zero = 0.0f;
+            if (m_DepthOffset != zero) {
                 pCorner[i][2] += (int)offset;
             }
             if (pCorner[i][2] < 0) {
@@ -187,7 +194,7 @@ int espBase::calcCorner(sceVu0IVECTOR *pCorner) {
             if (y < 0xA0 || y > 0xFF60) {
                 return -1;
             }
-            left += x < (0x800 - DISPLAY_W / 2) << 4;
+            left += x < (-(DISPLAY_W / 2) + 0x800) << 4;
             right += x > (0x800 - DISPLAY_W / 2 + DISPLAY_W) << 4;
             top += y < DISPLAY_TOP << 4;
             bottom += y > (DISPLAY_TOP + DISPLAY_H) << 4;
