@@ -1,1 +1,10 @@
 image,addr,unit,name
+main,0x133948,cCollisionScroll,sortMinMax
+main,0x1f7df8,cArea,capVu0Length
+main,0x1f7e48,cArea,capVu0LengthAB
+main,0x1f7e80,cArea,capVu0MagnitudeXZ
+main,0x1f7eb0,cArea,capVu0MagnitudeSqXZ
+main,0x1f7ed8,cArea,capVu0AddVectorXYZ
+main,0x1f8350,cArea,capVu0ApplyMatrixXYZ
+main,0x2a38e8,classCFILTER_TAG,ApplyMatrixClip
+main,0x2a3930,classCFILTER_TAG,ApplyMatrixClipNext

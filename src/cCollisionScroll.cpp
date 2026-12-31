@@ -1426,4 +1426,14 @@ static void drawFace(const cVec *pPos, int isQuad, u32 color) {
     }
 }
 
-INCLUDE_INLINE(sortMinMax__16cCollisionScrollR4cVecT1, 32);
+inline void cCollisionScroll::sortMinMax(cVec &min, cVec &max) {
+    __asm__ __volatile__(
+        "lqc2 $vf4, 0(%0)\n"
+        "lqc2 $vf5, 0(%1)\n"
+        "vmini.xyzw $vf6, $vf4, $vf5\n"
+        "vmax.xyzw $vf7, $vf4, $vf5\n"
+        "sqc2 $vf6, 0(%0)\n"
+        "sqc2 $vf7, 0(%1)"
+        :
+        : "r"(&min), "r"(&max));
+}

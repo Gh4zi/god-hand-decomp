@@ -1,7 +1,6 @@
 #include "cCollisionSolid.h"
 #include "bit.h"
 #include "cSubScr.h"
-#include "include_asm.h"
 #include "libvu0.h"
 
 cCollisionSolid::cCollisionSolid() : m_Flag(0) {
@@ -50,7 +49,28 @@ void cCollisionSolidCapsule::draw(int color) {
 cCollisionSolidBox::~cCollisionSolidBox() {
 }
 
-INCLUDE_ASM(update__18cCollisionSolidBox);
+void cCollisionSolidBox::update() {
+    cMatrix world;
+    world.setUnit();
+    world.m[3][0] = m_Offset.x;
+    world.m[3][1] = m_Offset.y;
+    world.m[3][2] = m_Offset.z;
+    vu0MulMatrix(world, *m_pMtx, world);
+    for (int i = 0; i < CORNER_NUM; i++) {
+        sceVu0ApplyMatrix(m_WorldCorner[i].v, world.m, m_Corner[i].v);
+    }
+    sceVu0ApplyMatrix(m_Obb.m_Center, *m_pMtx, m_Offset);
+    cMatrix mtx(*m_pMtx);
+    sceVu0CopyMatrix(m_Obb.m_Rot, mtx);
+    m_Obb.m_Half = m_Size;
+    m_Min.x = m_Obb.m_Center.x - m_Radius;
+    m_Min.y = m_Obb.m_Center.y - m_Radius;
+    m_Min.z = m_Obb.m_Center.z - m_Radius;
+    m_Max.x = m_Obb.m_Center.x + m_Radius;
+    m_Max.y = m_Obb.m_Center.y + m_Radius;
+    m_Max.z = m_Obb.m_Center.z + m_Radius;
+    bitOff(m_Flag, FLAG_HIT);
+}
 
 void cCollisionSolidBox::draw(int color) {
     cVec line[2];

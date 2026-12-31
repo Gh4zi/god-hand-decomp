@@ -358,6 +358,10 @@ def landed():
     os.chmod(os.path.join(repo, "tools/push.sh"), 0o755)
     for n in ("README.md", ".gitattributes", "config/compiler.json", "config/functions.csv", "config/vector_functions.csv"):
         shutil.copy(os.path.join(ROOT, n), put(repo, n, "") and os.path.join(repo, n))
+    import check_rules
+    for u in sorted({os.path.splitext(os.path.basename(p))[0] for p, _ in check_rules.WHOLE.values()}):
+        if os.path.exists(os.path.join(ROOT, "config", "symbols", u + ".csv")):
+            put(repo, "config/symbols/%s.csv" % u, tree_read(os.path.join(ROOT, "config", "symbols", u + ".csv")).decode())
     put(repo, "config/symbols.csv", "image,addr,name\n" + "".join("main,0x%x,name%d\n" % (i, i) for i in range(16, 24)))
     put(repo, "src/u.cpp", '#include "a.h"\n\n' + "".join("/* %s */\n" % x for x in ("one", "two", "three", "four")))
     put(repo, "include/a.h", "struct A {\n    int a;\n};\n")
@@ -1861,26 +1865,28 @@ INCLUDE_ASM("asm/em10", setFindPL__5cEm10);
         sample = {"HALF": ("include/vu0x.h", 'asm("lwc1 $f4, 0(%1)\\n"\n "mul.s $f4, $f4, $f4\\n"\n "swc1 $f4, 4(%0)" : : "r"(a), "r"(b) : "$f4", "memory")')}
         real, R.ORDINARY = R.ORDINARY, {**sample, **R.ORDINARY}
         for name, (rel, stmt) in sorted(R.ORDINARY.items()):
-            made = "#define %s(x) %s\n" if name == "MAKE_ABS" else "inline void %s(int p)\n{\n    %s;\n}\n"
+            made = "#define %s(x) %s\n" if name in R.MACROS else "inline void %s(int p)\n{\n    %s;\n}\n"
             text = made % (name, stmt)
             other = "include/y.h"                             # not vu0*.h: there every vector helper is allowed
             cases = [("the text of the list", rel, text, ""),
                      ("one changed operand", rel, re.sub(r'(%\d|\$v?f?\d+), ', "$2, ", text, count=1), "another text"),
-                     ("one more instruction", rel, text.replace('" :', '\\naddu $2, $3, $4" :', 1), "another text"),
+                     ("one more instruction", rel, re.sub(r'"(?=\s*:|\))', r'\\naddu $2, $3, $4"', text, count=1), "another text"),
                      ("other constraints", rel, text.replace(' : "', ' : "m"(q), "', 1), "another text"),
                      ("another name", rel, text.replace(name, "Another"), ""),
                      ("another header", other, text, ""),
                      ("a source file", "src/u.cpp", text, "")]
-            if name != "MAKE_ABS":
+            if " : " not in stmt:                             # it has no operands
+                cases = [c for c in cases if c[0] not in ("one changed operand", "other constraints")]
+            if name not in R.MACROS:
                 cases += [("not inline", rel, text.replace("inline ", ""), "not an inline"),
                           ("a second statement", rel, text.replace(";\n}", ";\n    %s;\n}" % stmt), "a second asm")]
             else:
-                cases += [("a macro with more", rel, text.replace("(x) asm", "(x) y; asm"), "outside"),
+                cases += [("a macro with more", rel, re.sub(r"\(x\) (?=(?:__)?asm)", "(x) y; ", text), "outside"),
                           ("a macro with more behind", rel, text.replace("\n", "; y\n"), "outside")]
             if name in real:
                 with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
                     t = f.read()
-                k = t.index("#define %s(" % name if name == "MAKE_ABS" else " %s(" % name)
+                k = t.index("#define %s(" % name if name in R.MACROS else " %s(" % name)
                 cases += [("the header itself", rel, t, ""),
                           ("a second one behind it in the header", rel, t.replace("\n#endif", "\ninline void f() {\n    asm(\"nop\");\n}\n\n#endif", 1), "")]
                 check("check_rules.py: %s stands in %s" % (name, rel), k > 0)
@@ -1908,11 +1914,11 @@ INCLUDE_ASM("asm/em10", setFindPL__5cEm10);
             for what, r, x, want in (
                     ("the text of the source", rel, text, ""),
                     ("other white space", rel, text.replace("\n    ", "\n\t"), ""),
-                    ("one changed register", rel, re.sub(r"\$vf[1-9]\b", "$vf31", text, count=1), "another text"),
-                    ("one more instruction", rel, text.replace('__asm__ volatile("', '__asm__ volatile("addu $2, $3, $4\\n"\n"', 1), "another text"),
-                    ("one instruction less", rel, re.sub(r'(volatile\()"[^"]*"\s*', r"\1", text, count=1), "another text"),
+                    ("one changed register", rel, re.sub(r"\$(?:vf|f)?\d+\b|0b\b", "$vf31", text, count=1), "another text"),
+                    ("one more instruction", rel, re.sub(r'(__volatile__\(\s*)"', r'\1"addu $2, $3, $4\\\\n"\n"', text, count=1), "another text"),
+                    ("one instruction less", rel, re.sub(r'(__volatile__\(\s*)"[^"]*"\s*', r"\1", text, count=1), "another text"),
                     ("another clobber", rel, text.replace(");", ', "memory");', 1), "another text"),
-                    ("without volatile", rel, text.replace(" volatile", "", 1), "another text"),
+                    ("without volatile", rel, text.replace(" __volatile__", "", 1), "another text"),
                     ("a name that is not listed", rel, text.replace(name + "(", "Another("), "include/vu0"),
                     ("another file", "src/u.cpp", text, "include/vu0"),
                     ("a file of the modules with the same name", rel.replace("src/", "src/modules/"), text, "include/vu0"),

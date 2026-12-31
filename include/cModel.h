@@ -81,10 +81,11 @@ public:
         MODEL_CLIP_OFF = 0x10000, /* isClip is always false */
         MODEL_2000 = 0x2000,
         MODEL_40000 = 0x40000,
-        MODEL_80000 = 0x80000,   /* the colour of the surroundings does not count */
+        MODEL_80000 = 0x80000,   /* the colour of the surroundings does not count; seen by a camera of its own, m_RotAdd is the place in the picture */
         MODEL_200000 = 0x200000,
         MODEL_EXTRA_TEX = 0x400000, /* drawn with the textures of cSys::m_pExtraTex */
-        MODEL_800000 = 0x800000  /* a mesh with weights: only the colour of the light, one without: also its three directions */
+        MODEL_800000 = 0x800000, /* a mesh with weights: only the colour of the light, one without: also its three directions */
+        MODEL_1000000 = 0x1000000 /* the same camera further away, with m_LocalMtx in front of it */
     };
     enum { /* in m_TransFlag */
         TRANS_LIGHT = 0x8000000,         /* GUESS: the lights of the room count */
@@ -261,6 +262,7 @@ public:
 /* the matrices and the light of a mesh for this frame. Skin: the vertices have weights. GUESS: the names */
 void updateMeshPacket(cModel *pModel, MESH *pMesh);
 void updateMeshPacketSkin(cModel *pModel, MESH *pMesh);
+extern cMatrix CamClipMtx; /* cCamera::m_ClipMtx of this frame */
 extern cMatrix ScreenMtx; /* from the view volume to the coordinates of the drawing hardware */
 
 /* like MESH::setRefTag, for the packet of the model. GUESS: the name */

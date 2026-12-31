@@ -100,3 +100,7 @@ Next, if allowed: `makeTagRate` (0x14c7e8, 2,300 bytes), nearly the same text as
 | no clobber, an empty block with `"memory"` behind it; the sums and the stores in two blocks | 49.4; 49.6 | 68.5; 68.3 | MATCH; not shown |
 
 1 **holds**. 2 **holds**. 3 **not refuted**. 4 **holds**: 28 instructions, no register of the compiler named; `"memory"` is the smallest that all need. Open: the name, and whether an `operator*` stood around it (it matches too).
+
+### In the source (31 December 2026)
+Allowed; `vu0MulMatrix` stands in `include/vu0.h` with these operands, all 9 places match. It is called by its name: every operation of `cMatrix` around it breaks `makeTag` (six forms, by reference, by array, by conversion: 97.94; `makeTagRate` takes them all).
+The sentence above that an `operator*` matches as well does not hold for `makeTag` and `makeTagRate`: by value 39.7 and 55.0.

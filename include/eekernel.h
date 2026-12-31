@@ -41,6 +41,9 @@ enum {
     INTC_TIM0 = 9 /* the interrupt of timer 0 */
 };
 
+/* the end of an interrupt handler: the stores of the handler are done, interrupts are allowed again */
+#define ExitHandler() __asm__ __volatile__("sync\n ei")
+
 extern "C" {
 
 int CreateThread(ThreadParam *param);

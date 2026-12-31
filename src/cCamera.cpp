@@ -118,20 +118,6 @@ void cCamera::updateView() {
     sceVu0CameraMatrix(m_ViewMtx, eye, d, u);
 }
 
-/* The distance of the picture from the eye, in pixels. GUESS: the name */
-inline f32 calcScreenDist(f32 fov) { return DISPLAY_HF / DISPLAY_SCALE_Y * 0.5f / tanf(fov * PI / 360.0f); }
-
-/* What lies between -x and x, -y and y at nearZ is between -w and w behind this matrix. GUESS: the name */
-inline void calcFrustum(cMatrix &mtx, f32 x, f32 y, f32 nearZ, f32 farZ) {
-    MtxInitUnit(mtx);
-    mtx.at(2, 2) = (farZ + nearZ) / (farZ - nearZ);
-    mtx.at(3, 2) = -2.0f * farZ * nearZ / (farZ - nearZ);
-    mtx.at(2, 3) = 1.0f;
-    mtx.at(3, 3) = 0.0f;
-    mtx.at(0, 0) = -(2.0f * nearZ / (x + x));
-    mtx.at(1, 1) = -(2.0f * nearZ / (y + y));
-}
-
 /* The same for the camera and a part of the picture, width and height in pixels. GUESS: the name */
 inline void calcClipMatrix(cMatrix &mtx, const cCamera *cam, f32 width, f32 height, f32 nearZ, f32 farZ) {
     cMatrix view;

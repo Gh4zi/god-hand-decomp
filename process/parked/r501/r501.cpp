@@ -6,7 +6,7 @@
    func_00002C50 is the constructor of the five static vectors here (69 instructions, the game 68): the zeros are `sw $zero` in the game, here one register for all five; the three vectors of CannonGame come behind.
    EventTask, BossControlTask: flagCk is a call in the game: the call must stand in an inline function that is defined before flagCk. VillagerTask 89%.
    Not written: StateNeutral, result (their meaning can be read from the states in the lead).
-   Move, MoveScroll and UFO::move (compared with the line `void (UFO::*UfoMove)() = &UFO::move;` at the end, here it goes into UFOTask, in the game it is called) match with the two helpers fpuFraction and fpuRemainder (process/leads/asm_conv_review.md); they wait for the decision about these. */
+   Move, MoveScroll and UFO::move (compared with the line `void (UFO::*UfoMove)() = &UFO::move;` at the end, here it goes into UFOTask, in the game it is called) match with fpuFraction and fpuRemainder (process/leads/asm_conv_review.md). fpuRemainder is not allowed: Move and MoveScroll stay as they are. UFO::move needs only fpuFraction (fpu.h) and goes in with UFOTask, which calls it. */
 #include <new>
 #include <stl_algobase.h>
 #include "bit.h"

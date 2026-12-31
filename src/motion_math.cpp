@@ -1,4 +1,5 @@
-#include "include_asm.h"
+#include <new>
+#include "fpu.h"
 #include "libvu0.h"
 #include "motion_math.h"
 #include "mtx.h"
@@ -52,9 +53,57 @@ f32 F16toF32(u16 half) {
     return *(f32 *)&bits;
 }
 
-INCLUDE_ASM(unpackF16__FUs);
+f32 unpackF16(u32 half) {
+    f32 r;
+    __asm__ __volatile__(
+        "sll $7, %1, 14\n"
+        "lui $4, 0x1F80\n"
+        "lui $5, 0x2800\n"
+        "and $4, $4, $7\n"
+        "lui $6, 0x7FFF\n"
+        "add $4, $4, $5\n"
+        "srl $6, $6, 8\n"
+        "and $6, $6, $7\n"
+        "sll $7, $7, 2\n"
+        "or $6, $6, $4\n"
+        "lui $4, 0x8000\n"
+        "and $4, $4, $7\n"
+        "or $7, $6, $4\n"
+        "mtc1 $7, %0"
+        : "=f"(r)
+        : "r"(half)
+        : "$4", "$5", "$6", "$7");
+    return r;
+}
 
-INCLUDE_ASM(unpackF16x4__FR5F32X4RC5F32X4);
+/* for unpackF16x4: the exponent, what is added to it, the mantissa, the sign */
+extern const u32 UnpackF16Tbl[4][4] __attribute__((aligned(16))) = {
+    { 0x1F800000, 0x1F800000, 0x1F800000, 0x1F800000 },
+    { 0x28000000, 0x28000000, 0x28000000, 0x28000000 },
+    { 0x007FFFFF, 0x007FFFFF, 0x007FFFFF, 0x007FFFFF },
+    { 0x80000000, 0x80000000, 0x80000000, 0x80000000 }
+};
+
+void unpackF16x4(F32X4 &dst, const F32X4 &src) {
+    __asm__ __volatile__(
+        "lq $7, 0(%1)\n"
+        "psllw $7, $7, 14\n"
+        "lq $4, 0(%2)\n"
+        "lq $5, 16(%2)\n"
+        "pand $4, $4, $7\n"
+        "paddw $4, $4, $5\n"
+        "lq $6, 32(%2)\n"
+        "pand $6, $6, $7\n"
+        "por $6, $6, $4\n"
+        "psllw $7, $7, 2\n"
+        "lq $4, 48(%2)\n"
+        "pand $4, $4, $7\n"
+        "por $7, $6, $4\n"
+        "sq $7, 0(%0)"
+        :
+        : "r"(&dst), "r"(&src), "r"(UnpackF16Tbl)
+        : "$4", "$5", "$6", "$7");
+}
 
 cVec GetDirPointToLine(const cVec &a, const cVec &b, const cVec &c) {
     cVec ab;
@@ -211,4 +260,12 @@ int isInsideQuad(const cVec &pos, const cVec &a, const cVec &b, const cVec &c, c
     return 1;
 }
 
-INCLUDE_ASM(RoundFloat__Fff);
+f32 RoundFloat(f32 x, f32 unit) {
+    x *= 1.0f / unit;
+    f32 rest = fpuFraction(x);
+    f32 whole = fpuTruncate(x);
+    if (rest >= 0.5f) {
+        return (whole + 1.0f) * unit;
+    }
+    return whole * unit;
+}

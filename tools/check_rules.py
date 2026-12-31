@@ -11,7 +11,7 @@ FAIL (nothing lands):
       listed there. It is for system control instructions, which the compiler cannot produce (sync, sync.p, ei,
       bc0t / bc0f, the state of the vector unit 1). The list is empty so far;
       in the helpers of ORDINARY below, which hold ordinary instructions because the game's programmers
-      wrote them that way (the compiler never makes this code), and in the constructor and operator- of cVec: each by its name, in its
+      wrote them that way (the compiler never makes this code), in the macro of an interrupt handler's end, and in the constructor and operator- of cVec: each by its name, in its
       file, with exactly the statement listed there, operands included. No others;
       in a function of config/vector_functions.csv: a function that is as a whole one block of vector
       code. It has one asm statement and no control flow, and in the game at least 85% of its
@@ -81,13 +81,27 @@ ORDINARY = {
     "fpuAbs": ("include/fpu.h", '__asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x))'),
     "ftoi": ("include/fpu.h", '__asm__ __volatile__("cvt.w.s %0, %0\\n"\n "mfc1 %1, %0" : "=f"(x), "=r"(r) : "0"(x) : "memory")'),
     "fpuTruncate": ("include/fpu.h", '__asm__ __volatile__("cvt.w.s $f0, %1\\n"\n "cvt.s.w %0, $f0" : "=f"(r) : "f"(x) : "$f0", "memory")'),
+    "fpuFraction": ("include/fpu.h", '__asm__ __volatile__("cvt.w.s $f0, %1\\n"\n "cvt.s.w $f0, $f0\\n"\n "sub.s %0, %1, $f0" : "=f"(r) : "f"(x) : "$f0", "memory")'),
+    # the macro of the console's development kit for the end of an interrupt handler
+    "ExitHandler": ("include/eekernel.h", '__asm__ __volatile__("sync\\n ei")'),
     # vector instructions, but in the member itself: a helper that it calls gives other code
     "cVec": ("include/vec.h", '__asm__ __volatile__("sqc2 $vf0, %0" : "=m"(v))'),
     "operator-": ("include/vec.h", '__asm__ __volatile__("lqc2 $vf4, 0(%1)\\n"\n "lqc2 $vf5, 0(%2)\\n"\n "vsub.xyz $vf4, $vf4, $vf5\\n"\n "sqc2 $vf4, %0" '
                   ': "=m"(r.v) : "r"(v), "r"(o.v))'),
 }
+MACROS = {"MAKE_ABS", "ExitHandler"}       # those of ORDINARY that are a macro, not an inline function
 # name: (file, SHA-1 of the whole statement without white space and comments: statement_hash())
-WHOLE = {}
+WHOLE = {
+    "Adjust_theta": ("src/cArea.cpp", "7fbe32e50111a92141c506a7b3a4f4ad484c8cec"),
+    "Adjust_theta_vec": ("src/cArea.cpp", "ea46aa354950f9f68ea4f73d038e9a3e5a880a86"),
+    "capVu0LengthSq": ("src/cArea.cpp", "f6852905cd4bfa4385a712c83efd0fec3a054406"),
+    "capVu0Sin": ("src/cArea.cpp", "6dfbd39a6bd21876f7d484954d0b51497c0edbec"),
+    "capVu0Cos": ("src/cArea.cpp", "e8d2c41afe19735975606cb47f03df00561a5fc5"),
+    "capVu0SinCos": ("src/cArea.cpp", "9ef46fad2901ea732700c176548010c233e30efd"),
+    "unpackF16": ("src/motion_math.cpp", "edf3e1aa6d1cad3033651206fc01369c9e4e08b9"),
+    "unpackF16x4": ("src/motion_math.cpp", "5d2e286bf1782beba50f13490e8015400c25c9ea"),
+    "WaitDma": ("src/cMoviePlayer.cpp", "0c1e788d139459e5bfb2e5e4551e41ebd4c96514"),
+}
 PROCESS = re.compile(r"\b(sub-?agents?|batch(es)? ?\d+|lane[ /]?\d+|parked|mis-?match(es)?|"
                      r"claude|opus|best \d+(\.\d+)?%|\d+(\.\d+)?% match|"
                      # a source text compared with the game's code
@@ -247,7 +261,7 @@ def twice(files):
 
 def macro(code, m):
     """The name of the macro that is only the asm statement at m ('' = none)."""
-    x = re.search(r"^#define (\w+)\(\w+\) \Z", code[:m.start()], re.M)
+    x = re.search(r"^#define (\w+)\(\w*\) \Z", code[:m.start()], re.M)
     line = code[m.start():].split("\n", 1)[0].rstrip()
     k = line.find("(")
     return x.group(1) if x and k > 0 and closing(line, k) == len(line) - 1 else ""
@@ -349,21 +363,28 @@ def check_list(rows):
         n = "config/vector_functions.csv: %s " % r["name"]
         if not f:
             yield n + "is not the start of a function"
-        elif f.name != r["name"] and not f.name.startswith(r["name"] + "__"):
-            yield n + "has another name in the game: " + f.name
+        elif r["name"] not in (f.name, f.name.split("__")[0], called(r["image"], f.addr, f.name).split("__")[0]):
+            yield n + "has another name in the game: " + called(r["image"], f.addr, f.name)
         elif vector_part(img, f) < VECTOR_PART:
             yield n + "is ordinary code with vector parts: only %d%%" % (100 * vector_part(img, f))
 
 
+def called(image, addr, name):
+    """The name of a function of the game: its own, else the given one (tools/given.py)."""
+    return given.names(image).get(addr, name)
+
+
 def is_whole(row):
     """Is this row of config/functions.csv a function of WHOLE?"""
-    name = row["name"].split("__")[0]
-    return row["image"] == "main" and name in WHOLE and WHOLE[name][0] == "src/%s.cpp" % row["unit"]
+    if row["image"] != "main":
+        return False
+    name = called("main", int(row["addr"], 16), row["name"]).split("__")[0]
+    return name in WHOLE and WHOLE[name][0] == "src/%s.cpp" % row["unit"]
 
 
 def check_whole(rows):
     """The list WHOLE against config/functions.csv: each name is one function of the game in its file."""
-    n = collections.Counter(r["name"].split("__")[0] for r in rows if is_whole(r) and r["kind"] == "game")
+    n = collections.Counter(called("main", int(r["addr"], 16), r["name"]).split("__")[0] for r in rows if is_whole(r) and r["kind"] == "game")
     for name in WHOLE:
         if n[name] != 1:
             yield "tools/check_rules.py: %s of WHOLE is %d functions of %s in the game, not one" % (name, n[name], WHOLE[name][0])
@@ -401,7 +422,7 @@ def check_asm(rel, text, listed):
         at = "%s:%d: " % (rel, text.count("\n", 0, m.start()) + 1)
         f = next((f for f in funcs if f[2] < m.start() < f[3]), None)
         name = f[0] if f else macro(code, m)
-        if name in ORDINARY and ORDINARY[name][0] == rel and (name == "MAKE_ABS") == (f is None):
+        if name in ORDINARY and ORDINARY[name][0] == rel and (name in MACROS) == (f is None):
             seen[name] = seen.get(name, 0) + 1
             w = "a second asm statement in %s" % name if seen[name] > 1 else ordinary_bad(text, code, m, name)
             if f and f[1] not in members and not re.search(r"\binline\b", code[f[1]:f[2]]):

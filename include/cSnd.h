@@ -250,6 +250,7 @@ public:
     void Move();
     void MoveData();
     void MoveSe();
+    void execIntr(); /* in the interrupt of the picture or of the timer */
     void SeFadeOutScene();
     void LoadCommon();
     void InitRoom();

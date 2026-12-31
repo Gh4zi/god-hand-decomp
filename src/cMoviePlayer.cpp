@@ -415,4 +415,10 @@ void cMoviePlayer::CopyBlock(u8 *pDst, u8 *pSrc, int w) {
     }
 }
 
-INCLUDE_ASM(WaitDma__12cMoviePlayer);
+void cMoviePlayer::WaitDma() {
+    __asm__ __volatile__(
+        "sync\n"
+        "0:\n"
+        "bc0f 0b\n"
+        "nop");
+}

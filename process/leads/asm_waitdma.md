@@ -21,3 +21,6 @@
 - Own scan for every branch of coprocessor 0: this one place, also none in the libraries. The match is repeated (10 of 10). With the four `nop` written out, with all of it under `.set noreorder`, or as two blocks: the same; without `sync` or without the last `nop` 90%.
 - No C++ around it, and no text `bc0` in the compiler: nothing to refute it with. Condition 1 holds by the instruction only, not by repetition.
 1 **holds in part** (one place), 2 **holds**, 3 **not refuted**, 4 **holds**: `"sync; 0: bc0f 0b; nop"`. It belongs to the functions that are reported apart, not to the helpers.
+
+### In the source (31 December 2026)
+Whole block in `src/cMoviePlayer.cpp`, listed in `WHOLE` of `tools/check_rules.py`, counted apart.

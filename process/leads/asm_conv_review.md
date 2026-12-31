@@ -162,3 +162,7 @@ The spellings: value, reference, macro, one variable or a new one per step, five
 | 2 C++ was tried | **holds** | **holds** |
 | 3 a second agent | **not refuted** | **not refuted** |
 | 4 nothing more inside | **holds** | **holds by compiling**: each ordinary instruction taken out breaks both matches |
+
+### Decided (31 December 2026)
+`fpuFraction` is in `include/fpu.h`. `fpuRemainder` is **not allowed** (2 places in one file): `Move` and `MoveScroll` of r501 stay `INCLUDE_ASM`.
+`UFO::move` matches but waits for `UFOTask`: it is an inline function of the class, and the compiler writes it only when a function of the file calls it.

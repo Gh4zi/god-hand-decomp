@@ -9,27 +9,321 @@
 #include "mtx.h"
 #include "obb.h"
 
-INCLUDE_ASM(Adjust_theta__Ff);
+/* the angle between -PI and PI: x without the even number of half turns next to it */
+f32 Adjust_theta(f32 x) {
+    __asm__ __volatile__(
+        "lui $9, 0x3EA2\n"
+        "lui $8, 0x4049\n"
+        "ori $9, $9, 0xF983\n"
+        "ori $8, $8, 0x0FDB\n"
+        "mtc1 $9, $f2\n"
+        "mtc1 $8, $f1\n"
+        "mul.s $f3, %0, $f2\n"
+        "mfc1 $8, %0\n"
+        "cvt.w.s $f3, $f3\n"
+        "slt $8, $0, $8\n"
+        "mfc1 $9, $f3\n"
+        "addiu $10, $0, -2\n"
+        "add $9, $9, $8\n"
+        "and $9, $9, $10\n"
+        "mtc1 $9, $f3\n"
+        "cvt.s.w $f3, $f3\n"
+        "mul.s $f3, $f3, $f1\n"
+        "sub.s %0, %0, $f3"
+        : "=f"(x)
+        : "0"(x)
+        : "$8", "$9", "$10", "$f0", "$f1", "$f2", "$f3");
+    return x;
+}
 
-INCLUDE_ASM(Adjust_theta_vec__FPf);
+/* for Adjust_theta_vec */
+struct ADJUST_THETA_TBL {
+    f32 m_Rate[4];  /* 0x00: 1 / PI, PI */
+    int m_One[4];   /* 0x10 */
+    int m_Even[4];  /* 0x20 */
+};
+ADJUST_THETA_TBL AdjustThetaTbl __attribute__((aligned(16))) = { { 1.0f / PI, PI }, { 1, 1, 1, 1 }, { ~1, ~1, ~1, ~1 } };
 
-INCLUDE_ASM(capVu0Length__FPCf);
+/* Adjust_theta for three angles */
+void Adjust_theta_vec(f32 *v) {
+    __asm__ __volatile__(
+        "lqc2 $vf4, 0(%0)\n"
+        "la $9, %1\n"
+        "lqc2 $vf6, 0($9)\n"
+        "lq $13, 16($9)\n"
+        "vmulx.xyz $vf7, $vf4, $vf6x\n"
+        "qmfc2 $8, $vf4\n"
+        "lq $10, 32($9)\n"
+        "pcgtw $8, $8, $0\n"
+        "vftoi0.xyz $vf7, $vf7\n"
+        "pand $8, $13, $8\n"
+        "qmfc2 $11, $vf7\n"
+        "paddw $11, $11, $8\n"
+        "pand $11, $11, $10\n"
+        "qmtc2 $11, $vf7\n"
+        "vitof0.xyz $vf7, $vf7\n"
+        "vmuly.xyz $vf7, $vf7, $vf6y\n"
+        "vsub.xyz $vf4, $vf4, $vf7\n"
+        "sqc2 $vf4, 0(%0)"
+        :
+        : "r"(v), "i"(&AdjustThetaTbl)
+        : "$8", "$9", "$10", "$11", "$13");
+}
 
-INCLUDE_ASM(capVu0LengthSq__FPCf);
+f32 capVu0Length(const f32 *v) {
+    f32 r;
+    __asm__ __volatile__(
+        "lqc2 $vf4, 0(%1)\n"
+        "vmul.xyz $vf4, $vf4, $vf4\n"
+        "vaddy.x $vf4, $vf4, $vf4y\n"
+        "vaddz.x $vf4, $vf4, $vf4z\n"
+        "vsqrt Q, $vf4x\n"
+        "vwaitq\n"
+        "vaddq.x $vf4, $vf0, Q\n"
+        "qmfc2 $2, $vf4\n"
+        "mtc1 $2, %0"
+        : "=f"(r)
+        : "r"(v)
+        : "$2");
+    return r;
+}
 
-INCLUDE_ASM(capVu0LengthAB__FPCfT0);
+f32 capVu0LengthSq(const f32 *v) {
+    f32 r;
+    __asm__ __volatile__(
+        "lqc2 $vf4, 0(%1)\n"
+        "vmul.xyz $vf4, $vf4, $vf4\n"
+        "vaddy.x $vf4, $vf4, $vf4y\n"
+        "vaddz.x $vf4, $vf4, $vf4z\n"
+        "qmfc2 $2, $vf4\n"
+        "mtc1 $2, %0"
+        : "=f"(r)
+        : "r"(v)
+        : "$2");
+    return r;
+}
 
-INCLUDE_ASM(capVu0MagnitudeXZ__FPCfT0);
+f32 capVu0LengthAB(const f32 *a, const f32 *b) {
+    f32 r;
+    __asm__ __volatile__(
+        "lqc2 $vf4, 0(%1)\n"
+        "lqc2 $vf5, 0(%2)\n"
+        "vsub.xyz $vf4, $vf4, $vf5\n"
+        "vmul.xyz $vf4, $vf4, $vf4\n"
+        "vaddy.x $vf4, $vf4, $vf4y\n"
+        "vaddz.x $vf4, $vf4, $vf4z\n"
+        "vsqrt Q, $vf4x\n"
+        "vwaitq\n"
+        "vaddq.x $vf4, $vf0, Q\n"
+        "qmfc2 $2, $vf4\n"
+        "mtc1 $2, %0"
+        : "=f"(r)
+        : "r"(a), "r"(b)
+        : "$2");
+    return r;
+}
 
-INCLUDE_ASM(capVu0MagnitudeSqXZ__FPCfT0);
+f32 capVu0MagnitudeXZ(const f32 *a, const f32 *b) {
+    f32 r;
+    __asm__ __volatile__(
+        "lqc2 $vf4, 0(%1)\n"
+        "lqc2 $vf5, 0(%2)\n"
+        "vsub.xz $vf4, $vf4, $vf5\n"
+        "vmul.xz $vf4, $vf4, $vf4\n"
+        "vaddz.x $vf4, $vf4, $vf4z\n"
+        "vsqrt Q, $vf4x\n"
+        "vwaitq\n"
+        "vaddq.x $vf4, $vf0, Q\n"
+        "qmfc2 $2, $vf4\n"
+        "mtc1 $2, %0"
+        : "=f"(r)
+        : "r"(a), "r"(b)
+        : "$2");
+    return r;
+}
 
-INCLUDE_ASM(capVu0AddVectorXYZ__FPfPCfT1);
+f32 capVu0MagnitudeSqXZ(const f32 *a, const f32 *b) {
+    f32 r;
+    __asm__ __volatile__(
+        "lqc2 $vf4, 0(%1)\n"
+        "lqc2 $vf5, 0(%2)\n"
+        "vsub.xz $vf4, $vf4, $vf5\n"
+        "vmul.xz $vf4, $vf4, $vf4\n"
+        "vaddz.x $vf4, $vf4, $vf4z\n"
+        "qmfc2 $2, $vf4\n"
+        "mtc1 $2, %0"
+        : "=f"(r)
+        : "r"(a), "r"(b)
+        : "$2");
+    return r;
+}
 
-INCLUDE_ASM(capVu0Sin__Ff);
+void capVu0AddVectorXYZ(f32 *d, const f32 *a, const f32 *b) {
+    __asm__ __volatile__(
+        "lqc2 $vf4, 0(%1)\n"
+        "lqc2 $vf5, 0(%2)\n"
+        "vadd.xyz $vf4, $vf4, $vf5\n"
+        "sqc2 $vf4, 0(%0)"
+        :
+        : "r"(d), "r"(a), "r"(b));
+}
 
-INCLUDE_ASM(capVu0Cos__Ff);
+/* The sine of an angle between -PI and PI: x - x^3 / 6 + x^5 / 120 - ... */
+f32 SinTbl[4] __attribute__((aligned(16))) = { 2.601887e-06f, -0.00019807414f, 0.0083330255f, -0.16666657f };
 
-INCLUDE_ASM(capVu0SinCos__FPff);
+/* The three functions below take the sine of what is left to a quarter turn: that is the cosine; the other one follows from the root of 1 - sin^2. */
+f32 capVu0Sin(f32 x) {
+    __asm__ __volatile__(
+        "li.s $f0, 0.0\n"
+        "c.lt.s %0, $f0\n"
+        "li.s $f0, 1.57079633\n"
+        "bc1f 0f\n"
+        "add.s %0, $f0, %0\n"
+        "addiu $7, $0, 1\n"
+        "j $LSin\n"
+        "0:\n"
+        "sub.s %0, $f0, %0\n"
+        "move $7, $0\n"
+        "$LSin:\n"
+        "mfc1 $8, %0\n"
+        "qmtc2 $8, $vf6\n"
+        "la $8, %2\n"
+        "lqc2 $vf5, 0($8)\n"
+        "vmr32.w $vf6, $vf6\n"
+        "vaddx.x $vf4, $vf0, $vf6x\n"
+        "vmul.x $vf6, $vf6, $vf6\n"
+        "vmulx.yzw $vf4, $vf4, $vf0x\n"
+        "vmulw.xyzw $vf8, $vf5, $vf6w\n"
+        "vsub.xyzw $vf5, $vf0, $vf0\n"
+        "vmulx.xyzw $vf8, $vf8, $vf6x\n"
+        "vmulx.xyz $vf8, $vf8, $vf6x\n"
+        "vaddw.x $vf4, $vf4, $vf8w\n"
+        "vmulx.xy $vf8, $vf8, $vf6x\n"
+        "vaddz.x $vf4, $vf4, $vf8z\n"
+        "vmulx.x $vf8, $vf8, $vf6x\n"
+        "vaddy.x $vf4, $vf4, $vf8y\n"
+        "vaddx.x $vf4, $vf4, $vf8x\n"
+        "vaddx.xy $vf4, $vf5, $vf4x\n"
+        "vmul.x $vf7, $vf4, $vf4\n"
+        "vsubx.w $vf7, $vf0, $vf7x\n"
+        "vsqrt Q, $vf7w\n"
+        "vwaitq\n"
+        "vaddq.x $vf7, $vf0, Q\n"
+        "bnez $7, 2f\n"
+        "vaddx.x $vf4, $vf5, $vf7x\n"
+        "b 3f\n"
+        "2:\n"
+        "vsubx.x $vf4, $vf5, $vf7x\n"
+        "3:\n"
+        "qmfc2 $9, $vf4\n"
+        "mtc1 $9, %0"
+        : "=f"(x)
+        : "0"(x), "i"(SinTbl)
+        : "$7", "$8", "$9", "$f0");
+    return x;
+}
+
+f32 capVu0Cos(f32 x) {
+    __asm__ __volatile__(
+        "li.s $f0, 0.0\n"
+        "c.lt.s %0, $f0\n"
+        "li.s $f0, 1.57079633\n"
+        "bc1f 0f\n"
+        "add.s %0, $f0, %0\n"
+        "addiu $7, $0, 1\n"
+        "j $LCos\n"
+        "0:\n"
+        "sub.s %0, $f0, %0\n"
+        "move $7, $0\n"
+        "$LCos:\n"
+        "mfc1 $8, %0\n"
+        "qmtc2 $8, $vf6\n"
+        "la $8, %2\n"
+        "lqc2 $vf5, 0($8)\n"
+        "vmr32.w $vf6, $vf6\n"
+        "vaddx.x $vf4, $vf0, $vf6x\n"
+        "vmul.x $vf6, $vf6, $vf6\n"
+        "vmulx.yzw $vf4, $vf4, $vf0x\n"
+        "vmulw.xyzw $vf8, $vf5, $vf6w\n"
+        "vsub.xyzw $vf5, $vf0, $vf0\n"
+        "vmulx.xyzw $vf8, $vf8, $vf6x\n"
+        "vmulx.xyz $vf8, $vf8, $vf6x\n"
+        "vaddw.x $vf4, $vf4, $vf8w\n"
+        "vmulx.xy $vf8, $vf8, $vf6x\n"
+        "vaddz.x $vf4, $vf4, $vf8z\n"
+        "vmulx.x $vf8, $vf8, $vf6x\n"
+        "vaddy.x $vf4, $vf4, $vf8y\n"
+        "vaddx.x $vf4, $vf4, $vf8x\n"
+        "vaddx.xy $vf4, $vf5, $vf4x\n"
+        "vmul.x $vf7, $vf4, $vf4\n"
+        "vsubx.w $vf7, $vf0, $vf7x\n"
+        "vsqrt Q, $vf7w\n"
+        "vwaitq\n"
+        "vaddq.x $vf7, $vf0, Q\n"
+        "bnez $7, 2f\n"
+        "vaddx.x $vf4, $vf5, $vf7x\n"
+        "b 3f\n"
+        "2:\n"
+        "vsubx.x $vf4, $vf5, $vf7x\n"
+        "3:\n"
+        "vaddy.x $vf4, $vf5, $vf4y\n"
+        "qmfc2 $9, $vf4\n"
+        "mtc1 $9, %0"
+        : "=f"(x)
+        : "0"(x), "i"(SinTbl)
+        : "$7", "$8", "$9", "$f0");
+    return x;
+}
+
+/* d[0] = the sine, d[1] = the cosine */
+void capVu0SinCos(f32 *d, f32 x) {
+    __asm__ __volatile__(
+        "li.s $f0, 0.0\n"
+        "c.lt.s %0, $f0\n"
+        "li.s $f0, 1.57079633\n"
+        "bc1f 0f\n"
+        "add.s %0, $f0, %0\n"
+        "addiu $7, $0, 1\n"
+        "j $LSinCos\n"
+        "0:\n"
+        "sub.s %0, $f0, %0\n"
+        "move $7, $0\n"
+        "$LSinCos:\n"
+        "mfc1 $8, %0\n"
+        "qmtc2 $8, $vf6\n"
+        "la $8, %3\n"
+        "lqc2 $vf5, 0($8)\n"
+        "vmr32.w $vf6, $vf6\n"
+        "vaddx.x $vf4, $vf0, $vf6x\n"
+        "vmul.x $vf6, $vf6, $vf6\n"
+        "vmulx.yzw $vf4, $vf4, $vf0x\n"
+        "vmulw.xyzw $vf8, $vf5, $vf6w\n"
+        "vsub.xyzw $vf5, $vf0, $vf0\n"
+        "vmulx.xyzw $vf8, $vf8, $vf6x\n"
+        "vmulx.xyz $vf8, $vf8, $vf6x\n"
+        "vaddw.x $vf4, $vf4, $vf8w\n"
+        "vmulx.xy $vf8, $vf8, $vf6x\n"
+        "vaddz.x $vf4, $vf4, $vf8z\n"
+        "vmulx.x $vf8, $vf8, $vf6x\n"
+        "vaddy.x $vf4, $vf4, $vf8y\n"
+        "vaddx.x $vf4, $vf4, $vf8x\n"
+        "vaddx.xy $vf4, $vf5, $vf4x\n"
+        "vmul.x $vf7, $vf4, $vf4\n"
+        "vsubx.w $vf7, $vf0, $vf7x\n"
+        "vsqrt Q, $vf7w\n"
+        "vwaitq\n"
+        "vaddq.x $vf7, $vf0, Q\n"
+        "bnez $7, 2f\n"
+        "vaddx.x $vf4, $vf5, $vf7x\n"
+        "b 3f\n"
+        "2:\n"
+        "vsubx.x $vf4, $vf5, $vf7x\n"
+        "3:\n"
+        "sqc2 $vf4, 0(%2)"
+        : "=f"(x)
+        : "0"(x), "r"(d), "i"(SinTbl)
+        : "$7", "$8", "$f0");
+}
 
 f32 capVu0Acos(f32 x) {
     f32 y = fpuSqrt(1.0f - x * x);
@@ -38,7 +332,19 @@ f32 capVu0Acos(f32 x) {
 
 INCLUDE_ASM(capVu0Atan2__Fff);
 
-INCLUDE_ASM(capVu0ApplyMatrixXYZ__FPfPA3_CfPCf);
+void capVu0ApplyMatrixXYZ(f32 *d, const f32 (*m)[4], const f32 *v) {
+    __asm__ __volatile__(
+        "lqc2 $vf4, 0(%2)\n"
+        "lqc2 $vf5, 0(%1)\n"
+        "lqc2 $vf6, 16(%1)\n"
+        "lqc2 $vf7, 32(%1)\n"
+        "vmulax.xyzw ACC, $vf5, $vf4x\n"
+        "vmadday.xyzw ACC, $vf6, $vf4y\n"
+        "vmaddz.xyzw $vf8, $vf7, $vf4z\n"
+        "sqc2 $vf8, 0(%0)"
+        :
+        : "r"(d), "r"(m), "r"(v));
+}
 
 bool cArea::HitCheck(const cVec &pos) const {
     switch (m_Kind) {

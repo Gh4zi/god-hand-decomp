@@ -1,5 +1,5 @@
 image,addr,name,from
-main,0x156508,unpackF16__FUs,ours
+main,0x156508,unpackF16__FUi,ours
 main,0x156550,unpackF16x4__FR5F32X4RC5F32X4,ours
 main,0x1565a0,GetDirPointToLine__FRC4cVecN20,ours
 main,0x1569a0,getLineNormal__FRC4cVecN20,ours
@@ -9,3 +9,4 @@ main,0x156d70,MtxInterpolate__FR7cMatrixRC7cMatrixT1f,ours
 main,0x1573c8,isInsideQuad__FRC4cVecN40,ours
 main,0x1574f0,__static_initialization_and_destruction_0$motion_math,static
 main,0x157540,_GLOBAL_$I$src_motion_math.cpp,static
+main,0x41edf0,UnpackF16Tbl,ours

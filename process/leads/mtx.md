@@ -66,3 +66,30 @@ Own scan of all functions of the game for instructions of coprocessors 0 and 2 a
 Drafts: `process/parked/cArea/capVu0Atan2__Fff.cpp`, `mtx/MtxInverse__...cpp`, `CustomIDWork/setLightMatrix.cpp`, `motion_math/unpackF16__FUi.cpp`, `unpackF16x4__...cpp`.
 Conditions for the 17: 1 **holds** by the instructions, 2 **holds**, 3 **not refuted**, 4 does not apply to a whole function. For the three blocks (`vu0Atan`, `vu0Inverse`, `vu0ClampMatrix`): 1 only by the instructions, each has a single place;
 2 and 4 **hold**; 3 **open**: they are new, and nobody but their finder has looked at them.
+
+### In the source (31 December 2026)
+The 17 functions and `WaitDma` stand in the source as one block each: 9 in `config/vector_functions.csv`, 9 in the list `WHOLE` of `tools/check_rules.py` (they name a table, or have less than 85% vector code). `progress.py` counts the 18 apart.
+A jump to a number (`j 1f`) leaves an undefined name in the object with this assembler: the label needs a name (`$LSin`). `.data` from 0x3bd910 on belongs to `Quaternion` (the labels of 0x158328), not to `motion_math`.
+
+## The three blocks inside of C++: second review (31 December 2026, a fresh agent that tried to refute them)
+
+All three matches repeated. No instruction of the blocks is among the texts of the compiler but `lqc2`, `sqc2`, `qmtc2`, `qmfc2`, and it has no built-in function for `pextlw`, `pcpyud` or a minimum. No operation of `vec.h` stands in them. Scores in percent:
+| `vu0Atan` in `capVu0Atan2` | | `vu0Inverse` in `MtxInverse` | | `vu0ClampMatrix` in `setLightMatrix` | |
+| --- | --- | --- | --- | --- | --- |
+| **the block**; also without the clobbers | MATCH | **the block**; also without the clobbers, not volatile | MATCH | **the block**; also without the clobber, not volatile, with `"memory"` | MATCH |
+| the three loads of the table in a block of their own | 98.2 | the move of the determinant left to the compiler | 97.8 | the move of 1.0f left to the compiler | 98.2 |
+| the result, the numbers, both moved by the compiler | 97.3; 96.3; 93.6 | the turned rows in a second block | 89.9 | without the factor 1.0f | 94.5 |
+| the sum and the difference in C++ | 95.4 | `1.0f / det` in C++ | 89.1 | `color.row(3) *= 1.0f`, then a block without it | 92.7 |
+| not volatile | 91.7 | turned by `sceVu0TransposeMatrix`; in C++ | 77.5; 72.9 | the factor in a block of its own | 88.2 |
+| the quotient in C++ | 90.8 | `sceVu0InversMatrix` | 42.7 | one block for each row: loop; four calls | 84.4; 75.5 |
+| all in C++ | 59.6 | all in C++ with `cVec::cross` and `dot` | 7.5 | all in C++ | 77.4 |
+
+| condition | `vu0Atan` (31) | `vu0Inverse` (46) | `vu0ClampMatrix` (19) |
+| --- | --- | --- | --- |
+| 1 the game shows it | **holds** by the instructions, one place | the same | the same |
+| 2 C++ was tried | **holds** | **holds** | **holds** |
+| 3 a second agent | **not refuted** | **not refuted** | **not refuted** |
+| 4 nothing more inside | **holds** | **holds** | **holds, one point open**: 1.0f loaded inside of the block (`li.s $f0, 1.0`) matches too, so whether it is a parameter cannot be seen; outside is the smaller text |
+
+What speaks against them: each has a single place, so its borders are read from one function only. Where a part was moved out, the registers show that it was inside (`$t0`, `$t1` for the moves, which the compiler never takes there).
+In the draft of `setLightMatrix` the fifth parameter is `cVec &`; with `const cVec &` (as in the given name) `light.m[3] = last.v` does not compile: settle this before it goes in. Not added: the main session decides.

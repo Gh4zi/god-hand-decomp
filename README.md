@@ -12,7 +12,9 @@ byte-identical copy of the original code. Work in progress.
 </picture>
 
 <!-- progress:begin -->
-**88.96%** of the game's code is matching C: 6,023 of 6,347 functions, 2,259,708 of 2,540,188 bytes.
+**89.20%** of the game's code is matching C: 6,029 of 6,329 functions, 2,264,556 of 2,538,808 bytes.
+
+Not part of this number: 18 functions (1,380 bytes) that are written in assembly in the original game too, for the vector unit of the PS2, not in C++. 18 of them (1,380 bytes) are done.
 <!-- progress:end -->
 
 ## Building
@@ -23,19 +25,31 @@ that all 82 files already come out byte for byte.
 
 ## Assembly in the source
 
-The game's programmers wrote a few small operations by hand. They are the only assembly in the C++ source, each a small
-inline function; everything around them is C++.
+The game's programmers wrote a few small operations by hand. Each is a small inline function or macro;
+everything around them is C++. The only other assembly in the source are the functions at the end of this section.
 
 - [include/vu0.h](include/vu0.h), operations of the vector class: the compiler has no instructions for arithmetic on the
   PlayStation 2's vector unit. `vu0CopyVector`, `vu0AddVectorXYZ`, `vu0SubVectorXYZ`,
   `vu0ScaleVectorXYZ`, `vu0AddScalarXYZ`, `vu0SubScalarXYZ`, `vu0MulVectorXYZ`, `vu0UnitMatrix`,
-  `vu0CopyMatrix`; and in [include/vec.h](include/vec.h) the bodies of the constructor `cVec::cVec()` and of `cVec::operator-`.
+  `vu0CopyMatrix`, `vu0MulMatrix`; and in [include/vec.h](include/vec.h) the bodies of the constructor `cVec::cVec()` and of `cVec::operator-`.
 - [include/fpu.h](include/fpu.h), `fpuSqrt`: the square root as one instruction. The compiler always adds a test for a
   negative number to its own; 101 of the game's 166 square roots have none, some in the same function as one with the test.
   `ftoi` and `fpuTruncate`: a number without its fraction, as `int` and as `f32`. The game converts it in one register (40 and 18
   places); the compiler cannot keep a whole number in a register of the FPU and always takes a second one.
+  `fpuFraction`: what `fpuTruncate` takes away, in 11 places of three files.
   `fpuAbs`: the size of a number without its sign. The compiler makes the same instruction from `fabsf`, but moves it among its
   neighbours; in five functions of five files, and in pieces of others, nothing in the game moves past it.
+- [include/eekernel.h](include/eekernel.h), `ExitHandler`: the macro of the console's development kit for the end of an interrupt
+  handler, `sync` and `ei`. The compiler has neither; both handlers of the game end with it.
+
+18 functions were written by hand as a whole, with instructions that the compiler does not have. Each stands in the source as one
+block of assembly. They are counted apart: they are in neither side of the number above.
+
+- [src/cArea.cpp](src/cArea.cpp): `Adjust_theta`, `Adjust_theta_vec`, `capVu0Length`, `capVu0LengthSq`, `capVu0LengthAB`,
+  `capVu0MagnitudeXZ`, `capVu0MagnitudeSqXZ`, `capVu0AddVectorXYZ`, `capVu0ApplyMatrixXYZ`, `capVu0Sin`, `capVu0Cos`, `capVu0SinCos`.
+- [src/classCFILTER_TAG.cpp](src/classCFILTER_TAG.cpp): `ApplyMatrixClip`, `ApplyMatrixClipNext`.
+- [src/cCollisionScroll.cpp](src/cCollisionScroll.cpp): `sortMinMax`; [src/motion_math.cpp](src/motion_math.cpp): `unpackF16`, `unpackF16x4`;
+  [src/cMoviePlayer.cpp](src/cMoviePlayer.cpp): `WaitDma`.
 
 ## How it is made
 

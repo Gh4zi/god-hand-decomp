@@ -1241,9 +1241,50 @@ void Fil_clut_set(u32 type) {
     FlushCache(0);
 }
 
-INCLUDE_ASM(ApplyMatrixClip__FPfPA3_CfPCf);
+u32 ApplyMatrixClip(f32 *dst, const f32 (*mtx)[4], const f32 *src) {
+    u32 flag;
+    __asm__ __volatile__(
+        "lqc2 $vf4, 0(%2)\n"
+        "lqc2 $vf5, 16(%2)\n"
+        "lqc2 $vf6, 32(%2)\n"
+        "lqc2 $vf7, 48(%2)\n"
+        "lqc2 $vf8, 0(%3)\n"
+        "vmulax.xyzw ACC, $vf4, $vf8x\n"
+        "vmadday.xyzw ACC, $vf5, $vf8y\n"
+        "vmaddaz.xyzw ACC, $vf6, $vf8z\n"
+        "vmaddw.xyzw $vf12, $vf7, $vf0w\n"
+        "vclipw.xyz $vf12, $vf12w\n"
+        "vnop\n"
+        "vnop\n"
+        "vnop\n"
+        "sqc2 $vf12, 0(%1)\n"
+        "vnop\n"
+        "cfc2 %0, $vi18"
+        : "=r"(flag)
+        : "r"(dst), "r"(mtx), "r"(src));
+    return flag;
+}
 
-INCLUDE_ASM(ApplyMatrixClipNext__FPfPCf);
+/* the matrix is still in the registers of the vector unit */
+u32 ApplyMatrixClipNext(f32 *dst, const f32 *src) {
+    u32 flag;
+    __asm__ __volatile__(
+        "lqc2 $vf8, 0(%2)\n"
+        "vmulax.xyzw ACC, $vf4, $vf8x\n"
+        "vmadday.xyzw ACC, $vf5, $vf8y\n"
+        "vmaddaz.xyzw ACC, $vf6, $vf8z\n"
+        "vmaddw.xyzw $vf12, $vf7, $vf0w\n"
+        "vclipw.xyz $vf12, $vf12w\n"
+        "vnop\n"
+        "vnop\n"
+        "vnop\n"
+        "sqc2 $vf12, 0(%1)\n"
+        "vnop\n"
+        "cfc2 %0, $vi18"
+        : "=r"(flag)
+        : "r"(dst), "r"(src));
+    return flag;
+}
 
 INCLUDE_ASM(drawDepthBlur2__16classCFILTER_TAG);
 

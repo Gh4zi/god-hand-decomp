@@ -36,6 +36,19 @@ inline f32 fpuTruncate(f32 x) {
     return r;
 }
 
+/* The fraction of x: x - fpuTruncate(x) in one step; the memory is read again behind it */
+inline f32 fpuFraction(f32 x) {
+    f32 r;
+    __asm__ __volatile__(
+        "cvt.w.s $f0, %1\n"
+        "cvt.s.w $f0, $f0\n"
+        "sub.s %0, %1, $f0"
+        : "=f"(r)
+        : "f"(x)
+        : "$f0", "memory");
+    return r;
+}
+
 /* The size of x without its sign; unlike fabsf() it stays at its place between the other instructions */
 inline f32 fpuAbs(f32 x) {
     f32 r;

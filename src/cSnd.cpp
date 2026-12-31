@@ -54,7 +54,6 @@ void func_00324AC8();
 void ADXM_ShutdownThrd();
 void func_002CB200(cSnd *pSnd);
 void func_00325DC0(int a);
-void func_002CA690();
 int func_002C0A98(SE_AREA *pArea, cVec *pPos, int a);
 }
 
@@ -262,7 +261,7 @@ void cSnd::MoveSe() {
     }
 }
 
-void func_002CA690() {
+void cSnd::execIntr() {
     func_00325DC0(0);
 }
 

@@ -12,6 +12,7 @@ main,0x2ca470,MoveDriver__4cSnd,ours
 main,0x2ca518,Move__4cSnd,ours
 main,0x2ca558,MoveData__4cSnd,ours
 main,0x2ca5d8,MoveSe__4cSnd,ours
+main,0x2ca690,execIntr__4cSnd,ours
 main,0x2ca6b0,SeFadeOutScene__4cSnd,ours
 main,0x2ca798,LoadCommon__4cSnd,ours
 main,0x2ca8c8,StartRoom__4cSnd,ours

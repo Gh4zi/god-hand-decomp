@@ -111,7 +111,7 @@ u8 DISPLAY_PSM = SCE_GS_PSMCT32;
 u8 D_003C3CCA = 1; /* not used */
 u32 FLICKER_RATE = 0x40; /* how much of a line is its own colour, 0x80: all; the rest comes from its neighbours */
 u32 FLICKER_OFS = 16;    /* the distance of the neighbours in sixteenths of a line */
-int TimerReset = 0;      /* 1: the interrupt of the picture sets the counter of timer 0 to 0, once */
+volatile int TimerReset = 0; /* 1: the interrupt of the picture sets the counter of timer 0 to 0, once */
 u8 FIELD_OFS = 8;        /* how much lower the second half picture lies, in sixteenths of a line */
 
 static DISP_TEX DispTex[5];
@@ -180,7 +180,29 @@ void checkSoftReset() {
     }
 }
 
-INCLUDE_ASM(VSyncHandler__Fi);
+int VSyncHandler(int cause) {
+    VSyncCount++;
+    if (!Sys.isType578()) {
+        if (DispPacketReady && !sceDmaSync(SCE_DMA_GIF, 1, 0) && VSyncCount >= Sys.m_FrameRate) {
+            sceDmaSend(SCE_DMA_GIF, DispPacket);
+            DispPacketReady = 0;
+        }
+        Snd.execIntr();
+    } else {
+        /* the number of the pictures does not count here */
+        if (DispPacketReady && !sceDmaSync(SCE_DMA_GIF, 1, 0) && VSyncCount >= 0) {
+            sceDmaSend(SCE_DMA_GIF, DispPacket);
+            DispPacketReady = 0;
+        }
+        if (TimerReset) {
+            TimerReset = 0;
+            *T0_COUNT = 0;
+        }
+    }
+    Sys.m_Field = *GS_CSR >> 13 & 1;
+    ExitHandler();
+    return 1;
+}
 
 void systemInit() {
     clearVram();
@@ -541,7 +563,15 @@ void SetEventFrame(int frame) {
     }
 }
 
-INCLUDE_ASM(TimerHandler__Fi);
+int TimerHandler(int cause) {
+    TimerCount++;
+    if (Sys.isType578()) {
+        Snd.execIntr();
+    }
+    *T0_MODE |= 0x400;
+    ExitHandler();
+    return 0;
+}
 
 void initTimer() {
     *T0_COUNT = 0;

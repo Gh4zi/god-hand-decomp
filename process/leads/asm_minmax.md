@@ -6,4 +6,4 @@
   four `vminiw.xyzw` with four `vmaxx.xyzw` in `CustomIDWork`, another instruction (against one number, the limits of a clip). So rule 1 ("in several independent places") does not hold by repetition;
   what is left of it is that the compiler has no pattern for these instructions.
 - C++ forms were not compiled for it: no form of `<` with `? :` or `if` can give them, because the compiler knows no vector minimum at all. So the claim "the compiler never makes them" was not refuted,
-  the claim "a helper that the game uses in several places" was. It stays an `INCLUDE_INLINE` and counts as not done.
+  the claim "a helper that the game uses in several places" was. As a helper it was refused; since 31 December 2026 it is one of the functions that are as a whole assembly, counted apart (`mtx.md`).

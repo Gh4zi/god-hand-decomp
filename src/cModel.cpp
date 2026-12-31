@@ -950,9 +950,186 @@ void cModel::addOtScr(s16 no) {
     }
 }
 
-INCLUDE_ASM(makeTagRate__6cModel);
+void cModel::makeTagRate() {
+    int frame = Sys.m_FrameNo & 1;
+    MTX_PACKET *packet = m_pMtxPacket[frame];
+    sceVu0CopyMatrix(packet->m_ClipMtx, CamWork()->m_ScreenMtx);
+    sceVu0UnitMatrix(packet->m_ScreenMtx);
+    sceVu0CopyMatrix(packet->m_CamClipMtx, CamWork()->m_ClipMtxWide);
+    if (m_ModelFlag & MODEL_2000) {
+        sceVu0CopyMatrix(packet->m_CamClipMtx, CamClipMtx);
+    }
+    if (m_ModelFlag & MODEL_80000) {
+        cMatrix view;
+        sceVu0FVECTOR eye;
+        sceVu0FVECTOR dir;
+        sceVu0FVECTOR up;
+        eye[0] = 0.0f;
+        eye[1] = 0.0f;
+        eye[2] = 50.0f;
+        eye[3] = 1.0f;
+        dir[0] = 0.0f;
+        dir[1] = 0.0f;
+        dir[2] = -1.0f;
+        dir[3] = 1.0f;
+        up[0] = 0.0f;
+        up[1] = 1.0f;
+        up[2] = 0.0f;
+        up[3] = 1.0f;
+        sceVu0CameraMatrix(view.m, eye, dir, up);
+        cMatrix proj;
+        sceVu0ViewScreenMatrix(proj.m, calcScreenDist(CamWork()->m_Fov), (f32)DISPLAY_W / 640.0f, DISPLAY_SCALE_Y, m_RotAdd.x + 2048.0f, m_RotAdd.y + 2048.0f, 1.0f, 65535.0f, 0.1f, 600.0f);
+        proj.m[0][0] = -proj.m[0][0];
+        proj.m[1][1] = -proj.m[1][1];
+        cMatrix mtx;
+        MtxMultiply(mtx, proj, view);
+        sceVu0CopyMatrix(packet->m_ClipMtx, mtx);
+        cMatrix clip;
+        cMatrix screen;
+        cMatrix cam;
+        MtxCopy(cam, view);
+        f32 dist = tanf(CamWork()->m_Fov * PI / 360.0f);
+        f32 scaleY = DISPLAY_SCALE_Y;
+        f32 scaleX = (f32)DISPLAY_W / 640.0f;
+        dist = DISPLAY_HF / scaleY * 0.5f / dist;
+        f32 w = 160.0f / dist;
+        calcFrustum(clip, w, w, 0.1f, 600.0f);
+        MtxMul(clip, cam);
+        sceVu0InversMatrix(screen, clip);
+        sceVu0UnitMatrix(screen);
+        screen.m[0][0] = dist * scaleX * w / 0.1f;
+        screen.m[1][1] = dist * scaleY * w / 0.1f;
+        screen.m[2][2] = -32767.0f;
+        screen.m[3][2] = 32768.0f;
+        screen.m[3][0] = 2048.0f;
+        screen.m[3][1] = 2048.0f;
+        screen.m[3][3] = 1.0f;
+        vu0MulMatrix(packet->m_CamClipMtx, clip, m_Mtx);
+        sceVu0CopyMatrix(packet->m_ScreenMtx, screen);
+    }
+    if (m_ModelFlag & MODEL_1000000) {
+        cMatrix view;
+        sceVu0FVECTOR eye;
+        sceVu0FVECTOR dir;
+        sceVu0FVECTOR up;
+        eye[0] = 0.0f;
+        eye[1] = 0.0f;
+        eye[2] = 145.0f;
+        eye[3] = 1.0f;
+        dir[0] = 0.0f;
+        dir[1] = 0.0f;
+        dir[2] = -1.0f;
+        dir[3] = 1.0f;
+        up[0] = 0.0f;
+        up[1] = 1.0f;
+        up[2] = 0.0f;
+        up[3] = 1.0f;
+        sceVu0CameraMatrix(view.m, eye, dir, up);
+        cMatrix proj;
+        sceVu0ViewScreenMatrix(proj.m, calcScreenDist(CamWork()->m_Fov), (f32)DISPLAY_W / 640.0f, DISPLAY_SCALE_Y, m_RotAdd.x + 2048.0f, m_RotAdd.y + 2048.0f, 1.0f, 65535.0f, 0.1f, 600.0f);
+        proj.m[0][0] = -proj.m[0][0];
+        proj.m[1][1] = -proj.m[1][1];
+        cMatrix mtx;
+        MtxMultiply(mtx, proj, view);
+        sceVu0CopyMatrix(packet->m_ClipMtx, mtx);
+        vu0MulMatrix(packet->m_ClipMtx, m_LocalMtx, packet->m_ClipMtx);
+        vu0MulMatrix(packet->m_ClipMtx, packet->m_ClipMtx, m_Mtx);
+        cMatrix clip;
+        cMatrix screen;
+        cMatrix cam;
+        MtxCopy(cam, view);
+        f32 dist = tanf(CamWork()->m_Fov * PI / 360.0f);
+        f32 scaleY = DISPLAY_SCALE_Y;
+        f32 scaleX = (f32)DISPLAY_W / 640.0f;
+        dist = DISPLAY_HF / scaleY * 0.5f / dist;
+        f32 w = 160.0f / dist;
+        calcFrustum(clip, w, w, 0.1f, 600.0f);
+        MtxMul(clip, cam);
+        sceVu0InversMatrix(screen, clip);
+        sceVu0UnitMatrix(screen);
+        screen.m[0][0] = dist * scaleX * w / 0.1f;
+        screen.m[1][1] = dist * scaleY * w / 0.1f;
+        screen.m[2][2] = -32767.0f;
+        screen.m[3][2] = 32768.0f;
+        screen.m[3][0] = 2048.0f;
+        screen.m[3][1] = 2048.0f;
+        screen.m[3][3] = 1.0f;
+        vu0MulMatrix(packet->m_CamClipMtx, clip, m_Mtx);
+        sceVu0CopyMatrix(packet->m_ScreenMtx, screen);
+    }
+    int i = 0;
+    int num = getPartsNum();
+    cParts *first = getParts(0);
+    cParts *parts = first;
+    do {
+        parts->getSkinMtx(*(cMatrix *)m_pSkinPacket[frame]->m_Mtx[i]);
+        parts = parts->m_pNext;
+        i++;
+    } while (--num);
+}
 
-INCLUDE_ASM(makeTag__6cModel);
+void cModel::makeTag() {
+    MTX_PACKET *packet = m_pMtxPacket[Sys.m_FrameNo & 1];
+    if (!(getMeshPtr(0)->m_pInfo->m_Flag & MESH_INFO::EXTRA_ENV_MAP)) {
+        vu0MulMatrix(packet->m_ClipMtx, CamWork()->m_ScreenMtx, m_Mtx);
+        vu0MulMatrix(packet->m_CamClipMtx, CamClipMtx, m_Mtx);
+        sceVu0CopyMatrix(packet->m_ScreenMtx, ScreenMtx);
+    } else {
+        sceVu0CopyMatrix(packet->m_ClipMtx, CamWork()->m_ScreenMtx);
+        sceVu0CopyMatrix(packet->m_CamClipMtx, CamClipMtx);
+        sceVu0CopyMatrix(packet->m_ScreenMtx, ScreenMtx);
+    }
+    sceVu0UnitMatrix(packet->m_TexMtx);
+    if (m_ModelFlag & MODEL_80000) {
+        cMatrix view;
+        sceVu0FVECTOR eye;
+        sceVu0FVECTOR dir;
+        sceVu0FVECTOR up;
+        eye[0] = 0.0f;
+        eye[1] = 0.0f;
+        eye[2] = 50.0f;
+        eye[3] = 1.0f;
+        dir[0] = 0.0f;
+        dir[1] = 0.0f;
+        dir[2] = -1.0f;
+        dir[3] = 1.0f;
+        up[0] = 0.0f;
+        up[1] = 1.0f;
+        up[2] = 0.0f;
+        up[3] = 1.0f;
+        sceVu0CameraMatrix(view.m, eye, dir, up);
+        cMatrix proj;
+        sceVu0ViewScreenMatrix(proj.m, calcScreenDist(CamWork()->m_Fov), (f32)DISPLAY_W / 640.0f, DISPLAY_SCALE_Y, m_RotAdd.x + 2048.0f, m_RotAdd.y + 2048.0f, 1.0f, 65535.0f, 0.1f, 600.0f);
+        proj.m[0][0] = -proj.m[0][0];
+        proj.m[1][1] = -proj.m[1][1];
+        cMatrix mtx;
+        MtxMultiply(mtx, proj, view);
+        sceVu0CopyMatrix(packet->m_ClipMtx, mtx);
+        vu0MulMatrix(packet->m_ClipMtx, packet->m_ClipMtx, m_Mtx);
+        cMatrix clip;
+        cMatrix screen;
+        cMatrix cam;
+        MtxCopy(cam, view);
+        f32 dist = tanf(CamWork()->m_Fov * PI / 360.0f);
+        f32 scaleY = DISPLAY_SCALE_Y;
+        f32 scaleX = (f32)DISPLAY_W / 640.0f;
+        dist = DISPLAY_HF / scaleY * 0.5f / dist;
+        f32 w = 160.0f / dist;
+        calcFrustum(clip, w, w, 0.1f, 600.0f);
+        MtxMul(clip, cam);
+        sceVu0InversMatrix(screen, clip);
+        sceVu0UnitMatrix(screen);
+        screen.m[0][0] = dist * scaleX * w / 0.1f;
+        screen.m[1][1] = dist * scaleY * w / 0.1f;
+        screen.m[2][2] = -32767.0f;
+        screen.m[3][2] = 32768.0f;
+        screen.m[3][0] = 2048.0f;
+        screen.m[3][1] = 2048.0f;
+        screen.m[3][3] = 1.0f;
+        vu0MulMatrix(packet->m_CamClipMtx, clip, m_Mtx);
+        sceVu0CopyMatrix(packet->m_ScreenMtx, screen);
+    }
+}
 
 void cModel::setAlphaReg(u64 alpha, int context) {
     for (MESH *mesh = getMeshPtr(0); mesh; mesh = mesh->m_pNext) {

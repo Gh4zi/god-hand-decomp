@@ -20,7 +20,7 @@ cVec getFootOnLine(const cVec &start, const cVec &end, const cVec &pos, const cV
 /* a number of 16 bits: 1 bit sign, 5 bits exponent, 10 bits mantissa */
 u16 F32toF16(f32 x);
 f32 F16toF32(u16 half);
-f32 unpackF16(u16 half); /* the same without a branch. GUESS: the names of the next three */
+f32 unpackF16(u32 half); /* the same without a branch. GUESS: the names of the next three */
 struct F32X4 {
     F32X4() {}
     F32X4(u32 a, u32 b, u32 c, u32 d) {

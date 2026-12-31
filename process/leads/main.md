@@ -1,7 +1,7 @@
 # `main` (0x30ac40, 27 functions, 14,664 bytes)
 
 21 functions stand in `src/main.cpp` with all names, data and variables. Open: four parked in `process/parked/main/` (`main`, `setDispEnv`, `clearVram`, `drawScaledPicture`; each says what is stuck), and
-- `VSyncHandler__Fi`, `TimerHandler__Fi`: plain C++ but for `sync; ei` at the end, see `asm_exit_handler.md`;
+- `VSyncHandler__Fi`, `TimerHandler__Fi`: in the source, with `ExitHandler()` at the end, see `asm_exit_handler.md`;
 - `drawScaledPicture__Fv` (2,652): parked at 99.25%, its head says what is left (the order of constants in front of three loops).
 
 `makeDispPacket` matched with `PUT_REG(p, value, no)` = `*(p)++ = ..; *(p)++ = ..` and the macros of `libgraph.h`. What it needed: `int i` of its own for each loop; a constant centre in a local

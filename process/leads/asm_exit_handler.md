@@ -28,3 +28,6 @@ Found on the way: `TimerReset` is `volatile int` (also in `cMovie.cpp`); `func_0
 - Both matches repeated (25 of 25, 84 of 84; the declaration `void func_002CA690(cSnd *);` has to be added in front of the drafts). One or two `__asm__`, `sync.l`, `"memory"`, an inline function, without `__volatile__`: all match. Only `ei`: 96.0 and 98.8; nothing: 56.0 and 83.3.
 - **The public macro of the console's development kit explains it**: `ExitHandler()`, for the end of an interrupt handler, is exactly `sync` and `ei`. So it is no invention of the game's programmers, and nothing contradicts it.
 1 **holds**, 2 **holds**, 3 **not refuted**, 4 **holds**. Smallest text: `#define ExitHandler() __asm__ __volatile__("sync\n ei")`.
+
+### In the source (31 December 2026)
+Allowed; the macro stands in `include/eekernel.h`, beside `AddIntcHandler`. Both handlers match and are in `src/main.cpp`. 0x2ca690 is a method of `cSnd` (it gets `&Snd` and does not read it): `execIntr`.
