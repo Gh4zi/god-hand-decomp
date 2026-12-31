@@ -84,11 +84,12 @@
 - For `Trans` of `espStrip`, found in `esp03::Trans` (66 to 94% with them): a variable that lies on the stack and is only written in one loop is one variable for both loops; an index that the game multiplies in each pass
   (`madd`) is a local set at the top of the body (`u32 p = j * 6 + first;`); `do { } while (0)` around the two TEX0 lines ends a part of the schedule there. Each `getParts()` with its `getWorldTranslation()` written out in both arms.
 - `esp37`: `.rodata` 0x10 bytes short with everything matched = `#include <new>` first.
-- **`espWork.cpp`**: open are `addScreenCopy` (0x2fa620, 1,008 bytes, not begun: `m2c` gives a readable draft; a packet of 0x3C0 bytes, strips of 64 points width), `draw` (98.31%), `calcCorner` (98.59%), `TransEsp`, `stepColor`, `detach`
+- **`espWork.cpp`**: open are `addScreenCopy` (0x2fa620, 1,008 bytes, not begun: `m2c` gives a readable draft; a packet of 0x3C0 bytes, strips of 64 points width), `calcCorner` (98.59%), `TransEsp`, `stepColor`, `detach`
   (all with a complete text in `process/parked/espWork/`; the three wrong leftovers are not begun).
 - **For the drawing functions of `esp18`, `esp08`, `esp07`, `esp01`** (found in `calcCorner` and `draw`, not carried over yet): `m_Flag` loaded again behind the turning of the pivots = the turning is an inline function;
   1.0f and 0.0f in saved registers during a loop = the argument of an inline function or a local; alpha: `if (m_pObj) { if (!isFlag(FLAG_OWN_ALPHA)) { .. } else { color.a *= rate; } } else { color.a *= rate; }`.
-  The end (closing tag, ZBUF, FRAME, `addOt`) is the same open place in `esp01::draw`, `esp08::draw` and `espBase::draw`: solve it once; the nearest forms stand in the head of `process/parked/espWork/draw__7espBase.cpp`.
+  **The end is solved** (`espBase::draw`, `esp01::draw`, `esp08::draw` match): `nextGifTag(p, tag)` (closes the tag before it and writes the next one, one helper) and `putGsReg(p, number, value)` (`espWork.h`):
+  the number as a parameter before the value puts its `li` in front of the value's. `esp37::Trans` needs the other order (`putPacketReg(p, value, number)`). Sign: `li 0x4E` before or behind the `lui 0x3A00` of ZBUF.
 - The test of a place on the screen in all four functions of `espWork.cpp`: `if (z < 0) return -1; int x = place[0]; int y = place[1]; if (x < 0xA0 || x > 0xFF60) return -1; if (y ..) return -1;`: x and y are read before the
   first test (`lw` in the slot of its branch). Try the same in the other pictures (`esp07`, `esp08`, `esp18`, `esp31`).
 - `MtxApply(point, mtx.m, origin)` (`mtx.h`) in place of `sceVu0ApplyMatrix`: the address on the stack is made again further below (`calcDepthOffset`: 91% -> match).

@@ -1,16 +1,16 @@
 #ifndef ESPWORK_H
 #define ESPWORK_H
 
-#include "effEvent.h"
-#include "types.h"
-#include "cNode.h"
-#include "cObj.h"
 #include "Sys.h"
 #include "bit.h"
+#include "cNode.h"
+#include "cObj.h"
 #include "cOtManager.h"
+#include "effEvent.h"
 #include "espSys.h"
 #include "libvu0.h"
 #include "packet.h"
+#include "types.h"
 #include "vec.h"
 
 /* bit: its value, not its number. GUESS: the name */
@@ -713,6 +713,17 @@ inline void closeGifTag() {
     if (g_pEspGifTag) {
         *g_pEspGifTag &= ~1;
     }
+}
+
+/* a GIF tag behind the packet of the one before it. GUESS: the names of the two */
+inline void nextGifTag(u64 *&p, u64 tag) {
+    closeGifTag();
+    putGifTag(p, tag);
+}
+inline void putGsReg(u64 *&p, u64 no, u64 value) {
+    p[0] = value;
+    p[1] = no;
+    p += 2;
 }
 
 /* GUESS: the name; a parameter of EST_DATA that is 0 stands for the usual value */

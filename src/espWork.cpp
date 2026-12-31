@@ -1,16 +1,11 @@
+#include "espWork.h"
 #include <new>
 #include <string.h>
-#include "espWork.h"
-#include "include_asm.h"
-#include "dbEffErr.h"
-#include "cParts.h"
-#include "mtx.h"
 #include "cCamera.h"
 #include "cOtManager.h"
+#include "cParts.h"
+#include "dbEffErr.h"
 #include "display.h"
-#include "fpu.h"
-#include "gp.h"
-#include "texture.h"
 #include "esp01.h"
 #include "esp02.h"
 #include "esp03.h"
@@ -38,6 +33,11 @@
 #include "esp36.h"
 #include "esp37.h"
 #include "esp38.h"
+#include "fpu.h"
+#include "gp.h"
+#include "include_asm.h"
+#include "mtx.h"
+#include "texture.h"
 
 enum {
     ESP_NUM = 0x400,
@@ -922,7 +922,195 @@ void espBase::setEndFrame(int frame, int mode) {
 void espBase::vfunc_08() {
 }
 
-INCLUDE_ASM(draw__7espBase);
+inline void espBase::setAlphaReg(PACKET_REG *pReg) {
+    switch (m_BlendId) {
+    case 0:
+        pReg->data = SCE_GS_SET_ALPHA(0, 1, 0, 1, 0x80);
+        break;
+    case 1:
+        pReg->data = SCE_GS_SET_ALPHA(0, 2, 0, 1, 0x80);
+        break;
+    case 2:
+        pReg->data = SCE_GS_SET_ALPHA(1, 0, 2, 2, 0x80);
+        break;
+    case 3:
+        pReg->data = SCE_GS_SET_ALPHA(1, 0, 0, 1, 0x80);
+        break;
+    case 4:
+        pReg->data = SCE_GS_SET_ALPHA(1, 2, 0, 1, 0x80);
+        break;
+    case 5:
+        pReg->data = SCE_GS_SET_ALPHA(0, 2, 2, 1, 0x80);
+        break;
+    case 6:
+        pReg->data = SCE_GS_SET_ALPHA(1, 2, 0, 0, 0x80);
+        break;
+    case 7:
+        pReg->data = SCE_GS_SET_ALPHA(2, 1, 0, 1, 0x80);
+        break;
+    case 8:
+        pReg->data = SCE_GS_SET_ALPHA(0, 1, 2, 2, 0x80);
+        break;
+    case 9:
+        pReg->data = SCE_GS_SET_ALPHA(2, 0, 0, 1, 0x80);
+        break;
+    case 10:
+        pReg->data = SCE_GS_SET_ALPHA(2, 1, 0, 0, 0x80);
+        break;
+    default:
+        printEffErr(this, "ESP_ID[%d] : blendID[%d] invalid.", m_EspId, m_BlendId);
+        break;
+    }
+    pReg->addr = SCE_GS_ALPHA_1;
+}
+
+static sceVu0IVECTOR s_Corner[4]; /* the place of each corner on the screen */
+
+void espBase::draw() {
+    if (m_Flag & FLAG_HIDE) {
+        return;
+    }
+    if (m_Color.a < 0.001f) {
+        return;
+    }
+    int z;
+    {
+        int isScaled = 0;
+        cVec scale;
+        if (isControlled() == 1 && m_pControl->m_Flag & 1) {
+            isScaled = 1;
+            scale = getLocalScale();
+            cVec next = scale;
+            next *= m_pControl->m_Scale;
+            setLocalScale(next);
+        }
+        if (!(m_Flag & FLAG_DEPTH)) {
+            z = calcCornerFlat(s_Corner);
+        } else {
+            z = calcCorner(s_Corner);
+        }
+        if (isScaled == 1) {
+            setLocalScale(scale);
+        }
+    }
+    if (z < 0) {
+        return;
+    }
+    f32 rate = 1.0f;
+    int end = (m_NearFade + m_FadeWidth) * 2;
+    int start;
+    if (m_NearFade) {
+        start = m_NearFade * 2;
+        if (z < start) {
+            return;
+        }
+        if (z < end) {
+            rate = (f32)(z - start) / (f32)(m_FadeWidth * 2);
+        }
+    }
+    start = (m_FarFade - m_FadeWidth) * 2;
+    if (m_FarFade) {
+        end = m_FarFade * 2;
+        if (z > end) {
+            return;
+        }
+        if (z > start) {
+            rate = fpuAbs(z - end) / (m_FadeWidth * 2);
+        }
+    }
+    if (m_VanishFrame) {
+        rate *= (f32)(m_VanishFrame - m_VanishCnt) / (f32)m_VanishFrame;
+    }
+    if (isControlled() == 1 && (m_pControl->m_Flag >> 1) & 1) {
+        rate *= m_pControl->m_Alpha;
+    }
+    int type = 1;
+    if (field_0x101 >= 3) {
+        type = 2;
+    }
+    int texNo = cVram_work.load(m_pTim2, type);
+    int texW;
+    int texH;
+    getTex0Size(&cVram_work.m_Tex0[texNo][Sys.m_FrameNo & 1].m_Data, &texW, &texH);
+    f32 du = (f32)(texW / m_PatCols) / (f32)texW;
+    f32 dv = (f32)(texH / m_PatRows) / (f32)texH;
+    f32 u = (f32)(m_PatPicNo % m_PatCols) * du;
+    f32 v = (f32)(m_PatPicNo / m_PatCols) * dv;
+    if (m_Flag & FLAG_FLIP_S) {
+        u += du;
+        du = -du;
+    }
+    if (m_Flag & FLAG_FLIP_T) {
+        v += dv;
+        dv = -dv;
+    }
+    ESP_COLOR color = m_Color * 128.0f;
+    color.clamp(0.0f, 255.0f);
+    if (m_pObj) {
+        if (!isFlag(FLAG_OWN_ALPHA)) {
+            if (m_pObj->m_ModelFlag & cModel::MODEL_NO_CLIP_OUT) {
+                color.a = 0.0f;
+            } else {
+                color.a *= m_pObj->getAlpha();
+            }
+        } else {
+            color.a *= rate;
+        }
+    } else {
+        color.a *= rate;
+    }
+    int b;
+    int a;
+    int g;
+    int r;
+    r = (u8)color.r;
+    g = (u8)color.g;
+    b = (u8)color.b;
+    a = (u8)color.a;
+    PACKET_HEAD *pPacket = (PACKET_HEAD *)Gp_alloc(0x180);
+    if (!pPacket) {
+        return;
+    }
+    pPacket->dma = DMA_TAG_CNT | 0x17;
+    pPacket->vif[1] = VIF1_DIRECT | 0x17;
+    pPacket->vif[0] = VIF1_NOP;
+    g_pEspGifTag = 0;
+    u64 *pReg = &pPacket->gif;
+    putGifTag(pReg, SCE_GIF_SET_TAG(6, 0, 1, SCE_GS_PRIM_TRISTRIP | SCE_GS_PRIM_TME | SCE_GS_PRIM_ABE, SCE_GIF_PACKED, 1));
+    if (m_pEst->m_Flag2 & EST_DATA::FLAG2_1000) {
+        putGsReg(pReg, SCE_GS_FRAME_1, SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0));
+    } else {
+        putGsReg(pReg, SCE_GS_FRAME_1, SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0xFF000000));
+    }
+    putGsReg(pReg, SCE_GS_CLAMP_1, 0);
+    if (m_Flag & 0x1000 || field_0x101 == 4) {
+        putGsReg(pReg, SCE_GS_TEST_1, SCE_GS_SET_TEST(1, 6, 0, 0, 0, 0, 1, 1));
+    } else {
+        putGsReg(pReg, SCE_GS_TEST_1, SCE_GS_SET_TEST(1, 6, 0, 0, 0, 0, 1, 2));
+    }
+    bool isMasked = isFlagClear(m_Flag, 0x80000);
+    putGsReg(pReg, SCE_GS_ZBUF_1, SCE_GS_SET_ZBUF(0xF8, SCE_GS_PSMZ16S, isMasked));
+    setAlphaReg((PACKET_REG *)pReg);
+    pReg += 2;
+    putGsReg(pReg, SCE_GS_TEX0_1, cVram_work.getTex0(texNo));
+    nextGifTag(pReg, SCE_GIF_SET_TAG(12, 1, 0, 0, SCE_GIF_PACKED, 1));
+    putPacketSt(pReg, u * g_EspCornerQ[0], v * g_EspCornerQ[0]);
+    putGsReg(pReg, SCE_GS_RGBAQ, SCE_GS_SET_RGBAQ(r, g, b, a, *(u32 *)&g_EspCornerQ[0]));
+    putGsReg(pReg, SCE_GS_XYZ2, SCE_GS_SET_XYZ(s_Corner[0][0], s_Corner[0][1], s_Corner[0][2] >> 4));
+    putPacketSt(pReg, (u + du) * g_EspCornerQ[1], v * g_EspCornerQ[1]);
+    putGsReg(pReg, SCE_GS_RGBAQ, SCE_GS_SET_RGBAQ(r, g, b, a, *(u32 *)&g_EspCornerQ[1]));
+    putGsReg(pReg, SCE_GS_XYZ2, SCE_GS_SET_XYZ(s_Corner[1][0], s_Corner[1][1], s_Corner[1][2] >> 4));
+    putPacketSt(pReg, u * g_EspCornerQ[2], (v + dv) * g_EspCornerQ[2]);
+    putGsReg(pReg, SCE_GS_RGBAQ, SCE_GS_SET_RGBAQ(r, g, b, a, *(u32 *)&g_EspCornerQ[2]));
+    putGsReg(pReg, SCE_GS_XYZ2, SCE_GS_SET_XYZ(s_Corner[2][0], s_Corner[2][1], s_Corner[2][2] >> 4));
+    putPacketSt(pReg, (u + du) * g_EspCornerQ[3], (v + dv) * g_EspCornerQ[3]);
+    putGsReg(pReg, SCE_GS_RGBAQ, SCE_GS_SET_RGBAQ(r, g, b, a, *(u32 *)&g_EspCornerQ[3]));
+    putGsReg(pReg, SCE_GS_XYZ2, SCE_GS_SET_XYZ(s_Corner[3][0], s_Corner[3][1], s_Corner[3][2] >> 4));
+    nextGifTag(pReg, SCE_GIF_SET_TAG(2, 1, 0, 0, SCE_GIF_PACKED, 1));
+    putGsReg(pReg, SCE_GS_ZBUF_1, SCE_GS_SET_ZBUF(0xF8, SCE_GS_PSMZ16S, 0));
+    putGsReg(pReg, SCE_GS_FRAME_1, SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0));
+    addOt(z, pPacket, 0);
+}
 
 void espBase::addOt(int z, void *pPacket, int unknown) {
     int type = 2;
@@ -1050,46 +1238,4 @@ void espBase::addOt(int z, void *pPacket, int unknown, int copy, int unknown2) {
     if (copy == 1) {
         addScreenCopy((eOtType)type, z, 0x3C00);
     }
-}
-
-inline void espBase::setAlphaReg(PACKET_REG *pReg) {
-    switch (m_BlendId) {
-    case 0:
-        pReg->data = SCE_GS_SET_ALPHA(0, 1, 0, 1, 0x80);
-        break;
-    case 1:
-        pReg->data = SCE_GS_SET_ALPHA(0, 2, 0, 1, 0x80);
-        break;
-    case 2:
-        pReg->data = SCE_GS_SET_ALPHA(1, 0, 2, 2, 0x80);
-        break;
-    case 3:
-        pReg->data = SCE_GS_SET_ALPHA(1, 0, 0, 1, 0x80);
-        break;
-    case 4:
-        pReg->data = SCE_GS_SET_ALPHA(1, 2, 0, 1, 0x80);
-        break;
-    case 5:
-        pReg->data = SCE_GS_SET_ALPHA(0, 2, 2, 1, 0x80);
-        break;
-    case 6:
-        pReg->data = SCE_GS_SET_ALPHA(1, 2, 0, 0, 0x80);
-        break;
-    case 7:
-        pReg->data = SCE_GS_SET_ALPHA(2, 1, 0, 1, 0x80);
-        break;
-    case 8:
-        pReg->data = SCE_GS_SET_ALPHA(0, 1, 2, 2, 0x80);
-        break;
-    case 9:
-        pReg->data = SCE_GS_SET_ALPHA(2, 0, 0, 1, 0x80);
-        break;
-    case 10:
-        pReg->data = SCE_GS_SET_ALPHA(2, 1, 0, 0, 0x80);
-        break;
-    default:
-        printEffErr(this, "ESP_ID[%d] : blendID[%d] invalid.", m_EspId, m_BlendId);
-        break;
-    }
-    pReg->addr = SCE_GS_ALPHA_1;
 }
