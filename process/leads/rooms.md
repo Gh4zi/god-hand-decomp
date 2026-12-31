@@ -295,3 +295,10 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - **The flags of a room**: `g_RoomSave.ckFlag(n)`, `onFlag(n)`, `offFlag(n)` of `cRoomSave.h` (`bool`, the number counted from the highest bit). They gave r600 `taskBattle1`, r604 `taskLever` and r201 `taskMachine`, where
   `m_pSave->m_Flag & X` had other registers or stack places; try them first in every parked room (r607 `initFire`, `taskIgnite` need the free functions of that file). No change in r204 `taskPartBox`, r304, r508, r607 `taskFire`; worse in r500.
 - r201: a task started through a small inline function with the task as parameter (`startTask(taskAddPair)`): its address then lives long enough for `loop.c` to take it out.
+
+## r003, r105, r200, r204, r301: whole (31 December 2026)
+
+- Not looked at again: r103 (`taskGuard` 92.7%; 0x670 not drafted), r601 `taskBattle`, r700 `taskLight`, r607 `taskFire`, r500, r305, r101, r300, r000, r508, `r301CannonGame`, `r301CannonGameId`. r304 `taskDoors`: calculated, see its head.
+  First to try in all of them: a `bool` inline that calls `bitCk` (see `idioms/code.md`), comparisons with `const int &`, `state++` for the next state, one `cR... *room = Room();` in front of a loop.
+- A place on the stack that is used again by a later local: the `cEmWrap`s before it stand together in one block (r204 `taskPartBox`).
+- When a room becomes whole the check also wants: `<stl_algobase.h>` if its symbols have `lexicographical_compare`; `.bss` in `config/module_sections.csv` where `.sbss` stood (r200); a table that the module does not name is `static` (r003, r105 `FlagName`).

@@ -93,3 +93,6 @@ Conditional moves: flow.md. Constants in and out of loops: loops.md. Packets and
 - A `static` number is loaded again after a store to a member, or stored in front of a load of a member -> `static f32 s_X; inline f32 &X() { return s_X; }` in the file. A struct around it does it too, but lies on 8 bytes.
 - The address of a matrix or vector on the stack is made anew for a call (`addiu a0,sp,0x10`), ours keeps it in a saved register, or the other way round -> `sceVu0...(view.m)` / `pos.v` gives the address directly, `sceVu0...(view)` goes through the conversion of the class and keeps it.
   Also the direction of a counting loop hangs on it (`update` of `cCollisionSolidBox`: `.v` counts down). Choose for each call: `cModel::makeTag` 82 -> 97%.
+- `sltu v0,0,v0; daddu a1,v0; xori v0,1; and` : flags tested as `a & !b & c`, each kept as 0 or 1 and copied for the next `else if` -> a `bool` inline that calls another `bool` inline
+  (`ckRoomFlag(no) { return bitCk(&.., no); }`); one level only, or `&&`, gives other code (r301 `R301Init`, 92% to a match).
+- One number in a register in front of a loop over the enemies (`xor` in place of `xori`) -> `isSameKind(em->field_0x564, OBJ_ID_EM01)`, an inline comparison with `const int &` (r607 `getEmNum`).

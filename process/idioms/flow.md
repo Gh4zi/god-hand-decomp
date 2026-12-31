@@ -116,6 +116,7 @@
 - A label is aligned to 8 (a `nop` in front of it) behind the one statement of an `if` (`bc1tl L; mov.s; nop; L:`) -> a loop note: `while (x > max) x = max;` in place of `if`.
 - `sltiu t,x == 2; movz t,2; movz t,3` -> `t = 0;` and one plain `if (x == ..) t = ..;` after the other, no `else`, no `? :`. A `switch` over it that has the entry 0 in its table: `case 0: break;` is there.
 - `slti 0x200; slti 0x300` on one loaded id, ours one range test -> the id comes from an inline getter that returns `int`, called in each test.
+- `state = NEXT` whose constant stands in a register of its own in front of the loops of that `case` -> `state++` (the compiler knows the value from the `switch`; r204 `taskBattle`).
 - **Every `case` with `return 0;` ends in a branch of its own (`beqz; daddu v0; b`), ours joins them all into the last one** -> the last test of the function is also turned round: `if (!init()) { return 0; } ..; return 1;`,
   not `if (init()) { ..; return 1; } return 0;` (`cEmad::setup`: 79% to a match).
 - The second `return 0;` or a jump over the second test is missing in ours -> one of two tests of the same flag through `isFlagClear()` (`bit.h`), or `if (ok) { ..; return x; } return 0;` twice, nested (`cEmBase::Trans_Extra`, `getRubyAddr`).

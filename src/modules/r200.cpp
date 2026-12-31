@@ -38,6 +38,21 @@ enum {
     NO5EC_CATAPULT1_OFF = 4
 };
 
+/* GUESS: the names of these four */
+inline void flagAnd(u32 &flag, u32 mask) { flag &= mask; }
+inline void flagOff(u32 &flag, int no) { flagAnd(flag, ~(1 << no)); }
+inline bool roomFlagCk(int no) {
+    if (no < cSceAtManager::FLAG_NUM) {
+        return bitCkTop(&Sys.m_Flag5ec, no);
+    }
+    return 0;
+}
+inline void roomFlagOff(int no) {
+    if (no < cSceAtManager::FLAG_NUM) {
+        bitOffTop(&Sys.m_Flag5ec, no);
+    }
+}
+
 /* A stone that falls on a place again and again, as long as the player is near. */
 class cR200catapult {
 public:
@@ -56,6 +71,21 @@ public:
         m_Time = data.m_Time;
     }
 
+    void move() {
+        if (isActive() == 1) {
+            if (!flagTest(m_pObj->m_OmFlag, cOmBase::OM_FLAG_ACTIVE)) {
+                if (roomFlagCk(m_OnFlag)) {
+                    bitOn(m_pObj->m_OmFlag, cOmBase::OM_FLAG_ACTIVE);
+                    roomFlagOff(m_OnFlag);
+                }
+            } else if (roomFlagCk(m_OffFlag) && m_pObj->m_Rno1 < cOmbd::MOVE_FLY) {
+                flagOff(m_pObj->m_OmFlag, cOmBase::OM_FLAG_ACTIVE);
+                roomFlagOff(m_OffFlag);
+                setRno(m_pObj, 3, 0, 0, 0);
+                m_pObj = 0;
+            }
+        }
+    }
     int isActive() { return m_pObj != 0; }
 
     cOmbd *m_pObj; /* 0x0 */
@@ -141,7 +171,11 @@ void R200Init() {
     g_SceAt.SetDisable(AT_OUT_EM3);
 }
 
-INCLUDE_ASM(R200Move__Fv);
+void R200Move() {
+    for (int i = 0; i < cR200::CATAPULT_NUM; i++) {
+        Room()->m_Catapult[i].move();
+    }
+}
 
 /* the player is outside */
 static void taskOut(int isBack) {

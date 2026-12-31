@@ -71,12 +71,12 @@ static cR204 *pRoom;
 inline cR204 *&Room() { return pRoom; }
 
 static void taskPartBomb(void *arg);
-extern "C" void func_00000648(void);
-extern "C" void func_000009C8(void);
+static void taskPartBox(void *arg);
+static void taskBattle();
 static void taskBoxEm();
 static void taskStartEvent();
-extern "C" void func_000012D8(void);
-extern "C" void func_00001558(void);
+static void taskWonEvent();
+static void taskLostEvent();
 static void taskDoor();
 static void startAllEm();
 static int getFirstEmNum();
@@ -94,9 +94,9 @@ void R204Init() {
     displayScrollLayer(1, true);
     g_SceAt.AtDataSet_exec(AT_TO_BOMB, -1, (void *)taskPartBomb, (void *)0, AREA_TRG_NONE);
     g_SceAt.AtDataSet_exec(AT_TO_BOMB_BACK, -1, (void *)taskPartBomb, (void *)1, AREA_TRG_NONE);
-    g_SceAt.AtDataSet_exec(AT_TO_BOX, -1, (void *)func_00000648, (void *)0, AREA_TRG_NONE);
-    g_SceAt.AtDataSet_exec(AT_TO_BOX_BACK, -1, (void *)func_00000648, (void *)1, AREA_TRG_NONE);
-    g_SceAt.AtDataSet_exec(AT_TO_BOX_BACK2, -1, (void *)func_00000648, (void *)1, AREA_TRG_NONE);
+    g_SceAt.AtDataSet_exec(AT_TO_BOX, -1, (void *)taskPartBox, (void *)0, AREA_TRG_NONE);
+    g_SceAt.AtDataSet_exec(AT_TO_BOX_BACK, -1, (void *)taskPartBox, (void *)1, AREA_TRG_NONE);
+    g_SceAt.AtDataSet_exec(AT_TO_BOX_BACK2, -1, (void *)taskPartBox, (void *)1, AREA_TRG_NONE);
     g_SceAt.AtDataSet_exec(AT_BOX_EM, -1, (void *)taskBoxEm, 0, AREA_TRG_NONE);
 }
 
@@ -115,7 +115,7 @@ static void taskPartBomb(void *arg) {
     cOmBase *body = objbaseArray.SearchOM("dy_30");
     if (mode == 0 && !(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_BATTLE)) {
         Fade.start(0, 10, 0, 0, 0xFF000000, 0);
-        Sce()->taskExec(func_000009C8, -1);
+        Sce()->taskExec(taskBattle, -1);
         if (body) {
             body->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
         }
@@ -155,9 +155,65 @@ static void taskPartBomb(void *arg) {
     Sce()->exit();
 }
 
-INCLUDE_ASM(func_00000648);
+/* the player comes into the part with the boxes. arg as above */
+static void taskPartBox(void *arg) {
+    int mode = (int)arg;
+    Room()->m_Part = PART_BOX;
+    cOmBase *body = objbaseArray.SearchOM("dy_30");
+    if (body) {
+        body->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+    }
+    cOmBase *pole = objbaseArray.SearchOM("poll_31");
+    if (pole) {
+        pole->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+    }
+    g_EmManage.ReleaseEmAll();
+    {
+        cEmWrap em(63);
+        g_EmSet.setEm(em.m_No);
+        cEmWrap em0(10);
+        cEmWrap em1(11);
+        cEmWrap em2(12);
+        g_EmSet.setEm(em0.m_No);
+        g_EmSet.setEm(em1.m_No);
+        g_EmSet.setEm(em2.m_No);
+        if (g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_EM) {
+            cEmWrap em3(8);
+            cEmWrap em4(9);
+            g_EmSet.setEm(em3.m_No);
+            g_EmSet.setEm(em4.m_No);
+            g_SceAt.SetDisable(AT_BOX_EM);
+        } else {
+            g_SceAt.SetEnable(AT_BOX_EM);
+            if (!em0.isDead() && !em1.isDead()) {
+                g_SceAt.SetEnable(AT_BOX_EM);
+            }
+        }
+    }
+    g_SceAt.SetDisable(AT_BOMB);
+    g_SceAt.SetDisable(AT_TO_BOX);
+    g_SceAt.SetDisable(AT_TO_BOX_BACK);
+    g_SceAt.SetDisable(AT_TO_BOX_BACK2);
+    g_SceAt.SetEnable(AT_TO_BOMB);
+    g_SceAt.SetEnable(AT_TO_BOMB_BACK);
+    func_00001BD8();
+    char name[10];
+    memset(name, 0, sizeof(name));
+    for (int i = 15; i < 29; i++) {
+        sprintf(name, "box_%02d", i);
+        cOmBase *box = objbaseArray.SearchOM(name);
+        if (box) {
+            box->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+        }
+    }
+    displayScrollLayer(2, true);
+    if (mode == 0) {
+        SaveManager()->setCheckPoint(false, 0, 0);
+    }
+    Sce()->exit();
+}
 
-/* the states of func_000009C8 */
+/* the states of taskBattle */
 enum {
     BATTLE_INIT,
     BATTLE_START,
@@ -166,7 +222,109 @@ enum {
     BATTLE_END
 };
 
-INCLUDE_ASM(func_000009C8);
+/* The free word 3 counts the enemies that have started. */
+static void taskBattle() {
+    int state = BATTLE_INIT;
+    int timer = 300;
+    int isGoto = false;
+    int isStart = false;
+    cVec center; /* not used */
+    g_SceAt.getCenterPos(AT_BOMB, center);
+    cEmWrap em0(0);
+    cEmWrap em1(3);
+    cEmWrap em2(4);
+    cEmWrap em3(1);
+    cEmWrap em4(5);
+    cEmWrap em5(6);
+    cEmWrap em6(7);
+    cEmWrap *first[] = {&em0, &em1, &em2};
+    cEmWrap *second[] = {&em4, &em5, &em6};
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_BATTLE;
+    while (1) {
+        if (Room()->m_Part != PART_BOMB || bitCk(&Sys.m_Flag5ec, BIT_BATTLE_END)) {
+            Snd.SetBgmState(BGM_STATE_0);
+            break;
+        }
+        switch (state) {
+        case BATTLE_INIT:
+            Room()->m_pBomb[0] = (cOmbb *)CreateObj(OBJ_ID_OMBB, OBJ_ID_NONE);
+            Room()->m_pBomb[0]->Initialize();
+            Room()->m_pBomb[0]->setPos(cVec(-9.37f, -4.65f, -29.38f));
+            Room()->m_pBomb[1] = (cOmbb *)CreateObj(OBJ_ID_OMBB, OBJ_ID_NONE);
+            Room()->m_pBomb[1]->Initialize();
+            Room()->m_pBomb[1]->setPos(cVec(-9.37f, -4.65f, -29.38f));
+            Room()->m_pBomb[1]->setRot(cVec(0.0f, PI, 0.0f));
+            Sce()->taskExec(taskStartEvent, -1);
+            Snd.SetBgmState(BGM_STATE_2);
+            state = BATTLE_START;
+            break;
+        case BATTLE_START:
+            if (bitCk(&Sys.m_Flag5ec, BIT_BATTLE_START)) {
+                for (u32 i = 0; i < 3; i++) {
+                    g_EmSet.setEm(first[i]->m_No);
+                    first[i]->SetRaderType(4);
+                    if (i == g_RoomSave.getFree(3)) {
+                        first[i]->StartAction();
+                    }
+                }
+                for (u32 i = 0; i < 3; i++) {
+                    g_EmSet.setEm(second[i]->m_No);
+                }
+                g_RoomSave.getFree(3)++;
+                Room()->m_pBomb[0]->setFire();
+                state++;
+                timer = 450;
+            }
+            break;
+        case BATTLE_WAIT:
+            if (timer > 0) {
+                timer--;
+            }
+            if (first[g_RoomSave.getFree(3)]->CkActive()) {
+                timer = 0;
+            }
+            if (timer == 0) {
+                if (!first[g_RoomSave.getFree(3)]->CkActive()) {
+                    first[g_RoomSave.getFree(3)]->StartAction();
+                }
+                g_RoomSave.getFree(3)++;
+                state = BATTLE_MAIN;
+            }
+            break;
+        case BATTLE_MAIN: {
+            if (Room()->m_pBomb[0]->ckBomb() || Room()->m_pBomb[1]->ckBomb()) {
+                Sce()->taskExec(taskLostEvent, -1);
+                state = BATTLE_END;
+            }
+            int num = getDeadEmNum();
+            if (num >= 7) {
+                Sce()->taskExec(taskWonEvent, -1);
+                state++;
+            } else {
+                if ((u32)g_RoomSave.getFree(3) < 3 && getFirstEmNum() < 2) {
+                    first[g_RoomSave.getFree(3)++]->StartAction();
+                }
+                if (num >= 4 && !isGoto) {
+                    if (!em3.CkActive()) {
+                        em3.setGoto(*Getplayer()->m_pPos, EM00_GOTO_2, 0, 999999.9f);
+                    }
+                    isGoto = true;
+                }
+                if (num >= 6 && !isStart) {
+                    if (!em6.CkActive()) {
+                        em6.StartAction();
+                    }
+                    isStart = true;
+                }
+            }
+            break;
+        }
+        }
+        Sce()->sleep(1);
+    }
+    g_SceAt.SetDisable(AT_BOMB);
+    Sce()->exit();
+}
 
 /* the enemies at the boxes: the last one comes when the other two are dead */
 static void taskBoxEm() {
@@ -214,9 +372,75 @@ static void taskStartEvent() {
     Sce()->exit();
 }
 
-INCLUDE_ASM(func_000012D8);
+/* all enemies are dead: a chest and the key are left */
+static void taskWonEvent() {
+    while (!Sce()->isEventStartOk()) {
+        Sce()->sleep(1);
+    }
+    cEmWrap em(13);
+    Room()->m_pBomb[0]->clearFire();
+    Room()->m_pBomb[1]->clearFire();
+    cVec pos; /* not used */
+    cVec itemPos;
+    pos.set(-2.2f, -5.03f, -5.17f);
+    g_SceAt.getCenterPos(AT_BOMB, itemPos);
+    Room()->m_pBomb[0]->clearFire();
+    Room()->m_pBomb[1]->clearFire();
+    objbaseArray.SearchOM("poll_31")->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+    Event.playStartWait(45);
+    em.release();
+    startAllEm();
+    cOmItem *item = (cOmItem *)CreateObj(OBJ_ID_ITEM_3DA, OBJ_ID_NONE);
+    if (item) {
+        item->Initialize();
+        itemPos.y = -3.0f;
+        item->setFixPos(itemPos);
+        item->setScrCheck(false);
+        item->setGetRangeLong(true);
+        item->m_DropItem = 0x904;
+    }
+    bitOn(Sys.m_Flag5ec, BIT_BATTLE_END);
+    cVec keyPos;
+    g_SceAt.getCenterPos(AT_KEY, keyPos);
+    cOmItem *key = (cOmItem *)CreateObj(OBJ_ID_ITEM_KEY, OBJ_ID_NONE);
+    if (key) {
+        key->Initialize();
+        key->setPos(keyPos);
+    }
+    Sce()->exit();
+}
 
-INCLUDE_ASM(func_00001558);
+/* a bomb went off: only the key is left */
+static void taskLostEvent() {
+    while (!Sce()->isEventStartOk()) {
+        Sce()->sleep(1);
+    }
+    cEmWrap em(13);
+    Room()->m_pBomb[0]->clearFire();
+    Room()->m_pBomb[1]->clearFire();
+    cOmBase *body = objbaseArray.SearchOM("dy_30");
+    cOmBase *pole = objbaseArray.SearchOM("poll_31");
+    body->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+    pole->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+    cR204 *room = Room();
+    for (int i = 0; i < cR204::BOMB_NUM; i++) {
+        if (room->m_pBomb[i]) {
+            setRno(room->m_pBomb[i], 3, 0, 0, 0);
+        }
+    }
+    Event.playStartWait(46);
+    bitOn(Sys.m_Flag5ec, BIT_BATTLE_END);
+    em.release();
+    startAllEm();
+    cVec keyPos;
+    g_SceAt.getCenterPos(AT_KEY, keyPos);
+    cOmItem *key = (cOmItem *)CreateObj(OBJ_ID_ITEM_KEY, OBJ_ID_NONE);
+    if (key) {
+        key->Initialize();
+        key->setPos(keyPos);
+    }
+    Sce()->exit();
+}
 
 /* the door to the next room needs a key */
 static void taskDoor() {

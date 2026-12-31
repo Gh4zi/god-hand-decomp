@@ -119,7 +119,7 @@ static int hasTorch();
 static int isTorchLeft();
 static void setBrazier(int no, int isOn);
 static void setFlame(int no, int isOn, int isSlow);
-extern "C" int func_000019A8(void);
+static int getEmNum();
 
 void R607End();
 
@@ -170,7 +170,7 @@ static void checkEmStart() {
 /* a new enemy brings a torch when none is left in the room */
 static void checkAddEm() {
     f32 rate = g_EmManage.GetSpeedRate();
-    if (!isTorchLeft() && func_000019A8() < 2 && getItemNumInRoom() < 20) {
+    if (!isTorchLeft() && getEmNum() < 2 && getItemNumInRoom() < 20) {
         Room()->m_AddTimer -= rate;
         if (Room()->m_AddTimer <= 0.0f) {
             addEm();
@@ -411,4 +411,19 @@ static void setFlame(int no, int isOn, int isSlow) {
     }
 }
 
-INCLUDE_ASM(func_000019A8);
+/* GUESS: the name */
+inline bool isSameKind(const int &a, const int &b) { return a == b; }
+
+/* how many enemies of the kind that brings a torch are there */
+static int getEmNum() {
+    int num = 0;
+
+    for (EM_NODE *p = g_EmManage.m_List.m_pTop; p; p = p->m_pNext) {
+        cEmBase *em = p->m_pEm;
+        if (em && isIdInRange(em->m_Id, OBJ_ID_EM, OBJ_ID_OM) && !isIdInRange(em->m_Id, OBJ_ID_DEVIL, OBJ_ID_OM) &&
+            isSameKind(em->field_0x564, OBJ_ID_EM01)) {
+            num++;
+        }
+    }
+    return num;
+}

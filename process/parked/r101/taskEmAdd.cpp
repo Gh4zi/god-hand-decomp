@@ -2,7 +2,8 @@
    waiting loop in $s0, $s3, $s4 in the game, here in $s4, $s0, $s3 (em1 is given a register last, it should be the first).
    Excluded: the flag with bitOn, the array before the loop, the maximum as ?: or if, int or u32 num, i at the top, a block around the
    second half, the wait as while (1) with break. Next idea: tools/lreg.py on these three; permute.py found nothing honest in 5 minutes
-   (with a num of one byte 97.8%, so the length of the life of num decides). */
+   (with a num of one byte 97.8%, so the length of the life of num decides).
+   It does not compile alone: EM_ADD_MAX (the highest number, a constant of the room) is missing in r101.cpp. */
 static void taskEmAdd() {
     Sce()->sleep(1);
     while (g_SceAt.isHit(AT_EM_ADD, SCE_HIT_0) != 1) {
