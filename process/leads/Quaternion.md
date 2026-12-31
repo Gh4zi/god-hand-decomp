@@ -1,7 +1,7 @@
 # Quaternion (0x157568 to 0x15a3e4)
 
 - Two files, probably: the motions (0x157568 to 0x159fc3) and the class Quaternion (0x159fc8 on, its rest is at the head of `Quaternion_2`). The packets `Gp_...` of `Quaternion_2` would then be a third one. Not tested.
-- All 25 functions are written; those that do not match are in `process/parked/Quaternion/`. Go on with `getTrackKeyFloat` (Key8 and Key16 have the same form), `resetMotionPose`, `calcMotion`.
+- All 25 functions are written; those that do not match are in `process/parked/Quaternion/`. Done on 31 December: `calcMotion`, `resetMotionPose`, `getTrackKeyFloat`, `getTrackKey16`, `SetRotationMatrix`; open and nearly right: `setMotionInfo` 99.06%, `getTrackKey8` 98.9%, `moveMotion` 97.7%.
 - The functions of the table `MotionTrackFunc` (0x3bd910, seven entries, .data of this file) and all helpers are `static` in the end; they stand without it as long as their users are assembly (table `ours`, not `static`).
 - Members of `cObjBase` that this file explains, their names are free to give (56 users of 0x434, so in one step, when no lane has open work on it):
   0x310/0x320/0x330 the way of the motion now, before, difference; 0x340/0x350/0x360 the same for its angles (0x340 and 0x350 have a copy by four numbers, 0x360 is a cVec); 0x370/0x380/0x390 for its size;
@@ -32,3 +32,7 @@
 - A local for the value in front of a sum (`f32 dist = sqrtf(..); f32 length = dist; .. length = x * dist + dist;`) turns the operands of `add.s` round (`bendTwoParts`).
 - `min()` of `range.h` (arguments by reference) in place of `?:` keeps an address on the stack in a register of its own (`LengthPositionToGivenLine`).
 - A value that is loaded again although it was just stored, and a `b` between two constants that would be one conditional: the whole piece stood in both arms of the `if` (`lookSubjective`).
+- `x = condition ? f() : 0.0f` for a number of the motion (both arms in `$f0`, one store) and `if / else` for a number of a part; `isFlag(flag, 1 << no)` gives `lbu` of the byte of the bit and `andi 1`.
+- A place that is worked out again behind a loop although the loop had it: the exit of the loop was `next = i; goto between;`. A copy in front of the jump keeps the compiler from following it, and it is gone at the end (`getTrackKeyFloat`).
+- `Quaternion` has its four numbers also as `v[4]`: `v[i]` gives `addu this, i * 4`, `operator f32 *` the other order.
+- An array inside a struct that is aligned to 16 (`MESH::VU_PACKET`): `m_Vu[frame].texMtx[0][0]` adds only `frame * size` to `this`, the rest stands in each store. Aligned to 4, the compiler adds the place to `this` first.

@@ -35,7 +35,7 @@ public:
         PARTS_IK_OFF = 12,       /* IK leaves the chain out. GUESS: the names of all with IK */
         PARTS_IK = 13,           /* the first part of a chain that IK bends */
         PARTS_IK_PLACE = 14,     /* the chain ends in a hand with a turn of its own */
-        PARTS_KEEP_ROT = 15,     /* without a number in the motion m_Rot stays, else it is 0 */
+        PARTS_RESET_ROT = 15,    /* without a number in the motion m_Rot becomes 0; IK_LOCAL comes with it */
         PARTS_IK_LOCAL = 21,     /* IK: the place counts from the model */
         PARTS_IK_ON = 22,        /* IK works in this frame */
         PARTS_NO_BLEND = 20,     /* m_BlendMtx does not count */

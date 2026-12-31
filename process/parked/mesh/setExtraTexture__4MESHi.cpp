@@ -1,6 +1,5 @@
-/* 87.83%, same instructions; the start address of the row of pointers: the game computes (frame << 6) + (this + 0x300) behind the
-   test for no parts, ours without 0x300 or in front of the test. Excluded: pointer counted up, index, pointer set before num, i outside of the loop.
-   The second loop alone fits this way (setTexture(int, const void *, int) matches with it). Next idea: the part and the loop body as one inline function. */
+/* 98.26%, 115 of 115. Only the load of m_pTex[frame][i] stands in front of load() in both loops, the game has it behind the call. With `int tex = load(..)` in front of pTex the order is right, but
+   the first loop (44 instructions in loops.py) then no longer takes this + 0x300 out: one constant fewer in front of it or three instructions fewer in the loop would do. Excluded: int texNo, no texNo, no local for file, permute.py */
 void MESH::setExtraTexture(int no) {
     if (!Sys.m_pExtraTex) {
         return;
@@ -13,10 +12,9 @@ void MESH::setExtraTexture(int no) {
             cMeshPart part(data.getPart(i));
             u8 texNo = part.getTexNo();
             if (texNo != MESH_DATA::TEX_NONE) {
-                const void *file = SearchData2(Sys.m_pExtraTex, "T32", "TM2", texNo);
-                int tex = cVram_work.load(file, no);
-                TEX_PACKET *pTex = m_pTex[frame][i];
-                pTex->tex0 = cVram_work.getTex0(tex);
+                const void *file = SearchData2((u32 *)Sys.m_pExtraTex, (const u32 *)"T32", (const u32 *)"TM2", texNo);
+                                TEX_PACKET *pTex = m_pTex[frame][i];
+                pTex->tex0 = cVram_work.getTex0(cVram_work.load(file, no));
             }
         }
     } else {
@@ -28,9 +26,8 @@ void MESH::setExtraTexture(int no) {
             u8 texNo = part.getTexNo();
             if (texNo != MESH_DATA::TEX_NONE) {
                 const void *file = cVram_work.getPicture(Sys.m_pExtraTex, texNo);
-                int tex = cVram_work.load(file, no);
-                TEX_PACKET *pTex = m_pTex[frame][i];
-                pTex->tex0 = cVram_work.getTex0(tex);
+                                TEX_PACKET *pTex = m_pTex[frame][i];
+                pTex->tex0 = cVram_work.getTex0(cVram_work.load(file, no));
             }
         }
     }

@@ -176,7 +176,7 @@ struct MESH {
     /* the packet for the vector unit */
     struct VU_PACKET {
         u32 vif[4];        /* 0x00 */
-        f32 mtx[4][4];     /* 0x10 */
+        f32 mtx[4][4] __attribute__((aligned(16))); /* 0x10 */
         f32 texMtx[4][4];  /* 0x50 moves the texture */
         f32 clipMtx[4][4]; /* 0x90 */
     };

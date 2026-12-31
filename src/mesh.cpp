@@ -6,6 +6,7 @@
 #include "motion_math.h"
 #include "mtx.h"
 #include "Sys.h"
+#include "stageData.h"
 #include "texture.h"
 
 /* the register ALPHA of the GS for each kind of blending */
@@ -227,7 +228,15 @@ void MESH::calcBox(const cMeshData &data, cBoundingBox *pBox) {
     pBox->set(minX, maxX, minY, maxY, minZ, maxZ);
 }
 
-INCLUDE_ASM(setTexMtx__4MESHRC7cMatrix);
+void MESH::setTexMtx(const cMatrix &mtx) {
+    u8 frame = Sys.m_FrameNo & 1;
+    m_Vu[frame].texMtx[0][0] = mtx.m[0][0];
+    m_Vu[frame].texMtx[0][1] = mtx.m[0][1];
+    m_Vu[frame].texMtx[1][0] = mtx.m[1][0];
+    m_Vu[frame].texMtx[1][1] = mtx.m[1][1];
+    m_Vu[frame].texMtx[2][0] = mtx.m[2][0];
+    m_Vu[frame].texMtx[2][1] = mtx.m[2][1];
+}
 
 void MESH::scrollTexture(f32 step) {
     if (m_Flag2 & NO_SCROLL) {

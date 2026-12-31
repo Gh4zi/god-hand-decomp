@@ -72,10 +72,15 @@ public:
     cVec Rotate(const cVec &v) const; /* v turned by this rotation */
     void SetRotationMatrix(const cMatrix &mtx);
 
-    f32 x; /* 0x0 */
-    f32 y; /* 0x4 */
-    f32 z; /* 0x8 */
-    f32 w; /* 0xC */
+    union {
+        struct {
+            f32 x; /* 0x0 */
+            f32 y; /* 0x4 */
+            f32 z; /* 0x8 */
+            f32 w; /* 0xC */
+        };
+        f32 v[4];
+    };
 } __attribute__((aligned(16)));
 
 #endif

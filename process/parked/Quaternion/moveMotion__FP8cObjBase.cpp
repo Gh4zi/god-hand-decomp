@@ -1,4 +1,6 @@
-/* 82%, 345 of 351. The game divides into the register of the 0 (nop nop div.s: the quotient is a local of an inline function) and keeps no copy of the address of field_0x320. Next: the quotient in an inline function, the time in the same variable as the stored member. */
+/* 97.72%, 347 of 351. Only the blend rate is left: the game keeps an empty `else` (b over nothing) behind the division, so blend = 0.0f stood there as a copy
+   into the same register $f20 that also holds the 0 of `time < 0.0f`; ours loses the else before the registers are given. The quotient lands in the register of field_0x43c only when that goes through blend.
+   Excluded: ?:, if/else, inline functions with and without references, a local for the quotient, max(). Next idea: a variable that is 0 and lives over the first call of getParts */
 int moveMotion(cObjBase *obj) {
     if (!obj->field_0x428) {
         return 0;
@@ -28,7 +30,8 @@ int moveMotion(cObjBase *obj) {
     }
     obj->field_0x438 = time;
     if (time > 0.0f) {
-        blend = time / obj->field_0x43c;
+        blend = obj->field_0x43c;
+        blend = time / blend;
     }
     calcMotion(obj);
     obj->m_BlendRate = blend;
@@ -62,19 +65,33 @@ int moveMotion(cObjBase *obj) {
         }
         if ((motion->m_Flag & 1) && !(obj->field_0x434 & 8)) {
             obj->field_0x430 = (motion->m_FrameNum - 1) - obj->field_0x440 * rate;
-            obj->field_0x320.set(0.0f, 0.0f, 0.0f);
-            obj->field_0x350.set(0.0f, 0.0f, 0.0f);
+            obj->field_0x320.x = 0.0f;
+ obj->field_0x320.y = 0.0f;
+ obj->field_0x320.z = 0.0f;
+            obj->field_0x350.x = 0.0f;
+ obj->field_0x350.y = 0.0f;
+ obj->field_0x350.z = 0.0f;
         } else {
             obj->field_0x430 = 0.0f;
         }
     } else {
-        if (!(!(obj->field_0x434 & 1) ? obj->field_0x430 >= motion->m_FrameNum - 1 : obj->field_0x430 > motion->m_FrameNum - 1)) {
-            return 0;
+        if (!(obj->field_0x434 & 1)) {
+            if (obj->field_0x430 <= motion->m_FrameNum - 1) {
+                return 0;
+            }
+        } else {
+            if (!(obj->field_0x430 > motion->m_FrameNum - 1)) {
+                return 0;
+            }
         }
         if ((motion->m_Flag & 1) && !(obj->field_0x434 & 8)) {
-            obj->field_0x430 = clamp(obj->field_0x430 - (motion->m_FrameNum - 1), 0.0f, motion->m_FrameNum - 1.0f);
-            obj->field_0x320.set(0.0f, 0.0f, 0.0f);
-            obj->field_0x350.set(0.0f, 0.0f, 0.0f);
+            obj->field_0x430 = clampTo(0.0f, obj->field_0x430 - (motion->m_FrameNum - 1), motion->m_FrameNum - 1.0f);
+            obj->field_0x320.x = 0.0f;
+ obj->field_0x320.y = 0.0f;
+ obj->field_0x320.z = 0.0f;
+            obj->field_0x350.x = 0.0f;
+ obj->field_0x350.y = 0.0f;
+ obj->field_0x350.z = 0.0f;
         } else {
             obj->field_0x430 = motion->m_FrameNum - 1.0f;
         }

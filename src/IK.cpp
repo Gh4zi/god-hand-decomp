@@ -70,7 +70,7 @@ void IK::setMotion(cObjBase *obj, MOTION_DATA *motion) {
         if (p->m_Axis != 0 && pFirst != NULL && pSecond != NULL && pEnd != NULL) {
             obj->m_ModelFlag |= cModel::MODEL_BLEND_WORLD;
             pFirst->m_PartsFlag |= (1 << cParts::PARTS_IK) | (1 << cParts::PARTS_IK_PLACE);
-            pEnd->m_PartsFlag |= 1 << cParts::PARTS_KEEP_ROT;
+            pEnd->m_PartsFlag |= 1 << cParts::PARTS_RESET_ROT;
             cVec line = pSecond->m_InvBasePos - pFirst->m_InvBasePos;
             VecMul(line, line, obj->m_Scale);
             pFirst->m_Length = sqrtf(line.magnitudeSq());
