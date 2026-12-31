@@ -192,7 +192,7 @@ void cPlCamera::calcNormal() {
     m_Pos.x = m_Pos.x * rate + pos.x * (1.0f - rate);
     m_Pos.y = m_Pos.y * rate + (pos.y + m_AddHeightWall - m_AddHeight * 0.6f) * (1.0f - rate);
     m_Pos.z = m_Pos.z * rate + pos.z * (1.0f - rate);
-    m_InterpUp = V0101.v;
+    m_InterpUp = V0101;
     cVec unused; /* not used */
     cVec dir;
     cVec unused2; /* not used */

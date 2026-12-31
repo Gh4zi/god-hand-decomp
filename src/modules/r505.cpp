@@ -125,7 +125,7 @@ void cR505::Move() {
     cPlBase *player = Getplayer();
     if (player && m_pBall) {
         cVec front(1.0f, 0.0f, 0.0f);
-        cVec side = front.cross(cVec(V0101));
+        cVec side = front.cross(cVec(*(const cVec *)V0101));
         side.y = 0.0f;
         side = side.normalize();
         cVec center(m_pBall->m_pPos->x, m_pBall->m_pPos->z, 0.0f);

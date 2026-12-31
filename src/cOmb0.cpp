@@ -94,7 +94,7 @@ void cOmb0::R1_roll() {
                     AK_HIT_INFO::KIND_FLOOR, 0, 0, 0, 0, 0, 0, 0, true)) {
             m_pPos->y = hit.y - 0.0f;
             /* down the slope */
-            cVec side(normal.cross(cVec(V0101)).normalize());
+            cVec side(normal.cross(cVec(*(const cVec *)V0101)).normalize());
             cVec dir(side.cross(normal).normalize());
             dir *= maxF(cVec(0.0f, 1.0f, 0.0f).dot(normal), 0.0f) * -0.02f * 0.3f;
             m_Speed += dir * rate;
@@ -131,7 +131,7 @@ void cOmb0::R1_roll() {
     Quaternion q;
     q.SetEulerXYZ(getParts(0)->m_Rot);
     move.y = 0.0f;
-    cVec axis(move.normalize().cross(cVec(V0101)).normalize());
+    cVec axis(move.normalize().cross(cVec(*(const cVec *)V0101)).normalize());
     q.AddRotationAxis(axis, -length / RADIUS);
     q.GetEulerXYZ(getParts(0)->m_Rot);
     if (m_IsRollSe) {

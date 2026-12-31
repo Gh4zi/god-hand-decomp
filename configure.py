@@ -110,7 +110,8 @@ def write_data(m, u, d):
 def given_names():
     """The names of tools/given.py, for assembly and sources of other files; not the static ones that several files have."""
     several = given.shared('main')
-    return ['PROVIDE("%s" = 0x%X);' % (n, a) for a, n in sorted(given.names('main').items()) if n not in several]
+    first = [(n, a) for a, n in sorted(given.names('main').items()) if n not in several]
+    return ['PROVIDE("%s" = 0x%X);' % x for x in first + sorted(given.seconds('main').items())]
 
 
 def linker_script(m, table, objs, data):

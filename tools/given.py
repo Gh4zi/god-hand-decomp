@@ -14,11 +14,15 @@ The column `from` tells a name of the game from one that this project gave:
     library   the name in the public library: compiler runtime, Sony, CRI
     ours      given by this project; the same when the column is empty or missing
     static    given by this project, a static function or variable of this source file
-An address has one name and a name one address in an image, over all tables together, and neither may have
+    second    given by this project, one more name for a place that has a name in another line: the end of a piece of data that is
+              the start of the next one, when the code shows that the source had two names (it loads the address twice). For all
+              tools the place has its first name; the linker and the comparison know both
+An address has one name (and `second` ones) and a name one address in an image, over all tables together, and neither may have
 one in the game already. Everything else is an error that names both places. The one exception: `static` names of different
 source files may be equal, when no other file uses them.
 
     names(image)     {address: name}
+    seconds(image)   {name: address} of the `second` ones
     shared(image)    the names that several source files have, each for itself
     digest(image)    hash of them, for the keys of tools/store.py
     table_of(src)    the table for the names of a source file
@@ -37,7 +41,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COMMON, FOLDER = "config/symbols.csv", "config/symbols"
 HEAD = ["image", "addr", "name", "from"]
-OF_THE_GAME, OURS = ("types", "module", "library"), ("ours", "static")
+OF_THE_GAME, OURS = ("types", "module", "library"), ("ours", "static", "second")
 ADDRESS = re.compile(r"0x[0-9A-Fa-f]{1,8}$")
 NAME = re.compile(r"[\w$.]+$")
 MADE_UP = re.compile(r"(?:func|D)_([0-9A-F]{8})(?![0-9A-Za-z])")      # what our tools call a place without a name
@@ -120,8 +124,17 @@ def clashes(given, game):
     for g in game:
         at.setdefault((g.image, g.addr), g)
         called.setdefault((g.image, g.name), g)
+    for g in given:                                     # the first names, whatever order the lines have
+        if g.how != "second":
+            at.setdefault((g.image, g.addr), g)
     for g in given:
-        a, b = at.setdefault((g.image, g.addr), g), called.setdefault((g.image, g.name), g)
+        a, b = at.get((g.image, g.addr)), called.setdefault((g.image, g.name), g)
+        if g.how == "second":
+            if a is None:
+                out.append("%s:0x%x has no first name for the second one %s in %s" % (g.image, g.addr, g.name, g.where))
+            if b is not g:
+                out.append("%s: %s stands in %s and in %s" % (g.image, g.name, b.where, g.where))
+            continue
         if a is not g and a.name == g.name:
             out.append("%s:0x%x has the name %s twice: %s and %s" % (g.image, g.addr, g.name, a.where, g.where))
             continue
@@ -144,12 +157,18 @@ def every(root=ROOT):
     stop(bad + clashes(rows, of_the_game(root) if rows else []))
     out = {}
     for g in rows:
-        out.setdefault(g.image, {})[g.addr] = g.name
+        if g.how != "second":
+            out.setdefault(g.image, {})[g.addr] = g.name
     return out
 
 
 def names(image, root=ROOT):
     return every(root).get(image, {})
+
+
+def seconds(image, root=ROOT):
+    every(root)                                         # stops when the tables contradict each other
+    return {g.name: g.addr for g in read(root)[0] if g.image == image and g.how == "second"}
 
 
 def shared(image, root=ROOT):
@@ -197,7 +216,8 @@ def check(load, images):
             continue
         m = load(n)
         game += [Given(n, s.addr, s.name, "the game's symbol table") for s in m.symbols if s.name and s.addr and s.kind in ("global", "weak")]
-        bad += ["%s: %s has nothing at 0x%x" % (g.where, n, g.addr) for g in mine if not m.section(g.addr)]
+        bad += ["%s: %s has nothing at 0x%x" % (g.where, n, g.addr) for g in mine
+                if not m.section(g.addr) and not m.section(g.addr - 1)]                          # the end of a section may have a name
         bad += outside(m, mine)
     stop(bad + clashes(rows, game))
     return len(rows)

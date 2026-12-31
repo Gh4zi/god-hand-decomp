@@ -253,6 +253,7 @@ def project_names():
                         _NAMES[r["image"]].append((int(r["addr"], 0), r["name"]))
         for image, rows in given.every().items():
             _NAMES[image] += rows.items()
+            _NAMES[image] += [(a, n) for n, a in given.seconds(image).items()]      # behind the first names
     return _NAMES
 
 

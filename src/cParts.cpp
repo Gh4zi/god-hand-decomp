@@ -74,7 +74,7 @@ void cParts::calcWorldMtx(u32 modelFlag) {
         cVec pos;
         MtxGetTrans(pos, m_Mtx);
         Quaternion q;
-        q.SetRotationAxis(cVec(V0101), m_TurnY);
+        q.SetRotationAxis(cVec(*(const cVec *)V0101), m_TurnY);
         cMatrix mtx;
         MtxInitRotQuaternion(mtx, q);
         MtxMultiply(m_Mtx, mtx, m_Mtx);

@@ -1,3 +1,4 @@
+#include <new>
 #include "IK.h"
 #include "include_asm.h"
 #include "cCamera.h"
@@ -40,6 +41,10 @@ struct FOG_COLOR {
     u8 a;
 };
 
+f32 V1001[4] = {1.0f, 0.0f, 0.0f, 1.0f};
+f32 V0101[4] = {0.0f, 1.0f, 0.0f, 1.0f};
+f32 V0011[4] = {0.0f, 0.0f, 1.0f, 1.0f};
+
 /* the fog of a model with cModel::field_0x2bd: black for 1, white for 2 */
 extern f32 D_003C3D20; /* where it begins */
 extern f32 D_003C3D24; /* where it ends */
@@ -50,7 +55,48 @@ extern FOG_COLOR D_003C3D30;
 inline f32 &testFogNear() { return D_003C3D20; }
 inline f32 &testFogFar() { return D_003C3D24; }
 
-extern VU_PRG VuPrgTbl[36]; /* two for each program: the code and its start */
+/* Two pieces for each program: the code, and the commands behind it that start it.
+   GUESS: the names; the number is the place in VuPrgTbl */
+#define VU_PRG_CODE(name) extern u128 name##Code[], name##CodeEnd[], name##Start[], name##End[]
+#define VU_PRG_PIECE(start, end) {(u32)start, end - start}
+#define VU_PRG_OF(name) VU_PRG_PIECE(name##Code, name##CodeEnd), VU_PRG_PIECE(name##Start, name##End)
+#define VU_PRG_NONE {0, 0}, {0, 0}
+
+extern "C" {
+VU_PRG_CODE(VuPrg02);
+VU_PRG_CODE(VuPrg04);
+VU_PRG_CODE(VuPrg10);
+VU_PRG_CODE(VuPrg14);
+VU_PRG_CODE(VuPrg16);
+VU_PRG_CODE(VuPrg18);
+VU_PRG_CODE(VuPrg24);
+VU_PRG_CODE(VuPrg26);
+VU_PRG_CODE(VuPrg28);
+VU_PRG_CODE(VuPrg30);
+VU_PRG_CODE(VuPrg32);
+VU_PRG_CODE(VuPrg34);
+}
+
+static VU_PRG VuPrgTbl[] = {
+    VU_PRG_NONE,
+    VU_PRG_OF(VuPrg02),
+    VU_PRG_OF(VuPrg04),
+    VU_PRG_NONE,
+    VU_PRG_NONE,
+    VU_PRG_OF(VuPrg10),
+    VU_PRG_NONE,
+    VU_PRG_OF(VuPrg14),
+    VU_PRG_OF(VuPrg16),
+    VU_PRG_OF(VuPrg18),
+    VU_PRG_NONE,
+    VU_PRG_NONE,
+    VU_PRG_OF(VuPrg24),
+    VU_PRG_OF(VuPrg26),
+    VU_PRG_OF(VuPrg28),
+    VU_PRG_OF(VuPrg30),
+    VU_PRG_OF(VuPrg32),
+    VU_PRG_OF(VuPrg34),
+};
 
 /* the tag that sends one */
 #define VU_PRG_TAG(no) ((DMA_TAG_REF | VuPrgTbl[no].m_Num) | DMA_ADDR(VuPrgTbl[no].m_Addr))
@@ -142,7 +188,7 @@ void IK::setMotion(cObjBase *obj, MOTION_DATA *motion) {
             rot.SetCoordinateRotationZ(dir, axis);
             rot.Inverse();
             pFirst->m_BoneRot = rot;
-            pFirst->m_JointAxis = rot.Rotate(cVec(V1001));
+            pFirst->m_JointAxis = rot.Rotate(cVec(*(const cVec *)V1001));
         }
     }
 }
@@ -271,7 +317,7 @@ void bendTwoParts(cParts *pFirst, cParts *pSecond, cParts *pEnd) {
         angFirst = capVu0Acos(limit2(cosFirst, -1.0f, 1.0f));
         angSecond = capVu0Acos(limit2(cosSecond, -1.0f, 1.0f));
     }
-    cVec axis = pFirst->m_BoneRot.Rotate(cVec(V1001));
+    cVec axis = pFirst->m_BoneRot.Rotate(cVec(*(const cVec *)V1001));
     Quaternion rot;
     {
         cVec dir;
@@ -921,7 +967,3 @@ void setMeshTestReg(MESH *pMesh, u64 test, int context) {
 void setMeshAlphaReg(MESH *pMesh, u64 alpha, int context) {
     pMesh->m_Gs[context].alpha = alpha;
 }
-
-INCLUDE_ASM(func_00155DC8);
-
-INCLUDE_ASM(func_001563D0);

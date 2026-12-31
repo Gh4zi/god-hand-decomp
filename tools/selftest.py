@@ -866,6 +866,9 @@ def given_names():
             ("a name that the game has", {one: "main,0x200,Known__Fv\n"}, (game, one + ":2", "two addresses")),
             ("an address that has a name in the game", {one: "main,0x100,a\n"}, (game, one + ":2", "two names")),
             ("a name made of another address", {one: "main,0x200,func_00000300__Fv\n"}, (one + ":2", "another address")),
+            ("a second name", {one: "main,0x200,a,ours\nmain,0x200,a2,second\nmain,0x300,b,ours\n", two: "main,0x400,c\n", mod: "m,0x200,a\nn,0x200,a\n"}, ()),
+            ("a second name without a first one", {one: "main,0x200,b,second\n"}, (one + ":2", "no first name")),
+            ("a second name with two addresses", {one: "main,0x200,a,ours\nmain,0x300,b,ours\nmain,0x300,a,second\n"}, (one + ":2", one + ":4")),
             ("a line that is none", {one: "main,200,a\n"}, (one + ":2", "not a line"))):
         shutil.rmtree(os.path.join(root, "config", "symbols"), ignore_errors=True)
         put(root, given.COMMON, head)

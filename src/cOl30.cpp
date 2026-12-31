@@ -81,7 +81,7 @@ void cOl30::R0_wait() {
                 parentRot.SetRotationMatrix(parts->m_pParentParts->m_Mtx);
                 Quaternion rot;
                 rot.SetVectorRotation(cVec(0.0f, -1.0f, 0.0f), dir.normalize());
-                rot.AddRotationAxis(cVec(V0101), m_Rot.y);
+                rot.AddRotationAxis(cVec(*(const cVec *)V0101), m_Rot.y);
                 rot = rot * parentRot.Inverse();
                 MtxInitTransVec(parts->m_LocalMtx, *parts->m_pLocalPos);
                 MtxMulRotQuaternion(parts->m_LocalMtx, parts->m_LocalMtx, rot);
