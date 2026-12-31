@@ -1,8 +1,10 @@
+#include <new>
 #include "fpu.h"
 #include "include_asm.h"
 #include "libvu0.h"
 #include "obb.h"
 #include "range.h"
+#include "turn.h"
 
 /* the square of the distance between two points */
 inline f32 getDistSq(const cVec &a, const cVec &b) {
@@ -277,7 +279,121 @@ void LineGetNearestPos(const cVec &from1, const cVec &to1, const cVec &from2, co
     nearest2 = from2 + dir2 * rate2;
 }
 
-INCLUDE_ASM(ObbCheckObb__FRC4cObbT0Pf);
+/* one number of a row without its sign */
+inline f32 absElem(const f32 *x, int n) {
+    return x[n] < 0.0f ? -x[n] : x[n];
+}
+
+/* are two shadows on one axis apart, their centers dist from each other? */
+inline bool isApart(f32 a, f32 b, f32 dist) {
+    return a + b < absF(dist);
+}
+
+inline void setMax(f32 *pMax, const f32 &x) {
+    if (*pMax < x) {
+        *pMax = x;
+    }
+}
+
+bool ObbCheckObb(const cObb &a, const cObb &b, f32 *pDist) {
+    f32 rot[4][4];
+    f32 size[4][4];
+    cVec axis[3];
+    f32 sizeA;
+    f32 sizeB;
+    f32 value;
+    f32 margin;
+    u16 i;
+    u16 j;
+    *pDist = 0.0f;
+    for (i = 0; i < 3; i++) {
+        for (j = 0; j < 3; j++) {
+            axis[0].set(a.m_Rot.m[i][0], a.m_Rot.m[i][1], a.m_Rot.m[i][2]);
+            axis[1].set(b.m_Rot.m[j][0], b.m_Rot.m[j][1], b.m_Rot.m[j][2]);
+            rot[i][j] = sceVu0InnerProduct(axis[0].normalize(), axis[1].normalize());
+            value = absElem(rot[i], j);
+            margin = 0.001f; /* two axes that are nearly parallel */
+            value += margin;
+            size[i][j] = value;
+        }
+    }
+    cVec dir = b.m_Center - a.m_Center;
+    axis[0].set(a.m_Rot.m[0][0], a.m_Rot.m[0][1], a.m_Rot.m[0][2]);
+    axis[1].set(a.m_Rot.m[1][0], a.m_Rot.m[1][1], a.m_Rot.m[1][2]);
+    axis[2].set(a.m_Rot.m[2][0], a.m_Rot.m[2][1], a.m_Rot.m[2][2]);
+    dir = cVec(sceVu0InnerProduct(dir, axis[0].normalize()), sceVu0InnerProduct(dir, axis[1].normalize()), sceVu0InnerProduct(dir, axis[2].normalize()));
+    for (i = 0; i < 3; i++) {
+        sizeA = a.m_Half.v[i];
+        sizeB = b.m_Half.x * size[i][0] + b.m_Half.y * size[i][1] + b.m_Half.z * size[i][2];
+        if (absF(dir.v[i]) > sizeA + sizeB) {
+            return false;
+        }
+        setMax(pDist, sizeA + sizeB);
+    }
+    for (i = 0; i < 3; i++) {
+        sizeA = a.m_Half.x * size[0][i] + a.m_Half.y * size[1][i] + a.m_Half.z * size[2][i];
+        sizeB = b.m_Half.v[i];
+        if (isApart(sizeA, sizeB, dir.x * rot[0][i] + dir.y * rot[1][i] + dir.z * rot[2][i])) {
+            return false;
+        }
+        setMax(pDist, sizeA + sizeB);
+    }
+    sizeA = a.m_Half.y * size[2][0] + a.m_Half.z * size[1][0];
+    sizeB = b.m_Half.y * size[0][2] + b.m_Half.z * size[0][1];
+    if (isApart(sizeA, sizeB, dir.z * rot[1][0] - dir.y * rot[2][0])) {
+        return false;
+    }
+    setMax(pDist, sizeA + sizeB);
+    sizeA = a.m_Half.y * size[2][1] + a.m_Half.z * size[1][1];
+    sizeB = b.m_Half.x * size[0][2] + b.m_Half.z * size[0][0];
+    if (isApart(sizeA, sizeB, dir.z * rot[1][1] - dir.y * rot[2][1])) {
+        return false;
+    }
+    setMax(pDist, sizeA + sizeB);
+    sizeA = a.m_Half.y * size[2][2] + a.m_Half.z * size[1][2];
+    sizeB = b.m_Half.x * size[0][1] + b.m_Half.y * size[0][0];
+    if (isApart(sizeA, sizeB, dir.z * rot[1][2] - dir.y * rot[2][2])) {
+        return false;
+    }
+    setMax(pDist, sizeA + sizeB);
+    sizeA = a.m_Half.x * size[2][0] + a.m_Half.z * size[0][0];
+    sizeB = b.m_Half.y * size[1][2] + b.m_Half.z * size[1][1];
+    if (isApart(sizeA, sizeB, dir.x * rot[2][0] - dir.z * rot[0][0])) {
+        return false;
+    }
+    setMax(pDist, sizeA + sizeB);
+    sizeA = a.m_Half.x * size[2][1] + a.m_Half.z * size[0][1];
+    sizeB = b.m_Half.x * size[1][2] + b.m_Half.z * size[1][0];
+    if (isApart(sizeA, sizeB, dir.x * rot[2][1] - dir.z * rot[0][1])) {
+        return false;
+    }
+    setMax(pDist, sizeA + sizeB);
+    sizeA = a.m_Half.x * size[2][2] + a.m_Half.z * size[0][2];
+    sizeB = b.m_Half.x * size[1][1] + b.m_Half.y * size[1][0];
+    if (isApart(sizeA, sizeB, dir.x * rot[2][2] - dir.z * rot[0][2])) {
+        return false;
+    }
+    setMax(pDist, sizeA + sizeB);
+    sizeA = a.m_Half.x * size[1][0] + a.m_Half.y * size[0][0];
+    sizeB = b.m_Half.y * size[2][2] + b.m_Half.z * size[2][1];
+    if (isApart(sizeA, sizeB, dir.y * rot[0][0] - dir.x * rot[1][0])) {
+        return false;
+    }
+    setMax(pDist, sizeA + sizeB);
+    sizeA = a.m_Half.x * size[1][1] + a.m_Half.y * size[0][1];
+    sizeB = b.m_Half.x * size[2][2] + b.m_Half.z * size[2][0];
+    if (isApart(sizeA, sizeB, dir.y * rot[0][1] - dir.x * rot[1][1])) {
+        return false;
+    }
+    setMax(pDist, sizeA + sizeB);
+    sizeA = a.m_Half.x * size[1][2] + a.m_Half.y * size[0][2];
+    sizeB = b.m_Half.x * size[2][1] + b.m_Half.y * size[2][0];
+    if (isApart(sizeA, sizeB, dir.y * rot[0][2] - dir.x * rot[1][2])) {
+        return false;
+    }
+    setMax(pDist, sizeA + sizeB);
+    return true;
+}
 
 void ObbGetNearestPos(const cVec &pos, const cObb &box, cVec &nearest) {
     cVec dir = pos - box.m_Center;
