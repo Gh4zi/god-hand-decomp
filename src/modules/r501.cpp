@@ -220,6 +220,14 @@ public:
             break;
         }
     }
+    void start() {
+        if (!(CoreSave.m_pSave->m_Flag & 0x10000000)) {
+            m_Alpha = 0.0f;
+            m_RotZ = 0.0f;
+            m_IsRetire = 0;
+            m_State = STATE_START;
+        }
+    }
 
     static const f32 Size;
     static const u8 EntryPattern[];
@@ -280,6 +288,21 @@ public:
             return m_Center + m_Pos + cVec(0.0f, m_Height, 0.0f);
         }
 
+        /* where it goes next */
+        void setNextTarget() {
+            f32 z = frand(-35.0f, 35.0f);
+            m_Target.z = z;
+            m_Pos.z = z;
+            m_Target.y = 0.0f;
+            m_Target.x = (m_MoveNum & 1) ? -17.0f : 17.0f;
+            if (CoreSave.getGameLevel() >= 3) {
+                m_Speed = frand(0.19f, 0.25f);
+            } else if (CoreSave.getGameLevel() == 2) {
+                m_Speed = frand(0.15f, 0.2f);
+            } else if (CoreSave.getGameLevel() < 2) {
+                m_Speed = frand(0.12f, 0.16f);
+            }
+        }
         /* beside the ship of the player */
         void setStartPos() {
             m_Target = m_Start;
@@ -345,9 +368,51 @@ public:
         }
         ship.m_Alpha = 0.0f;
     }
-    static void StateMove(Ship &ship);
+    static void StateMove(Ship &ship) {
+        if (ship.m_Timer > 0) {
+            ship.m_Timer--;
+            return;
+        }
+        cVec dir(ship.m_Target - ship.m_Pos);
+        f32 length = sqrtf(dir.magnitudeSq());
+        if (length < 5.0f) {
+            ship.m_pUFO->m_IsRetire = 1;
+            ship.m_IsTarget = 0;
+            ship.m_Alpha = limit2(length / 5.0f, 0.0f, 1.0f);
+            if (length < 0.2f) {
+                ship.m_State = STATE_WAIT;
+                ship.m_Alpha = 0.0f;
+                ship.m_Timer = (int)frand(45.0f, 90.0f);
+            }
+        } else {
+            ship.m_Alpha += (1.0f - ship.m_Alpha) * 0.1f;
+        }
+        Quaternion rot;
+        rot.SetVectorRotation(cVec(*(const cVec *)V0011), dir.normalize());
+        rot.GetEulerXYZ(ship.m_Rot);
+        ship.m_Rot.y = -ship.m_Rot.y;
+        ship.m_Pos += dir.normalize() * ship.m_Speed;
+    }
     static void StateFire(Ship &ship) {}
-    static void StateWait(Ship &ship);
+    static void StateWait(Ship &ship) {
+        if (--ship.m_Timer <= 0) {
+            ship.m_MoveNum++;
+            if (ship.m_MoveNum < 6) {
+                ship.setNextTarget();
+                ship.m_Timer = 30;
+                ship.m_State = STATE_MOVE;
+                ship.m_IsTarget = 1;
+                ship.m_Alpha = 0.0f;
+                ship.m_pUFO->m_ShipZ = ship.m_Pos.z;
+                if (ship.m_MoveNum == 3 || ship.m_MoveNum == 5) {
+                    ship.m_pUFO->start();
+                }
+            } else {
+                ship.m_IsEnd = 1;
+                ship.m_State = STATE_END;
+            }
+        }
+    }
     static void StateToPlayer(Ship &ship) {
         cVec dir(ship.m_Target - ship.m_Pos);
         f32 length = sqrtf(dir.magnitudeSq());

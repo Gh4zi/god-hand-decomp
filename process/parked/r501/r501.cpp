@@ -252,10 +252,12 @@ public:
         }
     }
     void start() {
-        m_Alpha = 0.0f;
-        m_State = STATE_START;
-        m_RotZ = 0.0f;
-        m_IsRetire = 0;
+        if (!(CoreSave.m_pSave->m_Flag & 0x10000000)) {
+            m_Alpha = 0.0f;
+            m_RotZ = 0.0f;
+            m_IsRetire = 0;
+            m_State = STATE_START;
+        }
     }
     bool isHit(const cVec &pos) {
         if (m_Alpha <= 0.2f) {
@@ -504,13 +506,10 @@ public:
         } else {
             ship.m_Alpha += (1.0f - ship.m_Alpha) * 0.1f;
         }
-        {
-            Quaternion rot;
-            cVec front(*(const cVec *)V0011);
-            rot.SetVectorRotation(front, dir.normalize());
-            rot.GetEulerXYZ(ship.m_Rot);
-            ship.m_Rot.y = -ship.m_Rot.y;
-        }
+        Quaternion rot;
+        rot.SetVectorRotation(cVec(*(const cVec *)V0011), dir.normalize());
+        rot.GetEulerXYZ(ship.m_Rot);
+        ship.m_Rot.y = -ship.m_Rot.y;
         ship.m_Pos += dir.normalize() * ship.m_Speed;
     }
     static void StateFire(Ship &ship) {}
@@ -525,9 +524,7 @@ public:
                 ship.m_Alpha = 0.0f;
                 ship.m_pUFO->m_ShipZ = ship.m_Pos.z;
                 if (ship.m_MoveNum == 3 || ship.m_MoveNum == 5) {
-                    if (!(CoreSave.m_pSave->m_Flag & 0x10000000)) {
-                        ship.m_pUFO->start();
-                    }
+                    ship.m_pUFO->start();
                 }
             } else {
                 ship.m_IsEnd = 1;
