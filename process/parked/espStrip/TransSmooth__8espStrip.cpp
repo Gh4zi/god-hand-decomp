@@ -1,6 +1,5 @@
-/* 92.37% (85.35% before), 1743 instructions for 1722, only with the option -mvu0-use-vf0-vf15 (process/leads/vu0_option.md; threshold 79). The text of Trans with getSmoothPoint; the colour is made before FRAME_1.
-   Head of Trans__8espStrip.cpp: what was found there holds here too (plain numbers, VecCross / VecNormalize / VecScale, the picture loop, what is open).
-   Open besides: the length (blocks and jumps differ in the loop over the points); not yet looked at with the option. */
+/* MATCH (1722 instructions) with the option -mvu0-use-vf0-vf15 (process/leads/vu0_option.md): put it into src/espStrip.cpp as soon as the option is in config/compiler.json,
+   together with Trans__8espStrip.cpp, which has the same three inline functions at its top (they then stand once, in include/mtx.h). */
 #include "cCamera.h"
 #include "display.h"
 #include "texture.h"
@@ -155,7 +154,9 @@ void espStrip::TransSmooth() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 1;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 1;
                 }
             }
@@ -165,9 +166,7 @@ void espStrip::TransSmooth() {
             } else {
                 pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ2;
             }
-            do {
-                outFlag <<= 1;
-            } while (0);
+            outFlag <<= 1;
             if (m_StripFlag & STRIP_SECOND_ROW) {
                 getSmoothPoint(m_pPoint2, pos, i);
             } else {
@@ -184,7 +183,9 @@ void espStrip::TransSmooth() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 1;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 1;
                 }
             }
@@ -194,9 +195,7 @@ void espStrip::TransSmooth() {
             } else {
                 pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ2;
             }
-            do {
-                outFlag <<= 1;
-            } while (0);
+            outFlag <<= 1;
         }
         if (m_StripFlag & STRIP_PICTURE) {
             int w;
@@ -267,11 +266,7 @@ void espStrip::TransSmooth() {
         }
         pRegs->frame.addr = SCE_GS_FRAME_1;
         if (m_pObj && !isFlag(FLAG_OWN_ALPHA)) {
-            if (m_pObj->m_ModelFlag & 2) {
-                color.a = 0.0f;
-            } else {
-                color.a *= m_pObj->getAlpha();
-            }
+            color.a *= m_pObj->getAlpha();
         } else {
             color.a *= rate;
         }
@@ -375,7 +370,9 @@ void espStrip::TransSmooth() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 1;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 1;
                 }
             }
@@ -385,9 +382,7 @@ void espStrip::TransSmooth() {
             } else {
                 pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ2;
             }
-            do {
-                outFlag <<= 1;
-            } while (0);
+            outFlag <<= 1;
             if (m_StripFlag & STRIP_SECOND_ROW) {
                 getSmoothPoint(m_pPoint2, pos, i);
             } else {
@@ -404,7 +399,9 @@ void espStrip::TransSmooth() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 1;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 1;
                 }
             }
@@ -414,9 +411,7 @@ void espStrip::TransSmooth() {
             } else {
                 pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ2;
             }
-            do {
-                outFlag <<= 1;
-            } while (0);
+            outFlag <<= 1;
         }
         if (m_StripFlag & STRIP_PICTURE) {
             int w;
@@ -440,7 +435,7 @@ void espStrip::TransSmooth() {
                 pPacket->points.point[i].side[0].st.t = scroll + t + dt * i / (m_PointNum - 1) * m_RepeatT;
                 pPacket->points.point[i].side[0].st.addr = SCE_GS_ST;
                 pPacket->points.point[i].side[1].st.s = s + ds;
-                pPacket->points.point[i].side[1].st.t = scroll + t + dt * i / (m_PointNum - 1) * m_RepeatT;
+                pPacket->points.point[i].side[1].st.t = pPacket->points.point[i].side[0].st.t;
                 pPacket->points.point[i].side[1].st.addr = SCE_GS_ST;
             }
         }

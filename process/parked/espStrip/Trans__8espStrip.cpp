@@ -1,12 +1,5 @@
-/* 98.10%, 1733 instructions for 1729, only with the option -mvu0-use-vf0-vf15 (process/leads/vu0_option.md; threshold 79). With it the plain text is right: numbers and DISPLAY_...
-   written out as in esp37::Trans, no getter by reference, no `margin`. All constants of both loops now leave as in the game; both loops have the game's instructions.
-   What gave it: the address of `side` is made anew at each call, so the three calls stand in inline functions with f32 (&)[4] (VecCross, VecNormalize, VecScale): 77.5 to 94.2%;
-   the picture loop of the first half: side[1].st.t = side[0].st.t.
-   Open: 1. outFlag gets $s2 and the pointer to the point $s0, needs them the other way round. `do { } while (0)` around `outFlag <<= 1` alone puts it right but leaves one more jump at the end of
-   a corner (4 instructions); around the whole test of the place: 97.86% with 1729 instructions; none: 95.55% with 1729. Next: one or two more uses of outFlag that leave nothing (tools/lreg.py).
-   No difference: outFlag = outFlag << 1, += outFlag, *= 2, outFlag | 1, inline functions with u8 &.
-   2. second half, m_pObj->getAlpha(): the game has the object in $a0 (ours $a1) and loads 255.0f before the first division. The two tests written twice (`if (a && b && flag) .. else if (a && b)`)
-   put the registers right, but add 6 instructions (98.45%). Excluded: a local for the alpha or the object, the arms exchanged, `? :`, an inline function for both arms. */
+/* MATCH (1729 instructions) with the option -mvu0-use-vf0-vf15 (process/leads/vu0_option.md): put it into src/espStrip.cpp as soon as the option is in config/compiler.json,
+   together with TransSmooth__8espStrip.cpp; the three inline functions then stand once, in include/mtx.h. Checked with both in the file: every function that main has matches (13), data equal; the constructor __8espStrip has no counterpart in main, as before. */
 #include "cCamera.h"
 #include "display.h"
 #include "texture.h"
@@ -20,7 +13,7 @@ void espStrip::Trans() {
     if (m_Flag & FLAG_HIDE) {
         return;
     }
-    if (m_pObj && m_pObj->m_ModelFlag & 2 && !isFlag(FLAG_OWN_ALPHA)) {
+    if (m_pObj && m_pObj->m_ModelFlag & cModel::MODEL_NO_CLIP_OUT && !isFlag(FLAG_OWN_ALPHA)) {
         return;
     }
     if (m_DivNum != 1) {
@@ -162,19 +155,19 @@ void espStrip::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 1;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 1;
                 }
             }
             pPoints->point[i].side[0].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
-                if (outFlag & 7) {
-                    pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ3;
-                } else {
-                    pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ2;
-                }
-            do {
-                outFlag <<= 1;
-            } while (0);
+            if (outFlag & 7) {
+                pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ3;
+            } else {
+                pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ2;
+            }
+            outFlag <<= 1;
             if (m_StripFlag & STRIP_SECOND_ROW) {
                 pos = m_pPoint2[i];
             } else {
@@ -191,19 +184,19 @@ void espStrip::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 1;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 1;
                 }
             }
             pPoints->point[i].side[1].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
-                if (outFlag & 7) {
-                    pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ3;
-                } else {
-                    pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ2;
-                }
-            do {
-                outFlag <<= 1;
-            } while (0);
+            if (outFlag & 7) {
+                pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ3;
+            } else {
+                pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ2;
+            }
+            outFlag <<= 1;
         }
         if (m_StripFlag & STRIP_PICTURE) {
             int w;
@@ -273,11 +266,15 @@ void espStrip::Trans() {
         pRegs->frame.addr = SCE_GS_FRAME_1;
         ESP_COLOR color = m_Color * 128.0f;
         color.clamp(0.0f, 255.0f);
-        if (m_pObj && !isFlag(FLAG_OWN_ALPHA)) {
-            if (m_pObj->m_ModelFlag & 2) {
-                color.a = 0.0f;
+        if (m_pObj) {
+            if (!isFlag(FLAG_OWN_ALPHA)) {
+                if (m_pObj->m_ModelFlag & cModel::MODEL_NO_CLIP_OUT) {
+                    color.a = 0.0f;
+                } else {
+                    color.a *= m_pObj->getAlpha();
+                }
             } else {
-                color.a *= m_pObj->getAlpha();
+                color.a *= rate;
             }
         } else {
             color.a *= rate;
@@ -373,19 +370,19 @@ void espStrip::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 1;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 1;
                 }
             }
             pPoints->point[i].side[0].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
-                if (outFlag & 7) {
-                    pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ3;
-                } else {
-                    pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ2;
-                }
-            do {
-                outFlag <<= 1;
-            } while (0);
+            if (outFlag & 7) {
+                pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ3;
+            } else {
+                pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ2;
+            }
+            outFlag <<= 1;
             if (m_StripFlag & STRIP_SECOND_ROW) {
                 pos = m_pPoint2[i];
             } else {
@@ -402,19 +399,19 @@ void espStrip::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 1;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 1;
                 }
             }
             pPoints->point[i].side[1].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
-                if (outFlag & 7) {
-                    pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ3;
-                } else {
-                    pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ2;
-                }
-            do {
-                outFlag <<= 1;
-            } while (0);
+            if (outFlag & 7) {
+                pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ3;
+            } else {
+                pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ2;
+            }
+            outFlag <<= 1;
         }
         if (m_StripFlag & STRIP_PICTURE) {
             int w;

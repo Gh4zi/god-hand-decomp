@@ -1,11 +1,10 @@
-/* 94.09%, 1320 instructions of 1320, 132 blocks of 132. Include: cCamera.h, display.h, fpu.h, mtx.h, texture.h.
-   Left, all of it registers and order:
-   1. outFlag gets $s3, needs $s0; the address of `screen` $s0, needs $s2; first * 16 (and p) $s2, need $s3. lreg.py: `screen` 740 and 710 (one for each loop), outFlag 450 as one variable for both loops.
-      So the address of `screen` has to come behind outFlag: it would as one value for both loops. Excluded: screen and place declared at the top; outFlag in each loop (89%: then the object has the wrong register too).
-   2. The first lines of the loop over the balls: the game has `li 6; lw m_BallQuadNum; mult i, 6; mult`.
-   3. FRAME: `lui; li 0x4C; li -1; lw` in the game, ours `li 0x4C; lui; li -1; lw`. Excluded: data in front of addr, `set()`, the width in a variable, DisplayW().
+/* 99.70% (94.09% before), 1320 instructions of 1320, compared with the option -mvu0-use-vf0-vf15. Include: cCamera.h, cModel.h, display.h, fpu.h, mtx.h, texture.h.
+   Left, only the lines of FRAME (0x1C4 to 0x1D8): the game has `lui a1,DISPLAY_W; li v0,0x4C; li a0,-1; lw v1`, ours `li a1,0x4C; lui v0; li a0,-1; lw v1`.
+   What gave the rest: the test of the place as two tests, `if (x ..) { outFlag |= n; } else if (y ..) { outFlag |= n; }`: outFlag counts more uses and gets its register.
+   Worse: data in front of addr (99.09%), no `do { } while (0)` (97.58%), it around TEX0 and the addr of FRAME (99.32%), around all four lines (98.71%), around FRAME alone (97.88 and 98.26%), addr of TEX0 first (98.79%).
+   Inline functions for TEX0 (97.58%) and for FRAME (99.09 to 99.70%) give nothing better. Next: what ends a part of the schedule behind TEX0 without `do { } while (0)` (a test that folds away?).
    Proved: the corners in blocks with u and v as in esp37::Trans; `first` and outFlag are one variable for both loops; the first loop counts `first++`, the second has `p = j * 6 + first`; the last corner of a ball
-   is written twice (a copy too many in the game); the end of a part of the schedule stands behind TEX0: `do { } while (0)` around it gives that (a macro?). */
+   is written twice (a copy too many in the game). */
 void esp03::Trans() {
     if (m_Flag & FLAG_HIDE) {
         return;
@@ -122,7 +121,9 @@ void esp03::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 2;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 2;
                 }
             }
@@ -144,7 +145,9 @@ void esp03::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 4;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 4;
                 }
             }
@@ -175,7 +178,9 @@ void esp03::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 8;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 8;
                 }
             }
@@ -206,7 +211,9 @@ void esp03::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 16;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 16;
                 }
             }
@@ -247,7 +254,9 @@ void esp03::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 2;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 2;
                 }
             }
@@ -269,7 +278,9 @@ void esp03::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 4;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 4;
                 }
             }
@@ -300,7 +311,9 @@ void esp03::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 8;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 8;
                 }
             }
@@ -331,7 +344,9 @@ void esp03::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00) {
+                    outFlag |= 16;
+                } else if (y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 16;
                 }
             }

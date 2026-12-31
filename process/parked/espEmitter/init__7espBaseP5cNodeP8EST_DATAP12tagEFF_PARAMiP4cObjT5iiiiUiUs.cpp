@@ -2,6 +2,8 @@
    ours the address first. In the arm for Z both do it like the game, because min and max die there (the scheduler takes the instruction that frees a register first): so in the game the `mov.s` of X and Y
    free something too, that is, min and max are copied once more in front of each call and the copy lives until the scheduling.
    Excluded: inline functions with values, references, another order of the arguments, the seed as a pointer or a reference, locals in each arm, min and max read anew in each arm, permute.py (6 minutes, 3200 versions).
+   No difference with -mvu0-use-vf0-vf15 (99.75%). Tried besides, none better: the test inside the inline function (by value, by reference, with `this`), a struct of min and max, min and max shared with the rotation,
+   set again in each arm, `do { } while (0)` around the arm (99.68%), the arms nested.
    Solved: the constant 1 in $s6 comes from an inline function with `if (..) { return 1; } return 0;` around the FIRST test of FLAG2_ORBIT only (not the second);
    `if (no >= 0 && no < cols * rows) { picNo = no; }` with the member itself gives the registers of the picture number. */
 #include <new>
