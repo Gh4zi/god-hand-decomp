@@ -78,7 +78,111 @@ void r301CannonGameId::SetCountDownAnim(bool isStart) {
     }
 }
 
-INCLUDE_ASM(ExecCountDownAnim__16r301CannonGameId);
+void r301CannonGameId::ExecCountDownAnim() {
+    if (!bitTest(m_Flag, BIT_COUNT_DOWN)) {
+        return;
+    }
+    switch (m_Step) {
+    case STEP_3: {
+        COL from;
+        COL to;
+        from.r = from.g = from.b = 0x80;
+        from.a = 0;
+        to.r = to.g = to.b = 0x80;
+        to.a = 0x80;
+        m_Work[ID_3].SetColorAnimNormal(from, to, 20);
+        m_Work[ID_3].SetScaleAnimNormal(6.0f, 1.5f, 15);
+        m_Work[ID_3].SetDisp(true);
+        m_Timer = 30;
+        m_Step++;
+        break;
+    }
+    case STEP_2:
+        if (m_Timer == 0) {
+            m_Work[ID_3].SetDisp(false);
+            COL from;
+            COL to;
+            from.r = from.g = from.b = 0x80;
+            from.a = 0;
+            to.r = to.g = to.b = 0x80;
+            to.a = 0x80;
+            m_Work[ID_2].SetColorAnimNormal(from, to, 20);
+            m_Work[ID_2].SetScaleAnimNormal(6.0f, 1.5f, 15);
+            m_Work[ID_2].SetDisp(true);
+            m_Timer = 30;
+            m_Step++;
+        } else {
+            if (m_Timer == 15) {
+                Snd.SeCall(SE_BLK_2, 0xB0, pCamWork->m_Pos, 0, 0);
+            }
+            m_Timer--;
+        }
+        break;
+    case STEP_1:
+        if (m_Timer == 0) {
+            m_Work[ID_2].SetDisp(false);
+            COL from;
+            COL to;
+            from.r = from.g = from.b = 0x80;
+            from.a = 0;
+            to.r = to.g = to.b = 0x80;
+            to.a = 0x80;
+            m_Work[ID_1].SetColorAnimNormal(from, to, 20);
+            m_Work[ID_1].SetScaleAnimNormal(6.0f, 1.5f, 15);
+            m_Work[ID_1].SetDisp(true);
+            m_Timer = 30;
+            m_Step++;
+        } else {
+            if (m_Timer == 15) {
+                Snd.SeCall(SE_BLK_2, 0xB0, pCamWork->m_Pos, 0, 0);
+            }
+            m_Timer--;
+        }
+        break;
+    case STEP_GO:
+        if (m_Timer == 0) {
+            m_Work[ID_1].SetDisp(false);
+            m_Work[ID_GO].SetDisp(true);
+            m_Timer = 30;
+            m_Step++;
+        } else {
+            if (m_Timer == 15) {
+                Snd.SeCall(SE_BLK_2, 0xB0, pCamWork->m_Pos, 0, 0);
+            }
+            m_Timer--;
+        }
+        break;
+    case STEP_GO_OUT:
+        if (m_Timer == 0) {
+            COL from;
+            COL to;
+            from.r = from.g = from.b = 0x80;
+            from.a = 0x80;
+            to.r = to.g = to.b = 0x80;
+            to.a = 0;
+            m_Work[ID_GO].SetColorAnimNormal(from, to, 10);
+            m_Timer = 10;
+            m_Step++;
+        } else {
+            if (m_Timer == 20) {
+                Snd.SeCall(SE_BLK_2, 0xB1, pCamWork->m_Pos, 0, 0);
+            }
+            m_Timer--;
+        }
+        break;
+    case STEP_LAST:
+        if (m_Timer == 0) {
+            m_Work[ID_GO].SetDisp(false);
+            bitOff(m_Flag, BIT_COUNT_DOWN);
+            m_Step++;
+        } else {
+            m_Timer--;
+        }
+        break;
+    case STEP_END:
+        break;
+    }
+}
 
 void r301CannonGameId::ExplanationDisp(bool isDisp) {
     m_Work[ID_HELP_BACK].SetDisp(isDisp);
