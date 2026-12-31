@@ -8,4 +8,3 @@
 - `BlackJackId`, `PokerId`, `DogRaceId` and `DogRaceResultId` are complete (the picture behind the numbers: `getStencilCockpitAddr()`). `Poker` is written but for `IsTwoPair`, `IsOnePair`, `GetRandom` (`process/parked/Poker/`).
   What matched there: `IsWaitEnd()` as an inline `bool` with two `return`s; a card that flies: `f32 x = ..; f32 y = ..;` first, then both stores (try it for `BlackJack::StepDealCard`); `SetPrizeTable()` inline; `GetNumber()` of the card returns `int`.
 - `BlackJack::StepDealCard` was not touched in the last session: its headers are unchanged, 90.3% stands. Next: `u32 mask`-like longer lives and the two loop passes (`idioms/loops.md`), a getter for the card (`getCard(i)`), as `DogRaceDog::getName()` solved `DogRace::init`.
-- r020 `titleGameSel` (99.87%) and `titleLevelSel` (94.0%): compiled again with the present headers, the same scores; not worked on.

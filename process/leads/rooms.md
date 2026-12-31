@@ -248,7 +248,7 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - `if (diff.magnitudeSq() <= square(radius + 0.1f))`: the sum once, after the call, through an inline; `diff` a named local, else its test becomes a `bool` (r409 `setBomb`).
 - Two members with an inline constructor (`cOmSub m_CageMove0, m_CageMove1`): written twice in the constructor; an array gives a loop.
 
-## r020 (the logos and the title; lacks `titleGameSel` 99.9%, `titleLevelSel` 94%: `process/parked/r020/`), r040 (whole)
+## r020 (the logos and the title), r040: both whole
 
 - `&member` in two registers, or made anew at the second and third call of a loop, though ours has one: an inline function with a `bool` that is turned round on its way (`setHideFamily(!isDisp)` of `cIDWork`) stood in between.
   The test of a constant that only the compiler's first pass resolves ends what it remembers. With `setDispId(no, bool)` six functions of r020 came right at once; a plain `hideFamily()` or a constant without `!` does not do it.

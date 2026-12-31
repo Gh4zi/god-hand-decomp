@@ -95,6 +95,9 @@ Do not leave senseless code (`size++; size--;`, results nobody reads) as the ans
   runs down; then those of the second pass. The game has an address in front of `i = 4`, ours behind it -> the loop could not be turned round in the first pass: `i` had one more use, `Foo *p = &m_Foo[i];` in the body in place of `p++`.
 - A constant with a short life (`~2` in `flag &= ~2`) leaves a loop of up to about 60 instructions in the first pass, a bigger one in the second (dump `loop`, `-da`: "not desirable"). A constant behind the addresses, the game has it in front ->
   it lives longer (`u32 mask = ~2; flag &= mask;`) or the loop was shorter.
+- The same mask or flag through `setHideFamily(isHide)` against `setFlag(FLAG, isOn)` (the flag as an argument): one step more of `life`, taken out in the first pass in place of the second (r020 `titleGameSel`).
+  A value stored through a setter of the object, `getWork(no)->setAlpha(48)`, against one with the number, `setIdAlpha(no, 48)`: another scratch register.
+- `list[i * 3 + n]` and `list[i][n]` give different groups of addresses (`mult` by 12 or `sll; addu; addiu; sll`): try both for each loop of the function (r020 `titleLevelSel`: `[0][i * 3 + n]` for most).
 - `~2` on a `u32` gives `lui 0xFFFF; ori 0xFFFD`, `~(1 << no)` of `bitOff` gives `addiu -3`: the constant tells which one was written.
 - Two pointers of a loop have each other's register and `this + n` stands first -> a pointer to another member, used in a later loop, is declared in front of it (`DogRaceDog **ppGoal = m_pGoal;`).
 - The address of a member array (`this + n`) kept over an outer loop, the elements read as `p[i]` from it, while single elements are read as `n(this)` -> the array is a small struct with an inline `operator[]` (or `get` / `set`):

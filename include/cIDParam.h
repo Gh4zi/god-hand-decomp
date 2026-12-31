@@ -209,6 +209,7 @@ struct cIDWork {
             showFamily();
         }
     }
+    void setAlpha(u8 alpha) { m_Color.c.a = alpha; } /* GUESS: the name */
     cVec getDispSize() const { return cVec(m_W * m_DispScaleX, m_H * m_DispScaleY, 0.0f); }
     void resetCount() {
         m_TexCount = 0;
