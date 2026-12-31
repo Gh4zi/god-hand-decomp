@@ -1,33 +1,28 @@
-/* 78.45% (84.8% before the one-byte bool). The game joins the three calls of ChkLine to one, ours keeps two; getPoint() as in searchRoute.
-   Not compared yet with the getter as `if (isInRange(..) == false) return 0;`, which gives the bnel of the game in searchNearPoint. Needs cGame.h, cCollisionScroll.h, motion_math.h. */
-#define FLT_MAX 3.4028235e+38f
-
-/* whether something of the scenery stands between two places */
-inline int isBlocked(const cVec &from, const cVec &to) {
-    return ChkLine(from, to, NULL, NULL, 7, 0x60, NULL, 0, NULL, NULL, 0, NULL, true);
-}
-
+/* 90.81%, 283 instructions as in the game, all the same operations: only three saved registers change places. pos ($s5, needs $s3), the copy of check and the pointer
+   to list[i] ($s3, needs $s4), PATH_LINE::ENABLE and the pointer to dist[i] ($s4, needs $s5): pos has too little priority, one use more would do.
+   Proven: ChkLine written out in all three arms, each with its own `list[i] = NULL; dist[i] = FLT_MAX;`; one variable `no` in all loops; ENABLE through isFlag, DISABLE tested directly.
+   Without effect: ChkLine through an inline function, a reference to pos in the first loop. Next: tools/lreg.py and tools/permute.py. Needs FLT_MAX (3.4028235e+38f). */
 /* The nearest line of the net of ways. check: nothing stands between it and pos. */
 PATH_LINE *searchNearLine(const cVec &pos, int check) {
     PathFinding *path = Game.getPath();
     f32 dist[4] = {FLT_MAX, FLT_MAX, FLT_MAX, FLT_MAX};
     PATH_LINE *list[4];
-    int farthest = 0;
+    int no = 0;
     memset(list, 0, sizeof(list));
     for (int i = 0; i < path->m_LineNum; i++) {
         PATH_LINE *line = path->getLine(i);
-        if (!(line->m_Flag & PATH_LINE::ENABLE) && (line->m_Flag & PATH_LINE::DISABLE)) {
+        if (!isFlag(line->m_Flag, PATH_LINE::ENABLE) && (line->m_Flag & PATH_LINE::DISABLE)) {
             continue;
         }
         LenPosLineReslt result;
         f32 d = LengthPositionToGivenLine(pos, path->getPoint(line->m_PointNo[0])->m_Pos, path->getPoint(line->m_PointNo[1])->m_Pos, &result);
-        if (d < dist[farthest]) {
-            dist[farthest] = d;
-            list[farthest] = line;
-            farthest = 0;
+        if (d < dist[no]) {
+            dist[no] = d;
+            list[no] = line;
+            no = 0;
             for (int j = 1; j < 4; j++) {
-                if (dist[farthest] < dist[j]) {
-                    farthest = j;
+                if (dist[no] < dist[j]) {
+                    no = j;
                 }
             }
         }
@@ -39,28 +34,32 @@ PATH_LINE *searchNearLine(const cVec &pos, int check) {
                 PATH_POINT *end = path->getPoint(list[i]->m_PointNo[1]);
                 LenPosLineReslt result;
                 LengthPositionToGivenLine(pos, start->m_Pos, end->m_Pos, &result);
-                int hit;
                 if (result == LEN_POS_LINE_START) {
-                    hit = isBlocked(pos, start->m_Pos);
+                    if (ChkLine(pos, start->m_Pos, NULL, NULL, 7, 0x60, NULL, 0, NULL, NULL, 0, NULL, true)) {
+                        list[i] = NULL;
+                        dist[i] = FLT_MAX;
+                    }
                 } else if (result == LEN_POS_LINE_END) {
-                    hit = isBlocked(pos, end->m_Pos);
+                    if (ChkLine(pos, end->m_Pos, NULL, NULL, 7, 0x60, NULL, 0, NULL, NULL, 0, NULL, true)) {
+                        list[i] = NULL;
+                        dist[i] = FLT_MAX;
+                    }
                 } else {
                     cVec foot = getLineNormal(start->m_Pos, end->m_Pos, pos);
                     foot = getFootOnLine(start->m_Pos, end->m_Pos, pos, pos + foot);
-                    hit = isBlocked(pos, foot);
-                }
-                if (hit) {
-                    list[i] = NULL;
-                    dist[i] = FLT_MAX;
+                    if (ChkLine(pos, foot, NULL, NULL, 7, 0x60, NULL, 0, NULL, NULL, 0, NULL, true)) {
+                        list[i] = NULL;
+                        dist[i] = FLT_MAX;
+                    }
                 }
             }
         }
     }
-    int nearest = 0;
+    no = 0;
     for (int i = 1; i < 4; i++) {
-        if (dist[i] < dist[nearest]) {
-            nearest = i;
+        if (dist[i] < dist[no]) {
+            no = i;
         }
     }
-    return list[nearest];
+    return list[no];
 }

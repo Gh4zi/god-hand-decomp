@@ -32,12 +32,12 @@
 - `CamManager` is declared as a `cCamera`; its real class is open.
 - `initHp` is a free inline function: as a member it leaves `sh $a1, 0x548($a0)` behind `getHitCheckPos`, where the game has `sltiu $v0, $v0, 1`, the end of a removed one-line test (something `== 0`); not written, nothing shows of what.
 - `cModel` (`src/cModel.cpp`): the file of a model, its meshes and parts are types in `cModel.h`. `makePacketRate` matches (sizes added up in steps, `frame` set at the top, `do { } while (++frame != 2)`).
-  Parked with their reasons in `process/parked/cModel/`: `makePacketScr` (98.73%), `Tag_set_rate` (70.58%, compiled once), `addOtMeshFade` (0x14b9a0, 47.76%), `createParts`, `selectLight`. Nobody has tried the first difference of `Tag_set_rate` yet: begin there.
+  Parked with their reasons in `process/parked/cModel/`: `makePacketScr` (98.73%), `selectLight` (88%).
   `makeTag` (0x14d0e8) and `makeTagRate` (0x14c7e8) hold the inline product of two matrices (`lqc2 x8; vmulax ...; sqc2 x4`, once in `makeTagRate` for each block, up to five times in `makeTag`), which is not allowed yet: they stay `INCLUDE_ASM`.
   Both fill `MTX_PACKET` of `m_pMtxPacket[frame]`: `m_ClipMtx` = `CamWork()->m_ClipMtx`, `m_CamClipMtx` (`CamWork()` + 0xC0, or `CamClipMtx` with `MODEL_2000`), `m_ScreenMtx`; `makeTag` multiplies them with `m_Mtx`;
   with 0x80000 (and 0x1000000 in `makeTagRate`) in `m_ModelFlag` a camera of their own stands at z 50 (145), looks along -z, and the model is drawn at (0x130, 0x134) + 2048 on the screen.
-  `Tag_set_rate` with `MODEL_FADE`: the model is drawn into the frame at 0x70, each mesh once more by `addOtMeshFade`, then the matrices are sent again.
+  `Tag_set_rate` with `MODEL_FADE`: each mesh goes into the depth buffer first (`addOtMeshFade`), then the model is drawn.
   `V1110`, `V0000`, `V1111` (four floats each) stand in `vec.h`; `vu->mtx[0] = V1110;` (array assignment) is the loop `li 3; lwc1; swc1; bne -1`.
   `m_IdFlag` and the 16 bytes at 0x2D4 are members of `cModel` (`selectLight` and `setMeshMaterial` read them); `cObj` begins at 0x2F0.
 - `cObj` is complete. The frame of the packets in `addOtMeshScr` is `flagTest(Sys.m_FrameNo, 0)`, written twice; with an `int` in a local the two addresses become one. The other functions of `cModel` match with the `int`.
-- The three searches of `cGameObj`: `process/parked/cGameObj/`; the head of `searchNearPoint` has the form of the comparison for `sort()` and what is left.
+- `searchRoute` matches, `searchNearLine` has three registers left, `searchNearPoint` waits for `sort()` (`process/parked/cGameObj/`; its test in `getPoint()` is in the header now, and `fpuAbs` is allowed); the head of `searchNearPoint` has the form of the comparison for `sort()` and what is left.

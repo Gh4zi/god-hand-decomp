@@ -24,3 +24,5 @@ A block of vector instructions is a named `inline` function with one `asm` in `i
 - `lq` twice, then `ld`, for a struct that needs 8 bytes -> `memcpy(to, &from, sizeof(X))` with pointers to types aligned to 16.
 - 0x30 zeros in front of a packet table and a start at a multiple of 0x40 -> `aligned(64)`.
 - Texture coordinates `li 2` before the addresses of s and t -> `u64 reg = ..;` and a helper with `const f32 &` parameters.
+- The packet pointer goes on in one register (`addiu s1,s1,0x10` behind each quadword), ours writes `0x10(s1)`, `0x20(s1)` -> one `p` for all packets of the function with `p->set(..); p++;` or `VU_PACKET(p)->..`,
+  no pointer of its own to a piece; `top = p` declared in the block of each packet (`cModel::Tag_set_rate`, `addOtMeshFade`: there in front of the test for NULL).
