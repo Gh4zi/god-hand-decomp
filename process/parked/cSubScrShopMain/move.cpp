@@ -1,5 +1,7 @@
-/* i of the loop over ShopItemTbl gets $s3, needs $s4; the loop has &ShopItemTbl[0].m_NeedNo + offset beside the pointer to the entry (6 instructions short)
-   getNeed as an inline by value and by pointer, ItemNo as the index: excluded; next: the count of the items as one inline with moveItem */
+/* 89.1% as written (93.8% with ShopItemTbl[i].isNeed() for the test and a helper with two returns for the test of NO_NONE, but then a movn too many).
+   Only the third loop (the items) is open: the game reads m_NeedNo with an address of its own, ShopItemTbl + 4 + i * 28, made in the loop, as moveItem does behind a label: so there is
+   the end of a block between the test of m_No and this read (an if that the compiler removed?). It keeps 0x22 and 1 in $fp and $s7 over the loop, not ShopItemTbl and 28.
+   The one i for all loops is right (it gets $s4 as soon as the third loop has the game's length); all other registers follow from this loop */
 void cSubScrShopMain::move() {
     int i;
     bitOnTop(&Sys.m_StopFlag2, 0);

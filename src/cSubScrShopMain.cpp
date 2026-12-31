@@ -44,13 +44,8 @@ static inline bool isCommand(int no) { return no != COMMAND_NO_NUM; }
 static inline bool isNeed(int no) { return no != SHOP_ITEM::NEED_NONE; }
 /* the player has this step of the item, and the next one has the same name */
 static inline bool isNextSame(int no) {
-    bool isSame = false;
-    if (CoreSave.getShopItem(ShopItemTbl[no].m_No) == 1 && isNeed(ShopItemTbl[no + 1].m_NeedNo)) {
-        if (ShopItemTbl[no + 1].m_NeedNo == ShopItemTbl[no].m_NeedNo) {
-            isSame = ShopItemTbl[no + 1].m_NameNo == ShopItemTbl[no].m_NameNo;
-        }
-    }
-    return isSame;
+    return CoreSave.getShopItem(ShopItemTbl[no].m_No) == 1 && ShopItemTbl[no + 1].isNeed()
+        && ShopItemTbl[no + 1].m_NeedNo == ShopItemTbl[no].m_NeedNo && ShopItemTbl[no + 1].m_NameNo == ShopItemTbl[no].m_NameNo;
 }
 
 void cSubScrShopMain::init() {
@@ -185,9 +180,252 @@ void cSubScrShopMain::moveCursor() {
 
 INCLUDE_ASM(moveSkill__15cSubScrShopMain);
 
-INCLUDE_ASM(moveCommand__15cSubScrShopMain);
+void cSubScrShopMain::moveCommand() {
+    switch (m_Cursor2) {
+    case LIST_STEP_START:
+        break;
+    case LIST_STEP_LIST:
+        if (m_CommandNum) {
+            m_pWork[WORK_KIND]->show();
+        }
+        if (Sys.m_Language == cSys::LANGUAGE_JP) {
+            bitOn(m_pWork[WORK_HELP]->m_Flag, WORK_NO_JP);
+            bitOn(m_pWork[WORK_HELP + 1]->m_Flag, WORK_NO_JP);
+            bitOn(m_pWork[WORK_KIND]->m_Flag, WORK_NO_JP);
+            bitOn(m_pWork[WORK_KIND_SHADOW]->m_Flag, WORK_NO_JP);
+        }
+        m_pWork[WORK_HELP]->m_MessageNo = MESS_NONE;
+        m_pWork[WORK_HELP + 1]->m_MessageNo = MESS_NONE;
+        break;
+    case LIST_STEP_ANSWER:
+        if (m_CommandNum) {
+            m_pWork[WORK_KIND]->show();
+        }
+        if (Sys.m_Language == cSys::LANGUAGE_JP) {
+            bitOn(m_pWork[WORK_KIND]->m_Flag, WORK_NO_JP);
+            bitOn(m_pWork[WORK_KIND_SHADOW]->m_Flag, WORK_NO_JP);
+        }
+        break;
+    case LIST_STEP_EQUIP:
+        m_pWork[WORK_HELP]->m_MessageNo = 0x200B;
+        m_pWork[WORK_HELP + 1]->m_MessageNo = 0x200B;
+        m_pWork[WORK_ANSWER]->show();
+        m_pWork[WORK_ANSWER_CURSOR]->show();
+        m_pWork[WORK_ANSWER_CURSOR]->m_X = AnswerX[m_Answer];
+        break;
+    case LIST_STEP_END:
+        if (m_Bought) {
+            m_Cursor2 = LIST_STEP_EQUIP;
+        }
+        break;
+    }
+    m_pWork[WORK_PICTURE_BACK]->show();
+    if (m_CommandNum) {
+        m_pWork[WORK_PICTURE]->show();
+    } else {
+        m_pWork[WORK_PICTURE]->hide();
+    }
+    m_pWork[WORK_PICTURE]->m_TexNo = 3;
+    m_pWork[WORK_PICTURE_REEL]->hide();
+    s16 no = -1;
+    s16 count = 0;
+    for (s16 i = 0; i < LINE_NUM; i++) {
+        no++;
+        m_pListWork[LIST_NO + i]->m_Number = i + m_Top + 1;
+        m_pListWork[LIST_NAME + i]->m_MessageNo = MESS_NO_NAME;
+        m_pListWork[LIST_PRICE + i]->m_Number = 0;
+        m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
+        m_pListWork[LIST_HAVE + i]->show();
+        if (no >= SHOP_COMMAND_NUM) {
+            m_pListWork[LIST_NO + i]->m_Number = 0;
+            continue;
+        }
+        if (ShopCommandTbl[no].m_Stage == -1 || (!CoreSave.getClearNum() && ShopCommandTbl[no].m_Stage >= CoreSave.getNextStage())) {
+            i--;
+            continue;
+        }
+        count++;
+        if (count <= m_Top) {
+            i--;
+            continue;
+        }
+        m_LineNo[i] = ShopCommandTbl[no].m_No;
+        m_pListWork[LIST_NAME + i]->m_MessageNo = ShopCommandTbl[no].m_NameNo;
+        m_pListWork[LIST_PRICE + i]->m_Number = ShopCommandTbl[no].m_Price;
+        if (m_Cursor2 == LIST_STEP_LIST && i == m_Line) {
+            m_pWork[WORK_HELP]->m_MessageNo = no + MESS_COMMAND_HELP;
+            m_pWork[WORK_HELP + 1]->m_MessageNo = no + MESS_COMMAND_HELP;
+        }
+        if (i == m_Line) {
+            if (Sys.m_Language == cSys::LANGUAGE_JP) {
+                m_pWork[WORK_KIND]->m_ScaleX = 0.7f;
+            } else {
+                m_pWork[WORK_KIND]->m_ScaleX = 0.6f;
+            }
+            m_pWork[WORK_KIND]->m_MessageNo = ShopCommandTbl[no].m_Kind + MESS_COMMAND_KIND;
+            m_pWork[WORK_KIND_SHADOW]->m_MessageNo = ShopCommandTbl[no].m_Kind + MESS_COMMAND_KIND;
+        }
+        if (!CoreSave.ckGodReel((eCommandNo)ShopCommandTbl[no].m_No) && CoreSave.getGold() >= m_pListWork[LIST_PRICE + i]->m_Number) {
+            bitOn(m_pListWork[LIST_HAVE + i]->m_Flag, HIDE_NO);
+            m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE;
+            if (!CoreSave.ckClearStage(ShopCommandTbl[no].m_Stage + 1) && ShopCommandTbl[no].m_Stage != -1 && !CoreSave.getClearNum()) {
+                m_pListWork[LIST_NEW + i]->show();
+            }
+        } else if (CoreSave.ckGodReel((eCommandNo)ShopCommandTbl[no].m_No)) {
+            m_pListWork[LIST_HAVE + i]->show();
+            m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
+        } else {
+            bitOn(m_pListWork[LIST_HAVE + i]->m_Flag, HIDE_NO);
+            m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
+            if (!CoreSave.ckClearStage(ShopCommandTbl[no].m_Stage + 1) && ShopCommandTbl[no].m_Stage != -1 && !CoreSave.getClearNum()) {
+                m_pListWork[LIST_NEW + i]->show();
+            }
+        }
+    }
+    count = m_CommandNum;
+    if (count < LINE_NUM) {
+        count = LINE_NUM;
+    }
+    m_pListWork[LIST_SLIDER]->m_ScaleY = (f32)LINE_NUM / count;
+    m_pListWork[LIST_SLIDER]->m_Y = m_pListWork[LIST_SLIDER]->m_pParam->m_Y
+        + m_pListWork[LIST_SLIDER]->m_pParam->m_H * (1.0f - m_pListWork[LIST_SLIDER]->m_ScaleY) * (m_Top / ((f32)count - LINE_NUM));
+}
 
-INCLUDE_ASM(moveItem__15cSubScrShopMain);
+void cSubScrShopMain::moveItem() {
+    if (m_Cursor2 == LIST_STEP_LIST) {
+        m_pWork[WORK_HELP]->m_MessageNo = MESS_NONE;
+        m_pWork[WORK_HELP + 1]->m_MessageNo = MESS_NONE;
+    }
+    m_pWork[WORK_PICTURE_BACK]->show();
+    s16 no = -1;
+    s16 count = 0;
+    int select = 0;
+    for (u16 i = 0; i < LINE_NUM; i++) {
+        int isNext = 0;
+        no++;
+        m_pListWork[LIST_NO + i]->m_Number = m_Top + i + 1;
+        m_pListWork[LIST_NAME + i]->m_MessageNo = MESS_NO_NAME;
+        m_pListWork[LIST_PRICE + i]->m_Number = 0;
+        m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
+        m_pListWork[LIST_HAVE + i]->show();
+        if (no >= SHOP_ITEM_NUM) {
+            m_pListWork[LIST_NO + i]->m_Number = 0;
+            continue;
+        }
+        if (ShopItemTbl[no].m_No == SHOP_ITEM::NO_NONE) {
+            i--;
+            continue;
+        }
+        if (!CoreSave.getClearNum() && ShopItemTbl[no].m_Stage >= CoreSave.getNextStage()) {
+            i--;
+            continue;
+        }
+        if (ShopItemTbl[no].m_Difficulty < CoreSave.getGameDifficulty()) {
+            i--;
+            continue;
+        }
+        int need = ShopItemTbl[no].m_NeedNo;
+        if (isNeed(need)) {
+            if (CoreSave.getShopItem(need) != 1) {
+                i--;
+                continue;
+            }
+            if (ShopItemTbl[need].m_NameNo == ShopItemTbl[no].m_NameNo) {
+                isNext = 1;
+            } else {
+                isNext = 0;
+            }
+        }
+        if (no - 1 < SHOP_ITEM_NUM && isNextSame(no)) {
+            i--;
+            continue;
+        }
+        if (isNext == 1) {
+            if (i) {
+                i--;
+            }
+            count--;
+        }
+        count++;
+        if (m_Top >= count) {
+            i--;
+            continue;
+        }
+        if (i == m_Line) {
+            select = no;
+        }
+        m_LineNo[i] = no;
+        m_pListWork[LIST_NAME + i]->m_MessageNo = ShopItemTbl[no].m_NameNo;
+        m_pListWork[LIST_PRICE + i]->m_Number = ShopItemTbl[no].m_Price;
+        if (CoreSave.getShopItem(ShopItemTbl[no].m_No) != 1 && CoreSave.getGold() >= m_pListWork[LIST_PRICE + i]->m_Number) {
+            bitOn(m_pListWork[LIST_HAVE + i]->m_Flag, HIDE_NO);
+            m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE;
+            if (!CoreSave.ckClearStage(ShopItemTbl[no].m_Stage + 1) && ShopItemTbl[no].m_Stage != -1 && !CoreSave.getClearNum()
+                && ShopItemTbl[no].m_NeedNo == SHOP_ITEM::NEED_NONE) {
+                m_pListWork[LIST_NEW + i]->show();
+            }
+        } else if (CoreSave.getShopItem(ShopItemTbl[no].m_No) == 1) {
+            m_pListWork[LIST_HAVE + i]->show();
+            m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
+        } else {
+            bitOn(m_pListWork[LIST_HAVE + i]->m_Flag, HIDE_NO);
+            m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
+            if (!CoreSave.ckClearStage(ShopItemTbl[no].m_Stage + 1) && ShopItemTbl[no].m_Stage != -1 && !CoreSave.getClearNum()
+                && ShopItemTbl[no].m_NeedNo == SHOP_ITEM::NEED_NONE) {
+                m_pListWork[LIST_NEW + i]->show();
+            }
+        }
+        if (m_Cursor2 == LIST_STEP_LIST) {
+            m_pWork[WORK_HELP]->m_MessageNo = ShopItemTbl[select].m_HelpNo;
+            m_pWork[WORK_HELP + 1]->m_MessageNo = ShopItemTbl[select].m_HelpNo;
+        }
+    }
+    m_pWork[WORK_PICTURE]->show();
+    m_pWork[WORK_PICTURE_REEL]->hide();
+    switch (ShopItemTbl[select].m_No) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        m_pWork[WORK_PICTURE]->m_TexNo = 4;
+        break;
+    case 4:
+    case 5:
+    case 6:
+        m_pWork[WORK_PICTURE]->m_TexNo = 5;
+        break;
+    case 7:
+        m_pWork[WORK_PICTURE]->m_TexNo = 6;
+        break;
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+        m_pWork[WORK_PICTURE]->m_TexNo = 7;
+        break;
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+        m_pWork[WORK_PICTURE_REEL]->m_TexNo = 11;
+        m_pWork[WORK_PICTURE]->hide();
+        m_pWork[WORK_PICTURE_REEL]->show();
+        break;
+    case 16:
+        m_pWork[WORK_PICTURE]->m_TexNo = 12;
+        break;
+    case 17:
+        m_pWork[WORK_PICTURE]->m_TexNo = 13;
+        break;
+    }
+    count = m_ItemNum;
+    if (count < LINE_NUM) {
+        count = LINE_NUM;
+    }
+    m_pListWork[LIST_SLIDER]->m_ScaleY = (f32)LINE_NUM / count;
+    m_pListWork[LIST_SLIDER]->m_Y = m_pListWork[LIST_SLIDER]->m_pParam->m_Y
+        + m_pListWork[LIST_SLIDER]->m_pParam->m_H * (1.0f - m_pListWork[LIST_SLIDER]->m_ScaleY) * (m_Top / ((f32)count - LINE_NUM));
+}
 
 void cSubScrShopMain::trans() {
     if (m_Cursor == STEP_SKILL) {

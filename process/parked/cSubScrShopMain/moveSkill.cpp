@@ -1,5 +1,9 @@
-/* 88%: 3 instructions short. $v1 = 5 before the test of the slider's number (sltu 5, num: a comparison > with a value that is known to be 5, not a constant);
-   g_SkillList::getNum() and `else if` with show() twice are right (81 -> 88%); next: the sale's loop, its names and prices in another order */
+/* 98.1%: every instruction is right, only four stack places are exchanged. The game has &m_pListWork (first loop) at 0x14, i + LIST_NAME of the second
+   loop at 0x18, of the first loop at 0x1C and &m_PowerTime at 0x20; ours 0x1C, 0x14, 0x20, 0x18.
+   They are the places of the hash table of gcse (tools/gcse.py): now 746 instructions, table 375, i of the first loop r420, of the second r655.
+   The game's order needs a table of 369 (734 to 737 instructions) with r420 at 349 or lower, or of 379 (754 to 757) with r420 at 543 or higher, or of 389 (774 to 777) with r420 at 553 or higher.
+   Measured: a bitOnTop / bitOffTop written out: -10 numbers, +0 instructions; hide() as bitOn(flag, 27): +3 numbers; a helper for the help text (two stores): +5 instructions, but
+   other code; getNum() / m_Num, getSubScr() / SubScr: nothing. Next: helpers in front of the loops that give more numbers and few instructions */
 void cSubScrShopMain::moveSkill() {
     SKILL_DATA *pData;
     m_pPl->m_Rot = cVec(0.0f, 0.0f, 0.0f);
@@ -89,67 +93,76 @@ void cSubScrShopMain::moveSkill() {
             m_pListWork[LIST_PRICE + i]->m_Number = 0;
             m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
             m_pListWork[LIST_HAVE + i]->show();
-            if (i < g_SkillList.getNum()) {
-                pData = g_SkillList.GetSaveData(m_Top + i);
-                if (pData) {
-                    m_pListWork[LIST_NAME + i]->m_MessageNo = pData->m_NameNo + MESS_SKILL_NAME;
-                    m_pListWork[LIST_PRICE + i]->m_Number = pData->m_Price;
-                    if (g_SkillList.ckData(m_Top + i) == -1 && CoreSave.getGold() >= m_pListWork[LIST_PRICE + i]->m_Number) {
-                        m_pListWork[LIST_HAVE + i]->hide();
-                        m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE;
-                        if (!CoreSave.ckClearStage(pData->m_Stage + 1) && pData->m_Stage && !CoreSave.getClearNum()) {m_pListWork[LIST_NEW + i]->show();} else if (pData->m_Stage == 9 && CoreSave.getClearNum() == 1 && !CoreSave.ckClearStage(1)) {m_pListWork[LIST_NEW + i]->show();}
-                    } else if (g_SkillList.ckData(m_Top + i) != -1) {
-                        m_pListWork[LIST_HAVE + i]->show();
-                        m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
-                    } else {
-                        m_pListWork[LIST_HAVE + i]->hide();
-                        m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
-                        if (!CoreSave.ckClearStage(pData->m_Stage + 1) && pData->m_Stage && !CoreSave.getClearNum()) {m_pListWork[LIST_NEW + i]->show();} else if (pData->m_Stage == 9 && CoreSave.getClearNum() == 1 && !CoreSave.ckClearStage(1)) {m_pListWork[LIST_NEW + i]->show();}
+            if (i >= g_SkillList.getNum()) {
+                m_pListWork[LIST_NO + i]->m_Number = 0;
+                continue;
+            }
+            pData = g_SkillList.GetSaveData(m_Top + i);
+            if (pData) {
+                m_pListWork[LIST_NAME + i]->m_MessageNo = pData->m_NameNo + MESS_SKILL_NAME;
+                m_pListWork[LIST_PRICE + i]->m_Number = pData->m_Price;
+                if (g_SkillList.ckData(m_Top + i) == -1 && CoreSave.getGold() >= m_pListWork[LIST_PRICE + i]->m_Number) {
+                    bitOn(m_pListWork[LIST_HAVE + i]->m_Flag, HIDE_NO);
+                    m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE;
+                    if (!CoreSave.ckClearStage(pData->m_Stage + 1) && pData->m_Stage && !CoreSave.getClearNum()) {
+                        m_pListWork[LIST_NEW + i]->show();
+                    } else if (pData->m_Stage == 9 && CoreSave.getClearNum() == 1 && !CoreSave.ckClearStage(1)) {
+                        m_pListWork[LIST_NEW + i]->show();
+                    }
+                } else if (g_SkillList.ckData(m_Top + i) != -1) {
+                    m_pListWork[LIST_HAVE + i]->show();
+                    m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
+                } else {
+                    bitOn(m_pListWork[LIST_HAVE + i]->m_Flag, HIDE_NO);
+                    m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
+                    if (!CoreSave.ckClearStage(pData->m_Stage + 1) && pData->m_Stage && !CoreSave.getClearNum()) {
+                        m_pListWork[LIST_NEW + i]->show();
+                    } else if (pData->m_Stage == 9 && CoreSave.getClearNum() == 1 && !CoreSave.ckClearStage(1)) {
+                        m_pListWork[LIST_NEW + i]->show();
                     }
                 }
-            } else {
-                m_pListWork[LIST_NO + i]->m_Number = 0;
             }
         }
         break;
     case SHOP_SELL:
         for (u16 i = 0; i < LINE_NUM; i++) {
             m_pListWork[LIST_NO + i]->m_Number = m_Top + i + 1;
-            m_pListWork[LIST_HAVE + i]->hide();
+            bitOn(m_pListWork[LIST_HAVE + i]->m_Flag, HIDE_NO);
             m_pListWork[LIST_NAME + i]->m_MessageNo = MESS_NO_NAME;
             m_pListWork[LIST_PRICE + i]->m_Number = 0;
             m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
-            if (i < g_SkillList.getNum()) {
-                pData = g_SkillList.GetSaveData(m_Top + i);
+            if (i >= g_SkillList.getNum()) {
+                m_pListWork[LIST_NO + i]->m_Number = 0;
+                continue;
+            }
+            pData = g_SkillList.GetSaveData(m_Top + i);
+            if (pData) {
                 int isSet = 0;
-                if (pData) {
-                    u16 j;
-                    for (j = 0; j < (u16)CoreSave.getComboST(); j++) {
-                        if (pData->m_SkillNo == CoreSave.getCombo(0, j)) {
-                            isSet = 1;
-                        }
-                    }
-                    for (j = 0; j < 6; j++) {
-                        if (pData->m_SkillNo == CoreSave.getCombo(j + 1, 0)) {
-                            isSet = 1;
-                        }
-                    }
-                    m_pListWork[LIST_NAME + i]->m_MessageNo = pData->m_NameNo + MESS_SKILL_NAME;
-                    m_pListWork[LIST_PRICE + i]->m_Number = pData->m_Price / 2;
-                    if (isSet == 1) {
-                        m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
-                    } else {
-                        m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE;
+                for (u16 j = 0; j < (u16)CoreSave.getComboST(); j++) {
+                    if (pData->m_SkillNo == CoreSave.getCombo(0, j)) {
+                        isSet = 1;
                     }
                 }
-            } else {
-                m_pListWork[LIST_NO + i]->m_Number = 0;
+                for (u16 j = 0; j < 6; j++) {
+                    if (pData->m_SkillNo == CoreSave.getCombo(j + 1, 0)) {
+                        isSet = 1;
+                    }
+                }
+                m_pListWork[LIST_NAME + i]->m_MessageNo = pData->m_NameNo + MESS_SKILL_NAME;
+                m_pListWork[LIST_PRICE + i]->m_Number = pData->m_Price / 2;
+                if (isSet == 1) {
+                    m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE_DARK;
+                } else {
+                    m_pListWork[LIST_NAME + i]->m_TexNo = TEX_LINE;
+                }
             }
         }
         break;
     }
-u32 num = g_SkillList.getNum();
-num = num > LINE_NUM - 1 ? num : LINE_NUM;
+    u32 num = g_SkillList.getNum();
+    if (num < LINE_NUM) {
+        num = LINE_NUM;
+    }
     m_pListWork[LIST_SLIDER]->m_ScaleY = (f32)LINE_NUM / num;
     m_pListWork[LIST_SLIDER]->m_Y = m_pListWork[LIST_SLIDER]->m_pParam->m_Y
         + m_pListWork[LIST_SLIDER]->m_pParam->m_H * (1.0f - m_pListWork[LIST_SLIDER]->m_ScaleY) * (m_Top / ((f32)num - LINE_NUM));

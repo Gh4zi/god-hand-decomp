@@ -86,6 +86,7 @@ public:
         LIST_MOVE = 350, /* how far the list goes out of the picture */
         LIST_SPEED = 100,
         ID_DATA_SHOP = 10,
+        HIDE_NO = 27,   /* number of the bit cIDWork::HIDE */
         WORK_NO_JP = 2, /* GUESS: number of a bit of cIDWork::m_Flag that only the Japanese text gets */
         SHOP_ITEM_NUM = 18,
         SHOP_COMMAND_NUM = 31
@@ -140,6 +141,8 @@ struct SHOP_ITEM {
         NEED_NONE = 33
     };
 
+    bool isNeed() const { return m_NeedNo != NEED_NONE; }
+
     int m_No;         /* 0x00 */
     int m_NeedNo;     /* 0x04 the player must have this one before; 33: none */
     u32 m_NameNo;     /* 0x08 */
@@ -152,7 +155,7 @@ struct SHOP_ITEM {
 };
 struct SHOP_COMMAND {
     int m_No;     /* 0x00 eCommandNo */
-    u16 m_NameNo; /* 0x04 */
+    u32 m_NameNo; /* 0x04 */
     u32 m_HelpNo; /* 0x08 */
     int m_Price;  /* 0x0C */
     s8 m_Stage;   /* 0x10 -1: always */

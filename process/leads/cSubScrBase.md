@@ -26,7 +26,9 @@
 
 ## `cSubScrShopMain` and `cSubScrWaza`
 
-- `cSubScrShopMain`: 12 of 16 functions; `move`, `moveSkill`, `moveCommand`, `moveItem` stand complete in `process/parked/cSubScrShopMain/` (their flow is right). The names of places, steps and lines are enums of the header.
+- `cSubScrShopMain`: 14 of 16 functions; open are `move` (one loop) and `moveSkill` (98.1%, stack places), `process/parked/cSubScrShopMain/`. The names of places, steps and lines are enums of the header.
+  What brought `moveItem` and `moveCommand` from 38 and 74% to a match: each reason to leave out a line has its own `if (..) { i--; continue; }` (not one `||`); `bitOn(flag, HIDE_NO)` in the loop; `s16 count` used again for the slider;
+  the text numbers of the tables are `u32` (a `u16` member joins the other addresses); `ShopItemTbl[no + 1].isNeed()` as a member function.
 - `cSubScrWaza`: only `move` (95.8%) is open, in `process/parked/cSubScrWaza/`.
 - What brought `cSubScrWaza` from 78 to 96%, for the `move...` of the shop, too: `SkillListManager.getNum()` (inline, u32) for every use of `m_Num`: with the member the compiler narrows `m_Num - 8` to a halfword;
   one `SKILL_DATA *pData` and one `u32 j` for the whole function or block, not one for each loop; `CoreSave.getComboMax(0) <= m_Select` with the call first; `m_Line >= getNum()` right after `m_Line = 7`
