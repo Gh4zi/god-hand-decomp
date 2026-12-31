@@ -1,9 +1,7 @@
-/* InitRoom__4cSnd: 96.38%. Registers only: the address of "TS" gets $s3, needs $s4; the pointer to m_VolEnd the other way round.
-   This text matched while the rows of the file (SndSeData, SndSe, ...) were only declared `extern`, not defined: so look first at what the definitions in front of it change
-   (lreg.py: priorities of the three). Excluded: order of m_MemSize and m_EfxNo, the stores of the loop apart.
-   Needs two inline functions of the class, with their bodies in src/cSnd.cpp in front of SndEfxTbl (in cSnd.h their texts come into every file that includes it: too much .rodata in cOl06 and others):
-       void SetSeHead(u32 *data) { m_pSeHead = (SE_HEAD *)SearchData(data, "SEH", 0); }
-       void SetBgmHead(u32 *data) { m_pBgmHead = (BGM_HEAD *)SearchData(data, "BMH", 0); } */
+/* InitRoom__4cSnd: 96.38%, with and without -mvu0-use-vf0-vf15. Registers only: the address of "TS" gets $s3, needs $s4; the pointer to m_VolEnd the other way round.
+   Cause, measured: the pass gcse sorts its table by the NAME of the label of "TS". Ours is $LC16; this text matches with $LC3 to $LC9 and with $LC30 to $LC34 (tried with 0 to 23 more strings in front). The strings in front are
+   the 16 that the game has too, so in the game 14 to 18 more constants with a label stood in front of it. The 15 rows of enemy numbers fit that number: as `(int *)(int[]){ .. }` in SeIdTbl they take 15 labels, but the
+   compiler then puts them into .rodata, and the game has them in .data. Next: a form of the rows that takes labels and lies in .data. Excluded: more instructions or variables in the function (20), other orders of the stores. */
 void cSnd::InitRoom() {
     int memSize = 0xC8000;
     SetBgmHead(Sys.m_pRoomData);

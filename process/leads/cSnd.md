@@ -6,9 +6,10 @@
 - `GetSeData` and `GetSe` stand behind the start function of the file (0x2cc3b8, written by the compiler): inline functions whose body comes after their use.
 - `cSnd::m_SuspendFlag`: 0x100000 the demo of the death, 0x400000 until the room starts, 0x800000 while the room ends, 0x4000000 sounds are stopped.
 - `isLevelSet` of `src/cBgm.cpp`: not begun, both FAKE marks are open. In this file only `InitRoom` writes `m_LevelBlk`, `m_LevelNo` (-1, -2); next: the users in `cSnd_2` (0x2d22f0, 0x2d2cf0).
-- `src/cSnd.cpp` defines the rows of enemy numbers and `Snd` with its four arrays; `SndEfxTbl`, `SndEfxEnd` (`.rodata`) are only declared: values in the first lines above, write them when the file closes.
+- `src/cSnd.cpp` defines the rows of enemy numbers and `Snd` with its four arrays, and `SndEfxTbl`, `SndEfxEnd`: its `.rodata` is the game's.
+- `cSe::IsPlay()` gives the 1 that a flag is compared with; a number changed by a test is one variable: `if (seId <= 0) seId = id;`.
 - `cSescr` (`include/cSescr.h`), `cSpuHeap` (0x2cd638 on, `include/cSpuHeap.h`, names are guesses), `SubScr` (0x3bd930, first member a pointer, `include/cSubScr.h`): only what this file proves.
-- `m_ListenerPos` is a `sceVu0FVECTOR`: 16 bytes are copied at once (`memcpy` gives lq, sq). Open: `InitDriver`, `InitAdx`, `InitRoom`, `SeDataLoad(eObjId)`, `EmSeCheck`, `GetEmDataNo`, `SeDataLoadCk`, `SeFadeOutBlk`, `SearchSe`, `SearchDataNo` (`process/parked/cSnd/`).
+- `m_ListenerPos` is a `sceVu0FVECTOR`: 16 bytes are copied at once (`memcpy` gives lq, sq). Open: `InitAdx`, `InitRoom` (`process/parked/cSnd/`).
 
 ## `cSnd_2` (0x2d0500 on)
 

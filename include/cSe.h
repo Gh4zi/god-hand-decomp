@@ -81,6 +81,7 @@ public:
     int GetVol();
     /* GUESS: the names of these two */
     void setPos(const f32 *pos) { memcpy(m_Pos, pos, sizeof(m_Pos)); }
+    int IsPlay() { return m_Flag & FLAG_PLAY; }
     void setDist(f32 dist) { m_Dist = (s16)dist; }
     static int isNotPlay(u8 flag) { return !(flag & FLAG_PLAY); }
 

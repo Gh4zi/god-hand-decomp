@@ -1,9 +1,9 @@
-/* needs fpu.h */
-/* 98.29%, all 585 instructions. In the second loop the next values of both counters are calculated at the top of each case: the game has first
-   hit + 1 ($s5), then i + 1 ($s6, in the delay slot), ours the other way round (16 places, nothing else differs).
-   Excluded: hit++ before i++, both at the end of the body, a next pointer (84%), an index in place of the pointer (88%), other counters in the
-   first or the second loop (95%), other places of the declarations. Next: loops.py / the dump of the pass that moves the two additions up;
-   the first loop counted down. */
+/* needs fpu.h (is in the file) */
+/* MoveBgmHit__4cSnd: 95.21%, but nearer than the older 98.29%: all is right except that hit + 1 and i + 1 have each other's register ($s5, $s6). The same with and without -mvu0-use-vf0-vf15.
+   Cause, measured: the pass gcse gives registers in the order of its table, place = (13258 + r + c) mod 265 for `register r + c` (tools/gcse.py). hit is r135; it has to be r149 or higher, then the function MATCHES:
+   with 14 to 19 unused `int` at the top it does (13 are not enough). They are not in the text below, nobody would write them. So the game has 14 more variables or temporaries in front of `hit`.
+   Tried: all locals that are used once declared at the top, with `p` (12), also with isFlag(Sys.m_Flag5e4[0], 0x20000000) as elsewhere in the file; inline functions for the flag, for m_VolEnd / m_VolAdd and for the version: not enough,
+   the last one changes code. The first loop has to count hit++, i++; one hit and one i for both loops. Next: more small inline functions in the part before `hit`. */
 void cSnd::MoveBgmHit() {
     m_OldBgmAttr = m_BgmAttr;
     m_SuspendFlag = m_SuspendFlag2;
@@ -35,7 +35,7 @@ void cSnd::MoveBgmHit() {
     }
     int group = 0; /* the bits of those where the player is */
     int i;
-    for (i = 0; i < num; i++, hit++) {
+    for (i = 0; i < num; hit++, i++) {
         if (!hit->HitCheck(*pl->m_pPos, 1)) {
             if (hit->m_State & BGM_HIT::STATE_IN) {
                 hit->m_State = BGM_HIT::STATE_LEAVE;

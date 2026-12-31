@@ -13,6 +13,7 @@
 #include "cSnd.h"
 #include "cSndTransfer.h"
 #include "cSubScr.h"
+#include "fpu.h"
 #include "include_asm.h"
 #include "motion_math.h"
 #include "objId.h"

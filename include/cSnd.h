@@ -294,6 +294,8 @@ public:
     int SeFadeOut(eSndId id, s16 a);
     int SeEndCk(eSndId id);
     cSeData *GetSeData(int no);
+    void SetSeHead(u32 *data);  /* the areas of the sounds of a room; 0: it has none */
+    void SetBgmHead(u32 *data); /* those of the music */
     int SeDataLoad(eObjId id); /* the sounds of an enemy; returns their number for GetSeData, -1: none */
     void SeDataRelease(int no);
     int SeDataLoad(u32 *data);   /* GUESS: the names of these two */

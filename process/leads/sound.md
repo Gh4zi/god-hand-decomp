@@ -69,3 +69,6 @@ name the sequence or stream it belongs to. `func_00378540` is `SdeTestMenuInit`.
 **What solved `sde_ssq` and `sde_system`.** Loops as for the voices (`&X[i]` inside, no counted pointer). A table through a local for its head (`iss = &Sde_iss_hed[blk]; iss->m_pCurve`) and for its entry (`tbl = &iss->m_pTbl[req]; *tbl = ...`).
 The four bytes `m_Free` are cleared in the order 1, 0, 3, 2. `SdeCurveVolGet` / `SdeCurvePitchGet` have one `return 0` for three ways (`goto end`, FAKE).
 Not begun with the four bytes `bool`: `acxDisp`, `adxPlay`, `adxDisp`, `afsDisp`, `aixPlay`, `aixDisp` (no drafts), the `goto vol` of the four `...EditVol`; then `searchNearPoint`, `cSnd`, `MoveBgmHit` (their drafts need `SetBgmHead`, `SetSeHead`, `fpuSqrt` declared first).
+
+**`-mvu0-use-vf0-vf15` is not set for the sound files** (compared with and without it, all ten): `SdeVoiceStatGet` (match -> 69.7%) and `SdeVoiceMain` (match -> 63.4%) of `sde_adx`, plain loops without a FAKE, match only without it,
+and the parked `SdeTestEfxDisp` falls from 75.8 to 21.1%. So their loops ask for T = 64, not 79. Nothing gets better with it; in the other nine files no function that matches changes, so these do not tell.

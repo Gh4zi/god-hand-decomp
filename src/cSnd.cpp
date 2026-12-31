@@ -26,6 +26,14 @@
 #include "string.h"
 #include "Sys.h"
 
+inline void cSnd::SetSeHead(u32 *data) {
+    m_pSeHead = (SE_HEAD *)SearchData(data, "SEH", 0);
+}
+
+inline void cSnd::SetBgmHead(u32 *data) {
+    m_pBgmHead = (BGM_HEAD *)SearchData(data, "BMH", 0);
+}
+
 /* a line of effects: one for each half of the sound processor */
 struct SND_EFX {
     s16 m_Type;     /* 0x0 */
@@ -35,10 +43,15 @@ struct SND_EFX {
     s16 m_Delay;    /* 0x8 */
     s16 m_FeedBack; /* 0xA */
 };
-extern const SND_EFX SndEfxTbl[][SDE_SYSTEM_WORK::CORE_MAX];
+extern const SND_EFX SndEfxTbl[][SDE_SYSTEM_WORK::CORE_MAX] = {
+    { { 3, 0, 20, 20, 0, 0 }, { 0, 0, 0, 0, 0, 0 } },
+    { { 0, 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0, 0 } },
+    { { 1, 0, 45, 45, 0, 0 }, { 1, 0, 45, 45, 0, 0 } },
+    { { 4, 0, 25, 25, 0, 0 }, { 4, 0, 25, 25, 0, 0 } }
+};
 
 /* the ends of their memory */
-extern const int SndEfxEnd[SDE_SYSTEM_WORK::CORE_MAX];
+static const int SndEfxEnd[SDE_SYSTEM_WORK::CORE_MAX] = { 0x1FFFFF, 0x1DFFFF };
 
 cSnd Snd;
 static cSeData SndSeData[cSnd::SE_DATA_MAX];
@@ -89,6 +102,46 @@ static int *SeIdTbl[SE_ID_ROW_MAX] = {
     SeIdRow10, SeIdRow11, SeIdRow12, SeIdRow13, SeIdRow14,
 };
 
+/* the list of the files on the disc */
+enum {
+    FCACHE_FILE_MAX = 32,
+    FCACHE_SIZE = 0x668
+};
+static u8 SndFcache[FCACHE_SIZE] __attribute__((aligned(64)));
+
+/* what the start of the ADX library takes. GUESS: the names of the members */
+struct ADX_HOST_PRM {
+    const char *m_pRoot;  /* 0x0 */
+    int m_Unknown4[3];    /* 0x4 */
+};
+struct ADX_DVD_PRM {
+    int m_Unknown0[5];    /* 0x0 */
+};
+struct ADX_FCACHE_PRM {
+    const char *m_pName;  /* 0x0 */
+    int m_FileMax;        /* 0x4 */
+    void *m_pWork;        /* 0x8 */
+    int m_WorkSize;       /* 0xC */
+};
+/* the priorities of its threads */
+struct ADX_THRD_PRM {
+    int m_Prio[6];        /* 0x0 */
+};
+
+extern "C" {
+void ADXPS2_SetOutputDebugLevel(int level);
+void func_003292D8(ADX_HOST_PRM *pPrm);
+void ADXPS2_SetupDvdFs(ADX_DVD_PRM *pPrm);
+void ADXPS2_LoadFcacheDvd(ADX_FCACHE_PRM *pPrm);
+void ADXM_SetupThrd(ADX_THRD_PRM *pPrm);
+void func_00326148(int a, int b);
+void func_00324950();
+void func_0032D1A0();
+void func_00329260(int a);
+void func_0032BAF0(const char *key);
+void func_00329278(int a);
+}
+
 cSnd::cSnd()
     : m_pBgmTop(0), m_pSeTop(0), m_pSe(SndSe), m_pBgm(SndBgm), m_pSeData(SndSeData), m_pBgmData(SndBgmData) {
 }
@@ -110,11 +163,32 @@ void cSnd::LoadModule() {
     }
     SdeSystemInit();
     func_003A11F8();
-    while (g_ps2.loadModule("cdrom0:\\MODULES\\CRI_ADXI.IRX;1", 0x13, "sdinit=0") < 0) {
+    while (g_ps2.loadModule("cdrom0:\\MODULES\\CRI_ADXI.IRX;1", 0x13, "sdinit=0\0spucore=1") < 0) {
     }
 }
 
-INCLUDE_ASM(InitDriver__4cSnd);
+void cSnd::InitDriver() {
+    SDE_SYSTEM_VOL vol;
+    SdeSystemOutModeSet(1);
+    vol.m_MasterBgm = 127;
+    vol.m_MasterSe = 127;
+    vol.field_0x04 = 0;
+    vol.m_AdjIssSe = 90;
+    vol.m_AdjStrBgm = 90;
+    vol.m_AdjStrSe = 127;
+    vol.m_AdjSsqBgm = 127;
+    vol.m_AdjSsqSe = 127;
+    SdeSystemVolSet(&vol);
+    SdePlayVolReset(7);
+    m_OutVol[0] = vol.m_MasterBgm;
+    m_OutVol[1] = vol.m_MasterSe;
+    m_OutVol[2] = vol.m_MasterBgm;
+    m_OutVol2[0] = vol.m_AdjStrBgm;
+    m_OutVol2[1] = vol.m_AdjStrSe;
+    m_OutVol2[2] = vol.m_AdjStrBgm;
+    SdeSystemMain();
+    SdeSystemSend();
+}
 
 void cSnd::InitWork() {
     m_pSe = SndSe;
@@ -501,7 +575,25 @@ void cSnd::EmDataRelease() {
     }
 }
 
-INCLUDE_ASM(SeDataLoad__4cSnd6eObjId);
+int cSnd::SeDataLoad(eObjId id) {
+    if (Sys.m_Flag5e4[0] & 0x20000000) {
+        return -1;
+    }
+    if ((u32)(id - 0x200) < 0xFF) {
+        int no = GetEmDataNo(id);
+        if (no == -1) {
+            no = GetFreeEmDataNo();
+            if (no != -1) {
+                int seId = GetSeId(id);
+                if (GetSeData(no)->Load(no, seId)) {
+                    return no;
+                }
+                return -1;
+            }
+        }
+    }
+    return -1;
+}
 
 void cSnd::SeDataRelease(int no) {
     int id = GetSeData(no)->m_Id;
@@ -523,9 +615,31 @@ int cSnd::GetSeId(int id) {
     return id;
 }
 
-INCLUDE_ASM(EmSeCheck__4cSnd6eObjId);
+int cSnd::EmSeCheck(eObjId id) {
+    int seId = GetSeId(id);
+    if (seId <= 0) {
+        seId = id;
+    }
+    for (u32 i = 0; i < EM_DATA_MAX; i++) {
+        if (GetSeData(EmDataNo[i])->IsAlive() && GetSeData(EmDataNo[i])->m_Id == seId && GetSeData(EmDataNo[i])->IsRelease() != 1) {
+            return EmDataNo[i];
+        }
+    }
+    return -1;
+}
 
-INCLUDE_ASM(GetEmDataNo__4cSndi);
+int cSnd::GetEmDataNo(int id) {
+    int seId = GetSeId(id);
+    if (seId <= 0) {
+        seId = id;
+    }
+    for (u32 i = 0; i < EM_DATA_MAX; i++) {
+        if (GetSeData(EmDataNo[i])->IsFree() != 1 && GetSeData(EmDataNo[i])->m_Id == seId && GetSeData(EmDataNo[i])->IsRelease() != 1) {
+            return EmDataNo[i];
+        }
+    }
+    return -1;
+}
 
 int cSnd::GetFreeEmDataNo() {
     for (u32 i = 0; i < EM_DATA_MAX; i++) {
@@ -560,7 +674,15 @@ int cSnd::SeDataLoad(u32 *data) {
     return no;
 }
 
-INCLUDE_ASM(SeDataLoadCk__4cSndi);
+int cSnd::SeDataLoadCk(int no) {
+    if (no == -1) {
+        return 1;
+    }
+    if (GetSeData(no)->m_Id == cSeData::ID_NONE) {
+        return 1;
+    }
+    return GetSeData(no)->IsAlive();
+}
 
 void cSnd::SeDataDelete(int no) {
     SeStopBlk(no, 1);
@@ -655,7 +777,17 @@ int cSnd::SeFadeOut(eSndId id, s16 a) {
     return SdeIssStop(id, a);
 }
 
-INCLUDE_ASM(SeFadeOutBlk__4cSndss);
+void cSnd::SeFadeOutBlk(s16 blk, s16 time) {
+    for (cSe *p = m_pSeTop; p; p = p->m_pNext) {
+        if (p->m_Blk == blk) {
+            if (p->IsPlay() == 1) {
+                SdeIssStop(p->m_Id, time);
+            } else {
+                p->Stop();
+            }
+        }
+    }
+}
 
 int cSnd::SeEndCk(eSndId id) {
     return SearchSe(id) == 0;
@@ -723,7 +855,33 @@ cSe *cSnd::SearchSe(eSndId id) {
     return 0;
 }
 
-INCLUDE_ASM(SearchSe__4cSndP3cSessii);
+cSe *cSnd::SearchSe(cSe *except, s16 blk, s16 no, int how, int time) {
+    cSe *oldest = 0;
+    for (cSe *p = m_pSeTop; p; p = p->m_pNext) {
+        if (p->m_Blk == blk && p->m_No == no && p != except) {
+            switch (how) {
+            case SEARCH_WAIT:
+                if (p->IsPlay() != 1) {
+                    return p;
+                }
+                break;
+            case SEARCH_PLAY:
+                if (p->IsPlay()) {
+                    return p;
+                }
+                break;
+            case SEARCH_OLDEST:
+                if (p->m_Time <= time) {
+                    if (!oldest || p->m_Time < oldest->m_Time) {
+                        oldest = p;
+                    }
+                }
+                break;
+            }
+        }
+    }
+    return oldest;
+}
 
 int cSnd::GetFreeDataNo() {
     for (int i = SE_DATA_FREE; i < SE_DATA_MAX; i++) {
@@ -734,7 +892,17 @@ int cSnd::GetFreeDataNo() {
     return -1;
 }
 
-INCLUDE_ASM(SearchDataNo__4cSndPUi);
+int cSnd::SearchDataNo(u32 *data) {
+    for (int i = SE_DATA_FREE; i < SE_DATA_MAX; i++) {
+        if (m_pSeData[i].IsAlive() == 1) {
+            cSeData *p = m_pSeData + i;
+            if (p->m_pData == (SES_FILE *)data) {
+                return i;
+            }
+        }
+    }
+    return -1;
+}
 
 void cSnd::MoveListener() {
     if (bitCk(Sys.m_Flag5e4, 29) || bitCk(Sys.m_Flag5e4, 19) || flagTest(Sys.m_Flag5e4[0], 6)) {
