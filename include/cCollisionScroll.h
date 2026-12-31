@@ -74,8 +74,15 @@ public:
         DRAW_FILL
     };
 
+    /* GUESS: the type and its names */
+    struct sTouchList {
+        cObj *&operator[](int no) { return m_pObj[no]; }
+
+        cObj *m_pObj[TOUCH_MAX];
+    };
+
     void clearTouch() {
-        memset(m_pTouchObj, 0, sizeof(m_pTouchObj));
+        memset(&m_pTouchObj, 0, sizeof(m_pTouchObj));
         m_TouchNum = 0;
     }
     cCollisionScrollSolid() : m_Flag(0) {
@@ -83,7 +90,7 @@ public:
         m_pObj = 0;
         m_pNext = 0;
         m_TouchNum = 0;
-        memset(m_pTouchObj, 0, sizeof(m_pTouchObj));
+        memset(&m_pTouchObj, 0, sizeof(m_pTouchObj));
     }
     virtual ~cCollisionScrollSolid() {}
     virtual void draw(int mode, int style) = 0; /* eDrawMode, eDrawStyle */
@@ -110,7 +117,7 @@ public:
     cVec m_Min;                     /* 0x10 the smallest and the largest corner */
     cVec m_Max;                     /* 0x20 */
     cObj *m_pObj;                   /* 0x30 it moves with this one */
-    cObj *m_pTouchObj[TOUCH_MAX];   /* 0x34: who touches it in this frame */
+    sTouchList m_pTouchObj;         /* 0x34: who touches it in this frame */
     u32 m_TouchNum;                 /* 0x54 */
     const cMatrix *m_pMtx;          /* 0x58 */
     /* the virtual table is at 0x5C, size 0x60 */

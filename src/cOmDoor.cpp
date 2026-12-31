@@ -321,7 +321,7 @@ void cOmDoor::releaseObjCollision() {
 
 void cOmDoor::checkTouch() {
     if (m_pObjColl) {
-        cObj **list = m_pObjColl->m_pTouchObj;
+        cObj **list = m_pObjColl->m_pTouchObj.m_pObj;
         if (list[0]) {
             u32 num = m_pObjColl->m_TouchNum;
             for (u32 i = 0; i < num; i++) {

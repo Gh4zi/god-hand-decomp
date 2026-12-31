@@ -1,4 +1,4 @@
-# `cCollisionScroll` (0x12cf70): 40 of 44 functions are in the build
+# `cCollisionScroll` (0x12cf70): 42 of 44 functions are in the build
 
 - The open functions stand in `process/parked/cCollisionScroll/`, each with its score and the next idea.
 - 0x133948 `sortMinMax(cVec &, cVec &)` (`lqc2; lqc2; vmini.xyzw; vmax.xyzw; sqc2; sqc2`, `asm_minmax.md`) is an inline member that the compiler wrote out: `INCLUDE_INLINE(name, 32)` of `include_asm.h` takes it from the game's file; it counts as not done.
@@ -7,5 +7,5 @@
 - What brought the last seven: separate bodies for equal cases of a `switch` (the drawing of the shapes), `from = to = x` as one statement, `getName` with an index, the distance as the second statement of `checkLine`. Try these in the open ones too.
 - Written: `checkLineFace` (`getDistSq` takes plain `const f32 *`: the address then stays in a register), `checkSphereFace` (differences of vectors are arguments of `sceVu0OuterProduct`, `push` is a plain `f32[4]`, a pointer
   into the corners of the file for each corner).
-- Open: `checkLineSolid`, `checkSphereSolid`, `ChkLine`, `checkSphere`, `cCollisionSolidBox::update` (parked beside its file, not tried again).
+- Open: `checkLineSolid`, `ChkLine`, `cCollisionSolidBox::update` (parked beside its file, not tried again).
 - `draw`: `m_pFace[*pList]` and `m_pVtx[no0].x` written out each time (no pointer to the element), `pList++` as the last statement of the loop.
