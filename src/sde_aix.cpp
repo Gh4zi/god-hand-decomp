@@ -2,6 +2,8 @@
 #include "include_asm.h"
 #include <stdio.h>
 
+INCLUDE_DATA
+
 int cAdxTest::aixMove(sdeTestMenu *menu) {
     AIX_WRK *aix = &m_Aix;
     AIXP_WRK *play = &m_Aix.m_Play;
@@ -79,7 +81,27 @@ int cAdxTest::aixpCreate(AIXP_WRK *aixp, unsigned char *pause) {
     return 0;
 }
 
-INCLUDE_ASM(aixPlay__8cAdxTestPQ28cAdxTest7AIX_WRK);
+int cAdxTest::aixPlay(AIX_WRK *aix) {
+    AIXP_WRK *play = &aix->m_Play;
+    int error = aixpCreate(play, &aix->m_Pause);
+    static char name[256];
+
+    if (error) {
+        aix->m_Error = error;
+        return 1;
+    }
+    AIXP_SetLpSw(play->m_Aixp, 1);
+    func_0032DEF8(play->m_Aixp, 1);
+    func_0032DF70(play->m_Aixp, 1, 1);
+    aixSetVol(aix);
+    aixSetPan(aix);
+    strcpy(name, "HST:host0:");
+    strcat(name, m_AixName.c_str());
+    func_0032D9B8(play->m_Aixp, name, 0);
+    aix->m_Pause = 0;
+    AIXP_Pause(play->m_Aixp, 0);
+    return 0;
+}
 
 void cAdxTest::aixpCheckEnd(AIXP_WRK *aixp) {
     if (aixp->m_Aixp) {
@@ -389,4 +411,63 @@ int cAdxTest::aixpIsMute(AIXP_WRK *aixp) {
     return 0;
 }
 
-INCLUDE_ASM(aixDisp__8cAdxTest);
+void cAdxTest::aixDisp() {
+    AIX_WRK *aix = &m_Aix;
+    AIXP_WRK *play = &m_Aix.m_Play;
+    int color;
+    int hour;
+    int min;
+    int sec;
+    int csec;
+
+    DebugPrintf(17, 3, 13, "-- AIX PLAY MODE --");
+    DebugPrintf(3, 5, 8, "AIX : %s", m_AixName.c_str());
+    switch (aix->m_Stat) {
+    case -1:
+        if (aix->m_Error) {
+            if (aix->m_Error == 1) {
+                DebugPrintf(15, 22, 14, "Memory allocating error!!");
+            } else {
+                DebugPrintf(15, 22, 14, "Can't create AIXP handle!!");
+            }
+            DebugPrintf(19, 23, 8, "Press \x01,\x02,\x03,\x04 key.");
+        }
+    case AIXP_STAT_STOP:
+    case AIXP_STAT_PLAYEND:
+        color = 15;
+        break;
+    case AIXP_STAT_ERROR:
+        color = 10;
+        break;
+    default:
+        color = 13;
+        break;
+    }
+    DebugPrintf(3, 7, 8, "STATUS :");
+    if (aix->m_Stat >= 0) {
+        DebugPrintf(12, 7, color, "%s", aixpStatName[aix->m_Stat]);
+    } else {
+        DebugPrintf(12, 7, color, "EMPTY");
+    }
+    DebugPrintf(20, 7, 14, pauseName[aix->m_Pause]);
+    smplToTime(play->m_Info.m_Sfreq, play->m_Info.m_NumSmpl, &hour, &min, &sec, &csec);
+    DebugPrintf(3, 9, 8, "TOTAL TIME : %d:%02d:%02d.%02d", hour, min, sec, csec);
+    smplToTime(play->m_Info.m_Sfreq, play->m_Time, &hour, &min, &sec, &csec);
+    DebugPrintf(3, 10, 8, "TIME       : %d:%02d:%02d.%02d", hour, min, sec, csec);
+    DebugPrintf(32, 7, 8, "SMPL LATE  : %d", play->m_Info.m_Sfreq);
+    DebugPrintf(32, 8, 8, "TRACK NUM  : %d", play->m_Info.m_NumTrack);
+    DebugPrintf(32, 9, 8, "PHRASE NUM : %d", play->m_Info.m_NumPhrase);
+    DebugPrintf(32, 10, 8, "SONG NUM   : %d", play->m_Info.m_NumSong);
+    DebugPrintf(3, 13, 13, "------ PARAMATER --------");
+    if (aix->m_Track == 0) {
+        DebugPrintf(3, 15, 8, "VOL      : %4d db / %3d", aix->m_Vol[aix->m_Track], aix->m_VolNo[aix->m_Track]);
+        DebugPrintf(3, 16, 8, "PAN_L    : %3d", aix->m_PanL[aix->m_Track]);
+        DebugPrintf(3, 17, 8, "PAN_R    : %3d", aix->m_PanR[aix->m_Track]);
+        DebugPrintf(3, 18, 8, "MUTE     : %s", muteName[play->m_Mute[aix->m_Track]]);
+    } else {
+        DebugPrintf(3, 15, 8, "VOL[%d]   : %4d db / %3d", aix->m_Track - 1, aix->m_Vol[aix->m_Track], aix->m_VolNo[aix->m_Track]);
+        DebugPrintf(3, 16, 8, "PAN_L[%d] : %3d", aix->m_Track - 1, aix->m_PanL[aix->m_Track]);
+        DebugPrintf(3, 17, 8, "PAN_R[%d] : %3d", aix->m_Track - 1, aix->m_PanR[aix->m_Track]);
+        DebugPrintf(3, 18, 8, "MUTE[%d]  : %s", aix->m_Track - 1, muteName[play->m_Mute[aix->m_Track]]);
+    }
+}

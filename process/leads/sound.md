@@ -33,7 +33,7 @@ in the game's order. The library writes `rep`, `dat`, `nilRep` (0x3bb168). What 
 - A class with strings or vectors as members needs its destructor written in the class (`~sdeDir() {}`), or it is called, not inlined.
 - `<string>` brings `lexicographical_compare...` (removed by the linker here); `stl_vector.h` must not: `stl_copy.h` has the copies.
 
-**Next with it.** `acxDisp`, `adxPlay`, `adxDisp`, `aixMove`, `aixPlay`, `aixDisp`, `afsDisp`: the names are members of `cAdxTest` of type `std::string` now, printed with `c_str()`. `SdeTestTblSet` of `sde_testmenu` is not looked at again yet.
+**The pages** `acxDisp`, `adxPlay`, `adxDisp`, `aixPlay`, `aixDisp`, `afsDisp` match. What decided: the error code in a local (`error = ADXT_GetErrCode(..)`) in front of `DebugPrintf`; the kind of a file by `if / else` into `name`, not `? :`; `std::string name = "HST:host0:"`.
 0x32d9b8 starts an AIX file by its name, 0x3229d0 reads the table of an AFS file by its name; the names `AIXP_StartFname` and `ADXF_LoadPartitionNw` belong to other functions.
 
 **Library.** `ADXT_...` (`include/adxt.h`): the outer function locks (`func_0033E6A8`), calls the inner one, `adxt_...` in its texts, and unlocks. A few inner ones are named in no text: `adxt_` is ours there.
@@ -54,7 +54,7 @@ The members of the player are not in the header yet: 0x48 open, 0x4C flags (0x1,
 **Without `-g`.** The sound code was compiled without it, other than the rest of main. `SdeVoiceLongPan` (0x37c720) matches with `-O2 -G0 -fno-exceptions`; with `-g` it has one `nop` more in front of the first `div.s`. No other of the 43 functions of `sde_adx` that match changes. All 15 `div.s` between 0x372c80 and 0x3874c0 stand
 without the `nop; nop`, six of them right behind other calculations (0x372cb0, 0x373ff0, 0x3745c0, 0x378180): so it holds for `sde_system` and `sde_ssq` too, as far as the assembly shows. `sde_adxt`, `sde_aix`, `sde_afs`, `sde_acx`, `sde_dir` and `sde_str` have no division that tells.
 
-**Open.** `afsDisp`, `aixMove`, `aixPlay` and `aixDisp` need `std::string`; the names `[ADX]` / `[AIX]` (0x3f28c8) are defined in front of `afsDisp`, `aixPlay` joins `HST:host0:` and the name in a buffer at 0x77bf80. `aixpCheckEnd` compares with 5, the end of an ADX sound, which an AIX sound (3) never reaches. The `goto vol` in the four `...EditVol` (`adxEditVol` is the shortest to try on) stays. Why: the shared call stands directly behind the second arm and the first arm jumps to it; when the first arm has a call of its own, the compiler joins the two stores in front of that call first (94%). So the call must stand once in the source, between the arms for the stick and those for the keys.
+**Open.** `aixpCheckEnd` compares with 5, the end of an ADX sound, which an AIX sound (3) never reaches. The `goto vol` in the four `...EditVol` (`adxEditVol` is the shortest to try on) stays. Why: the shared call stands directly behind the second arm and the first arm jumps to it; when the first arm has a call of its own, the compiler joins the two stores in front of that call first (94%). So the call must stand once in the source, between the arms for the stick and those for the keys.
 Excluded, besides the forms above: inline test of a key, for both pairs or the first one, with `int` or `bool` or on a local copy of the keys (78 to 88%, the common test stays); an inline function per pair that returns whether it changed something (63%); an inline setter for the volume (94%); the pairs nested under one condition (88%). Left: only a macro with a jump in it. The meaning of `SDE_RESET_PAN`, `BE_END` and `BE_ERROR` is a guess: the code of the voices (0x37bf10 on) and 0x3774a8 decide it.
 
 **`sde_testmenu`** (written; 48 of 52 match; open and parked: `SdeTestEfxDisp`, `SdeTestInfoDisp`, `SdeTestBlkSearch`, `SdeTestItemDisp`). `include/sde_testmenu.h` has all members of `sdeTestMenu` (`Sde_test_menu`) and the names of the 52 functions. A list of `SDE_TEST_ITEM` gives the value, line, type and range of every line of a page.
@@ -68,7 +68,10 @@ name the sequence or stream it belongs to. `func_00378540` is `SdeTestMenuInit`.
 
 **What solved `sde_ssq` and `sde_system`.** Loops as for the voices (`&X[i]` inside, no counted pointer). A table through a local for its head (`iss = &Sde_iss_hed[blk]; iss->m_pCurve`) and for its entry (`tbl = &iss->m_pTbl[req]; *tbl = ...`).
 The four bytes `m_Free` are cleared in the order 1, 0, 3, 2. `SdeCurveVolGet` / `SdeCurvePitchGet` have one `return 0` for three ways (`goto end`, FAKE).
-Not begun with the four bytes `bool`: `acxDisp`, `adxPlay`, `adxDisp`, `afsDisp`, `aixPlay`, `aixDisp` (no drafts), the `goto vol` of the four `...EditVol`; then `searchNearPoint`, `cSnd`, `MoveBgmHit` (their drafts need `SetBgmHead`, `SetSeHead`, `fpuSqrt` declared first).
+Not begun with the four bytes `bool`: the `goto vol` of the four `...EditVol`, the `goto end` of `SdeCurveVolGet` / `SdeCurvePitchGet`; then `searchNearPoint` of `cGameObj`.
 
 **`-mvu0-use-vf0-vf15` is not set for the sound files** (compared with and without it, all ten): `SdeVoiceStatGet` (match -> 69.7%) and `SdeVoiceMain` (match -> 63.4%) of `sde_adx`, plain loops without a FAKE, match only without it,
 and the parked `SdeTestEfxDisp` falls from 75.8 to 21.1%. So their loops ask for T = 64, not 79. Nothing gets better with it; in the other nine files no function that matches changes, so these do not tell.
+
+**`.bss` of the pages.** `sde_aix` has every function and stands open (`INCLUDE_DATA`) only for its buffer `name` of `aixPlay`: 0x77bf80, 0x100 bytes, used by nothing else. `config/sections.csv` gives the whole area to the library.
+To close it: the `.bss` of `sde_aix` begins at 0x77bf80 and the library goes on at 0x77c080. 0x77be80 (0x100 bytes) in front of it is by its size and place the `name` of `fileOpenAix` in `sde_adx`: to be checked, then the border of `sde_adx` lies there or further up.

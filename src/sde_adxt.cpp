@@ -84,7 +84,25 @@ int cAdxTest::adxtCreate(ADXT_WRK *adxt, unsigned char *pause) {
     return 0;
 }
 
-INCLUDE_ASM(adxPlay__8cAdxTestPQ28cAdxTest7ADX_WRK);
+int cAdxTest::adxPlay(ADX_WRK *adx) {
+    ADXT_WRK *play = &adx->m_Play;
+    int error = adxtCreate(play, &adx->m_Pause);
+
+    if (error) {
+        adx->m_Error = error;
+        return 1;
+    }
+    ADXT_SetLpFlg(play->m_Adxt, 1);
+    ADXT_SetOutVol(play->m_Adxt, adx->m_Vol);
+    ADXT_SetOutPan(play->m_Adxt, 0, adx->m_Pan[0]);
+    ADXT_SetOutPan(play->m_Adxt, 1, adx->m_Pan[1]);
+    std::string name = "HST:host0:";
+    name += m_AdxName[m_Block].c_str();
+    ADXT_StartFname(play->m_Adxt, name.c_str());
+    adx->m_Pause = 0;
+    ADXT_Pause(play->m_Adxt, 0);
+    return 0;
+}
 
 void cAdxTest::adxtCheckEnd(ADXT_WRK *adxt) {
     if (adxt->m_Adxt) {
@@ -326,4 +344,66 @@ void cAdxTest::adxEditBalance(sdeTestMenu *menu) {
     }
 }
 
-INCLUDE_ASM(adxDisp__8cAdxTest);
+void cAdxTest::adxDisp() {
+    ADX_WRK *adx = &m_Adx[m_Block];
+    ADXT_WRK *play = &adx->m_Play;
+    char text[256];
+    int color;
+    int error;
+    int hour;
+    int min;
+    int sec;
+    int csec;
+
+    DebugPrintf(17, 3, 13, "-- ADX PLAY MODE --");
+    DebugPrintf(3, 5, 8, "ADX[%d] : %s", m_Block, m_AdxName[m_Block].c_str());
+    switch (adx->m_Stat) {
+    case -1:
+        if (adx->m_Error) {
+            DebugPrintf(15, 22, 14, adxtErrorName[adx->m_Error - 1]);
+            DebugPrintf(19, 23, 8, "Press \x01,\x02,\x03,\x04 key.");
+        }
+    case ADXT_STAT_STOP:
+    case ADXT_STAT_PLAYEND:
+        color = 15;
+        break;
+    case ADXT_STAT_ERROR:
+        color = 10;
+        error = ADXT_GetErrCode(play->m_Adxt);
+        DebugPrintf(20, 7, 13, "e_code = %d", error);
+        break;
+    default:
+        color = 13;
+        break;
+    }
+    DebugPrintf(3, 7, 8, "STATUS :");
+    if (adx->m_Stat >= 0) {
+        DebugPrintf(12, 7, color, "%s", adxtStatName[adx->m_Stat]);
+    } else {
+        DebugPrintf(12, 7, color, "EMPTY");
+    }
+    DebugPrintf(20, 7, 14, pauseName[adx->m_Pause]);
+    smplToTime(play->m_Info.m_Sfreq, play->m_Info.m_NumSmpl, &hour, &min, &sec, &csec);
+    DebugPrintf(3, 9, 8, "TOTAL TIME : %d:%02d:%02d.%02d", hour, min, sec, csec);
+    smplToTime(play->m_Info.m_Sfreq, play->m_Time, &hour, &min, &sec, &csec);
+    DebugPrintf(3, 10, 8, "TIME       : %d:%02d:%02d.%02d", hour, min, sec, csec);
+    smplToTime(play->m_Info.m_Sfreq, play->m_DecNumSmpl, &hour, &min, &sec, &csec);
+    DebugPrintf(3, 11, 8, "DEC TIME   : %d:%02d:%02d.%02d", hour, min, sec, csec);
+    DebugPrintf(3, 13, 13, "------ PARAMATER --------");
+    DebugPrintf(3, 15, 8, "BLK       : %d / %d", m_Block, ADX_MAX);
+    DebugPrintf(3, 16, 8, "VOL       : %4d db / %3d", adx->m_Vol, adx->m_VolNo);
+    DebugPrintf(3, 17, 8, "PAN_L     : %3d", adx->m_Pan[0]);
+    DebugPrintf(3, 18, 8, "PAN_R     : %3d", adx->m_Pan[1]);
+    DebugPrintf(3, 19, 8, "BALANCE   : %d", play->m_Balance);
+    DebugPrintf(32, 7, 8, "SMPL LATE : %d", play->m_Info.m_Sfreq);
+    DebugPrintf(32, 8, 8, "CHN NUM   : %d", play->m_Info.m_NumChan);
+    DebugPrintf(32, 9, 8, "FMT BPS   : %d", play->m_Info.m_FmtBps);
+    sprintf(text, "R_TIME    : %.4g", play->m_RemainTime);
+    DebugPrintf(32, 10, 8, "%s", text);
+    DebugPrintf(32, 11, 8, "R_STATUS  : %d", play->m_StatRead);
+    if (m_DispBuf) {
+        DebugPrintf(32, 12, 8, "IBUFF     : %4d", play->m_NumIbuf);
+        DebugPrintf(32, 13, 8, "EE        : %6d", play->m_NumEe);
+        DebugPrintf(32, 14, 8, "IOP       : %6d", play->m_NumIop);
+    }
+}

@@ -35,3 +35,4 @@ main,0x384b98,afsDispBalance__8cAdxTesti,ours
 main,0x384bc8,afsDispMute__8cAdxTestPQ28cAdxTest7AFS_WRKPQ28cAdxTest8AIXP_WRK,ours
 main,0x384c60,afsRelease__8cAdxTest,ours
 main,0x3f28d0,afsEmptyName,ours
+main,0x3f28c8,afsKindName,ours

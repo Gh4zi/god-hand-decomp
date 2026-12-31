@@ -573,7 +573,37 @@ int cAdxTest::afsIsSameMute(AFS_WRK *afs) {
     return 1;
 }
 
-INCLUDE_ASM(afsDisp__8cAdxTest);
+const char *afsKindName[] = { "[ADX]", "[AIX]" };
+
+void cAdxTest::afsDisp() {
+    AFS_WRK *afs = &m_Afs;
+    AFS_FILE *file = afs->m_pFile;
+    const char *name;
+
+    DebugPrintf(17, 3, 13, "-- AFS PLAY MODE --");
+    DebugPrintf(3, 5, 8, "AFS : %s", m_AfsName.c_str());
+    afsDispStat(afs);
+    DebugPrintf(3, 7, 13, "< PREVIEW INFO >");
+    if (afs->m_Type & AFS_WRK::PLAY_AIX) {
+        name = afsKindName[1];
+    } else {
+        name = afsKindName[0];
+    }
+    DebugPrintf(3, 8, 8, "ID         : %d   %s", afs->m_Id, name);
+    afsDispPlay(afs);
+    DebugPrintf(3, 14, 13, "< SELECT INFO >");
+    if (afs->m_Type & AFS_WRK::SELECT_AIX) {
+        name = afsKindName[1];
+    } else {
+        name = afsKindName[0];
+    }
+    DebugPrintf(3, 15, 8, "ID         : %d   %s", m_AfsId, name);
+    afsDispSelect(afs);
+    DebugPrintf(3, 18, 13, "------ PARAMATER --------");
+    DebugPrintf(3, 20, 8, "AFS_ID    : %d / %d", m_AfsId, file->m_FileNum);
+    afsDispParam(afs);
+    afsDispBalanceMute(afs);
+}
 
 char afsEmptyName[] = "EMPTY";
 

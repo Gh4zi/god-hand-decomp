@@ -1,5 +1,6 @@
 #include "cAdxTest.h"
 #include "include_asm.h"
+#include "stdio.h"
 
 int cAdxTest::acxMove(sdeTestMenu *menu) {
     ACX_WRK *acx = &m_Acx;
@@ -267,7 +268,74 @@ void cAdxTest::acxEditBalance(sdeTestMenu *menu) {
     }
 }
 
-INCLUDE_ASM(acxDisp__8cAdxTest);
+void cAdxTest::acxDisp() {
+    ACX_WRK *acx = &m_Acx;
+    ADXT_WRK *play = &m_Acx.m_Play;
+    ADXT_WRK *select = &m_Acx.m_Select;
+    char text[256];
+    int color;
+    int error;
+    int hour;
+    int min;
+    int sec;
+    int csec;
+
+    DebugPrintf(17, 3, 13, "-- ACX PLAY MODE --");
+    DebugPrintf(3, 5, 8, "ACX : %s", m_AcxName.c_str());
+    switch (acx->m_Stat) {
+    case -1:
+        if (acx->m_Error) {
+            DebugPrintf(15, 22, 14, adxtErrorName[acx->m_Error - 1]);
+            DebugPrintf(19, 23, 8, "Press \x01,\x02,\x03,\x04 key.");
+        }
+    case ADXT_STAT_STOP:
+    case ADXT_STAT_PLAYEND:
+        color = 15;
+        break;
+    case ADXT_STAT_ERROR:
+        color = 10;
+        error = ADXT_GetErrCode(play->m_Adxt);
+        DebugPrintf(20, 7, 13, "e_code = %d", error);
+        break;
+    default:
+        color = 13;
+        break;
+    }
+    DebugPrintf(3, 7, 13, "< PREVIEW INFO >");
+    DebugPrintf(3, 8, 8, "ID         : %d", acx->m_Id);
+    smplToTime(play->m_Info.m_Sfreq, play->m_Info.m_NumSmpl, &hour, &min, &sec, &csec);
+    DebugPrintf(3, 9, 8, "TOTAL TIME : %d:%02d:%02d.%02d", hour, min, sec, csec);
+    smplToTime(play->m_Info.m_Sfreq, play->m_Time, &hour, &min, &sec, &csec);
+    DebugPrintf(3, 10, 8, "TIME       : %d:%02d:%02d.%02d", hour, min, sec, csec);
+    smplToTime(play->m_Info.m_Sfreq, play->m_DecNumSmpl, &hour, &min, &sec, &csec);
+    DebugPrintf(3, 11, 8, "DEC TIME   : %d:%02d:%02d.%02d", hour, min, sec, csec);
+    DebugPrintf(3, 12, 8, "STATUS     :");
+    if (acx->m_Stat >= 0) {
+        DebugPrintf(16, 12, color, "%s", adxtStatName[acx->m_Stat]);
+    } else {
+        DebugPrintf(16, 12, color, "EMPTY");
+    }
+    DebugPrintf(24, 12, 14, pauseName[acx->m_Pause]);
+    DebugPrintf(32, 7, 8, "SMPL LATE  : %d", play->m_Info.m_Sfreq);
+    DebugPrintf(32, 8, 8, "CHN NUM    : %d", play->m_Info.m_NumChan);
+    DebugPrintf(32, 9, 8, "FMT BPS    : %d", play->m_Info.m_FmtBps);
+    sprintf(text, "R_TIME     : %.4g", play->m_RemainTime);
+    DebugPrintf(32, 10, 8, "%s", text);
+    DebugPrintf(32, 11, 8, "R_STATUS   : %d", play->m_StatRead);
+    DebugPrintf(3, 14, 13, "< SELECT INFO >");
+    DebugPrintf(3, 15, 8, "ID         : %d", m_AcxId);
+    smplToTime(select->m_Info.m_Sfreq, select->m_Info.m_NumSmpl, &hour, &min, &sec, &csec);
+    DebugPrintf(3, 16, 8, "TOTAL TIME : %d:%02d:%02d.%02d", hour, min, sec, csec);
+    DebugPrintf(32, 14, 8, "SMPL LATE  : %d", select->m_Info.m_Sfreq);
+    DebugPrintf(32, 15, 8, "CHN NUM    : %d", select->m_Info.m_NumChan);
+    DebugPrintf(32, 16, 8, "FMT BPS    : %d", select->m_Info.m_FmtBps);
+    DebugPrintf(3, 18, 13, "------ PARAMATER --------");
+    DebugPrintf(3, 20, 8, "ACX_ID    : %d / %d", m_AcxId, acx->m_IdMax);
+    DebugPrintf(3, 21, 8, "VOL       : %4d db / %3d", acx->m_Vol, acx->m_VolNo);
+    DebugPrintf(3, 22, 8, "PAN_L     : %3d", acx->m_Pan[0]);
+    DebugPrintf(3, 23, 8, "PAN_R     : %3d", acx->m_Pan[1]);
+    DebugPrintf(3, 24, 8, "BALANCE   : %d", play->m_Balance);
+}
 
 void cAdxTest::acxRelease() {
     ACX_WRK *acx = &m_Acx;
