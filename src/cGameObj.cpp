@@ -1,11 +1,15 @@
 #include "cGameObj.h"
 #include "PathFinding.h"
 #include "Sys.h"
+#include "cCollisionScroll.h"
+#include "cGame.h"
 #include "cCamManager.h"
 #include "cPlBase.h"
 #include "fpu.h"
 #include "include_asm.h"
 #include "motion.h"
+#include "motion_math.h"
+#include "range.h"
 
 /* the effects that a motion starts by itself, behind the head of its file */
 struct SEQ_EFFECT {
@@ -19,6 +23,10 @@ struct SEQ_DATA_HEADER_1 {
     u16 m_EffectOfs;     /* 0x14: from the start of the file */
     u16 m_EffectNum;     /* 0x16 */
 };
+
+/* The point and the line of the net of ways that are nearest to pos; 0: none. check: nothing of the scenery stands between. GUESS: the names */
+PATH_POINT *searchNearPoint(const cVec &pos, int check);
+PATH_LINE *searchNearLine(const cVec &pos, int check);
 
 f32 Turn_dest(const f32 *pos, f32 angY, const f32 *tgt, f32 speed);
 
@@ -66,7 +74,94 @@ void cGameObj::SetTgtTurn(const cVec &tgt, f32 speed) {
     m_Rot.y = Adjust_theta(m_Rot.y + Turn_dest(*m_pPos, m_Rot.y, tgt, speed * Sys.m_FrameStep));
 }
 
-INCLUDE_ASM(searchRoute__8cGameObjRC4cVeci);
+void cGameObj::searchRoute(const cVec &goalPos, int) {
+    cVec goal = goalPos + cVec(0.0f, Game.m_PathHeight, 0.0f);
+    m_RoutePos = goal;
+    m_RouteDirect = 1;
+    cVec from = *m_pPos + cVec(0.0f, Game.m_PathHeight, 0.0f);
+    f32 length = sqrtf((from - goal).magnitudeSq());
+    int depth = 16;
+    if (!(length < 30.0f)) {
+        depth = min((int)((length - 30.0f) * 0.25f) + 16, 64);
+    }
+    if (fpuAbs(goalPos.y - m_pPos->y) > 3.0f) {
+        depth = depth * 24 / 16;
+    }
+    if (Sys.m_RoomNo == 0x300) {
+        depth = depth * 20 / 16;
+    } else if (Sys.m_RoomNo == 0x700) {
+        depth = depth / 2;
+    }
+    if (!ChkLine(from, goal, NULL, NULL, 7, 0x60, NULL, 0, NULL, NULL, 0, NULL, true)) {
+        m_RouteLength = length;
+        m_RouteDirect = 1;
+        return;
+    }
+    PATH_POINT *goalPoint = searchNearPoint(goal, 1);
+    PathFinding *path = Game.getPath();
+    if (!goalPoint) {
+        m_RouteLength = length;
+        m_RouteDirect = 1;
+        return;
+    }
+    PATH_POINT *startPoint = searchNearPoint(from, 1);
+    u16 startNo = startPoint ? startPoint - path->getPoint(0) : PathFinding::NO_POINT;
+    if (startPoint) {
+        m_RoutePos = startPoint->m_Pos;
+        m_RouteLength = length;
+        m_RouteDirect = 0;
+        int goalNo = goalPoint - path->getPoint(0);
+        m_RouteLength = path->search(m_RoutePointNo, 16, startNo, goalNo, depth);
+        PATH_POINT *first = path->getPoint(m_RoutePointNo[0]);
+        if (!first || m_RoutePointNo[0] == goalNo) {
+            m_RoutePos = goal;
+            m_RouteDirect = 1;
+            return;
+        }
+        m_RoutePos = first->m_Pos;
+        m_RouteDirect = 0;
+        if (m_RoutePointNo[0] != goalNo && m_RoutePointNo[1] != goalNo && m_RoutePointNo[2] != PathFinding::NO_POINT) {
+            PATH_POINT *point = path->getPoint(m_RoutePointNo[2]);
+            if (point && !ChkLine(from, point->m_Pos, NULL, NULL, 7, 0x60, NULL, 0, NULL, NULL, 0, NULL, true)) {
+                m_RoutePos = point->m_Pos;
+                m_RouteDirect = 0;
+                return;
+            }
+        }
+        if (m_RoutePointNo[0] != goalNo && m_RoutePointNo[1] != PathFinding::NO_POINT) {
+            PATH_POINT *point = path->getPoint(m_RoutePointNo[1]);
+            if (point && !ChkLine(from, point->m_Pos, NULL, NULL, 7, 0x60, NULL, 0, NULL, NULL, 0, NULL, true)) {
+                m_RoutePos = point->m_Pos;
+                m_RouteDirect = 0;
+            }
+        }
+        return;
+    }
+    PATH_LINE *line = searchNearLine(from, 1);
+    if (!line) {
+        return;
+    }
+    m_RouteLineNo = line - path->getLine(0);
+    PATH_POINT *start = path->getPoint(line->m_PointNo[0]);
+    PATH_POINT *end = path->getPoint(line->m_PointNo[1]);
+    if (!start || !end) {
+        return;
+    }
+    m_RouteLength = path->search(m_RoutePointNo, 16, line->m_PointNo[0], goalPoint - path->getPoint(0), depth);
+    if (m_RoutePointNo[1] == line->m_PointNo[1]) {
+        memcpy(&m_RoutePointNo[0], &m_RoutePointNo[1], sizeof(int) * 15);
+    }
+    cVec normal = getLineNormal(start->m_Pos, end->m_Pos, from);
+    m_RoutePos = getFootOnLine(start->m_Pos, end->m_Pos, from, from + normal);
+    m_RouteDirect = 0;
+    if (m_RoutePointNo[0] != PathFinding::NO_POINT) {
+        PATH_POINT *point = path->getPoint(m_RoutePointNo[0]);
+        if (point && !ChkLine(from, point->m_Pos, NULL, NULL, 7, 0x60, NULL, 0, NULL, NULL, 0, NULL, true)) {
+            m_RoutePos = point->m_Pos;
+            m_RouteDirect = 1;
+        }
+    }
+}
 
 u8 cGameObj::getRoutePos(cVec &pos) {
     pos = m_RoutePos;

@@ -63,13 +63,13 @@ public:
     f32 search(int *pPointNo, u32 max, int start, int goal, int depth);
 
     PATH_LINE *getLine(int no) {
-        if (!isInRange(no, 0, m_LineNum)) {
+        if (isInRange(no, 0, m_LineNum) == false) {
             return 0;
         }
         return &m_pLine[no];
     }
     PATH_POINT *getPoint(int no) {
-        if (!isInRange(no, 0, m_PointNum)) {
+        if (isInRange(no, 0, m_PointNum) == false) {
             return 0;
         }
         return &m_pPoint[no];

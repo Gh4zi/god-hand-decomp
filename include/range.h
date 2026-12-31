@@ -26,6 +26,7 @@ inline u32 min(const u32 &a, const u32 &b) { return b < a ? b : a; }
 inline f32 max(const f32 &a, const f32 &b) { return a > b ? a : b; }
 inline f32 min(const f32 &a, const f32 &b) { return a < b ? a : b; }
 inline int max(const int &a, const int &b) { return a > b ? a : b; }
+inline int min(const int &a, const int &b) { return a < b ? a : b; }
 inline f32 clampTo(const f32 &lowest, const f32 &x, const f32 &highest) { return min(max(lowest, x), highest); }
 
 /* GUESS: the name. For a choice in a menu: before min comes max, behind max comes min */
