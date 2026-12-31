@@ -26,7 +26,53 @@ espStrip::~espStrip() {
     }
 }
 
-INCLUDE_ASM(createBuffer__8espStripP12tagEFF_PARAMUi);
+int espStrip::createBuffer(tagEFF_PARAM *pParam, u32 num) {
+    u32 size;
+    if (m_StripFlag & STRIP_COLORS) {
+        size = num * sizeof(ESP_STRIP_COLOR_PACKET::POINT) + 0xF0;
+        m_pColorPacket[0] = (ESP_STRIP_COLOR_PACKET *)_MemoryAlloc(size, 16, EspHeap);
+        if (!m_pColorPacket[0]) {
+            return 0;
+        }
+        m_pColorPacket[1] = (ESP_STRIP_COLOR_PACKET *)_MemoryAlloc(size, 16, EspHeap);
+        if (!m_pColorPacket[1]) {
+            return 0;
+        }
+    } else {
+        size = num * sizeof(ESP_STRIP_PACKET::POINT) + 0xF0;
+        m_pPacket[0] = (ESP_STRIP_PACKET *)_MemoryAlloc(size, 16, EspHeap);
+        if (!m_pPacket[0]) {
+            return 0;
+        }
+        m_pPacket[1] = (ESP_STRIP_PACKET *)_MemoryAlloc(size, 16, EspHeap);
+        if (!m_pPacket[1]) {
+            return 0;
+        }
+    }
+    size = num * sizeof(cVec);
+    m_pPoint = (cVec *)_MemoryAlloc(size, 16, EspHeap);
+    if (!m_pPoint) {
+        return 0;
+    }
+    for (u32 i = 0; i < num; i++) {
+        m_pPoint[i].set(0.0f, 0.0f, 0.0f, 1.0f);
+    }
+    if (m_StripFlag & STRIP_SECOND_ROW) {
+        size = num * sizeof(cVec);
+        m_pPoint2 = (cVec *)_MemoryAlloc(size, 16, EspHeap);
+        if (!m_pPoint2) {
+            return 0;
+        }
+        for (u32 i = 0; i < num; i++) {
+            m_pPoint2[i].set(0.0f, 0.0f, 0.0f, 1.0f);
+        }
+    }
+    if (m_PatCols != 1 || m_PatRows != 1 || m_ScrollSpeed != 0.0f) {
+        m_StripFlag |= STRIP_PICTURE;
+    }
+    m_DivNum = 1;
+    return 1;
+}
 
 esp09::esp09() {
 }

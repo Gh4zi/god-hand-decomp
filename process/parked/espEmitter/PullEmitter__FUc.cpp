@@ -1,7 +1,5 @@
-/* Everything but the constants: the game takes 1, 2, 3, `id < 2` and 0x80000000 out of the loop, ours stay in it. tools/loops.py: each lives for 1 instruction, so the
-   loop may have at most about 52 instructions in the second run (T = 64, minus 3 for each one moved); this text has 67, with a pointer that is counted up beside i 64.
-   Excluded: the switch in an inline function (76), `return` in each case, `m_Id` with the number of the case, do / while around the switch (a label too many).
-   Next: what makes the loop shorter for the compiler by about 10 instructions, or makes the constants live longer. */
+/* MATCH with the option -mvu0-use-vf0-vf15 (process/leads/vu0_option.md), 57.9% without: put it into src/espEmitter.cpp as soon as the option is in config/compiler.json.
+   Only the function is new, the lines in front of it are those of the file. */
 #include <new>
 #include <string.h>
 #include "espEmitter.h"

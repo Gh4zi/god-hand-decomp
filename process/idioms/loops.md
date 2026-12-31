@@ -43,9 +43,10 @@ asm gives a window for the number of instructions at that time, and instructions
   (then the outer loop leaves it alone: it does not touch what the inner one has just made).
 
 - the `%hi` of global objects (`g_X.f()`) taken out of a loop, or `lui v0; addiu a0,v0` for `lui a0; addiu a0,a0` at each call -> `inline cX &X() { return g_X; }` in the header, used as `X().f()` (`cOmSetParam::setOmData`).
-- Constants and addresses of globals leave a long loop (they are then made anew at each use, in a register that goes round: `lui t2`, `lui v0`, `li a3`) -> read the global through a getter by reference,
-  `DisplayH()` (life 2 to 6), and take the number into a local at the top of its block, `int margin = 0x400;`. What two uses with life 1 each still have to do is a matter of the length alone: they leave in the second run
-  when the loop then has at most 256 instructions (T 64), the next one at most 244, and so on: count both runs with `loops.py` before changing the text (`espStrip::Trans`).
+- Constants and addresses of globals leave a long loop (they are then made anew at each use, in a register that goes round: `lui t2`, `lui v0`, `li a3`), ours keeps them -> count with 79 (`process/leads/vu0_option.md`)
+  before the text is changed: with it the plain form was right in `espStrip::Trans`, `PullEmitter`, `Cloth::calcForce`.
+- The address of one vector (`addiu a0,sp,0x70; jal; daddu a1,a0`) is made anew at each call in a loop, ours keeps it in a saved register -> every call stands in an inline function with `f32 (&)[4]`,
+  used with `.v`: `VecNormalize(side.v)`; a `cVec &` gives no difference (`espStrip::Trans`, 77.5 to 94.2%).
 
 Do not leave senseless code (`size++; size--;`, results nobody reads) as the answer: it only shows how many instructions are missing. Look for the getter.
 

@@ -1,16 +1,20 @@
-/* 86.05%, 1742 instructions for 1729 (77.68% before). Include: cCamera.h, display.h, texture.h, cModel.h. DisplayTop() belongs into display.h.
-   Solved: why 1024, DISPLAY_TOP and DISPLAY_H leave the loop over the points in the first run of loop.c: DisplayTop() and DisplayH() by reference give the two addresses a life of 6 in place of 2,
-   `int margin = 0x400;` in the test gives 1024 one of 24. esp37::Trans still matches with these forms, too.
-   Left, one cause: 96 (first half) and 13 (second half) have to leave the loop in the second run, 5 (and 13 in the first half) not. Each has 2 savings * life 2, T is 64 and then 61:
-   so the loop must have 245 to 256 instructions at that time. Ours has 265 and 266. With a loop shortened by force (252, 253) the code of both corners is the game's but for registers.
-   So 10 instructions too many that are gone at the end. What saves some without a change of the code: `int num = m_PointNum; int half = num / 2;` in the arm that uses it (2); `int f = outFlag; if (f & 7)` (2);
-   the test and the data of a corner in one do { } while (0) (5 in the second half only; there 96 leaves in the first run already). The first two together with a pointer to the point (`pPoint[0] - pPoint[-1]`, 1)
-   and that do { } while (0) reach 256 in the second half, 13 goes out, but the score is lower (79.14%): not understood.
-   Proved: outFlag is u8 (the masks 0xFF and 0xFE of the two corners; int gives 0xFF twice). `outFlag |= 1` stands twice for each corner: esp37::Trans, the same code, falls from 100 to 91.5% with one `||`.
-   Excluded: the test as an inline function (bool, int, with const int &, with the flag by reference), isInRange(), setters of the address by value or by reference (all make the loop longer).
-   `do { } while (0)` around the last lines of a corner: 83.20 to 86.05%, only a hint (in TransSmooth it is worse). side as sceVu0FVECTOR: no (the game clears it).
-   Next idea: more of the instructions that vanish (list the loop of the dump `loop` against the code): the copies of the address of `place`, the sums of the counted address. */
-inline int &DisplayTop() { return DISPLAY_TOP; } /* belongs into display.h, beside DisplayH() */
+/* 98.10%, 1733 instructions for 1729, only with the option -mvu0-use-vf0-vf15 (process/leads/vu0_option.md; threshold 79). With it the plain text is right: numbers and DISPLAY_...
+   written out as in esp37::Trans, no getter by reference, no `margin`. All constants of both loops now leave as in the game; both loops have the game's instructions.
+   What gave it: the address of `side` is made anew at each call, so the three calls stand in inline functions with f32 (&)[4] (VecCross, VecNormalize, VecScale): 77.5 to 94.2%;
+   the picture loop of the first half: side[1].st.t = side[0].st.t.
+   Open: 1. outFlag gets $s2 and the pointer to the point $s0, needs them the other way round. `do { } while (0)` around `outFlag <<= 1` alone puts it right but leaves one more jump at the end of
+   a corner (4 instructions); around the whole test of the place: 97.86% with 1729 instructions; none: 95.55% with 1729. Next: one or two more uses of outFlag that leave nothing (tools/lreg.py).
+   No difference: outFlag = outFlag << 1, += outFlag, *= 2, outFlag | 1, inline functions with u8 &.
+   2. second half, m_pObj->getAlpha(): the game has the object in $a0 (ours $a1) and loads 255.0f before the first division. The two tests written twice (`if (a && b && flag) .. else if (a && b)`)
+   put the registers right, but add 6 instructions (98.45%). Excluded: a local for the alpha or the object, the arms exchanged, `? :`, an inline function for both arms. */
+#include "cCamera.h"
+#include "display.h"
+#include "texture.h"
+#include "cModel.h"
+/* these three belong into mtx.h, beside VecDiv() */
+inline void VecCross(f32 (&dst)[4], const cVec &a, const cVec &b) { sceVu0OuterProduct(dst, a, b); }
+inline void VecNormalize(f32 (&dst)[4]) { sceVu0Normalize(dst, dst); }
+inline void VecScale(f32 (&dst)[4], f32 q) { sceVu0ScaleVector(dst, dst, q); }
 
 void espStrip::Trans() {
     if (m_Flag & FLAG_HIDE) {
@@ -141,9 +145,9 @@ void espStrip::Trans() {
                 if (isDepth) {
                     eye = pos - camera;
                 }
-                sceVu0OuterProduct(side, eye, dir);
-                sceVu0Normalize(side, side);
-                sceVu0ScaleVector(side, side, width);
+                VecCross(side.v, eye, dir);
+                VecNormalize(side.v);
+                VecScale(side.v, width);
                 pos.x -= side.x;
                 pos.y -= side.y;
                 pos.z -= side.z;
@@ -158,18 +162,17 @@ void espStrip::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                int margin = 0x400;
-                if (x < margin - DisplayW() / 2 || x > DisplayW() - DisplayW() / 2 + 0x800 + margin || y < DisplayTop() - margin || y > DisplayTop() + DisplayH() + margin) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 1;
                 }
             }
             pPoints->point[i].side[0].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
-            do {
                 if (outFlag & 7) {
                     pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ3;
                 } else {
                     pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ2;
                 }
+            do {
                 outFlag <<= 1;
             } while (0);
             if (m_StripFlag & STRIP_SECOND_ROW) {
@@ -188,18 +191,17 @@ void espStrip::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                int margin = 0x400;
-                if (x < margin - DisplayW() / 2 || x > DisplayW() - DisplayW() / 2 + 0x800 + margin || y < DisplayTop() - margin || y > DisplayTop() + DisplayH() + margin) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 1;
                 }
             }
             pPoints->point[i].side[1].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
-            do {
                 if (outFlag & 7) {
                     pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ3;
                 } else {
                     pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ2;
                 }
+            do {
                 outFlag <<= 1;
             } while (0);
         }
@@ -222,10 +224,11 @@ void espStrip::Trans() {
             }
             for (int i = 0; i < m_PointNum; i++) {
                 pPacket->points.point[i].side[0].st.s = s;
+                pPacket->points.point[i].side[0].st.t = scroll + t + dt * i / (m_PointNum - 1) * m_RepeatT;
                 pPacket->points.point[i].side[0].st.addr = SCE_GS_ST;
                 pPacket->points.point[i].side[1].st.s = s + ds;
+                pPacket->points.point[i].side[1].st.t = pPacket->points.point[i].side[0].st.t;
                 pPacket->points.point[i].side[1].st.addr = SCE_GS_ST;
-                pPacket->points.point[i].side[0].st.t = pPacket->points.point[i].side[1].st.t = scroll + t + dt * i / (m_PointNum - 1) * m_RepeatT;
             }
         }
         u64 *pReg = (u64 *)&pPacket->points.point[m_PointNum];
@@ -353,9 +356,9 @@ void espStrip::Trans() {
                 if (isDepth) {
                     eye = pos - camera;
                 }
-                sceVu0OuterProduct(side, eye, dir);
-                sceVu0Normalize(side, side);
-                sceVu0ScaleVector(side, side, width);
+                VecCross(side.v, eye, dir);
+                VecNormalize(side.v);
+                VecScale(side.v, width);
                 pos.x -= side.x;
                 pos.y -= side.y;
                 pos.z -= side.z;
@@ -370,18 +373,17 @@ void espStrip::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                int margin = 0x400;
-                if (x < margin - DisplayW() / 2 || x > DisplayW() - DisplayW() / 2 + 0x800 + margin || y < DisplayTop() - margin || y > DisplayTop() + DisplayH() + margin) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 1;
                 }
             }
             pPoints->point[i].side[0].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
-            do {
                 if (outFlag & 7) {
                     pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ3;
                 } else {
                     pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ2;
                 }
+            do {
                 outFlag <<= 1;
             } while (0);
             if (m_StripFlag & STRIP_SECOND_ROW) {
@@ -400,18 +402,17 @@ void espStrip::Trans() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                int margin = 0x400;
-                if (x < margin - DisplayW() / 2 || x > DisplayW() - DisplayW() / 2 + 0x800 + margin || y < DisplayTop() - margin || y > DisplayTop() + DisplayH() + margin) {
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
                     outFlag |= 1;
                 }
             }
             pPoints->point[i].side[1].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
-            do {
                 if (outFlag & 7) {
                     pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ3;
                 } else {
                     pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ2;
                 }
+            do {
                 outFlag <<= 1;
             } while (0);
         }
