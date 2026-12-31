@@ -22,10 +22,11 @@ Not tried yet: a head like that of `espStrip` below.
 
 ## The strip of `espStrip`
 
-- Read completely and written: `process/parked/espStrip/Trans__8espStrip.cpp` (66%, what is open stands at its head); `TransSmooth` is the same with `getSmoothPoint`. Types in `espStrip.h`.
+- Read completely and written: `process/parked/espStrip/` (`Trans` 77.7%, `TransSmooth` 82.9%, the same text with `getSmoothPoint`); one cause is left for both, calculated at the head of `Trans`. Types in `espStrip.h`.
 - `m_StripFlag`: 1 more than one picture, 2 thin ends, 4 a second row of points, 8 a colour for each corner (`m_pColorPacket`). `m_DivNum` other than 1: `TransSmooth`.
 - Helpers that all effects with a packet use, all found here: `setAlphaReg`, `addOt` (`espWork.h`), `cVram::load` / `getTex0` (`texture.h`), `getTex0Size` (0x2d5080), `ESP_COLOR::operator*` and `clamp` (`espSys.h`), `cModel::getAlpha`.
 - The words of the first quadword are written VIF1_NOP first; the second half of the GIF tag as two words. `if (flag) data = A; else data = B;` then `addr`: both arms written out. `if (x < 3) type = 1; else type = 2;` gives `slti; movn`.
 - A test on a flag that goes into a register or stays in a variable (`sltu`, `sltiu`) is a `bool` variable.
 - Depth in the list: `z = (int)w` of the first point on the screen (at least 1) + 50.
 - `esp19` has no packet: 0x2f1758 reads the depth buffer back (`sceGsSetDefStoreImage`) and compares a few places around the light; its `Trans` (0x2f1750) is empty.
+- `isFlag(no)` of `espBase` takes the number of a bit: `isFlag(FLAG_DEPTH)` is always false. With a value of `eFlag`: `isFlagOn(m_Flag, FLAG_DEPTH)`.

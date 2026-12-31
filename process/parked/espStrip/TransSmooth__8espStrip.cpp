@@ -1,10 +1,10 @@
-/* 31%, not worked on: written from Trans of the same file with getSmoothPoint for the points; do Trans first. The order at its start differs from Trans:
-   the colour is made before FRAME_1, and there is no second alpha test in the colour half. */
+/* 82.94%, 1741 instructions for 1722: the text of Trans with getSmoothPoint; the colour is made before FRAME_1. Here `li 96; madd` in the loop is right.
+   Open: registers of the loop and the places behind it, the same cause as in Trans__8espStrip.cpp (its head has the calculation): do Trans first and carry it over. Include as there. */
 void espStrip::TransSmooth() {
     f32 rate = getFadeRate();
     if (m_StripFlag & STRIP_COLORS) {
-        u32 size = m_PointNum * sizeof(ESP_STRIP_COLOR_PACKET::POINT) + 0xC0;
         u32 pointSize = m_PointNum * sizeof(ESP_STRIP_COLOR_PACKET::POINT) + 0x30;
+        u32 size = m_PointNum * sizeof(ESP_STRIP_COLOR_PACKET::POINT) + 0xC0;
         ESP_STRIP_COLOR_PACKET *pPacket;
         if (Sys.m_FrameNo & 1) {
             pPacket = m_pColorPacket[0];
@@ -28,23 +28,18 @@ void espStrip::TransSmooth() {
         setAlphaReg(&pRegs->alpha);
         pRegs->clamp.data = 0;
         pRegs->clamp.addr = SCE_GS_CLAMP_1;
-        int type;
-        if (field_0x101 < 3) {
-            type = 1;
-        } else {
-            type = 2;
-        }
+        int type = field_0x101 >= 3 ? 2 : 1;
         int texNo = cVram_work.load(m_pTim2, type);
         pRegs->tex0.data = cVram_work.getTex0(texNo);
         pRegs->tex0.addr = SCE_GS_TEX0_1;
+        ESP_COLOR color = m_Color * 128.0f;
+        color.clamp(0.0f, 255.0f);
         if (m_pEst->m_Flag2 & 0x1000) {
             pRegs->frame.data = SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0);
         } else {
             pRegs->frame.data = SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0xFF000000);
         }
         pRegs->frame.addr = SCE_GS_FRAME_1;
-        ESP_COLOR color = m_Color * 128.0f;
-        color.clamp(0.0f, 255.0f);
         if (m_pObj && !isFlag(FLAG_OWN_ALPHA)) {
             color.a *= m_pObj->getAlpha();
         } else {
@@ -52,14 +47,14 @@ void espStrip::TransSmooth() {
         }
         pRegs->rgbaq.data = SCE_GS_SET_RGBAQ((u8)color.r, (u8)color.g, (u8)color.b, (u8)color.a, PACKET_Q_ONE);
         pRegs->rgbaq.addr = SCE_GS_RGBAQ;
-        bool isMasked = !(m_Flag & 0x80000);
+        bool isMasked = isFlagClear(m_Flag, 0x80000);
         pRegs->zbuf.data = SCE_GS_SET_ZBUF(0xF8, 0xA, isMasked);
         pRegs->zbuf.addr = SCE_GS_ZBUF_1;
         ESP_STRIP_COLOR_PACKET::POINTS *pPoints = &pPacket->points;
         pPoints->gif = SCE_GIF_SET_TAG(((pointSize >> 4) - 1) | 0x8000, 0, 1, SCE_GS_PRIM_TRISTRIP | SCE_GS_PRIM_IIP | SCE_GS_PRIM_TME | SCE_GS_PRIM_ABE, SCE_GIF_PACKED, 1);
         pPoints->gifRegs[0] = SCE_GIF_PACKED_AD;
         pPoints->gifRegs[1] = 0;
-        bool isDepth = m_Flag & FLAG_DEPTH;
+        bool isDepth = isFlagOn(m_Flag, FLAG_DEPTH);
         cMatrix mtx;
         if (isDepth) {
             MtxCopy(mtx, CamWork()->m_ScreenMtx);
@@ -145,12 +140,21 @@ void espStrip::TransSmooth() {
             sceVu0ApplyMatrix(screen, mtx, pos);
             sceVu0DivVector(screen, screen, screen[3]);
             sceVu0FTOI4Vector(place, screen);
-            if (place[2] < 0 || place[0] >> 4 < 0x400 - DISPLAY_W / 2 || place[0] >> 4 > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || place[1] >> 4 < DISPLAY_TOP - 0x400 ||
-                place[1] >> 4 > DISPLAY_TOP + DISPLAY_H + 0x400) {
+            if (place[2] < 0) {
                 outFlag |= 1;
+            } else {
+                int x = place[0] >> 4;
+                int y = place[1] >> 4;
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                    outFlag |= 1;
+                }
             }
             pPoints->point[i].side[0].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
-            pPoints->point[i].side[0].xyz.addr = outFlag & 7 ? SCE_GS_XYZ3 : SCE_GS_XYZ2;
+            if (outFlag & 7) {
+                pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ3;
+            } else {
+                pPoints->point[i].side[0].xyz.addr = SCE_GS_XYZ2;
+            }
             outFlag <<= 1;
             if (m_StripFlag & STRIP_SECOND_ROW) {
                 getSmoothPoint(m_pPoint2, pos, i);
@@ -163,12 +167,21 @@ void espStrip::TransSmooth() {
             sceVu0ApplyMatrix(screen, mtx, pos);
             sceVu0DivVector(screen, screen, screen[3]);
             sceVu0FTOI4Vector(place, screen);
-            if (place[2] < 0 || place[0] >> 4 < 0x400 - DISPLAY_W / 2 || place[0] >> 4 > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || place[1] >> 4 < DISPLAY_TOP - 0x400 ||
-                place[1] >> 4 > DISPLAY_TOP + DISPLAY_H + 0x400) {
+            if (place[2] < 0) {
                 outFlag |= 1;
+            } else {
+                int x = place[0] >> 4;
+                int y = place[1] >> 4;
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                    outFlag |= 1;
+                }
             }
             pPoints->point[i].side[1].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
-            pPoints->point[i].side[1].xyz.addr = outFlag & 7 ? SCE_GS_XYZ3 : SCE_GS_XYZ2;
+            if (outFlag & 7) {
+                pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ3;
+            } else {
+                pPoints->point[i].side[1].xyz.addr = SCE_GS_XYZ2;
+            }
             outFlag <<= 1;
         }
         if (m_StripFlag & STRIP_PICTURE) {
@@ -196,15 +209,13 @@ void espStrip::TransSmooth() {
                 pPacket->points.point[i].side[0].st.t = pPacket->points.point[i].side[1].st.t = scroll + t + dt * i / (m_PointNum - 1) * m_RepeatT;
             }
         }
-        ESP_STRIP_END *pEnd = (ESP_STRIP_END *)&pPacket->points.point[m_PointNum];
-        pEnd->zbuf.data = SCE_GS_SET_ZBUF(0xF8, 0xA, 0);
-        pEnd->zbuf.addr = SCE_GS_ZBUF_1;
-        pEnd->frame.data = SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0);
-        pEnd->frame.addr = SCE_GS_FRAME_1;
+        u64 *pReg = (u64 *)&pPacket->points.point[m_PointNum];
+        putPacketReg(pReg, SCE_GS_SET_ZBUF(0xF8, 0xA, 0), SCE_GS_ZBUF_1);
+        putPacketReg(pReg, SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0), SCE_GS_FRAME_1);
         addOt(z, pPacket, 0);
     } else {
-        u32 size = m_PointNum * sizeof(ESP_STRIP_PACKET::POINT) + 0xC0;
         u32 pointSize = m_PointNum * sizeof(ESP_STRIP_PACKET::POINT) + 0x30;
+        u32 size = m_PointNum * sizeof(ESP_STRIP_PACKET::POINT) + 0xC0;
         ESP_STRIP_PACKET *pPacket;
         if (Sys.m_FrameNo & 1) {
             pPacket = m_pPacket[0];
@@ -228,23 +239,18 @@ void espStrip::TransSmooth() {
         setAlphaReg(&pRegs->alpha);
         pRegs->clamp.data = 0;
         pRegs->clamp.addr = SCE_GS_CLAMP_1;
-        int type;
-        if (field_0x101 < 3) {
-            type = 1;
-        } else {
-            type = 2;
-        }
+        int type = field_0x101 >= 3 ? 2 : 1;
         int texNo = cVram_work.load(m_pTim2, type);
         pRegs->tex0.data = cVram_work.getTex0(texNo);
         pRegs->tex0.addr = SCE_GS_TEX0_1;
+        ESP_COLOR color = m_Color * 128.0f;
+        color.clamp(0.0f, 255.0f);
         if (m_pEst->m_Flag2 & 0x1000) {
             pRegs->frame.data = SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0);
         } else {
             pRegs->frame.data = SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0xFF000000);
         }
         pRegs->frame.addr = SCE_GS_FRAME_1;
-        ESP_COLOR color = m_Color * 128.0f;
-        color.clamp(0.0f, 255.0f);
         if (m_pObj && !isFlag(FLAG_OWN_ALPHA)) {
             if (m_pObj->m_ModelFlag & 2) {
                 color.a = 0.0f;
@@ -256,14 +262,14 @@ void espStrip::TransSmooth() {
         }
         pRegs->rgbaq.data = SCE_GS_SET_RGBAQ((u8)color.r, (u8)color.g, (u8)color.b, (u8)color.a, PACKET_Q_ONE);
         pRegs->rgbaq.addr = SCE_GS_RGBAQ;
-        bool isMasked = !(m_Flag & 0x80000);
+        bool isMasked = isFlagClear(m_Flag, 0x80000);
         pRegs->zbuf.data = SCE_GS_SET_ZBUF(0xF8, 0xA, isMasked);
         pRegs->zbuf.addr = SCE_GS_ZBUF_1;
         ESP_STRIP_PACKET::POINTS *pPoints = &pPacket->points;
         pPoints->gif = SCE_GIF_SET_TAG(((pointSize >> 4) - 1) | 0x8000, 0, 1, SCE_GS_PRIM_TRISTRIP | SCE_GS_PRIM_TME | SCE_GS_PRIM_ABE, SCE_GIF_PACKED, 1);
         pPoints->gifRegs[0] = SCE_GIF_PACKED_AD;
         pPoints->gifRegs[1] = 0;
-        bool isDepth = m_Flag & FLAG_DEPTH;
+        bool isDepth = isFlagOn(m_Flag, FLAG_DEPTH);
         cMatrix mtx;
         if (isDepth) {
             MtxCopy(mtx, CamWork()->m_ScreenMtx);
@@ -349,9 +355,14 @@ void espStrip::TransSmooth() {
             sceVu0ApplyMatrix(screen, mtx, pos);
             sceVu0DivVector(screen, screen, screen[3]);
             sceVu0FTOI4Vector(place, screen);
-            if (place[2] < 0 || place[0] >> 4 < 0x400 - DISPLAY_W / 2 || place[0] >> 4 > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || place[1] >> 4 < DISPLAY_TOP - 0x400 ||
-                place[1] >> 4 > DISPLAY_TOP + DISPLAY_H + 0x400) {
+            if (place[2] < 0) {
                 outFlag |= 1;
+            } else {
+                int x = place[0] >> 4;
+                int y = place[1] >> 4;
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                    outFlag |= 1;
+                }
             }
             pPoints->point[i].side[0].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
             if (outFlag & 7) {
@@ -371,9 +382,14 @@ void espStrip::TransSmooth() {
             sceVu0ApplyMatrix(screen, mtx, pos);
             sceVu0DivVector(screen, screen, screen[3]);
             sceVu0FTOI4Vector(place, screen);
-            if (place[2] < 0 || place[0] >> 4 < 0x400 - DISPLAY_W / 2 || place[0] >> 4 > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || place[1] >> 4 < DISPLAY_TOP - 0x400 ||
-                place[1] >> 4 > DISPLAY_TOP + DISPLAY_H + 0x400) {
+            if (place[2] < 0) {
                 outFlag |= 1;
+            } else {
+                int x = place[0] >> 4;
+                int y = place[1] >> 4;
+                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                    outFlag |= 1;
+                }
             }
             pPoints->point[i].side[1].xyz.data = SCE_GS_SET_XYZ(place[0], place[1], place[2] >> 4);
             if (outFlag & 7) {
@@ -409,11 +425,9 @@ void espStrip::TransSmooth() {
                 pPacket->points.point[i].side[1].st.addr = SCE_GS_ST;
             }
         }
-        ESP_STRIP_END *pEnd = (ESP_STRIP_END *)&pPacket->points.point[m_PointNum];
-        pEnd->zbuf.data = SCE_GS_SET_ZBUF(0xF8, 0xA, 0);
-        pEnd->zbuf.addr = SCE_GS_ZBUF_1;
-        pEnd->frame.data = SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0);
-        pEnd->frame.addr = SCE_GS_FRAME_1;
+        u64 *pReg = (u64 *)&pPacket->points.point[m_PointNum];
+        putPacketReg(pReg, SCE_GS_SET_ZBUF(0xF8, 0xA, 0), SCE_GS_ZBUF_1);
+        putPacketReg(pReg, SCE_GS_SET_FRAME(0x70, DISPLAY_W / 64, 0, 0), SCE_GS_FRAME_1);
         addOt(z, pPacket, 0);
     }
 }

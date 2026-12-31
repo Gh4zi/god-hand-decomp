@@ -1,9 +1,13 @@
-/* 76.93%, 1734 instructions for 1729; both halves (with and without a colour for each corner) read and in the right shape. Open, in the order to do it:
-   - the packet should be in $fp (here on the stack), the frame is 0x10 too large; ours keeps &side (sp + 0x70) in an $s register for the whole loop, the game sets it before each call.
-   - the number of XYZ in the first half: `beqz; li 5; li 0xD` in the game, movn here: a value first and an `if` behind it.
-   - the place i * 0x60 in the loop is multiplied here, counted up in the game.
-   Proven: bool isDepth and isMasked, `type` by if / else, the test of the screen written out, VIF1_NOP before the tag.
-   Taken from `esp37::Trans` (97%, almost the same text): the test of a corner as if / else with x and y, pointSize before size, the last registers through a u64 *.
+/* 77.68%, 1738 instructions for 1729; every row up to the loops is right except registers. The one cause left is the loop over the points:
+   the game keeps pPoints + i * 0x60 as a value that is counted up ($s2); here `li 96; mult` stays in the loop, so pPacket, pPoints and &side have the wrong register or place.
+   loop.c sees i * 96 only when the 96 is moved out: T * savings * life >= instructions (`loops.py`). Calculated from which constants the game has moved (1024, DISPLAY_TOP, 96; in the second half also 13 but not 5;
+   in TransSmooth 1024 and DISPLAY_TOP but not DISPLAY_H and 96, there `madd` stays): savings * life is about 8 or 9 for each constant of the corner code in the first pass and 4 again in the second.
+   Ours has 2 * 2. So the text has something in both functions that repeats the constants of a corner and is gone after the first pass.
+   Tried: 1. the whole corner in both arms of `if (m_StripFlag & STRIP_SECOND_ROW)`, first or second corner: 3 * 3, all constants and the loop then have the registers of the game, but the copy stays in the code (1847).
+   2. `do { } while (0)` around the test of a corner and its data, the number behind it (`addr = SCE_GS_XYZ2; if (outFlag & 7) addr = SCE_GS_XYZ3;`): 81.61%, 96 goes out, 1024 does not. Around other parts: no effect.
+   Excluded for the number: `?:`, `switch`, a local, inline functions (all movn or no effect). side as sceVu0FVECTOR: no (the game clears it).
+   Next idea: a repeated piece of the corner that the compiler drops (esp03::Trans has a last corner written twice).
+   Right since this version: isFlagClear() for the mask, isFlagOn() for the depth, `type` by `>= 3`.
    Include: cCamera.h, display.h, texture.h, cModel.h. */
 void espStrip::Trans() {
     if (m_Flag & FLAG_HIDE) {
@@ -43,12 +47,7 @@ void espStrip::Trans() {
         setAlphaReg(&pRegs->alpha);
         pRegs->clamp.data = 0;
         pRegs->clamp.addr = SCE_GS_CLAMP_1;
-        int type;
-        if (field_0x101 < 3) {
-            type = 1;
-        } else {
-            type = 2;
-        }
+        int type = field_0x101 >= 3 ? 2 : 1;
         int texNo = cVram_work.load(m_pTim2, type);
         pRegs->tex0.data = cVram_work.getTex0(texNo);
         pRegs->tex0.addr = SCE_GS_TEX0_1;
@@ -67,14 +66,14 @@ void espStrip::Trans() {
         }
         pRegs->rgbaq.data = SCE_GS_SET_RGBAQ((u8)color.r, (u8)color.g, (u8)color.b, (u8)color.a, PACKET_Q_ONE);
         pRegs->rgbaq.addr = SCE_GS_RGBAQ;
-        bool isMasked = !(m_Flag & 0x80000);
+        bool isMasked = isFlagClear(m_Flag, 0x80000);
         pRegs->zbuf.data = SCE_GS_SET_ZBUF(0xF8, 0xA, isMasked);
         pRegs->zbuf.addr = SCE_GS_ZBUF_1;
         ESP_STRIP_COLOR_PACKET::POINTS *pPoints = &pPacket->points;
         pPoints->gif = SCE_GIF_SET_TAG(((pointSize >> 4) - 1) | 0x8000, 0, 1, SCE_GS_PRIM_TRISTRIP | SCE_GS_PRIM_IIP | SCE_GS_PRIM_TME | SCE_GS_PRIM_ABE, SCE_GIF_PACKED, 1);
         pPoints->gifRegs[0] = SCE_GIF_PACKED_AD;
         pPoints->gifRegs[1] = 0;
-        bool isDepth = m_Flag & FLAG_DEPTH;
+        bool isDepth = isFlagOn(m_Flag, FLAG_DEPTH);
         cMatrix mtx;
         if (isDepth) {
             MtxCopy(mtx, CamWork()->m_ScreenMtx);
@@ -250,12 +249,7 @@ void espStrip::Trans() {
         setAlphaReg(&pRegs->alpha);
         pRegs->clamp.data = 0;
         pRegs->clamp.addr = SCE_GS_CLAMP_1;
-        int type;
-        if (field_0x101 < 3) {
-            type = 1;
-        } else {
-            type = 2;
-        }
+        int type = field_0x101 >= 3 ? 2 : 1;
         int texNo = cVram_work.load(m_pTim2, type);
         pRegs->tex0.data = cVram_work.getTex0(texNo);
         pRegs->tex0.addr = SCE_GS_TEX0_1;
@@ -278,14 +272,14 @@ void espStrip::Trans() {
         }
         pRegs->rgbaq.data = SCE_GS_SET_RGBAQ((u8)color.r, (u8)color.g, (u8)color.b, (u8)color.a, PACKET_Q_ONE);
         pRegs->rgbaq.addr = SCE_GS_RGBAQ;
-        bool isMasked = !(m_Flag & 0x80000);
+        bool isMasked = isFlagClear(m_Flag, 0x80000);
         pRegs->zbuf.data = SCE_GS_SET_ZBUF(0xF8, 0xA, isMasked);
         pRegs->zbuf.addr = SCE_GS_ZBUF_1;
         ESP_STRIP_PACKET::POINTS *pPoints = &pPacket->points;
         pPoints->gif = SCE_GIF_SET_TAG(((pointSize >> 4) - 1) | 0x8000, 0, 1, SCE_GS_PRIM_TRISTRIP | SCE_GS_PRIM_TME | SCE_GS_PRIM_ABE, SCE_GIF_PACKED, 1);
         pPoints->gifRegs[0] = SCE_GIF_PACKED_AD;
         pPoints->gifRegs[1] = 0;
-        bool isDepth = m_Flag & FLAG_DEPTH;
+        bool isDepth = isFlagOn(m_Flag, FLAG_DEPTH);
         cMatrix mtx;
         if (isDepth) {
             MtxCopy(mtx, CamWork()->m_ScreenMtx);
