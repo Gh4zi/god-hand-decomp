@@ -19,9 +19,9 @@ memory, so a reference, an array element or a member of an object is not covered
      neighbours save `$s0` with `sd` and end with `j`, which 1.36 and the game never do. So a compiler with the rule is seen where there was one.
 2. **Finished files as they are:** 8,363 functions (inline copies and modules in it, each source once): 8,362 stay MATCH. Not only the match: the code of all others is the same, byte for byte. The one is `R021Init`.
    - `R021Init` is no counterexample: it sets `m_State`, `m_Step` and `m_Count` through `pRoom` with one load; with `void setState(int state)` in the class it matches with both compilers. Needed when the compiler is changed.
-3. **Drafts:** 225 functions compared (87 of the old texts do not compile with the headers of today). Rule 1 off: 3 nearer, of these `cActionButton::move` (99.3%) MATCH; `taskDoors` of r304 worse (99.23 -> 95.00).
+3. **Drafts:** 225 functions compared (87 of 288 texts gave no result in the first run, nearly all because the headers have changed since). Rule 1 off: 3 nearer, of these `cActionButton::move` (99.3%) MATCH; `taskDoors` of r304 worse (99.23 -> 95.00).
    Before `cIDBase::initialize` and `setWorkFromData` were landed: 5 nearer, 3 MATCH. With plain variables also `cMessage::roomInit` (73% -> MATCH) and `taskGuard` of r103 (92.7 -> 95.2).
-   - `taskDoors` is no counterexample either, but open: the game loads `g_SaveManager` *behind* the last stores into `ang`, as without the rule; only the upper half of its address stands at the top of the function. No form gives both (16 tried with each compiler).
+   - `taskDoors` is no counterexample either, but open: the game loads `g_SaveManager` *behind* the last stores into `ang`, as without the rule; only the upper half of its address stands at the top of the function. No form gives both (21 tried with each compiler).
 4. **Plain variables.** Not ten functions but all: every getter that returns a reference to a pointer or number (27 names, 60 variables) replaced by the variable, by script, nothing else changed. Of 8,275 functions:
 
    | | functions |
@@ -35,7 +35,7 @@ memory, so a reference, an array element or a member of an object is not covered
    The 7 match in plain form with both compilers after a small natural change: `skipTask` with two `if` in each other for `&&`; the six copies of `taskCountDead` when the number comes from an inline member of the room, or with an unused pointer to the room in front.
    **So 0x10f8 of `r100`, the only function that stood against plain variables (`docs/compiler.md`), has a plain form.** Not compared: 83 start functions and local types, whose names hold the path.
 5. **Counterexamples: none found.** The count of `global_scan.py` finds 88 places where a value is kept over a store. 34 stand in finished functions that match in plain form without the rule. The other 54 are in open functions: most are stores of 8 bytes into a
-   packet, the kind that also stands 16 times among the 34. Read by hand: eight of the functions, no place that needs the rule (0x1698 of `r101` is an error of the script; `CoreSave` is an object). The rest is not proven.
+   packet, the kind that also stands 13 times among the 34. Read by hand: nine of the functions, no place that needs the rule (in 0x2d45b0 `FILTER_ADDR` must then be read into a local variable; 0x1698 of `r101` is an error of the script; `CoreSave` is an object). The rest is not proven.
 
 **The strongest argument against.** No published or original compiler without this rule is at hand, and 1.36 with references gives every finished function: 8,363 of 8,363. The terms in `CLAUDE.md` 4 allow a changed copy only if no original build gives the game's code.
 Strictly that holds only for source with plain variables, and that they were plain is a conclusion. The C library proves that a compiler like 1.36 without the rule existed, not that the game was compiled with it. The change brings almost no new matches, and the repository would build with a compiler that nobody can download.
