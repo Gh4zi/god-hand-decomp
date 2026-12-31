@@ -388,6 +388,9 @@ int cSnd::GetRoomBgmNo(u16 roomNo) {
     }
 }
 
+/* GUESS: the name */
+inline u32 checkFlag(const cBgm *bgm, u32 flag) { return bgm->m_Flag & flag; }
+
 void cSnd::MoveRoomBgm() {
     cBgm *bgm;
 
@@ -407,7 +410,7 @@ void cSnd::MoveRoomBgm() {
                 bgm->FadeOut(10.0f);
                 continue;
             }
-            if (bgm->CheckFlag(cBgm::FLAG_SUSPEND) || bgm->isFadeOut()) {
+            if (checkFlag(bgm, cBgm::FLAG_SUSPEND) || bgm->isFadeOut()) {
                 continue;
             }
             if (bgm->m_BgmNo == BGM_NO_EM_1 || bgm->m_BgmNo == BGM_NO_EM_2E) {
@@ -486,7 +489,7 @@ void cSnd::MoveRoomBgm() {
     if (m_SuspendFlag & SUSPEND_START) {
         for (bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
             if (bgm->m_Step != cBgm::STEP_FADE_OUT && bgm->m_BgmNo == m_RoomBgmNo) {
-                if (!bgm->CheckFlag(cBgm::FLAG_SUSPEND_0) && !bgm->CheckFlag(0x20000)) {
+                if (!checkFlag(bgm, cBgm::FLAG_SUSPEND_0) && !checkFlag(bgm, 0x20000)) {
                     bgm->Fade(0.2f, 10.0f);
                     bgm->m_Flag |= 0x20000;
                     bgm->ClearFlag(0x40000);
@@ -496,7 +499,7 @@ void cSnd::MoveRoomBgm() {
     } else {
         for (bgm = m_pBgmTop; bgm; bgm = bgm->m_pNext) {
             if (bgm->m_Step != cBgm::STEP_FADE_OUT && bgm->m_BgmNo == m_RoomBgmNo) {
-                if (!bgm->CheckFlag(cBgm::FLAG_SUSPEND_0) && !bgm->CheckFlag(0x40000)) {
+                if (!checkFlag(bgm, cBgm::FLAG_SUSPEND_0) && !checkFlag(bgm, 0x40000)) {
                     bgm->Fade(1.0f, 10.0f);
                     bgm->m_Flag |= 0x40000;
                     bgm->ClearFlag(0x20000);
