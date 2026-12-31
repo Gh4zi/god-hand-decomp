@@ -14,3 +14,4 @@
 - A `while` whose test is not doubled in front of the loop and whose addresses are made anew in it: the condition had two parts (`while (!a && !a)`, 0x1dfde0 and 0x1e4970).
 - `Slot1::moveStart`: tried again with the present headers, 98.2%: an inline `isPrizePatt` 80%, `0xA0000 << Sys.m_Unknown564` (as `pl00` has it) 96%, the flag in a `? :` 89%, `patts[i]` in a local 93%, the tests in another order 92 to 98%. Not tried: `permute.py`; the constant 8 or
   `g_ps2` taken out in another pass over the loop (`idioms/loops.md`). `moveRot` and the two `move` of `slot_reel` were not touched; the parked texts of `Slot1` need the `#include` lines of `src/Slot1.cpp` (`Sys.h`, `rnd.h`).
+- `slot_reel` and `Slot1` were not touched on 31 December 2026 (`SlotReel2::move`: both `isNgPatt` loops and `addNo` still from the first draft); nor were `offSunglass` of `cEm00`, `esp03::setup` and `esp03::Trans`, whose drafts need `cVram.h` and `EspHeap` again.

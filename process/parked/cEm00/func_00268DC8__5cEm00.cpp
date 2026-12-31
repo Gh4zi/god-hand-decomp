@@ -2,7 +2,9 @@
    Left: in the right hand the 1 of getting no is in $a2 and movz stands in both arms of field_0x17c3; here it is $a3 and one shared movz.
    The left hand has exactly the form that ours gives. Excluded: 6 forms of the first step of no, no set in front of the if, the result of isRightHandFree() used as no,
    permute.py (6 minutes), 48 more (`no = 1` first, `? :`, else arms, inline marks, per arm). In the game the 1 dies at `no = 1` of the right hand (its register holds the mask 0x8080 behind it). Next: isRightHandFree() with another form of its three tests; name: dispHands. 
-   Also excluded: 60 forms (one variable for no or one per hand, the arms turned round, no as `!= 0`, five forms of isRightHandFree). */
+   Also excluded: 60 forms (one variable for no or one per hand, the arms turned round, no as `!= 0`, five forms of isRightHandFree).
+   Read from the dumps: in the game the copy no = 1 stands in front of the mask 0x8080 as an instruction of its own and movz then takes no itself (`no = 1; if (!bit) no = 0;` made late); written so, the first pass makes sltu of it.
+   Also excluded: 21 forms with an inline function for the test of the bit, no = isRightHandFree() with six forms, bool or int. */
 inline int isRightHandFree(cEm00 *p) {
     int isDisp = isFlagClear(p->m_Flag2, 0x80);
     if (p->m_Flag2 & 0x100) {

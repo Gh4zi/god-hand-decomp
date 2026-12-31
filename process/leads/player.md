@@ -62,7 +62,7 @@
 - `cVec pos; pos.x = ; pos.y = ; pos.z = ;` one by one, not `set()`. `*m_pPos = mtx * ofs + pos;` has two places of 16 bytes more than `ofs *= mtx; *m_pPos = pos + ofs;`.
 - `if (m_pThrowObj) { ... m_Rno3 = 3; }`: `motion` and `seq` first, then `m_Rno3`.
 - The small functions behind `checkCommand` (weapons, bombs, throwing, damage, vibration, the other figure) are written. `setSkill` is done. Left: 0x125F38 (called by `cEmManage::Main`);
-  parked with a cause: `moveGodReel` (95%), `moveAlpha`, `kickBomb`, `checkKickBomb`, `checkClearFire`, `checkPlCamera`.
+  parked with a cause: `kickBomb` (97%), `checkClearFire` (78%), `checkPlCamera`.
 - `isComboEnd(no)`, `checkSceAt13` and the `SetAction...()` of `setScrollFlagScrollLayer.h` are what `checkCommand` asks. `diff = absF(diff)` with the same variable; a flag of `Sys` by its number: `bitCkTop(Sys.m_Flag58c, cSys::NO58C_NO_VIB)`;
   vectors by single members, not `set()`; the place of an enemy: `const cVec *lock = m_pTarget->getLockOnPos(); to.x = lock->x; ...`.
 - `checkCommand` and `searchTarget` (0x124540, by a type 0 to 5) are done. Forms that held there: `m_MutekiTime` and `field_0x1603` in front of `setRno`; angles as `70.0f * (PI / 180.0f)`;
