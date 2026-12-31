@@ -102,3 +102,6 @@
 - `calcGs(pos, half)` with `DISPLAY_H / 2` as the argument (`addScreenCopy`) loads the constant behind the address of `DISPLAY_H`; `calcGsY(y)` with the division inside (`esp06`) in front of it.
 - Next in this group: `esp07::Trans` (84.7%, one cause, in the head of its draft), then `espBase::init` and `calcCorner` (not touched since `nextGifTag` and `gsToPixel` were found), `esp31`, `esp06::blur`, `esp36`, `esp21`, `espSys`.
   `esp06::blur` needs `calcGsX` / `calcGsY` as they are: `calcGs(pos, half)` makes it and `drawGlow` worse.
+- **31 December 2026, stopped by the user.** `espBase::detach` matches (`MtxInvertRigid`, an inline of `mtx.h`: with it the address of the matrix is made again behind the call). `calcCorner` and `TransEsp` match with `-mvu0-use-vf0-vf15`
+  and wait in `process/parked/espWork/` for the option (then all 86 functions of the file compared are right); `stepColor` 96.5% there with it.
+  `espBase::init`: also excluded `const` for min and max, a pointer to the two, `switch` on `m_TransType`, one pair of variables for all arms. Not begun with the option: `esp31`, `esp36`, `esp21`, `espSys`, `esp07::Trans`, `esp06::blur`.

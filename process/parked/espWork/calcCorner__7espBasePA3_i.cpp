@@ -1,15 +1,8 @@
-/* 98.59%, 498 instructions for 498. Needs `static` for the four arrays below.
-   Open: 1. in front of the second loop `mov.s $f21,$f20` (1.0f, taken out of the loop) stands two instructions too early: ours is taken out by the first run of loop.c, in front of the address of g_EspCornerQ;
-   the game has it behind that address. 2. the second loop: `x < (0x800 - DISPLAY_W / 2) << 4`: with the plain text 0x800 is loaded too early and all registers of the block change (96.6%);
-   `-(DISPLAY_W / 2) + 0x800` puts them right but gives `negu; addiu` for `li; subu`. All orders of the four tests and all limits as locals are excluded for the second loop.
-   Solved: m_Flag is loaded again for FLAG_BIT_200 when the two pivots are turned in an inline function (its end ends the block of cse); 1.0f and 0.0f leave the second loop when they are values with a life of
-   more than one instruction: an argument of an inline function, or a local. The same inline function may help esp18::Trans, esp08, esp01, draw. */
+/* MATCH with the option -mvu0-use-vf0-vf15 (31 December 2026), 98.59% at most without it: ready to land as soon as the option is in the build.
+   Found: `if (x < limit) { left++; }` in place of `left += x < limit;`; with the option plain 1.0f, 0.0f and 0x800 - DISPLAY_W / 2 are right. */
 static sceVu0FVECTOR s_Center;
 static sceVu0FVECTOR s_Origin;
 static sceVu0FVECTOR s_Place[4];
-static sceVu0IVECTOR s_Corner[4]; /* the place of each corner on the screen */
-
-inline f32 divide(f32 a, f32 b) { return a / b; }
 
 inline void flipPivot(int flag, f32 &x, f32 &y) {
     if (flag & espBase::FLAG_FLIP_S) {
@@ -20,8 +13,7 @@ inline void flipPivot(int flag, f32 &x, f32 &y) {
     }
 }
 
-int espBase::calcCorner(sceVu0IVECTOR *pCorner)
-{
+int espBase::calcCorner(sceVu0IVECTOR *pCorner) {
     int z;
     f32 offset;
     cMatrix mtx;
@@ -139,10 +131,18 @@ int espBase::calcCorner(sceVu0IVECTOR *pCorner)
             if (y < 0xA0 || y > 0xFF60) {
                 return -1;
             }
-            left += x < (0x800 - DISPLAY_W / 2) << 4;
-            right += x > (0x800 - DISPLAY_W / 2 + DISPLAY_W) << 4;
-            top += y < DISPLAY_TOP << 4;
-            bottom += y > (DISPLAY_TOP + DISPLAY_H) << 4;
+            if (x < ((0x800 - DISPLAY_W / 2) << 4)) {
+                left++;
+            }
+            if (x > ((0x800 - DISPLAY_W / 2 + DISPLAY_W) << 4)) {
+                right++;
+            }
+            if (y < (DISPLAY_TOP << 4)) {
+                top++;
+            }
+            if (y > ((DISPLAY_TOP + DISPLAY_H) << 4)) {
+                bottom++;
+            }
         }
         if (left == 4 || right == 4 || top == 4 || bottom == 4) {
             return -1;
@@ -176,11 +176,10 @@ int espBase::calcCorner(sceVu0IVECTOR *pCorner)
         for (int i = 0; i < 4; i++) {
             sceVu0FVECTOR point;
             sceVu0ApplyMatrix(point, mtx, place[i]);
-            g_EspCornerQ[i] = divide(1.0f, point[3]);
+            g_EspCornerQ[i] = 1.0f / point[3];
             sceVu0ScaleVector(point, point, g_EspCornerQ[i]);
             sceVu0FTOI4Vector(pCorner[i], point);
-            f32 zero = 0.0f;
-            if (m_DepthOffset != zero) {
+            if (m_DepthOffset != 0.0f) {
                 pCorner[i][2] += (int)offset;
             }
             if (pCorner[i][2] < 0) {
@@ -194,10 +193,18 @@ int espBase::calcCorner(sceVu0IVECTOR *pCorner)
             if (y < 0xA0 || y > 0xFF60) {
                 return -1;
             }
-            left += x < (-(DISPLAY_W / 2) + 0x800) << 4;
-            right += x > (0x800 - DISPLAY_W / 2 + DISPLAY_W) << 4;
-            top += y < DISPLAY_TOP << 4;
-            bottom += y > (DISPLAY_TOP + DISPLAY_H) << 4;
+            if (x < ((0x800 - DISPLAY_W / 2) << 4)) {
+                left++;
+            }
+            if (x > ((0x800 - DISPLAY_W / 2 + DISPLAY_W) << 4)) {
+                right++;
+            }
+            if (y < (DISPLAY_TOP << 4)) {
+                top++;
+            }
+            if (y > ((DISPLAY_TOP + DISPLAY_H) << 4)) {
+                bottom++;
+            }
         }
         if (left == 4 || right == 4 || top == 4 || bottom == 4) {
             return -1;

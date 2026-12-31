@@ -1,39 +1,41 @@
-/* 83.5%, 515 instructions for 514; the second half (COLOR_TYPE_FADE) agrees. Needs the two inline functions below in espBase.
-   Open: m_PatNum goes through an s16 variable (lh; sll; sra; bltzl), the copies of ESP_COLOR use $t2 / $t3 in the game, the loop holds (int)m_PatCnt and 0.0f in other registers.
-   Next: `s16 num = m_PatNum` as parameter of getKeyColor / getKeyAlpha, m_PatCnt as the other one. */
-    ESP_COLOR getKeyColor() {
-        if (m_ColorKey.color[0].time == 1.0f) {
-            return ESP_COLOR(m_ColorKey.color[0].r, m_ColorKey.color[0].g, m_ColorKey.color[0].b, 1.0f);
+/* 96.50% with the option -mvu0-use-vf0-vf15, 512 instructions for 514 (83.5% before). The two functions in front belong into espBase as inline methods.
+   Open: the game keeps m_PatNum << 16 ($t0) and makes the s16 from it again (sra) at each use in the first loop, ours has it once: 2 sra too few; $t0 for $v0 at the first lh.
+   Found: m_PatCnt is a parameter; the test is on (s16) of an int; m_PatNum is loaded again for getKeyAlpha; * (1.0f / 255.0f), not / 255.0f.
+   Excluded: the whole case in one inline function (85.8%), m_PatCnt read in the functions, s16 local or parameter in all places (94.7 to 96.3%).
+   Next: a function between, that returns or takes the s16 once more. */
+inline ESP_COLOR getKeyColor(espBase *p, f32 cnt, int num) {
+        if (p->m_ColorKey.color[0].time == 1.0f) {
+            return ESP_COLOR(p->m_ColorKey.color[0].r, p->m_ColorKey.color[0].g, p->m_ColorKey.color[0].b, 1.0f);
         }
-        int frame = (int)m_PatCnt;
+        int frame = (int)cnt;
         for (u32 i = 0; i < 3; i++) {
-            if (field_0x208 > 0.0f) {
-                return m_BaseColor;
+            if (p->field_0x208 > 0.0f) {
+                return p->m_BaseColor;
             }
             f32 now;
-            if (m_ColorStart) {
-                now = (frame + m_ColorStart) % m_PatNum;
+            if (p->m_ColorStart) {
+                now = (frame + p->m_ColorStart) % (s16)num;
             } else {
                 now = frame;
             }
-            f32 end = (int)(m_ColorKey.color[i + 1].time * m_PatNum + 0.0001f);
+            f32 end = (int)(p->m_ColorKey.color[i + 1].time * (s16)num + 0.0001f);
             if (now <= end) {
-                f32 rate = (m_PatCnt / m_PatNum - m_ColorKey.color[i].time) / (m_ColorKey.color[i + 1].time - m_ColorKey.color[i].time);
-                ESP_COLOR a(m_ColorKey.color[i].r, m_ColorKey.color[i].g, m_ColorKey.color[i].b, 1.0f);
-                ESP_COLOR b(m_ColorKey.color[i + 1].r, m_ColorKey.color[i + 1].g, m_ColorKey.color[i + 1].b, 1.0f);
+                f32 rate = (cnt / (s16)num - p->m_ColorKey.color[i].time) / (p->m_ColorKey.color[i + 1].time - p->m_ColorKey.color[i].time);
+                ESP_COLOR a(p->m_ColorKey.color[i].r, p->m_ColorKey.color[i].g, p->m_ColorKey.color[i].b, 1.0f);
+                ESP_COLOR b(p->m_ColorKey.color[i + 1].r, p->m_ColorKey.color[i + 1].g, p->m_ColorKey.color[i + 1].b, 1.0f);
                 return a * (1.0f - rate) + b * rate;
             }
         }
         return ESP_COLOR(1.0f, 1.0f, 1.0f, 1.0f);
     }
-    f32 getKeyAlpha() {
-        if (m_ColorKey.alpha[0].time == 1.0f) {
-            return m_ColorKey.alpha[0].value;
+inline f32 getKeyAlpha(espBase *p, f32 cnt, int num) {
+        if (p->m_ColorKey.alpha[0].time == 1.0f) {
+            return p->m_ColorKey.alpha[0].value;
         }
         for (u32 i = 0; i < 3; i++) {
-            if ((int)(m_ColorKey.alpha[i + 1].time * m_PatNum + 0.0001f) >= (int)m_PatCnt) {
-                f32 rate = (m_PatCnt / m_PatNum - m_ColorKey.alpha[i].time) / (m_ColorKey.alpha[i + 1].time - m_ColorKey.alpha[i].time);
-                return m_ColorKey.alpha[i].value * (1.0f - rate) + m_ColorKey.alpha[i + 1].value * rate;
+            if ((int)(p->m_ColorKey.alpha[i + 1].time * (s16)num + 0.0001f) >= (int)cnt) {
+                f32 rate = (cnt / (s16)num - p->m_ColorKey.alpha[i].time) / (p->m_ColorKey.alpha[i + 1].time - p->m_ColorKey.alpha[i].time);
+                return p->m_ColorKey.alpha[i].value * (1.0f - rate) + p->m_ColorKey.alpha[i + 1].value * rate;
             }
         }
         return 1.0f;
@@ -41,19 +43,21 @@
 
 int espBase::stepColor() {
     switch (m_ColorType) {
-    case COLOR_TYPE_KEY:
-        if (m_PatNum < 0) {
+    case COLOR_TYPE_KEY: {
+        int num = m_PatNum;
+        if ((s16)num < 0) {
             return 0;
         }
-        m_Color = getKeyColor();
-        m_Color.a = getKeyAlpha();
+        m_Color = getKeyColor(this, m_PatCnt, num);
+        m_Color.a = getKeyAlpha(this, m_PatCnt, m_PatNum);
         if (m_ColorFlag & 1) {
-            m_Color.r *= m_Tint[0] / 255.0f;
-            m_Color.g *= m_Tint[1] / 255.0f;
-            m_Color.b *= m_Tint[2] / 255.0f;
-            m_Color.a *= m_Tint[3] / 255.0f;
+            m_Color.r *= m_Tint[0] * (1.0f / 255.0f);
+            m_Color.g *= m_Tint[1] * (1.0f / 255.0f);
+            m_Color.b *= m_Tint[2] * (1.0f / 255.0f);
+            m_Color.a *= m_Tint[3] * (1.0f / 255.0f);
         }
         break;
+    }
     case COLOR_TYPE_FADE:
         if (m_PatNo > m_pEst->m_FadeStart) {
             if (m_PatNo < m_pEst->m_FadeStart + m_pEst->m_FadeStay) {
