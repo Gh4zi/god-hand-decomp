@@ -73,5 +73,4 @@ Not begun with the four bytes `bool`: the `goto vol` of the four `...EditVol`, t
 **`-mvu0-use-vf0-vf15` is not set for the sound files** (compared with and without it, all ten): `SdeVoiceStatGet` (match -> 69.7%) and `SdeVoiceMain` (match -> 63.4%) of `sde_adx`, plain loops without a FAKE, match only without it,
 and the parked `SdeTestEfxDisp` falls from 75.8 to 21.1%. So their loops ask for T = 64, not 79. Nothing gets better with it; in the other nine files no function that matches changes, so these do not tell.
 
-**`.bss` of the pages.** `sde_aix` has every function and stands open (`INCLUDE_DATA`) only for its buffer `name` of `aixPlay`: 0x77bf80, 0x100 bytes, used by nothing else. `config/sections.csv` gives the whole area to the library.
-To close it: the `.bss` of `sde_aix` begins at 0x77bf80 and the library goes on at 0x77c080. 0x77be80 (0x100 bytes) in front of it is by its size and place the `name` of `fileOpenAix` in `sde_adx`: to be checked, then the border of `sde_adx` lies there or further up.
+**`.bss` of the pages.** The buffers `name` of the functions that open a file: 0x77be80 `sde_adx`, 0x77bf80 `sde_aix` (complete), the C++ library goes on at 0x77c080. What lies in front (0x76a600 on, the work of the driver) still belongs to `lib` in `config/sections.csv`.

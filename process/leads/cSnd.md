@@ -17,3 +17,10 @@
 - What solved it: `cBgm::Suspend(flag, time)` and `Resume(set, clear, time)` with the time last; `checkFlag(bgm, flag)`, not a method (the leftovers of `cBgm` have none), for two tests in a row that the compiler must not join; `int GetUser(no)`; `cSys::getStage()`; `!hit->isOut()` for `lbu; xori 1; andi 1; bnez`.
 - `cSnd::GetBgmVolAdd` (0x2d2cf0) is the default of `m_DefVolAdd`; `InitRoom` calls it.
 - For the end of the file: its "BMH" (0x44d100) stands in front of the table of `SetBgmTbl` (0x44d110), in ours behind it: a function further up or an inline one has the text first.
+
+## Labels of constants in front of "TS" (`InitRoom`), measured on small files with the flags of main
+
+- A label (`$LC..`) is taken only by what is also written to `.rodata`: strings and arrays or structs with values inside of a function (also of an unused inline one, also behind `if (0)`), `__FUNCTION__`, a pointer to a method.
+  No label: `double` and very large or small `float` numbers, 64 bit numbers, `sizeof("..")`, `strcmp` is not tried, an array of zeros, a default argument, `static const` tables that nobody uses, static arrays in a function.
+- The rows of enemy numbers: `(int *)(int[]){ .. }` and `&(int[]){ .. }` take 15 labels but lie in `.rodata`, at file scope and as a static of a function. Without the cast or `&` the compiler refuses them.
+- So no form is known yet that takes 14 to 18 labels without bytes in `.rodata`. Next: labels from $LC35 on (never tried above 23 more: $LC39), which another window of the same table could allow.

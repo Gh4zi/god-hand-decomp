@@ -1,8 +1,5 @@
 #include "cAdxTest.h"
-#include "include_asm.h"
 #include <stdio.h>
-
-INCLUDE_DATA
 
 int cAdxTest::aixMove(sdeTestMenu *menu) {
     AIX_WRK *aix = &m_Aix;
