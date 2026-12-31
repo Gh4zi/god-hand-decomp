@@ -21,6 +21,7 @@
 #include "range.h"
 #include "Sys.h"
 #include "tim2.h"
+#include "worldLight.h"
 
 /* A piece of code for the vector unit, with the commands that load it. GUESS: the names */
 struct VU_PRG {
@@ -31,6 +32,23 @@ struct VU_PRG {
 /* GUESS: the names of these two */
 extern cMatrix CamClipMtx; /* cCamera::m_ClipMtx */
 extern cMatrix ScreenMtx;  /* from there to the coordinates of the drawing hardware */
+
+struct FOG_COLOR {
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 a;
+};
+
+/* the fog of a model with cModel::field_0x2bd: black for 1, white for 2 */
+extern f32 D_003C3D20; /* where it begins */
+extern f32 D_003C3D24; /* where it ends */
+extern FOG_COLOR D_003C3D28;
+extern FOG_COLOR D_003C3D30;
+
+/* GUESS: the names */
+inline f32 &testFogNear() { return D_003C3D20; }
+inline f32 &testFogFar() { return D_003C3D24; }
 
 extern VU_PRG VuPrgTbl[36]; /* two for each program: the code and its start */
 
@@ -211,9 +229,160 @@ void Trans_Clipmatrix_set() {
     ScreenMtx.m[3][3] = maxW;
 }
 
-INCLUDE_ASM(updateMeshPacket__FP6cModelP4MESH);
+/* The fog between two depths, for the program that draws the mesh. GUESS: the names */
+/* for a depth that is z / w */
+inline void setFogDepth(MESH::VU_PACKET *pVu, f32 zNear, f32 zFar) {
+    pVu->mtx[0][3] = ((zFar + zNear) * -255.0f / (zFar - zNear) + 255.0f) * 0.5f;
+    pVu->mtx[1][3] = zFar * zNear * 255.0f / (zFar - zNear);
+}
 
-INCLUDE_ASM(updateMeshPacketSkin__FP6cModelP4MESH);
+/* for a depth that is w */
+inline void setFogRate(MESH::VU_PACKET *pVu, f32 zNear, f32 zFar) {
+    pVu->mtx[0][3] = zNear / (zFar - zNear) * 255.0f + 255.0f;
+    pVu->mtx[1][3] = -255.0f / (zFar - zNear);
+}
+
+void updateMeshPacket(cModel *pModel, MESH *pMesh) {
+    int frame = Sys.m_FrameNo & 1;
+    if (pMesh->m_Flag & MESH::NO_DISP) {
+        return;
+    }
+    MESH::VU_PACKET *pVu = &pMesh->m_Vu[frame];
+    sceVu0CopyMatrix(pVu->clipMtx, ScreenMtx);
+    sceVu0FVECTOR color;
+    color[0] = pModel->m_Color.x * pMesh->m_Color.r;
+    color[1] = pModel->m_Color.y * pMesh->m_Color.g;
+    color[2] = pModel->m_Color.z * pMesh->m_Color.b;
+    color[3] = pModel->m_Color.w * pMesh->m_Color.a * (pModel->m_Alpha / 255.0f) * (pModel->m_AlphaFar / 255.0f) * (pModel->m_AlphaNear / 255.0f);
+    if ((pMesh->m_Flag & MESH::NO_LIGHT) || bitCk(Sys.m_Flag58c, cSys::NO598_NO_LIGHT)) {
+        pVu->texMtx[3] = color;
+    } else if (pModel->m_ModelFlag & cModel::MODEL_800000) {
+        World_light_work.setLightMatrix(pModel, *(cMatrix *)pVu->mtx, *(cMatrix *)pVu->texMtx, *pModel->m_pPos, *(cVec *)color, pModel->m_LightAreaNo);
+    } else {
+        cVec pos(*pModel->m_pPos);
+        World_light_work.setLightColor(*(cMatrix *)pVu->mtx, *(cMatrix *)pVu->texMtx, pos, *(cVec *)color);
+    }
+    if (pModel->m_ModelFlag & cModel::MODEL_80000) {
+        pVu->texMtx[3] = color;
+    }
+    if (pMesh->m_pInfo->m_Flag & MESH_INFO::EXTRA_ENV_MAP) {
+        memcpy(pVu->texMtx[0], CamWork()->m_Pos.v, sizeof(f32) * 3);
+        sceVu0CopyMatrix(pVu->mtx, pModel->m_Mtx);
+    }
+    if (pModel->m_PrgNo != 0x18 && pModel->m_PrgNo != 0x1C) {
+        sceVu0FVECTOR scroll = {pMesh->m_ScrollU, pMesh->m_ScrollV, 0.0f, 1.0f};
+        pVu->texMtx[2] = scroll;
+    }
+    if (pMesh->m_Flag & MESH::MESH_8000) {
+        sceVu0UnitMatrix(pVu->mtx);
+    }
+    if (pModel->field_0x2bd == 0) {
+        if ((pMesh->m_Flag & MESH::FOG_OFF) || bitCk(Sys.m_Flag58c, cSys::NO58C_NO_FOG)) {
+            setFogDepth(pVu, 3000000.0f, 4000000.0f);
+        } else if (pMesh->m_Flag & MESH::FOG_4) {
+            f32 zNear = World_light_work.m_Near4;
+            f32 zFar = World_light_work.m_Far4;
+            setFogDepth(pVu, zNear, zFar);
+            pModel->m_pPacket[frame]->m_FogCol = SCE_GS_SET_FOGCOL(World_light_work.m_R4, World_light_work.m_G4, World_light_work.m_B4);
+            setFogRate(pVu, zNear, zFar);
+        } else if (pMesh->m_Flag & MESH::FOG_2) {
+            f32 zNear = World_light_work.m_Near2;
+            f32 zFar = World_light_work.m_Far2;
+            setFogDepth(pVu, zNear, zFar);
+            pModel->m_pPacket[frame]->m_FogCol = SCE_GS_SET_FOGCOL(World_light_work.m_R2, World_light_work.m_G2, World_light_work.m_B2);
+            setFogRate(pVu, zNear, zFar);
+        } else if (pMesh->m_Flag & MESH::FOG_3) {
+            f32 zNear = World_light_work.m_Near3;
+            f32 zFar = World_light_work.m_Far3;
+            setFogDepth(pVu, zNear, zFar);
+            pModel->m_pPacket[frame]->m_FogCol = SCE_GS_SET_FOGCOL(World_light_work.m_R3, World_light_work.m_G3, World_light_work.m_B3);
+            setFogRate(pVu, zNear, zFar);
+        } else if (pMesh->m_Flag & MESH::FOG_5) {
+            f32 zNear = World_light_work.m_Near5;
+            f32 zFar = World_light_work.m_Far5;
+            setFogDepth(pVu, zNear, zFar);
+            pModel->m_pPacket[frame]->m_FogCol = SCE_GS_SET_FOGCOL(World_light_work.m_R5, World_light_work.m_G5, World_light_work.m_B5);
+            setFogRate(pVu, zNear, zFar);
+        } else {
+            World_light_work.getFogRate((cVec *)pVu->mtx, &pModel->m_pPacket[frame]->m_FogCol);
+        }
+    } else {
+        if (pModel->field_0x2bd == 1) {
+            pModel->m_pPacket[frame]->m_FogCol = SCE_GS_SET_FOGCOL(D_003C3D28.r, D_003C3D28.g, D_003C3D28.b);
+            pVu->mtx[0][3] = (testFogNear() / (testFogFar() - testFogNear()) + 1.0f) * 255.0f;
+            pVu->mtx[1][3] = -255.0f / (testFogFar() - testFogNear());
+        }
+        if (pModel->field_0x2bd == 2) {
+            pModel->m_pPacket[frame]->m_FogCol = SCE_GS_SET_FOGCOL(D_003C3D30.r, D_003C3D30.g, D_003C3D30.b);
+            pVu->mtx[0][3] = (testFogNear() / (testFogFar() - testFogNear()) + 1.0f) * 255.0f;
+            pVu->mtx[1][3] = -255.0f / (testFogFar() - testFogNear());
+        }
+    }
+}
+
+void updateMeshPacketSkin(cModel *pModel, MESH *pMesh) {
+    int frame = Sys.m_FrameNo & 1;
+    if (pMesh->m_Flag & MESH::NO_DISP) {
+        return;
+    }
+    MESH::VU_PACKET *pVu = &pMesh->m_Vu[frame];
+    cVec color;
+    color.x = pModel->m_Color.x * pMesh->m_Color.r;
+    color.y = pModel->m_Color.y * pMesh->m_Color.g;
+    color.z = pModel->m_Color.z * pMesh->m_Color.b;
+    color.w = pModel->m_Color.w * pMesh->m_Color.a * (pModel->m_Alpha / 255.0f) * (pModel->m_AlphaFar / 255.0f) * (pModel->m_AlphaNear / 255.0f);
+    if (pMesh->m_Flag & MESH::NO_LIGHT) {
+        pVu->mtx[3] = color.v;
+        pVu->texMtx[0] = V0001;
+        pVu->texMtx[1] = V0001;
+        pVu->texMtx[2] = V0001;
+        pVu->texMtx[3] = V1111;
+        pVu->mtx[0] = V0001;
+        pVu->mtx[1] = V0001;
+        pVu->mtx[2] = V0001;
+    } else if (pMesh->m_Flag2 & MESH::SCR_LIGHT) {
+        pVu->mtx[3] = color.v;
+        pVu->texMtx[0] = V0001;
+        pVu->texMtx[1] = V0001;
+        pVu->texMtx[2] = V0001;
+        sceVu0MulVector(pVu->texMtx[3], World_light_work.m_ScrColor, color);
+        pVu->mtx[0] = V0001;
+        pVu->mtx[1] = V0001;
+        pVu->mtx[2] = V0001;
+    } else if (pModel->m_ModelFlag & cModel::MODEL_800000) {
+        cVec pos(*pModel->m_pPos);
+        World_light_work.setLightColor(*(cMatrix *)pVu->mtx, *(cMatrix *)pVu->texMtx, pos, color);
+    } else {
+        World_light_work.setLightMatrix(pModel, *(cMatrix *)pVu->mtx, *(cMatrix *)pVu->texMtx, *pModel->m_pPos, color, pModel->m_LightAreaNo);
+    }
+    if (pModel->m_ModelFlag & cModel::MODEL_80000) {
+        pVu->texMtx[3] = V0000;
+    }
+    if ((pMesh->m_Flag & MESH::HIGHLIGHT) && color.w == 1.0f) {
+        sceVu0FVECTOR scroll = {pMesh->m_ScrollU, pMesh->m_ScrollV, 0.0f, 1.0f};
+        pVu->clipMtx[3] = scroll;
+        cVec half = ((CamWork()->m_Pos - *pModel->m_pPos).normalize() - World_light_work.m_HighlightDir).normalize();
+        memcpy(pVu->clipMtx[0], half.v, sizeof(f32) * 3);
+        *(u16 *)pVu->clipMtx[2] = pMesh->m_pInfo->m_Highlight;
+        f32 rate = pMesh->m_pInfo->m_HighlightRate * 2.0f / 15.0f;
+        f32 light = (World_light_work.m_HighlightColor.x + World_light_work.m_HighlightColor.y + World_light_work.m_HighlightColor.z) / 3.0f;
+        pVu->texMtx[3][3] *= rate * 0.5f * light;
+    } else if ((pMesh->m_Flag & MESH::ENV_MAP) && Sys.m_pEnv) {
+        memcpy(pVu->clipMtx[0], CamWork()->m_Pos.v, sizeof(f32) * 3);
+    } else if (!(pMesh->m_Flag & MESH::NO_TEX_SCROLL)) {
+        sceVu0FVECTOR scroll = {pMesh->m_ScrollU, pMesh->m_ScrollV, 0.0f, 1.0f};
+        pVu->clipMtx[3] = scroll;
+    }
+    if (pModel->m_ModelFlag & cModel::MODEL_2000) {
+        sceVu0CopyMatrix(pVu->clipMtx, ScreenMtx);
+    }
+    if ((pMesh->m_Flag & MESH::FOG_OFF) || bitCk(Sys.m_Flag58c, cSys::NO58C_NO_FOG)) {
+        pModel->m_pPacket[frame]->m_FogCol = 0;
+        pVu->mtx[1][3] = 255.0f;
+    } else {
+        World_light_work.getFogColor((cVec *)pVu->mtx, &pModel->m_pPacket[frame]->m_FogCol, pModel->m_OtNo * 0.1f);
+    }
+}
 
 void *makeMeshPacketSkin(MESH *pMesh, void *pBuf, cHeap *pHeap) {
     pMesh->m_ScrollU = 0.0f;

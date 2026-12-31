@@ -128,6 +128,7 @@ struct MESH_INFO {
     u8 m_PulseWidth;       /* 0x4B */
     f32 m_RotSpeed[3];     /* 0x4C degrees for each frame */
     u8 m_Highlight;        /* 0x58 GUESS: the name; not 0: MESH::HIGHLIGHT */
+    u8 m_HighlightRate;    /* 0x59 GUESS: the name */
 };
 
 /* one mesh of a model.
@@ -135,12 +136,20 @@ struct MESH_INFO {
 struct MESH {
     enum {
         NO_DISP = 0x1,          /* in m_Flag: is not drawn */
+        FOG_2 = 0x2,            /* in m_Flag: with the fog m_Near2 of the light, as the next ones. GUESS: the names of the four */
         TEX_FIRST = 0x4,        /* in m_Flag: all parts have the first texture of the file */
         NO_FOG = 0x10,          /* in m_Flag */
         SORT_ALPHA = 0x80,      /* in m_Flag: the first one of SORT, with a test of the alpha */
         TEST_OFF = 0x200,       /* in m_Flag: also points without alpha are drawn */
         TEST_ALWAYS = 0x80000,  /* in m_Flag: stands before everything */
         SORT = 0x4080,          /* in m_Flag, one of the two: goes into the drawing list by its distance */
+        MESH_8000 = 0x8000,     /* in m_Flag: the first matrix for the vector unit is the unit matrix */
+        NO_TEX_SCROLL = 0x10000, /* in m_Flag: m_ScrollU and m_ScrollV do not count, for a mesh with weights */
+        FOG_4 = 0x20000,        /* in m_Flag */
+        FOG_3 = 0x40000,        /* in m_Flag */
+        FOG_OFF = 0x200000,     /* in m_Flag */
+        NO_LIGHT = 0x800000,    /* in m_Flag: always as bright as its own colour */
+        FOG_5 = 0x10000000,     /* in m_Flag */
         NO_TRANS = 0x2000,      /* in m_Flag: cModel::Trans leaves it out */
         VERTEX_16 = 0x1000000,  /* in m_Flag: the vertices are numbers of 16 bits, in hundredths */
         TEX_ARCHIVE = 0x2000000, /* in m_Flag: the file of textures is an archive */
@@ -150,6 +159,7 @@ struct MESH {
         HIGHLIGHT = 0x20000000, /* in m_Flag: the texture shines, as long as the model is fully visible */
         ENV_MAP = 0x40000000,   /* in m_Flag: drawn with cSys::m_pEnv */
 
+        SCR_LIGHT = 0x20000000, /* in m_Flag2: only cWorldLight::m_ScrColor counts */
         TEX_KEEP = 0x40000000,  /* in m_Flag2: no exchange of the textures */
         NO_SCROLL = 0x80000000  /* in m_Flag2 */
     };

@@ -81,8 +81,10 @@ public:
         MODEL_CLIP_OFF = 0x10000, /* isClip is always false */
         MODEL_2000 = 0x2000,
         MODEL_40000 = 0x40000,
+        MODEL_80000 = 0x80000,   /* the colour of the surroundings does not count */
         MODEL_200000 = 0x200000,
-        MODEL_EXTRA_TEX = 0x400000 /* drawn with the textures of cSys::m_pExtraTex */
+        MODEL_EXTRA_TEX = 0x400000, /* drawn with the textures of cSys::m_pExtraTex */
+        MODEL_800000 = 0x800000  /* a mesh with weights: only the colour of the light, one without: also its three directions */
     };
     enum { /* in m_TransFlag */
         TRANS_LIGHT = 0x8000000,         /* GUESS: the lights of the room count */

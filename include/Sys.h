@@ -80,6 +80,8 @@ public:
         NOSTOP2_ACT_BTN = 11, /* m_StopFlag2: there is no action button */
         NO584_INTERRUPT = 2,  /* m_Flag584: FLAG584_INTERRUPT */
         NO58C_NO_VIB = 4,     /* m_Flag58c: no vibration */
+        NO58C_NO_FOG = 12,    /* m_Flag58c */
+        NO598_NO_LIGHT = 107, /* m_Flag58c: the scenery is as bright as its own colours */
         NO594_KEY_TYPE_2 = 20 /* m_Flag58c[2]: the second arrangement of the buttons, whatever m_Language says */
     };
 

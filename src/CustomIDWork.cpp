@@ -696,7 +696,7 @@ void cWorldLight::Move() {
     }
 }
 
-INCLUDE_ASM(func_002D7E50);
+INCLUDE_ASM(setLightMatrix__11cWorldLightP6cModelR7cMatrixT2RC4cVecT4Uc);
 
 void cWorldLight::setLightColor(cMatrix &light, cMatrix &color, const cVec &pos, const cVec &rate) {
     sceVu0FVECTOR v;
