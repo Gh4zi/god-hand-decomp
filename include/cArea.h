@@ -26,7 +26,7 @@ public:
     bool hitCheckQuad(const cVec &pos, f32 scale) const;
     bool hitCheckCircle(const cVec &pos) const;
     bool hitCheckCircle(const cVec &pos, f32 scale) const;
-    void set(const cVec &pos, u8 kind, f32 width, f32 depth, f32 height); /* pos: the middle of the bottom */
+    void set(const cVec &pos, f32 width, f32 depth, f32 height, u8 kind); /* pos: the middle of the bottom */
     void AreaGetCenterPos(cVec &pos);
 
     u8 field_0x00;      /* 0x00: 1 in an area that is set. GUESS: it is in use */

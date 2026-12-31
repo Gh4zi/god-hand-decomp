@@ -29,10 +29,6 @@
 #define SAVE_ITEM_NUM 128
 #define SAVE_ITEM_FREE 0xFFFF
 
-/* in ITEM_SAVE */
-#define ITEM_POS_SCALE 10.0f
-#define ITEM_POS_UNIT 0.1f
-
 /* with so many points a level ends */
 static int GameLevelPoint[GAME_LEVEL_NUM] = {1000, 3000, 4000, 4000, 5000};
 /* and so many points the player gets when the level is set */
@@ -888,11 +884,79 @@ void cCoreSave::initSaveItem() {
     }
 }
 
-INCLUDE_ASM(addSaveItem__9cCoreSave6eObjIdPC4cVecT2iRC9ITEM_FLAG);
+int cCoreSave::addSaveItem(eObjId id, const cVec *pos, const cVec *ang, int dropItem, const ITEM_FLAG &flag) {
+    if (!m_pSave) {
+        return 0;
+    }
+    if (Sys.getStage() == 0) {
+        return 0;
+    }
+    for (u32 i = 0; i < SAVE_ITEM_NUM; i++) {
+        if (m_pSave->m_Item[i].getRoomNo() == SAVE_ITEM_FREE) {
+            u16 no = m_pSave->m_ItemNo++;
+            m_pSave->m_Item[i].setNo(no);
+            m_pSave->m_Item[i].setRoomNo(Sys.getRoomNo());
+            m_pSave->m_Item[i].setObjId(id);
+            m_pSave->m_Item[i].setPosX(pos->x);
+            m_pSave->m_Item[i].setPosY(pos->y);
+            m_pSave->m_Item[i].setPosZ(pos->z);
+            m_pSave->m_Item[i].setAngY(ang->y);
+            m_pSave->m_Item[i].setDropItem(dropItem);
+            m_pSave->m_Item[i].setFlag(flag);
+            return no;
+        }
+    }
+    /* all are used: the oldest one goes */
+    u32 oldNo = m_pSave->m_ItemNo;
+    u32 old = 0;
+    for (u32 i = 0; i < SAVE_ITEM_NUM; i++) {
+        if (m_pSave->m_Item[i].getNo() < oldNo) {
+            oldNo = m_pSave->m_Item[i].getNo();
+            old = i;
+        }
+    }
+    m_pSave->m_Item[old].setRoomNo(SAVE_ITEM_FREE);
+    int no = addSaveItem(id, pos, ang, dropItem, flag);
+    return no;
+}
 
-INCLUDE_ASM(updateSaveItem__9cCoreSaveUsPC4cVecT2iRC9ITEM_FLAG);
+void cCoreSave::updateSaveItem(u16 no, const cVec *pos, const cVec *ang, int dropItem, const ITEM_FLAG &flag) {
+    if (Sys.getStage() == 0) {
+        return;
+    }
+    if (!m_pSave) {
+        return;
+    }
+    for (u32 i = 0; i < SAVE_ITEM_NUM; i++) {
+        if (m_pSave->m_Item[i].getRoomNo() == SAVE_ITEM_FREE) {
+            continue;
+        }
+        if (m_pSave->m_Item[i].getNo() == no) {
+            m_pSave->m_Item[i].setPosX(pos->x);
+            m_pSave->m_Item[i].setPosY(pos->y);
+            m_pSave->m_Item[i].setPosZ(pos->z);
+            m_pSave->m_Item[i].setAngY(ang->y);
+            m_pSave->m_Item[i].setDropItem(dropItem);
+            m_pSave->m_Item[i].setFlag(flag);
+            return;
+        }
+    }
+}
 
-INCLUDE_ASM(deleteSaveItem__9cCoreSaveUs);
+void cCoreSave::deleteSaveItem(u16 no) {
+    if (Sys.getStage() == 0) {
+        return;
+    }
+    if (!m_pSave) {
+        return;
+    }
+    for (u32 i = 0; i < SAVE_ITEM_NUM; i++) {
+        if (m_pSave->m_Item[i].getNo() == no) {
+            m_pSave->m_Item[i].setRoomNo(SAVE_ITEM_FREE);
+            return;
+        }
+    }
+}
 
 INCLUDE_ASM(createSaveItem__9cCoreSave);
 

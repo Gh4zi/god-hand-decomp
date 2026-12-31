@@ -98,6 +98,7 @@ public:
 
     bool isType578() const { return m_Unknown578 == 1; }
     u8 getStage() const { return m_Stage; } /* GUESS: the name */
+    u16 getRoomNo() const { return m_RoomNo; } /* GUESS: the name */
 
     PAD_INFO m_Pad[2];                /* 0x000 the two controllers */
     unsigned char m_UnknownF8[0x80];  /* 0x0F8 */

@@ -4,7 +4,7 @@ main,0x1f8488,hitCheckQuad__C5cAreaRC4cVec,ours
 main,0x1f8550,hitCheckCircle__C5cAreaRC4cVec,ours
 main,0x1f85d0,hitCheckQuad__C5cAreaRC4cVecf,ours
 main,0x1f8810,hitCheckCircle__C5cAreaRC4cVecf,ours
-main,0x1f88a8,set__5cAreaRC4cVecUcfff,ours
+main,0x1f88a8,set__5cAreaRC4cVecfffUc,ours
 main,0x1f8a88,set__12cBoundingBoxffffff,ours
 main,0x1f8ad8,isInView__C12cBoundingBoxRC7cMatrix,ours
 main,0x1f8df8,isNear__C12cBoundingBoxRC7cMatrixf,ours

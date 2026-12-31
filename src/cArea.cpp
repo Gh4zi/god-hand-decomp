@@ -495,7 +495,7 @@ bool cArea::hitCheckCircle(const cVec &pos, f32 scale) const {
     return false;
 }
 
-void cArea::set(const cVec &pos, u8 kind, f32 width, f32 depth, f32 height) {
+void cArea::set(const cVec &pos, f32 width, f32 depth, f32 height, u8 kind) {
     field_0x00 = 1;
     m_Kind = kind;
     field_0x02 = 0;

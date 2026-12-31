@@ -1,6 +1,7 @@
 #ifndef CCORESAVE_H
 #define CCORESAVE_H
 
+#include "fpu.h"
 #include "types.h"
 #include "cEvent.h"
 #include "objId.h"
@@ -31,9 +32,25 @@ struct ITEM_FLAG {
     u8 m_Flag; /* 0x0 */
 };
 
+#define ITEM_POS_SCALE 10.0f /* in ITEM_SAVE */
+
 /* an item that lies in a room that is remembered
    GUESS: the names of the three types of this file without functions, and of their members */
 struct ITEM_SAVE {
+    u16 getNo() { return m_No; }
+    u16 getRoomNo() { return m_RoomNo; }
+    u16 getObjId() { return m_ObjId; }
+    u16 getDropItem() { return m_DropItem; }
+    void setNo(u16 no) { m_No = no; }
+    void setRoomNo(u16 no) { m_RoomNo = no; }
+    void setObjId(u16 id) { m_ObjId = id; }
+    void setPosX(f32 x) { m_Pos[0] = ftoi(x * ITEM_POS_SCALE); }
+    void setPosY(f32 y) { m_Pos[1] = ftoi(y * ITEM_POS_SCALE); }
+    void setPosZ(f32 z) { m_Pos[2] = ftoi(z * ITEM_POS_SCALE); }
+    void setAngY(f32 ang) { m_AngY = ftoi(ang * (180.0f / PI) * 0.5f); }
+    void setDropItem(int id) { m_DropItem = id; }
+    void setFlag(const ITEM_FLAG &flag) { m_Flag = flag; }
+
     u16 m_RoomNo;   /* 0x0 0xFFFF: free */
     u16 m_ObjId;    /* 0x2 eObjId */
     ITEM_FLAG m_Flag; /* 0x4 of the cOmItem */

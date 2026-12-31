@@ -108,7 +108,9 @@ void cSceAtUnit::AtInit(eSceAt_id id, eAreaHitType hitType, eAreaTrgType trgType
     m_No = NO_NONE;
 }
 
-INCLUDE_ASM(AreaSet__10cSceAtUnitR4cVecff9eAreaType);
+void cSceAtUnit::AreaSet(cVec &pos, f32 a, f32 b, eAreaType type) {
+    m_Area.set(pos, a, a, b, type);
+}
 
 void cSceAtUnit::ActTypeSet(eActType type, eActType type2) {
     m_ActType = type;
