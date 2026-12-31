@@ -4,3 +4,4 @@
 - Open: the removed functions, so the leftovers behind `refill` and the initialiser; the block 0x755a40 to 0x755bc0 belongs to `crt0` (its arguments).
 - `_S_chunk_alloc` with `p->_M_free_list_link = *list` gives 95.33% with build 1.36 and MATCH with the copy `ee-gcc2.95.3-136-late-loads`: `_S_start_free`, a plain static `char *`, is loaded again after a store to a member. Here `*(_Obj **)p = *list` (marked FAKE) matches with build 1.36.
   The header was written from memory, not from the published source, so it is no proof that the library's own line has the member; the published header of 2.95.3 would decide it (`docs/compiler.md`, "Late loads").
+  Two functions of the C library (`atexit`, `printf`) show the same without this doubt: `process/leads/late_loads.md`.
