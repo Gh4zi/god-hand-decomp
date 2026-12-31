@@ -1,0 +1,245 @@
+diff --git a/config/symbols/IK.csv b/config/symbols/IK.csv
+index ce155352..d4149678 100644
+--- a/config/symbols/IK.csv
++++ b/config/symbols/IK.csv
+@@ -21,6 +21,56 @@ main,0x155be8,setModelRefTag__FP6cModelii,ours
+ main,0x155c68,setRefTag__FPUlT0i,ours
+ main,0x155d60,setMeshTestReg__FP4MESHUli,ours
+ main,0x155d98,setMeshAlphaReg__FP4MESHUli,ours
+-main,0x4a5d80,VuPrgTbl,ours
++main,0x155dc8,__static_initialization_and_destruction_0$IK,static
++main,0x1563d0,_GLOBAL_$I$src_IK.cpp,static
++main,0x3fd280,VuPrg26Code,ours
++main,0x3fd280,VuPrg26CodeEnd,second
++main,0x3fd280,VuPrg26Start,second
++main,0x3fd440,VuPrg26End,ours
++main,0x3fd800,VuPrg02Code,ours
++main,0x3fdd40,VuPrg02CodeEnd,ours
++main,0x3fdd40,VuPrg02Start,second
++main,0x3fdd50,VuPrg02End,ours
++main,0x3ff910,VuPrg32Code,ours
++main,0x4000c0,VuPrg32CodeEnd,ours
++main,0x4000c0,VuPrg32Start,second
++main,0x4000d0,VuPrg30Code,ours
++main,0x4000d0,VuPrg32End,second
++main,0x4007e0,VuPrg30CodeEnd,ours
++main,0x4007e0,VuPrg30Start,second
++main,0x4007f0,VuPrg30End,ours
++main,0x401580,VuPrg04Code,ours
++main,0x402760,VuPrg04CodeEnd,ours
++main,0x402760,VuPrg04Start,second
++main,0x402770,VuPrg04End,ours
++main,0x402770,VuPrg16Code,second
++main,0x403ba0,VuPrg16CodeEnd,ours
++main,0x403ba0,VuPrg16Start,second
++main,0x403bb0,VuPrg14Code,ours
++main,0x403bb0,VuPrg16End,second
++main,0x403f40,VuPrg14CodeEnd,ours
++main,0x403f40,VuPrg14Start,second
++main,0x403f50,VuPrg14End,ours
++main,0x405220,VuPrg28Code,ours
++main,0x406480,VuPrg28CodeEnd,ours
++main,0x406480,VuPrg28Start,second
++main,0x406490,VuPrg10Code,ours
++main,0x406490,VuPrg28End,second
++main,0x407690,VuPrg10CodeEnd,ours
++main,0x407690,VuPrg10Start,second
++main,0x4076a0,VuPrg10End,ours
++main,0x4076a0,VuPrg24Code,second
++main,0x4088b0,VuPrg24CodeEnd,ours
++main,0x4088b0,VuPrg24Start,second
++main,0x4088c0,VuPrg24End,ours
++main,0x4088c0,VuPrg34Code,second
++main,0x409d40,VuPrg34CodeEnd,ours
++main,0x409d40,VuPrg34Start,second
++main,0x409d50,VuPrg34End,ours
++main,0x40a0c0,VuPrg18Code,ours
++main,0x40a3d0,VuPrg18CodeEnd,ours
++main,0x40a3d0,VuPrg18Start,second
++main,0x40a3e0,VuPrg18End,ours
++main,0x4a5d80,VuPrgTbl,static
+ main,0x4a6900,CamClipMtx,ours
+ main,0x4a6940,ScreenMtx,ours
+diff --git a/configure.py b/configure.py
+index 12337fd6..8bbd898d 100644
+--- a/configure.py
++++ b/configure.py
+@@ -110,7 +110,8 @@ def write_data(m, u, d):
+ def given_names():
+     """The names of tools/given.py, for assembly and sources of other files; not the static ones that several files have."""
+     several = given.shared('main')
+-    return ['PROVIDE("%s" = 0x%X);' % (n, a) for a, n in sorted(given.names('main').items()) if n not in several]
++    first = [(n, a) for a, n in sorted(given.names('main').items()) if n not in several]
++    return ['PROVIDE("%s" = 0x%X);' % x for x in first + sorted(given.seconds('main').items())]
+ 
+ 
+ def linker_script(m, table, objs, data):
+diff --git a/src/IK.cpp b/src/IK.cpp
+index 91e39afd..c8aba527 100644
+--- a/src/IK.cpp
++++ b/src/IK.cpp
+@@ -50,7 +50,48 @@ extern FOG_COLOR D_003C3D30;
+ inline f32 &testFogNear() { return D_003C3D20; }
+ inline f32 &testFogFar() { return D_003C3D24; }
+ 
+-extern VU_PRG VuPrgTbl[36]; /* two for each program: the code and its start */
++/* Two pieces for each program: the code, and the commands behind it that start it.
++   GUESS: the names; the number is the place in VuPrgTbl */
++#define VU_PRG_CODE(name) extern u128 name##Code[], name##CodeEnd[], name##Start[], name##End[]
++#define VU_PRG_PIECE(start, end) {(u32)start, end - start}
++#define VU_PRG_OF(name) VU_PRG_PIECE(name##Code, name##CodeEnd), VU_PRG_PIECE(name##Start, name##End)
++#define VU_PRG_NONE {0, 0}, {0, 0}
++
++extern "C" {
++VU_PRG_CODE(VuPrg02);
++VU_PRG_CODE(VuPrg04);
++VU_PRG_CODE(VuPrg10);
++VU_PRG_CODE(VuPrg14);
++VU_PRG_CODE(VuPrg16);
++VU_PRG_CODE(VuPrg18);
++VU_PRG_CODE(VuPrg24);
++VU_PRG_CODE(VuPrg26);
++VU_PRG_CODE(VuPrg28);
++VU_PRG_CODE(VuPrg30);
++VU_PRG_CODE(VuPrg32);
++VU_PRG_CODE(VuPrg34);
++}
++
++static VU_PRG VuPrgTbl[] = {
++    VU_PRG_NONE,
++    VU_PRG_OF(VuPrg02),
++    VU_PRG_OF(VuPrg04),
++    VU_PRG_NONE,
++    VU_PRG_NONE,
++    VU_PRG_OF(VuPrg10),
++    VU_PRG_NONE,
++    VU_PRG_OF(VuPrg14),
++    VU_PRG_OF(VuPrg16),
++    VU_PRG_OF(VuPrg18),
++    VU_PRG_NONE,
++    VU_PRG_NONE,
++    VU_PRG_OF(VuPrg24),
++    VU_PRG_OF(VuPrg26),
++    VU_PRG_OF(VuPrg28),
++    VU_PRG_OF(VuPrg30),
++    VU_PRG_OF(VuPrg32),
++    VU_PRG_OF(VuPrg34),
++};
+ 
+ /* the tag that sends one */
+ #define VU_PRG_TAG(no) ((DMA_TAG_REF | VuPrgTbl[no].m_Num) | DMA_ADDR(VuPrgTbl[no].m_Addr))
+@@ -921,7 +962,3 @@ void setMeshTestReg(MESH *pMesh, u64 test, int context) {
+ void setMeshAlphaReg(MESH *pMesh, u64 alpha, int context) {
+     pMesh->m_Gs[context].alpha = alpha;
+ }
+-
+-INCLUDE_ASM(func_00155DC8);
+-
+-INCLUDE_ASM(func_001563D0);
+diff --git a/tools/given.py b/tools/given.py
+index 5f7f5fb7..e577af61 100644
+--- a/tools/given.py
++++ b/tools/given.py
+@@ -14,11 +14,15 @@ The column `from` tells a name of the game from one that this project gave:
+     library   the name in the public library: compiler runtime, Sony, CRI
+     ours      given by this project; the same when the column is empty or missing
+     static    given by this project, a static function or variable of this source file
+-An address has one name and a name one address in an image, over all tables together, and neither may have
++    second    given by this project, one more name for a place that has a name in another line: the end of a piece of data that is
++              the start of the next one, when the code shows that the source had two names (it loads the address twice). For all
++              tools the place has its first name; the linker and the comparison know both
++An address has one name (and `second` ones) and a name one address in an image, over all tables together, and neither may have
+ one in the game already. Everything else is an error that names both places. The one exception: `static` names of different
+ source files may be equal, when no other file uses them.
+ 
+     names(image)     {address: name}
++    seconds(image)   {name: address} of the `second` ones
+     shared(image)    the names that several source files have, each for itself
+     digest(image)    hash of them, for the keys of tools/store.py
+     table_of(src)    the table for the names of a source file
+@@ -37,7 +41,7 @@ import sys
+ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ COMMON, FOLDER = "config/symbols.csv", "config/symbols"
+ HEAD = ["image", "addr", "name", "from"]
+-OF_THE_GAME, OURS = ("types", "module", "library"), ("ours", "static")
++OF_THE_GAME, OURS = ("types", "module", "library"), ("ours", "static", "second")
+ ADDRESS = re.compile(r"0x[0-9A-Fa-f]{1,8}$")
+ NAME = re.compile(r"[\w$.]+$")
+ MADE_UP = re.compile(r"(?:func|D)_([0-9A-F]{8})(?![0-9A-Za-z])")      # what our tools call a place without a name
+@@ -120,8 +124,17 @@ def clashes(given, game):
+     for g in game:
+         at.setdefault((g.image, g.addr), g)
+         called.setdefault((g.image, g.name), g)
++    for g in given:                                     # the first names, whatever order the lines have
++        if g.how != "second":
++            at.setdefault((g.image, g.addr), g)
+     for g in given:
+-        a, b = at.setdefault((g.image, g.addr), g), called.setdefault((g.image, g.name), g)
++        a, b = at.get((g.image, g.addr)), called.setdefault((g.image, g.name), g)
++        if g.how == "second":
++            if a is None:
++                out.append("%s:0x%x has no first name for the second one %s in %s" % (g.image, g.addr, g.name, g.where))
++            if b is not g:
++                out.append("%s: %s stands in %s and in %s" % (g.image, g.name, b.where, g.where))
++            continue
+         if a is not g and a.name == g.name:
+             out.append("%s:0x%x has the name %s twice: %s and %s" % (g.image, g.addr, g.name, a.where, g.where))
+             continue
+@@ -144,7 +157,8 @@ def every(root=ROOT):
+     stop(bad + clashes(rows, of_the_game(root) if rows else []))
+     out = {}
+     for g in rows:
+-        out.setdefault(g.image, {})[g.addr] = g.name
++        if g.how != "second":
++            out.setdefault(g.image, {})[g.addr] = g.name
+     return out
+ 
+ 
+@@ -152,6 +166,11 @@ def names(image, root=ROOT):
+     return every(root).get(image, {})
+ 
+ 
++def seconds(image, root=ROOT):
++    every(root)                                         # stops when the tables contradict each other
++    return {g.name: g.addr for g in read(root)[0] if g.image == image and g.how == "second"}
++
++
+ def shared(image, root=ROOT):
+     n = collections.Counter(names(image, root).values())
+     return {x for x in n if n[x] > 1}
+@@ -197,7 +216,8 @@ def check(load, images):
+             continue
+         m = load(n)
+         game += [Given(n, s.addr, s.name, "the game's symbol table") for s in m.symbols if s.name and s.addr and s.kind in ("global", "weak")]
+-        bad += ["%s: %s has nothing at 0x%x" % (g.where, n, g.addr) for g in mine if not m.section(g.addr)]
++        bad += ["%s: %s has nothing at 0x%x" % (g.where, n, g.addr) for g in mine
++                if not m.section(g.addr) and not m.section(g.addr - 1)]                          # the end of a section may have a name
+         bad += outside(m, mine)
+     stop(bad + clashes(rows, game))
+     return len(rows)
+diff --git a/tools/objcmp.py b/tools/objcmp.py
+index f481cdd5..fade5663 100644
+--- a/tools/objcmp.py
++++ b/tools/objcmp.py
+@@ -253,6 +253,7 @@ def project_names():
+                         _NAMES[r["image"]].append((int(r["addr"], 0), r["name"]))
+         for image, rows in given.every().items():
+             _NAMES[image] += rows.items()
++            _NAMES[image] += [(a, n) for n, a in given.seconds(image).items()]      # behind the first names
+     return _NAMES
+ 
+ 
+diff --git a/tools/selftest.py b/tools/selftest.py
+index 187b7e7a..def1da44 100644
+--- a/tools/selftest.py
++++ b/tools/selftest.py
+@@ -866,6 +866,9 @@ def given_names():
+             ("a name that the game has", {one: "main,0x200,Known__Fv\n"}, (game, one + ":2", "two addresses")),
+             ("an address that has a name in the game", {one: "main,0x100,a\n"}, (game, one + ":2", "two names")),
+             ("a name made of another address", {one: "main,0x200,func_00000300__Fv\n"}, (one + ":2", "another address")),
++            ("a second name", {one: "main,0x200,a,ours\nmain,0x200,a2,second\nmain,0x300,b,ours\n", two: "main,0x400,c\n", mod: "m,0x200,a\nn,0x200,a\n"}, ()),
++            ("a second name without a first one", {one: "main,0x200,b,second\n"}, (one + ":2", "no first name")),
++            ("a second name with two addresses", {one: "main,0x200,a,ours\nmain,0x300,b,ours\nmain,0x300,a,second\n"}, (one + ":2", one + ":4")),
+             ("a line that is none", {one: "main,200,a\n"}, (one + ":2", "not a line"))):
+         shutil.rmtree(os.path.join(root, "config", "symbols"), ignore_errors=True)
+         put(root, given.COMMON, head)
