@@ -1,5 +1,9 @@
-/* 82.94%, 1741 instructions for 1722: the text of Trans with getSmoothPoint; the colour is made before FRAME_1. Here `li 96; madd` in the loop is right.
-   Open: registers of the loop and the places behind it, the same cause as in Trans__8espStrip.cpp (its head has the calculation): do Trans first and carry it over. Include as there. */
+/* 85.35%, 1741 instructions for 1722 (82.94% before): the text of Trans with getSmoothPoint; the colour is made before FRAME_1. Here `li 96; madd` in the loop is right.
+   DisplayTop(), DisplayH() by reference and `margin` as in Trans__8espStrip.cpp (its head has the calculation and what is left; include as there): 1024, DISPLAY_TOP and DISPLAY_H now leave the loop as in the game,
+   96, 13 and 5 stay, also right: the loop has 282 and 283 instructions in the second run, more than 256.
+   Open: registers of the loop and the places behind it. `do { } while (0)` around the end of a corner: 84.54%, no. */
+inline int &DisplayTop() { return DISPLAY_TOP; } /* belongs into display.h, beside DisplayH() */
+
 void espStrip::TransSmooth() {
     f32 rate = getFadeRate();
     if (m_StripFlag & STRIP_COLORS) {
@@ -145,7 +149,8 @@ void espStrip::TransSmooth() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                int margin = 0x400;
+                if (x < margin - DisplayW() / 2 || x > DisplayW() - DisplayW() / 2 + 0x800 + margin || y < DisplayTop() - margin || y > DisplayTop() + DisplayH() + margin) {
                     outFlag |= 1;
                 }
             }
@@ -172,7 +177,8 @@ void espStrip::TransSmooth() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                int margin = 0x400;
+                if (x < margin - DisplayW() / 2 || x > DisplayW() - DisplayW() / 2 + 0x800 + margin || y < DisplayTop() - margin || y > DisplayTop() + DisplayH() + margin) {
                     outFlag |= 1;
                 }
             }
@@ -360,7 +366,8 @@ void espStrip::TransSmooth() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                int margin = 0x400;
+                if (x < margin - DisplayW() / 2 || x > DisplayW() - DisplayW() / 2 + 0x800 + margin || y < DisplayTop() - margin || y > DisplayTop() + DisplayH() + margin) {
                     outFlag |= 1;
                 }
             }
@@ -387,7 +394,8 @@ void espStrip::TransSmooth() {
             } else {
                 int x = place[0] >> 4;
                 int y = place[1] >> 4;
-                if (x < 0x400 - DISPLAY_W / 2 || x > DISPLAY_W - DISPLAY_W / 2 + 0xC00 || y < DISPLAY_TOP - 0x400 || y > DISPLAY_TOP + DISPLAY_H + 0x400) {
+                int margin = 0x400;
+                if (x < margin - DisplayW() / 2 || x > DisplayW() - DisplayW() / 2 + 0x800 + margin || y < DisplayTop() - margin || y > DisplayTop() + DisplayH() + margin) {
                     outFlag |= 1;
                 }
             }
