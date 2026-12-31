@@ -164,7 +164,110 @@ void cMcBoot::fileCheck() {
     }
 }
 
-INCLUDE_ASM(fileLoad__7cMcBoot);
+void cMcBoot::fileLoad() {
+    int ret;
+
+    switch (m_SubStep) {
+    case 0:
+    next: {
+            unsigned long end = 1;
+            for (;;) {
+                if (m_LoadNo >= FILE_NUM) {
+                    omakeStatusSet();
+                    if (isFile(-1)) {
+                        bitOn(Sys.m_Flag584, cSys::FLAG584_MC_FILE);
+                        if (!m_IsFree) {
+                            setError(ERROR_FULL_FILE);
+                            return;
+                        }
+                        m_IsEnd = end;
+                    } else {
+                        if (!m_IsFree) {
+                            setError(ERROR_FULL);
+                            return;
+                        }
+                        m_IsEnd = end;
+                    }
+                    return;
+                }
+                if (isFile(m_LoadNo) == true) {
+                    break;
+                }
+                m_LoadNo++;
+            }
+        }
+        McPort.SetDirName(m_LoadNo);
+        ret = McPort.ReadOpen(McPort.m_DirName, false);
+        if (!ASyncCommandCheck(ret)) {
+            setStep(STEP_ERROR);
+            return;
+        }
+        m_SubStep = 1;
+        break;
+    case 1:
+        if (McPort.CheckCommand(&ret) == true) {
+            switch (McBoot.ReadOpenCheck(ret)) {
+            case CHECK_OK:
+                m_Fd = ret;
+                ret = McPort.ReadFile(m_Fd, GetInfoDataAddr(m_LoadNo), INFO_SIZE, false);
+                if (!ASyncCommandCheck(ret)) {
+                    setStep(STEP_ERROR);
+                    return;
+                }
+                m_SubStep = 2;
+                break;
+            case CHECK_NO_FILE:
+                m_IsFile.off(m_LoadNo);
+                goto next;
+            case CHECK_NO_FORMAT:
+                setStep(STEP_SLOT_CHECK);
+                break;
+            default:
+                setStep(STEP_ERROR);
+                break;
+            }
+        }
+        break;
+    case 2:
+        if (McPort.CheckCommand(&ret) == true) {
+            switch (McBoot.ReadFileCheck(ret)) {
+            case CHECK_OK:
+                ret = McPort.FileClose(m_Fd, false);
+                if (!ASyncCommandCheck(ret)) {
+                    setStep(STEP_ERROR);
+                    return;
+                }
+                m_SubStep = 3;
+                break;
+            case CHECK_NO_FORMAT:
+                setStep(STEP_SLOT_CHECK);
+                break;
+            default:
+                setStep(STEP_ERROR);
+                break;
+            }
+        }
+        break;
+    case 3:
+        if (McPort.CheckCommand(&ret) == true) {
+            switch (ReadFileCloseCheck(ret)) {
+            case CHECK_OK:
+                if (GetInfoDataAddr(m_LoadNo)->m_Version != 0.1f) {
+                    m_IsFile.off(m_LoadNo);
+                }
+                m_LoadNo++;
+                goto next;
+            case CHECK_NO_FORMAT:
+                setStep(STEP_SLOT_CHECK);
+                break;
+            default:
+                setStep(STEP_ERROR);
+                break;
+            }
+        }
+        break;
+    }
+}
 
 void cMcBoot::errorProc() {
     switch (m_SubStep) {

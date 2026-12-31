@@ -107,6 +107,49 @@ void cEventFilter::copyFromOrigin(cEventSeqFilter *pSeq) {
     pSeq->m_Filter = m_Origin.m_Filter;
 }
 
-INCLUDE_ASM(ClutColorSetWorkInterpolate__FP19CLUT_COLOR_SET_WORKPC19CLUT_COLOR_SET_WORKT1f);
+void ClutColorSetWorkInterpolate(CLUT_COLOR_SET_WORK *pWork, const CLUT_COLOR_SET_WORK *pFrom, const CLUT_COLOR_SET_WORK *pTo, f32 rate) {
+    if (pTo == 0 || rate == 0.0f) {
+        *pWork = *pFrom;
+        return;
+    }
+    if (rate == 1.0f) {
+        *pWork = *pTo;
+        return;
+    }
+    if (pFrom->m_ColorNum != pTo->m_ColorNum || pFrom->m_AlphaNum != pTo->m_AlphaNum) {
+        *pWork = *pFrom;
+        return;
+    }
+
+    f32 rest = 1.0f - rate;
+
+    *pWork = *pFrom;
+    // Separate indices preserve the retail compiler's pointer setup order.
+    int target = 0, color = 0;
+    for (int i = 0; i < pFrom->m_ColorNum; target++, color++, i++) {
+        const u16 &fromPos = pFrom->m_ColorPos[i];
+        CLUT_COLOR_SET_WORK::COLOR &out = pWork->m_Color[i];
+        const CLUT_COLOR_SET_WORK::COLOR *pA = &pFrom->m_Color[color];
+        const CLUT_COLOR_SET_WORK::COLOR *pB = &pTo->m_Color[color];
+        f32 r0 = pA->c.r;
+        f32 g0 = pA->c.g;
+        f32 b0 = pA->c.b;
+        f32 r1 = pB->c.r;
+        f32 g1 = pB->c.g;
+        f32 b1 = pB->c.b;
+        out.rgba = (u8)(r0 * rest + r1 * rate) | ((u8)(g0 * rest + g1 * rate) << 8) | ((u8)(b0 * rest + b1 * rate) << 16);
+        pWork->m_ColorPos[i] = (int)EventInterpolateFloat(fromPos, pTo->m_ColorPos[target], rate);
+    }
+    pWork->m_ColorPos[pFrom->m_ColorNum - 1] = CLUT_COLOR_SET_WORK::POS_LAST;
+    for (int i = 0; i < pFrom->m_AlphaNum; i++) {
+        const CLUT_COLOR_SET_WORK::COLOR *pA = &pFrom->m_Alpha[i];
+        const CLUT_COLOR_SET_WORK::COLOR *pB = &pTo->m_Alpha[i];
+        u8 a0 = (pA->rgba >> 24);
+        u8 a1 = (pB->rgba >> 24);
+        pWork->m_Alpha[i].rgba = (u32)(int)(a0 * rest + a1 * rate) << 24;
+        pWork->m_AlphaPos[i] = (int)EventInterpolateFloat(pFrom->m_AlphaPos[i], rest + pTo->m_AlphaPos[i], rate);
+    }
+    pWork->m_AlphaPos[pFrom->m_AlphaNum - 1] = CLUT_COLOR_SET_WORK::POS_LAST;
+}
 
 cEventFilter EventFilter;

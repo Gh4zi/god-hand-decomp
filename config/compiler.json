@@ -197,6 +197,7 @@
     "src/sde_afs.cpp": {"add": "-g0 -fstatic-dtors -fno-byte-bool"},
     "src/sde_acx.cpp": {"add": "-g0 -fstatic-dtors -fno-byte-bool"},
     "src/sde_dir.cpp": {"add": "-g0 -fstatic-dtors -fno-byte-bool"},
-    "src/sde_str.cpp": {"add": "-g0 -fstatic-dtors -fno-byte-bool"}
+    "src/sde_str.cpp": {"add": "-g0 -fstatic-dtors -fno-byte-bool"},
+    "src/modules/r305.cpp": {"add": "-mvu0-use-vf0-vf15"}
   }
 }
