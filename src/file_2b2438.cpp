@@ -237,7 +237,15 @@ int MessScript::startCut() {
     return Event.getCutNo() < m_StartCut;
 }
 
-INCLUDE_ASM(waitCutFrame__10MessScript);
+int MessScript::waitCutFrame() {
+    if (!(Sys.m_Flag5e4[0] & 0x20000000)) {
+        return CODE_NEXT;
+    }
+    if (Event.getCutFrame() >= m_pScript[1]) {
+        return CODE_NEXT;
+    }
+    return CODE_WAIT;
+}
 
 int MessScript::startWaitKey() {
     m_KeyMode = 1;
@@ -458,7 +466,24 @@ void MessScript::readLetter() {
     }
 }
 
-INCLUDE_ASM(playVoice__10MessScript);
+/* GUESS: the name; the last voice gets the number, the others move up */
+inline void pushVoice(MessScript *mess, int no) {
+    for (u32 i = 0; i < MessScript::VOICE_NUM - 1; i++) {
+        mess->m_VoiceQueue[i] = mess->m_VoiceQueue[i + 1];
+    }
+    mess->m_VoiceQueue[MessScript::VOICE_NUM - 1] = no;
+}
+
+void MessScript::playVoice() {
+    cObj *obj = NULL;
+    int id = m_VoiceId;
+    if (field_0x70 == 0) {
+        obj = m_pObj;
+    }
+    playSe(id, 0, obj);
+    pushVoice(this, 0);
+    m_Flag &= ~FLAG_SPEAK;
+}
 
 INCLUDE_ASM(runCode__10MessScript);
 
@@ -573,7 +598,28 @@ int MessScript::codeEffect() {
     return CODE_NEXT;
 }
 
-INCLUDE_ASM(codeBgm__10MessScript);
+int MessScript::codeBgm() {
+    int no = m_pScript[1];
+    Snd.BgmEventStart((eBgmReqNo)no, 0, 0);
+    switch (no) {
+    case 6:
+        m_Wait = 30;
+        break;
+    case 11:
+        m_Wait = 30;
+        break;
+    case 46:
+        m_Wait = 30;
+        break;
+    case 47:
+        m_Wait = 30;
+        break;
+    default:
+        m_Wait = 30;
+        break;
+    }
+    return CODE_NEXT;
+}
 
 INCLUDE_ASM(moveWaitKey__10MessScript);
 

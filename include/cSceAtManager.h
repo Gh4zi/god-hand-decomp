@@ -24,7 +24,8 @@ enum eSceAt_id {
     SCE_AT_10,
     SCE_AT_FALL,   /* the player fell down: hurt and put back at a place */
     SCE_AT_12,     /* a circle in r700 */
-    SCE_AT_13      /* in r608 */
+    SCE_AT_13,     /* in r608 */
+    SCE_AT_NUM
 };
 
 /* bits */

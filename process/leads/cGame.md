@@ -8,6 +8,8 @@
 - Open: 7 functions, drafts with what is missing in `process/parked/cGame/`; `gameLoop`, `systemInit`, `roomExit` are close. `PathFinding.h`: `getLine`, `getPoint` test with `andi 0xff` there.
 - Unused literals in front of the first function: "%d", "*", "%c"; "PATHCHECK" behind `roomExit` (removed functions).
 
+- The drafts need more `#include`s now: cGame.cpp lacks the headers of `NowLoading`, `cVram_work`, `GP_INFO`, `cSkillListManager`, `g_E3`; not repaired yet.
+
 # Next files of the part, not begun
 - `cHeatSys` begins at 0x2a98a8 (0x2a9498 is `cHeap`). `cDoor` 0x1ffe00: 0x1ffe00 `systemInit` and 0x1ffe08 `roomInit` do nothing. `JukeBox` 0x1f5a58: from 0x1f6cf8 on it is `CasinoWork`; `CasinoWork` has at 0x18 an entry of 0x28 bytes (its number first) for the battle that was chosen.
 - `JukeBox` is written (`DispBgm` parked). `cOtTag` (`process/leads/cOtTag.md`): not begun; its `.bss` begins at `g_ActBtn` 0x568288 or 0x568280, which `config/sections.csv` still counts to `tty`.

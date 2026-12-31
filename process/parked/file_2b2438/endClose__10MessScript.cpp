@@ -1,5 +1,6 @@
-/* 90.00% with flagTest(), 40 of 39 instructions (one copy too many); this form 84.62%. Stuck: the game tests the bit in the value from before `m_Flag &= ~FLAG_OPEN`.
-   Tried: flagTest(), bitTest(). Next: an inline function that clears a flag, or the test of FLAG_CLOSE through a getter. */
+/* 94.87% with `if (m_Flag & FLAG_CLOSE)`, 38 of 39 instructions: only `dsrl v0, v0, 6; andi 1` is `andi 0x40` in ours. With flagTest() 40 of 39 (one copy too many).
+   Tried: flagTest() with a reference, a value, an int; its result in a bool, u8 or int; `== true`; the old value of m_Flag in a local.
+   Next: a FLAG_CLOSE test that is an inline function of MessScript with other users in this file. */
 void MessScript::endClose() {
     m_Flag &= ~FLAG_OPEN;
     if (bitTest(m_Flag, 6)) {
