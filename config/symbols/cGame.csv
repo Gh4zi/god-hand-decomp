@@ -7,7 +7,7 @@ main,0x2a5b00,init__5cGame,ours
 main,0x2a5b18,gameInit__5cGame,ours
 main,0x2a5bb8,systemInit__5cGame,ours
 main,0x2a5d40,stageInit__5cGame,ours
-main,0x2a5d80,allocObj__5cGame,ours
+main,0x2a5d80,allocObj__5cGameUs,ours
 main,0x2a5ec0,roomInit__5cGame,ours
 main,0x2a67d0,roomExit__5cGame,ours
 main,0x2a6c78,clearWork__5cGame,ours
@@ -18,5 +18,5 @@ main,0x2a71b0,searchEnvData__Fv,ours
 main,0x2a71f0,releaseAll__t8cManager1Z14cCollisionUnit,ours
 main,0x2a7280,free__t8cManager1Z14cCollisionUnit,ours
 main,0x2a72c8,__static_initialization_and_destruction_0$cGame,static
-main,0x2a7308,__11cOmSetParam,ours
+main,0x2a7308,clear__11cOmSetParam,ours
 main,0x2a7318,_GLOBAL_$I$src_cGame.cpp,static

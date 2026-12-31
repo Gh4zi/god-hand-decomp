@@ -35,6 +35,7 @@ enum {
 
 extern u32 *PlFile[PL_FILE_NUM];
 extern const PL_FILE_TBL *PlFileTbl;
+extern int FrameTime; /* GUESS: the name; how long the last frame took */
 
 void SetEventFrame(int frame);
 void loadPlayer(eObjId id);

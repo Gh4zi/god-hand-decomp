@@ -1,16 +1,6 @@
-/* roomInit__5cGame: 84%, complete; the loop over PlFileTbl reads the pointer once in each turn (a local pointer to the entry), the loads of the head of the room come first */
-/* GUESS: the names of the types and variables; the files that are always there for the player */
-struct PL_FILE {
-    int m_Id; /* 0x0 eObjId, 0xFFFF: the end */
-    int m_No; /* 0x4 of the place in PlFile */
-};
-extern PL_FILE *PlFileTbl;
-extern void *PlFile[];
-
-extern int FrameTime; /* GUESS: the name; how long the last frame took */
-extern int D_005CAFF4;
-extern cSkillListManager SkillListManager;
-
+/* roomInit__5cGame: 99.2%, complete. Only `li 2` (m_FrameRate) and `li 4` (m_Step) have $v0 and $v1 the other way round, and with it their order.
+   Excluded: every order of the three statements, m_Step at any place of the last blocks (99.6% before Message->roomInit, but the store is early then), setters by value and by reference,
+   local variables, the forms of the test behind it; permute.py, 5 minutes. Next: a second use of the 2 (a member in the space at 0x56A), which would give it the first register. */
 void cGame::roomInit() {
     memset(Sys.m_StopFlag, 0, sizeof(Sys.m_StopFlag));
     memset(&Sys.m_StopFlag2, 0, sizeof(Sys.m_StopFlag2));
@@ -27,8 +17,10 @@ void cGame::roomInit() {
         }
         g_DataManager.setData(OBJ_ID_PL00, PlFile[0]);
         g_DataManager.setData(OBJ_ID_PL01, PlFile[1]);
-        for (int i = 0; PlFileTbl[i].m_Id != 0xFFFF; i++) {
-            g_DataManager.setData((eObjId)PlFileTbl[i].m_Id, PlFile[PlFileTbl[i].m_No]);
+        const PL_FILE_TBL *pTbl = PlFileTbl;
+        for (int i = 1; pTbl->m_Id != OBJ_ID_NONE; i++) {
+            g_DataManager.setData(pTbl->m_Id, PlFile[pTbl->m_No]);
+            pTbl = &PlFileTbl[i];
         }
         bitOn(&Sys.m_Flag584, 7);
     }
@@ -38,6 +30,7 @@ void cGame::roomInit() {
     u8 costume = CoreSave.getCostumeNo();
     if (costume != CoreSave.getCostumeNoOld() || bitCk(&Sys.m_Flag584, 55) || flagTest(Sys.m_Flag584, 6)) {
         switch (costume) {
+        default:
         case 0:
             loadPlayer((eObjId)0x100);
             break;
@@ -65,8 +58,8 @@ void cGame::roomInit() {
         }
         CoreSave.initCostumeNo(costume);
     }
-    Sys.m_pHair = 0;
     Sys.m_pPlayer = 0;
+    Sys.m_pHair = 0;
     WorldTime.roomInit();
     g_Sce->setRoom();
     pCamWork->init();
@@ -79,9 +72,8 @@ void cGame::roomInit() {
     InitEmitterWork();
     clearWork();
     RoomHeap.clear();
-    cStageData *pStage; /* GUESS: it never gets a value, and the function does not use it */
-    pStage->load(Sys.m_RoomNo);
-    allocObj();
+    loadRoomFile();
+    allocObj(Sys.m_RoomNo);
     RelSys.loadRoom(Sys.m_RoomNo);
     g_Sce->roomLoad();
     Snd.InitRoom();
@@ -104,7 +96,7 @@ void cGame::roomInit() {
     Sys.m_Unknown5D4 = 20;
     cVram_work.loadStatic((void *)(Sys.m_pRoomHead[4] + (u32)Sys.m_pRoomHead), 1);
     SubScr->clearHistory();
-    func_00299860(&cFilter_tag);
+    cFilter_tag.func_00299860();
     Font->roomInit();
     Message->roomInit();
     g_SceAt.roomInit();
@@ -126,7 +118,7 @@ void cGame::roomInit() {
         cOmSetParam omSet;
         omSet.setOmData(SearchData(Sys.m_pRoomData, "OMS", 0));
     }
-    CamManager.m_Area.SetData((u32)SearchData(Sys.m_pRoomData, "ACD", 0));
+    CamManager.setAreaData((u32)SearchData(Sys.m_pRoomData, "ACD", 0));
     g_Sce->roomInit();
     m_Path.init();
     if (!bitCk(Sys.m_Flag58c, 115)) {
@@ -143,7 +135,7 @@ void cGame::roomInit() {
     World_light_work.Light_curent_set(0);
     Snd.ChangeRoomBgm();
     m_NoSubScrTime = 15;
-    if (Sys.m_RoomNo == 0x20) {
+    if (Sys.m_RoomNo != 0x20) {
         Getplayer()->m_MutekiTime = 30.0f;
     }
     if (bitCk(Sys.m_Flag58c, cSys::FLAG58C_E3) && bitCk(&Sys.m_Flag584, 9)) {
@@ -153,7 +145,7 @@ void cGame::roomInit() {
     bitOff(&Sys.m_Flag584, 6);
     bitOff(&Sys.m_Flag584, 26);
     bitOff(&Sys.m_Flag584, 1);
-    bitOff(&Sys.m_Flag584, 24);
     bitOff(&Sys.m_Flag584, 55);
+    bitOff(&Sys.m_Flag584, 24);
     bitOff(&Sys.m_StopFlag2, 25);
 }

@@ -38,7 +38,7 @@ public:
     void gameInit();
     void systemInit();
     void stageInit();
-    void allocObj(); /* the memory for the objects of the room */
+    void allocObj(u16 roomNo); /* the memory for the objects of the room */
     void roomInit();
     void gameLoop();
     void roomExit();
@@ -49,6 +49,7 @@ public:
     void waitPad();  /* as long as the controller is not connected */
     void checkPath(); /* closes the ways that something stands in */
     u16 getContinueNum() const { return m_ContinueNum; } /* GUESS: the name */
+    bool canOpenSubScr() const { return m_NoSubScrTime == 0; } /* GUESS: the name */
     PathFinding *getPath() { return &m_Path; } /* GUESS: the name */
 
     u8 m_Step;             /* 0x000 STEP_... */

@@ -5,10 +5,12 @@
 - `roomInit` and `roomExit` need `cSubScr` (`init`, `clearHistory`, `finish`) and `classCFILTER_TAG::initialize` from their owner (lane 8).
 - 0x31cc48 (loads the file of the room) is called with the room as second argument and nothing in `$a0`: a method of an object without a value.
 - Sys: 0x5B6 / 0x5BB the last room, 0x5B9 / 0x5BA like room and next room. 0x588 are the bits 32 to 63 of `m_Flag584`.
-- Open: 7 functions, drafts with what is missing in `process/parked/cGame/`; `gameLoop`, `systemInit`, `roomExit` are close. `PathFinding.h`: `getLine`, `getPoint` test with `andi 0xff` there.
+- Open: `roomInit` (99.2%, two registers) and `waitPad` (the end of its loop), `process/parked/cGame/`. `cGame.cpp` has all headers now.
+- `cOmSetParam() { clear(); }` with `clear()` written behind it in the class: the call stays, `clear` stands once in the text (`cCollisionUserData::Entry` is the same).
+- The four corners of the dark picture are written out in `waitDisc` and `waitPad`: `a = b = 0.0f` in an inline function gives `sw $zero`, written in place `mtc1 $zero`.
+- `Move` and the times: `file_30eee8.h`; `Trans`: `cSubScr.h`.
 - Unused literals in front of the first function: "%d", "*", "%c"; "PATHCHECK" behind `roomExit` (removed functions).
 
-- The drafts need more `#include`s now: cGame.cpp lacks the headers of `NowLoading`, `cVram_work`, `GP_INFO`, `cSkillListManager`, `g_E3`; not repaired yet.
 
 # Next files of the part, not begun
 - `cHeatSys` begins at 0x2a98a8 (0x2a9498 is `cHeap`). `cDoor` 0x1ffe00: 0x1ffe00 `systemInit` and 0x1ffe08 `roomInit` do nothing. `JukeBox` 0x1f5a58: from 0x1f6cf8 on it is `CasinoWork`; `CasinoWork` has at 0x18 an entry of 0x28 bytes (its number first) for the battle that was chosen.

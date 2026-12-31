@@ -152,5 +152,7 @@ extern cSubScr *SubScr;
 
 inline cSubScr *&getSubScr() { return SubScr; } /* GUESS: the name */
 
+void Trans(); /* draws everything */
+
 
 #endif

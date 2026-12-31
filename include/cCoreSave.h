@@ -245,8 +245,8 @@ public:
     int ckClearStage(u16 stage);
     s8 getNextStage(); /* the first one that is not cleared, 1 to 8 */
     void clearClearStage();
-    int getCostumeNo();
-    int getCostumeNoOld();
+    u8 getCostumeNo();
+    u8 getCostumeNoOld();
     void setCostumeNo(u8 no);
     void initCostumeNo(u8 no);
     void setPaper();

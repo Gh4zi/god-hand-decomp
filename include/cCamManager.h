@@ -37,6 +37,7 @@ public:
     u32 isCk_CamClass(u32 mask); /* is a camera of these kinds in use? */
     void moveMotCamera(); /* GUESS: the name; it has its turn before the enemies */
     void move();
+    int setAreaData(u32 data) { return m_Area.SetData(data); } /* GUESS: the name */
     cMotCamera *getMotCamera() { return &m_MotCamera; } /* GUESS: the name */
 
     cPlCamera m_PlCamera;       /* 0x000 */

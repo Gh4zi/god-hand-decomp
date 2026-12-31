@@ -18,7 +18,8 @@ struct OM_SET_FILE {
 
 class cOmSetParam {
 public:
-    cOmSetParam() {
+    cOmSetParam() { clear(); }
+    void clear() {
         m_pSet = 0;
         m_pFile = 0;
     }

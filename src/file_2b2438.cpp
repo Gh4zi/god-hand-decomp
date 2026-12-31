@@ -9,6 +9,7 @@
 #include "espSys.h"
 #include "messScript.h"
 #include "objFind.h"
+#include "range.h"
 #include "stageData.h"
 #include "string.h"
 #include "Sys.h"
@@ -485,7 +486,92 @@ void MessScript::playVoice() {
     m_Flag &= ~FLAG_SPEAK;
 }
 
-INCLUDE_ASM(runCode__10MessScript);
+/* not 0: the text stops here for this frame */
+int MessScript::runCode() {
+    switch (*m_pScript & 0xFF00) {
+    default:
+        return CODE_NEXT;
+    case 0x8000:
+        return codeEnd();
+    case 0x8100:
+        return codeEnd();
+    case 0x8200:
+        return codeEnd();
+    case 0x8300:
+        return codeEnd();
+    case 0x8500:
+        return codeEnd();
+    case 0xA600:
+        return codeEnd();
+    case 0xA700:
+        return codeEnd();
+    case 0x8900:
+        return codeEnd();
+    case 0x9000:
+        return codeEnd();
+    case 0xE700:
+        return codeEnd();
+    case 0xA100:
+        return codeNewPage();
+    case 0xA200:
+        return codeSpeed();
+    case 0xA300:
+        return codeWait();
+    case 0xA400:
+    case 0xA900:
+        return CODE_NEXT;
+    case 0xAA00:
+        return CODE_WAIT;
+    case 0xAB00:
+        return codeStop();
+    case 0xA500:
+        return codeEnd();
+    case 0xD000:
+        return codeSe();
+    case 0xE100:
+        return codeE100();
+    case 0xE000:
+        return codeE000();
+    case 0xE200:
+        return codeE200();
+    case 0xE400:
+        return codeEnd();
+    case 0xE500:
+        return codeEnd();
+    case 0xA800:
+        return codeSelect();
+    case 0xD100:
+        return codeEffect();
+    case 0xD300:
+        return codeD300();
+    case 0xD400:
+        return codeBgm();
+    case 0x8800:
+        return code8800();
+    case 0x8B00:
+        return code8B00();
+    case 0xD500:
+        return codeD500();
+    case 0xAC00:
+        return codeAC00();
+    case 0xD600:
+        return codeD600();
+    case 0xD700:
+        return codeD700();
+    case 0xD800:
+        return codeD800();
+    case 0x8C00:
+        return code8C00();
+    case 0x8E00:
+        return code8E00();
+    case 0x8F00:
+        return code8F00();
+    case 0xDA00:
+        return codeCamera();
+    case 0xE800:
+        return codeWaitCutFrame();
+    }
+}
 
 int MessScript::codeSe() {
     int blk;
@@ -623,9 +709,58 @@ int MessScript::codeBgm() {
 
 INCLUDE_ASM(moveWaitKey__10MessScript);
 
-INCLUDE_ASM(moveSelect__10MessScript);
+void MessScript::moveSelect() {
+    if (bitCk(Sys.m_Flag5e4, 27)) {
+        return;
+    }
+    m_Flag |= FLAG_SELECT;
+    s16 old = m_Select;
+    if (Sys.m_Key.m_Push & ((1UL << 50) | (1UL << 27))) {
+        m_Select--;
+    }
+    if (Sys.m_Key.m_Push & ((1UL << 51) | (1UL << 26))) {
+        m_Select++;
+    }
+    m_Select = m_Select < 0 ? 0 : (m_Select > m_SelectNum - 1 ? m_SelectNum - 1 : m_Select);
+    if (m_Select != old) {
+        playSe(0, 0x15F, NULL);
+    }
+    if (Sys.m_Key.m_Push & 0x10000000) {
+        int answer = m_Select;
+        Message->m_Answer = answer;
+        playSe(0, 0x15E, NULL);
+        m_Flag &= ~FLAG_SKIP;
+        m_Flag &= ~FLAG_SELECT;
+        m_Flag |= FLAG_SELECTED;
+        nextCode(&m_ScriptTime, &m_pScript);
+        setState(STATE_TEXT);
+    }
+}
 
-INCLUDE_ASM(moveSelect2__10MessScript);
+void MessScript::moveSelect2() {
+    m_Flag |= FLAG_SELECT;
+    s16 old = m_Select;
+    if (Sys.m_Key.m_Push & ((1UL << 48) | (1UL << 24))) {
+        m_Select--;
+    }
+    if (Sys.m_Key.m_Push & ((1UL << 49) | (1UL << 25))) {
+        m_Select++;
+    }
+    if (m_Select != old) {
+        playSe(0, 0x15F, NULL);
+    }
+    /* behind the last answer comes the first */
+    m_Select = LOOP_NO(m_Select, 0, m_SelectNum - 1);
+    if (Sys.m_Key.m_Push & 0x10000000) {
+        Message->m_Answer = m_Select;
+        playSe(0, 0x15E, NULL);
+        m_Flag &= ~FLAG_SKIP;
+        m_Flag &= ~FLAG_SELECT;
+        m_Flag |= FLAG_SELECTED;
+        nextCode(&m_ScriptTime, &m_pScript);
+        setState(STATE_TEXT);
+    }
+}
 
 void MessScript::moveClose() {
     switch (m_Step) {

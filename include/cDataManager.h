@@ -88,8 +88,8 @@ public:
     void clear();
     void initHolder() { /* GUESS: the name */
         cDataHolder *pHolder = m_pHolder;
+        int i = m_Num;
         if (pHolder) {
-            int i = m_Num;
             while (i--) {
                 pHolder[i].systemInit();
             }

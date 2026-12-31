@@ -1198,14 +1198,14 @@ void cCoreSave::clearClearStage() {
     }
 }
 
-int cCoreSave::getCostumeNo() {
+u8 cCoreSave::getCostumeNo() {
     if (!m_pSave) {
         return 0;
     }
     return m_pSave->m_CostumeNo;
 }
 
-int cCoreSave::getCostumeNoOld() {
+u8 cCoreSave::getCostumeNoOld() {
     if (!m_pSave) {
         return 0;
     }

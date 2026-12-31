@@ -1,3 +1,4 @@
+#include "file_30eee8.h"
 #include "include_asm.h"
 #include "bit.h"
 #include "cCamManager.h"
@@ -21,18 +22,10 @@
 #include "cWorldTime.h"
 #include "eekernel.h"
 #include "HideModelMgr.h"
+#include "main.h"
 #include "moji.h"
 #include "Sys.h"
 #include "worldLight.h"
-
-/* how long the parts of Move took, with the sign changed. GUESS: the names */
-extern int FrameTime;
-extern int ObjTime;
-extern int CollisionTime;
-extern int MoveTime;
-
-void MoveObj();
-void MoveEffect();
 
 /* everything in the game moves by one frame */
 void Move() {

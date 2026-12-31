@@ -94,6 +94,8 @@ public:
 };
 
 extern cCockpit *Cockpit;
+
+extern "C" void func_00141620(cCockpit *); /* does nothing */
 inline cCockpit *&getCockpit() { return Cockpit; }
 
 #endif

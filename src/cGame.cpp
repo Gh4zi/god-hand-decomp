@@ -1,26 +1,65 @@
 #include "cGame.h"
 #include "include_asm.h"
+#include "bg_mode.h"
+#include "cActionButton.h"
 #include "CasinoWork.h"
 #include "cCamManager.h"
+#include "cCockpit.h"
 #include "cCollisionScroll.h"
+#include "cCollisionSolidManage.h"
 #include "cCollisionUnit.h"
 #include "cCoreSave.h"
 #include "cDamageUnit.h"
+#include "cDataManager.h"
+#include "cDoor.h"
+#include "cDvd.h"
+#include "cE3.h"
 #include "cEmManage.h"
+#include "cEmSetParam.h"
+#include "cEvent.h"
+#include "cFont.h"
 #include "cHeatSys.h"
-#include "cOmSetParam.h"
+#include "cIDManager.h"
+#include "classCFILTER_TAG.h"
+#include "classFADE.h"
+#include "cMessage.h"
+#include "cMovie.h"
+#include "cNowLoading.h"
 #include "cObjBaseArray.h"
-#include "cParts.h"
-#include "cSaveManager.h"
-#include "cScrArray.h"
-#include "cSnd.h"
-#include "cTaskManager.h"
 #include "cObjPtrArrayWrapper.h"
+#include "cOmSetParam.h"
+#include "cPadVib.h"
+#include "cParts.h"
+#include "cPlBase.h"
+#include "cRelSys.h"
+#include "cRoomSave.h"
+#include "cSaveManager.h"
+#include "cSceAtManager.h"
+#include "cScenario.h"
+#include "cScrArray.h"
+#include "cSkillListManager.h"
+#include "cSnd.h"
+#include "cSubScr.h"
+#include "cTaskManager.h"
 #include "cWorldTime.h"
+#include "dbObj.h"
+#include "display.h"
+#include "eekernel.h"
+#include "espEmitter.h"
+#include "espSys.h"
+#include "espWork.h"
+#include "file_30eee8.h"
+#include "gp.h"
+#include "HideModelMgr.h"
+#include "main.h"
 #include "memory.h"
 #include "mesh.h"
+#include "pl00.h"
+#include "scroll_set.h"
 #include "stageData.h"
 #include "Sys.h"
+#include "texture.h"
+#include "worldLight.h"
 
 /* the sizes for the objects of a room; GUESS: the names */
 struct ROOM_HEAP_TBL {
@@ -33,6 +72,9 @@ struct ROOM_HEAP_TBL {
     s16 m_MeshNum;   /* 0x12 */
 };
 
+void searchEnvData();
+
+int D_005CAFF4; /* set to 0 before each Trans, never read */
 cGame Game;
 cCollisionScroll g_CollScr;
 
@@ -90,7 +132,28 @@ void cGame::gameInit() {
     m_PathHeight = 0.5f;
 }
 
-INCLUDE_ASM(systemInit__5cGame);
+void cGame::systemInit() {
+    while (!bitCk(&Sys.m_Flag584, 13)) {
+        GlobalTask.sleep(1);
+    }
+    cVram_work.loadStatic((void *)(Sys.m_pRoomHead[1] + (u32)Sys.m_pRoomHead), 1);
+    cVram_work.loadStatic((void *)(Sys.m_pRoomHead[2] + (u32)Sys.m_pRoomHead), 1);
+    IDSys->pManager = IDManager;
+    IDManager->systemInit(SearchData(Sys.m_pSysData, "IDD", 0));
+    g_SaveManager->systemInit();
+    PadVib.systemInit();
+    Font->systemInit();
+    Message->systemInit();
+    SubScr->init();
+    Event.systemInit();
+    Cockpit->systemInit();
+    Door.systemInit();
+    SaveLoad->systemInit();
+    g_DataManager.systemInit(0);
+    g_EmdManager.systemInit(&RoomHeap);
+    g_SkillList.SetData();
+    m_Step = STEP_STAGE_INIT;
+}
 
 void cGame::stageInit() {
     g_SaveManager->stageClear();
@@ -98,7 +161,7 @@ void cGame::stageInit() {
     m_Step = STEP_ROOM_INIT;
 }
 
-void cGame::allocObj() {
+void cGame::allocObj(u16) {
     ROOM_HEAP_TBL *pTbl = (ROOM_HEAP_TBL *)SearchData(Sys.m_pRoomData, "RHT", 0);
     objArray.init(pTbl->m_ScrNum + pTbl->m_ObjNum);
     scrArray.init(pTbl->m_ScrNum);
@@ -114,9 +177,112 @@ void cGame::allocObj() {
 
 INCLUDE_ASM(roomInit__5cGame);
 
-INCLUDE_ASM(gameLoop__5cGame);
+void cGame::gameLoop() {
+    FrameTime = *T1_COUNT;
+    if (bitCk(Sys.m_Flag58c, cSys::FLAG58C_E3)) {
+        g_E3.move();
+    }
+    checkPath();
+    if ((Sys.m_Key.m_Push & 0x200000) && canOpenSubScr() == true && !bitCk(Sys.m_Flag5e4, 21) && !bitCk(Sys.m_Flag5e4, 14) &&
+        !bitCk(Sys.m_Flag5e4, 25) && !bitCk(Sys.m_StopFlag, 25) && ((pl00 *)Getplayer())->CkSubScreen() == 1) {
+        SubScr->SubScrOn((eSubScrId)0, 0, 0);
+    }
+    if (m_NoSubScrTime != 0) {
+        m_NoSubScrTime--;
+    }
+    Move();
+    D_005CAFF4 = 0;
+    Trans();
+    FrameTime -= *T1_COUNT;
+}
 
-INCLUDE_ASM(roomExit__5cGame);
+void cGame::roomExit() {
+    switch (Game.m_ExitStep) {
+    case 0:
+        NowLoading->executeTask();
+        Game.m_ExitStep++;
+        break;
+    case 1:
+        bitOff(Sys.m_Flag5e4, 25);
+        Set_bg_mode(BG_MODE_COLOR, 0, 0, 0);
+        Fade.kill();
+        Movie.StopAll();
+        EspSys.roomExit();
+        g_Sce->roomExit();
+        if ((CoreSave.m_pSave->m_Flag & 0x4000000) && ((Sys.m_RoomNo >= 0x40 && Sys.m_RoomNo <= 0x42) || Sys.m_RoomNo == 0x4E || Sys.m_RoomNo == 0x4F)) {
+            g_SaveManager->endCasinoBattle();
+        } else if (bitCk(&Sys.m_Flag584, 26)) {
+            g_SaveManager->continueGame();
+        }
+        Event.roomInit();
+        Snd.FadeOutRoom();
+        RelSys.unlinkRoom();
+        execReleaseObj();
+        g_CollScr.clearData();
+        bitOff(Sys.m_Flag58c, 121);
+        CamManager.setPlCamera(0);
+        func_00141620(Cockpit);
+        Cockpit->roomExit();
+        SubScr->finish();
+        g_SceAt.roomExit();
+        IDManager->releaseRoom();
+        Game.m_ExitStep++;
+        break;
+    case 2:
+        execReleaseObj();
+        if (Snd.IsRoomSilent() == true) {
+            Game.m_ExitStep++;
+        } else {
+            g_DataManager.move();
+            g_EmdManager.move();
+        }
+        break;
+    case 3:
+        Game.m_ExitStep++;
+        break;
+    case 4:
+        Game.m_ExitStep++;
+        break;
+    case 5:
+        Dvd.CancelAll();
+        Snd.EndRoom();
+        g_DataManager.clear();
+        g_EmdManager.clear();
+        g_EmdManager.initHolder();
+        releaseObjAll();
+        releasePartsPool();
+        releaseMeshPool();
+        EspHeap.release();
+        g_DmgManage.releaseAll();
+        g_CollisionManager.releaseAll();
+        g_CollisionManager.free();
+        World_light_work.roomExit();
+        Sys.m_Unknown5B6 = Sys.m_RoomNo;
+        u8 old = Sys.m_Unknown5B9;
+        Sys.m_Unknown5B9 = Sys.m_Unknown5BA;
+        Sys.m_Unknown5BB = old;
+        Sys.m_RoomNo = Sys.m_NextRoomNo;
+        if ((CoreSave.m_pSave->m_Flag & 0x4000000) && Sys.m_RoomNo == 0) {
+            setStep(STEP_ROOM_INIT);
+        } else if (Sys.m_RoomNo == 0x20) {
+            bitOn(&Sys.m_Flag584, 15);
+            break;
+        } else if (flagTest(Sys.m_Flag58c[3], 6) && Sys.m_LastStage != Sys.m_Stage && Sys.m_LastStage != 0 && Sys.m_Stage != 0) {
+            setStep(STEP_STAGE_INIT);
+        } else {
+            if (flagTest(CoreSave.m_pSave->field_0xb8c.m_Flag, 0) == true) {
+                m_Step = STEP_STAGE_INIT;
+                bitOff(CoreSave.m_pSave->field_0xb8c.m_Flag, 0);
+            } else {
+                m_Step = STEP_ROOM_INIT;
+            }
+            m_ExitStep = 0;
+            field_0x002 = 0;
+            field_0x003 = 0;
+        }
+        break;
+    }
+}
 
 void cGame::setReleaseActiveHeap(int) {
     g_EmManage.ReleaseEmAll();
@@ -139,18 +305,51 @@ void cGame::clearWork() {
     }
 }
 
-INCLUDE_ASM(waitDisc__5cGame);
+void cGame::waitDisc() {
+    while (Dvd.CheckDisc() == 1) {
+        /* the picture behind gets darker */
+        f32 pos[4][4];
+        GP_INFO info;
+        memset(&info, 0, sizeof(info));
+        info.m_Flag |= GP_INFO::TEST;
+        info.m_Test = SCE_GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, 1);
+        pos[0][0] = pos[1][0] = 0.0f;
+        pos[0][1] = pos[2][1] = 0.0f;
+        pos[2][0] = pos[3][0] = DISPLAY_WF;
+        pos[1][1] = pos[3][1] = DISPLAY_HF;
+        pos[0][2] = pos[1][2] = pos[2][2] = pos[3][2] = 65535.0f;
+        pos[0][3] = pos[1][3] = pos[2][3] = pos[3][3] = 1.0f;
+        Gp_draw_poly4(pos, 0x80000000, 1, &info, OT_TYPE_6, 5);
+        GlobalTask.sleep(1);
+    }
+}
 
 INCLUDE_ASM(waitPad__5cGame);
 
-INCLUDE_ASM(checkPath__5cGame);
+void cGame::checkPath() {
+    if (bitCk(Sys.m_Flag58c, 115)) {
+        return;
+    }
+    if (getPath()->m_LineNum <= 0) {
+        return;
+    }
+    for (int i = 0; i < PATH_CHECK_NUM; i++) {
+        PATH_LINE *pLine = getPath()->getLine(m_PathNo);
+        if (pLine && pLine->m_PointNo[0] != PathFinding::NO_POINT && pLine->m_PointNo[1] != PathFinding::NO_POINT) {
+            PATH_POINT *pPoint0 = getPath()->getPoint(pLine->m_PointNo[0]);
+            PATH_POINT *pPoint1 = getPath()->getPoint(pLine->m_PointNo[1]);
+            if (ChkLine(pPoint0->m_Pos, pPoint1->m_Pos, 0, 0, 1, 0x40, 0, 0, 0, 0, 0, 0, true)) {
+                bitOnTop(&pLine->m_Flag, 0);
+            } else {
+                bitOffTop(&pLine->m_Flag, 0);
+            }
+        }
+        m_PathNo = (m_PathNo + 1) % (u32)getPath()->m_LineNum;
+    }
+}
 
 void searchEnvData() {
     Sys.m_pEnv = SearchData(Sys.m_pRoomData, "ENV", 0);
 }
 
-INCLUDE_ASM(releaseAll__t8cManager1Z14cCollisionUnit);
-
-INCLUDE_ASM(free__t8cManager1Z14cCollisionUnit);
-
-INCLUDE_INLINE(__11cOmSetParam, 12);
+INCLUDE_INLINE(clear__11cOmSetParam, 12);
