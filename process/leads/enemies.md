@@ -761,6 +761,6 @@ address, size in bytes, what is visible
   (`setGotoPlayerSide`, the effect in `setDamageEffect`); the four `m_Rno` stores written out in place of `setRno(..)` when `li v0,1` of the return stands between them, `m_MutekiTime` behind them; a number chosen by a `switch` goes into a local (`f32 z;`) and the vector is filled behind it (0x253048);
   vectors filled by single members, not by `set()`, before `*= mtx` (`ckFrontWall`); `SetEffectParts` returns `int` (0x2557f8: two registers changed places behind the call).
 - A fast loop for one function of `cEm00`: `try.py scratch/h.cpp --image main -f FUNC --variants V.cpp`, where `h.cpp` is the head of `cEm00.cpp` up to the first `/* ----`: 2 s per version in place of 15.
-- Open in `cEm00` now: `setup`, `ckDamage`, 0x249960, 0x252070, 0x268dc8, `offSunglass`.
+- Open in `cEm00` now: `setup`, `ckDamage`, 0x252070, 0x268dc8, `offSunglass`.
 - What decided the large ones (27 December 2026): `Move` a constant condition around ChkHit and all behind it; 0x214de0 `flag |= 0x40;` as a statement; 0x21fd50 the default body first and `case OBJ_ID_OM68:` with the same body again; `ckHitWall` (0x271eb0)
   the full `setRno(this, 1, 3, 2, 1)` in the `if` in place of `m_Rno2 = 2` alone; `createBomb` a test that takes the hand by reference.

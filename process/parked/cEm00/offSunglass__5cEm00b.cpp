@@ -1,5 +1,7 @@
 /* 71.2% (58 for 59). 300.0f is kept in $f20 over getGameLevel(); the original loads it again in the case. Excluded: six orders of the cases and
-   stores, int constant. Next: another way to set the two timers first (a setter that is not inline in the same block). */
+   stores, int constant. Excluded too (31 December 2026): a local `time` stored behind the switch (49 to 58%), a store of the member to itself.
+   Each case written out with its own store: 82.5%, but four instructions too many.
+   Next: another way to set the two timers first (a setter that is not inline in the same block). */
 void cEm00::offSunglass(bool a) {
     if (isKind(OBJ_ID_EM56)) {
         MESH *pMesh = getMeshPtr("z_05");

@@ -10660,7 +10660,12 @@ void pl00::setHandMesh() {
     }
 }
 
-INCLUDE_ASM(checkPlCamera__4pl00);
+void pl00::checkPlCamera() {
+    if (CamManager.isCk_CamClass(cCamManager::CAM_CLASS_PL)) {
+        /* FAKE: a statement without effect; the game keeps the address of the object as if one stood here, which member it names is not known */
+        CamManager.m_PlCamera.m_Mode = CamManager.m_PlCamera.m_Mode;
+    }
+}
 
 int pl00::checkCommand(int a) {
     if (m_PlFlag & PLFLAG_HEAT) {

@@ -3,6 +3,9 @@
       A second store there that stays (`m_RadiusX` again, `m_SideNum = m_ParamB[0]`) turns all three (99.4 to 99.6%, two instructions too many). Excluded: other types of the members, locals, another order, `++`, `?:`, `if`,
       a member set twice to the same constant, the counts worked out from the members in place of the constants.
    With -mvu0-use-vf0-vf15 (31 December 2026) the same 11 rows are left, and the FAKE `int half = div / 2;` behind the loop over k is not needed any more: it only made up for the wrong threshold of the loop pass. Taken out.
+   Read from the dumps (31 December 2026): local-alloc deals the three values out by priority and avoids the register of a direct neighbour. [0] and [1] have equal priority (4 uses, 3 instructions each), so [0]
+      comes first and gets $v0. The game needs [1] first: one more use of it (a copy that combine leaves and the allocator joins) or a longer life of [0]. A store of a member to itself gives nothing here.
+      Next, not run: `field_0x328 = m_ParamB[1] != 0` through an inline function with bool or int, an int local, `if` with a local, and [0] + 1 through a local.
    Found: 2. `k < div`: its test on entry keeps the address of the cVec ($s1) in front of the loop over k.
       3. `(j & 1) * 0.5f` written out in each of the four angles, no local. */
 int esp03::setup(tagEFF_PARAM *pParam) {
