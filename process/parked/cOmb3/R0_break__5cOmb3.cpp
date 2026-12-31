@@ -1,8 +1,12 @@
-/* 98.9%, order at 3 places, all in front of the loop over the pieces: the game loads the address of g_EmManage first and
-   sp+0x10 (the matrix of cScrPiece::move) last, ours the other way round. The same text matches in cOl1a.cpp and nine others,
-   which have 9 or more pieces and SetEffectPos in BREAK_INIT.
-   Excluded: the test in the body with break, i outside of the for, a pointer to the piece, a block around BREAK_INIT.
-   Next: tools/loops.py on this and on cOl1a::R0_break; which text of move() gives the address of the manager before the matrix. */
+/* 98.9%, order at 3 places, all in front of the loop over the pieces. One cause with cOme9, cOmDoor and cOmScrfix::R0_break, in cScrPiece::move() (tools/loops.py):
+   1. the pass "loop" must take `1` (of isActive() == 1) and the high part of g_EmManage out of the loop in its first run. A run takes one out when (64 - 3 * the ones before) * life >= instructions:
+      cOme9 has 60, cOmDoor 63, cOmScrfix 64. So either their life is 2 or more, or move() has 2 (cOme9) to 6 (cOmScrfix) instructions less at that point.
+   2. Proven for `1`: `int on = 1;` at the top of move() and `isActive() == on` gives cOmDoor 99.59% and cOmScrfix 99.44%, cOl1a still matches; then only `lui %hi(g_EmManage)` is late in all four.
+   Not landed: nobody writes that `on`. Open: which text gives both of them a longer life (life counts instructions and block notes between the first and the last use; two equal loads add up).
+   Excluded for g_EmManage: a pointer or reference to it at the top or inside, inline functions by pointer, reference or without a parameter, `rate` in two statements.
+   Excluded for `1`: 1 == isActive(), a local for the result, an early return, isActive() as bool, int, s8, u16, s16, u32, == true, a template or function that compares (80 to 90%).
+   A vector product in a single instruction block instead of two gives cOme9 and cOmb3 a match, but changes cOl1a and leaves cOmScrfix.
+   Excluded before: the test in the body with break, i outside of the for, a pointer to the piece, a block around BREAK_INIT. */
 void cOmb3::R0_break() {
     switch (m_Rno1) {
     case BREAK_INIT:

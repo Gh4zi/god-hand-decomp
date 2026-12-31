@@ -1,5 +1,6 @@
 /* 98.98%, same operations, other order at 8 places: the store of ofs.z must come before the address of rot (`swc1 0x48; addiu t0,sp,0x50`), the store of rot.w in the
-   delay slot of CreateDamageTake. Next idea: rot in its own block or behind the members. */
+   delay slot of CreateDamageTake. Next idea: rot in its own block or behind the members.
+   Excluded: rot behind the damage unit (68%) or in front of ofs (96%), a local for half of the depth, size.z for box.z, / 2.0f, -0.5f times the height, ofs.set(). */
 int cOm59::Initialize() {
     cOmBase::Initialize();
 

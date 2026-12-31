@@ -127,3 +127,5 @@ So ask for each wrong register: does the value live in one block or in the whole
 - **`lui` of address halves alternates between `$v0` and `$v1` (or the other way round) far above the real difference**: these halves were moved in front of a loop, found no register and are made again at each use, with the spare registers in turn.
   One place that needs a second spare register changes all of them. Look at the end of the block first: in `softReset` the order of the last three stores put 20 rows right.
 - The result of a call goes into the register of a parameter (`daddu $t1, $v0`), ours keeps `$v0` -> `no = func(no);` whose variable is still used or set behind the next test (`cScenario::execUpCut`).
+- A product of a temporary object loads y, z, w again through a register and x not: the object came as the returned reference of an inline method (`rot = parentRot.Inverse() * rot`, `Inverse()` returns `*this`).
+- Two equal loads in the wrong order next to `speed *= rate`: write the product out at each use (`(speed * rate) * (speed * rate)`), no changed variable.

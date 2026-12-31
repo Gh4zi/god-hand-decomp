@@ -59,5 +59,6 @@ Its literals, tables and statics stay. So, with a function in the source that th
 - An inline function counts for the first file that has it: if it stands in the text of another unit than expected, that unit includes the header too.
 - `mkrel.py: symbols that the module does not have` = those functions are `static`.
 - **A number at 0x460d00 to 0x460dff** (between the `__ti...`) = a static member of a class (`T X::s_n;` without a value goes into COMMON; `static` and plain globals go into the file's `.bss`).
+- Two constants stand in `.rodata` although the code only has their values, and the virtual table lies behind the file's tables: they are static members of the class (`const f32 cOl0c::ClothMass = 5.0f;`), not `static const` of the file.
 - Static constructor: `memset(element, 0, 8)` and the members of a table element for each entry, the addresses made *behind* the call -> no class with a constructor: a plain `struct` table
   `static T Tbl[] = {{(u32)a, b - a}, {0, 0}}`; the compiler clears each element itself. The same address made twice (end of one piece, start of the next) = two names in the source (`process/leads/IK.md`).

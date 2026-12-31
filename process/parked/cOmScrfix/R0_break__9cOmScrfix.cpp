@@ -1,9 +1,4 @@
-/* 96.11%: the game takes -1000.0f of cScrPiece::move() out of the loop, ours loads it in the loop (tools/loops.py: 64 instructions in the loop,
-   1 to 3 too many for it). With `f32 limit = -1000.0f;` in move() (anywhere in it) this is 98.33% and cOm04::R0_break still matches;
-   then only the order in front of the loop is left: the game has 1, -1000, g_EmManage, sp+0x10, 0, ours sp+0x10, 0, 1. The same order
-   is the miss of cOmb3::R0_break, so one text of move() should give both.
-   Excluded: the body with break, while, a pointer to the piece, &m_Rot.x for Adjust_theta_vec, an early return in move().
-   Next: move() with `limit` on cOmb3 and cOme9; what else in move() is made before the loop. */
+/* 96.11%, 99.44% with an `on` as there. The cause and what is excluded: process/parked/cOmb3/R0_break__5cOmb3.cpp. */
 void cOmScrfix::R0_break() {
     switch (m_Rno1) {
     case BREAK_INIT:

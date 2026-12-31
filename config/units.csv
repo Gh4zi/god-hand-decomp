@@ -224,6 +224,7 @@ start,unit,name_from,start_from,opt,inline,between
 0x1c7d98,cOmThrow,class,names,2,,
 0x1c8f80,cOmTrump,class,block,2,,
 0x1c9140,cOmWeapon,class,block,2,,
+0x1d0c78,literals_42ab60,guess,none,2,,
 0x1d0c78,BlackJack,guess,names,2,,0x1d0c78-0x1d0fd8
 0x1d4d80,BlackJackId,guess,init,2,,
 0x1d6db0,Poker,guess,names,2,,0x1d6db0-0x1d70d0
