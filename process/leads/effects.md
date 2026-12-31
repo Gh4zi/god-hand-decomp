@@ -84,7 +84,7 @@
 - For `Trans` of `espStrip`, found in `esp03::Trans` (66 to 94% with them): a variable that lies on the stack and is only written in one loop is one variable for both loops; an index that the game multiplies in each pass
   (`madd`) is a local set at the top of the body (`u32 p = j * 6 + first;`); `do { } while (0)` around the two TEX0 lines ends a part of the schedule there. Each `getParts()` with its `getWorldTranslation()` written out in both arms.
 - `esp37`: `.rodata` 0x10 bytes short with everything matched = `#include <new>` first.
-- **`espWork.cpp`**: open are `addScreenCopy` (0x2fa620, 1,008 bytes, not begun: `m2c` gives a readable draft; a packet of 0x3C0 bytes, strips of 64 points width), `calcCorner` (98.59%), `TransEsp`, `stepColor`, `detach`
+- **`espWork.cpp`**: open are `addScreenCopy` (matches; macros in `espPacket.h`, which `esp06.cpp` uses too), `calcCorner` (98.59%), `TransEsp`, `stepColor`, `detach`
   (all with a complete text in `process/parked/espWork/`; the three wrong leftovers are not begun).
 - **For the drawing functions of `esp18`, `esp08`, `esp07`, `esp01`** (found in `calcCorner` and `draw`, not carried over yet): `m_Flag` loaded again behind the turning of the pivots = the turning is an inline function;
   1.0f and 0.0f in saved registers during a loop = the argument of an inline function or a local; alpha: `if (m_pObj) { if (!isFlag(FLAG_OWN_ALPHA)) { .. } else { color.a *= rate; } } else { color.a *= rate; }`.
@@ -94,3 +94,6 @@
   first test (`lw` in the slot of its branch). Try the same in the other pictures (`esp07`, `esp08`, `esp18`, `esp31`).
 - `MtxApply(point, mtx.m, origin)` (`mtx.h`) in place of `sceVu0ApplyMatrix`: the address on the stack is made again further below (`calcDepthOffset`: 91% -> match).
 - `addOt(z, packet, unknown, copy, unknown2)`: with `copy` 1 or 2 the picture so far is copied (`addScreenCopy`).
+- **`esp18::Trans` matches.** The places of a texture: `m_Zoom + (f32)(gsToPixel(corner[0][0]) + DISPLAY_W / 2) / DISPLAY_WF ..` with `gsToPixel(x)` = `(x >> 4) - 0x800` as an inline function (91 -> 99.5%); written out, the two constants are joined.
+  `TEX0`: `int tcc = 1; int th = 9;` in front of the packet, `th` used in the first arm, `tcc` in the second one: decides which constants of the register are joined.
+- `calcGs(pos, half)` with `DISPLAY_H / 2` as the argument (`addScreenCopy`) loads the constant behind the address of `DISPLAY_H`; `calcGsY(y)` with the division inside (`esp06`) in front of it.

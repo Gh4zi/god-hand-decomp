@@ -726,6 +726,11 @@ inline void putGsReg(u64 *&p, u64 no, u64 value) {
     p += 2;
 }
 
+/* GUESS: the name; a place of the drawing hardware as a point, counted from the middle of the screen */
+inline int gsToPixel(int pos) {
+    return (pos >> 4) - 0x800;
+}
+
 /* GUESS: the name; a parameter of EST_DATA that is 0 stands for the usual value */
 inline f32 getParamOr(f32 param, f32 usual) {
     if (param == 0.0f) {

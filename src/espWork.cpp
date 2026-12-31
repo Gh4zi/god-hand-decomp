@@ -6,6 +6,7 @@
 #include "cParts.h"
 #include "dbEffErr.h"
 #include "display.h"
+#include "espPacket.h"
 #include "esp01.h"
 #include "esp02.h"
 #include "esp03.h"
@@ -65,7 +66,48 @@ T *createEsp(void *pBuf) {
 
 static espBase *createEsp(int no, eEspId id);
 
-INCLUDE_ASM(addScreenCopy__F7eOtTypeUiUi);
+inline int calcGs(int pos, int half) { return (pos - half) * 16; } /* a place on the screen for the GS */
+
+/* the registers of a sprite in order, four bits for each: PRIM, TEX0, RGBAQ, two times UV and XYZ2 */
+#define COPY_SPRITE_REGS 0x5353160
+
+/* Copies the picture so far to addr, half as large: strips of 64 points. */
+void addScreenCopy(eOtType type, u32 no, u32 addr) {
+    u64 *p = (u64 *)Gp_alloc(0x3C0);
+    if (!p) {
+        return;
+    }
+    u64 *pTop = p;
+    PUT_START(p, 4);
+    PUT_REG(p, SCE_GS_SET_FRAME(addr >> 5, DISPLAY_W / 128, SCE_GS_PSMCT32, 0xFF000000), SCE_GS_FRAME_1);
+    PUT_REG(p, SCE_GS_SET_ZBUF(0xF8, SCE_GS_PSMZ16S, 1), SCE_GS_ZBUF_1);
+    PUT_REG(p, SCE_GS_SET_TEST(0, 0, 0, 0, 0, 0, 1, 1), SCE_GS_TEST_1);
+    PUT_REG(p, SCE_GS_SET_ALPHA(0, 1, 0, 1, 0x80), SCE_GS_ALPHA_1);
+    PUT(p, 0);
+    PUT(p, VIF1_PAIR(VIF1_NOP, VIF1_DIRECT | DISPLAY_W / 64 * 6));
+    int x;
+    int u;
+    for (u = 0, x = 0; u < DISPLAY_W; u += 64, x += 32) {
+        u64 *pSprite = p;
+        p += 10;
+        pSprite[0] = SCE_GIF_SET_TAG(1, 0, 0, 0, SCE_GIF_REGLIST, 7);
+        pSprite[1] = COPY_SPRITE_REGS;
+        pSprite[2] = SCE_GS_PRIM_SPRITE | SCE_GS_PRIM_TME | SCE_GS_PRIM_FST;
+        pSprite[3] = SCE_GS_SET_TEX0(0xE00, 8, SCE_GS_PSMCT32, 9, 9, 1, 0, 0, 0, 0, 0, 1);
+        pSprite[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, PACKET_Q_ONE);
+        pSprite[6] = SCE_GS_SET_XYZ(calcGs((s16)x + 0x800, DISPLAY_W / 2), calcGs(0x800, DISPLAY_H / 2), 0xFFFF);
+        pSprite[8] = SCE_GS_SET_XYZ(calcGs((s16)(x + 32) + 0x800, DISPLAY_W / 2), calcGs((s16)(DISPLAY_H / 2) + 0x800, DISPLAY_H / 2), 0xFFFF);
+        pSprite[5] = SCE_GS_SET_UV((u16)u * 16 + 8, 4);
+        pSprite[7] = SCE_GS_SET_UV((u16)(u + 64) * 16 + 8, (u16)DISPLAY_H * 16 + 4);
+        u64 *pEnd = p;
+        p += 2;
+        pEnd[0] = SCE_GIF_SET_TAG(0, 1, 0, 0, SCE_GIF_REGLIST, 0);
+        pEnd[1] = 0;
+    }
+    PUT_RESTORE(p);
+    *(u16 *)pTop = (((int)p - (int)pTop) >> 4) - 1;
+    OtManager.add(type, no, pTop, 0);
+}
 
 void InitEspWork() {
     memset(g_EspBuf, 0, sizeof(g_EspBuf));
