@@ -5,7 +5,11 @@
    Excluded for the loop over the groups: for, do, while (1), a comparison by value; `no` declared later.
    func_00002C50 is the constructor of the five static vectors here (69 instructions, the game 68): the zeros are `sw $zero` in the game, here one register for all five; the three vectors of CannonGame come behind.
    EventTask, BossControlTask: flagCk is a call in the game: the call must stand in an inline function that is defined before flagCk. VillagerTask 89%.
-   Not written: StateNeutral, result (their meaning can be read from the states in the lead).
+   result matches (442 instructions) with this file. In src/modules/r501.cpp it is not compiled as long as nothing there calls it: it goes in with CannonTask (84%), like setgamecamera, SetView and game.
+   StateNeutral (48.5%, 237 instructions, the game 236): it stands in the class, and cR501 with pRoom in front of CannonGame, else the constants are folded. Left: the game stores the four values of the cannon and
+   then loads m_Pitch again (0x17C); its limits end with bc1tl (the result shares the register of the upper limit), here the value is kept in a register; the 0.25f is loaded behind the two products.
+   Excluded: limit, limit2, clamp, clampTo, min(max()) of range.h in 6 forms; / 128.0f. Next: a form in which the limit reads the member again (a reference to it, or an inline for one axis).
+   CannonPanel: a function that names its parts by constants keeps &m_Panel in a register ($a1 + 0x28, as in the game), m_pWork[no] with a parameter gives the offset from `this`: use the first for setDamage in game() too.
    Move, MoveScroll and UFO::move (compared with the line `void (UFO::*UfoMove)() = &UFO::move;` at the end, here it goes into UFOTask, in the game it is called) match with fpuFraction and fpuRemainder (process/leads/asm_conv_review.md). fpuRemainder is not allowed: Move and MoveScroll stay as they are. UFO::move needs only fpuFraction (fpu.h) and goes in with UFOTask, which calls it. */
 #include <new>
 #include <stl_algobase.h>
