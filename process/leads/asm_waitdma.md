@@ -15,3 +15,9 @@
 2. C++ was tried: **holds**.
 3. A second agent: **open**.
 4. Nothing more inside: **holds** (3 instructions), but nothing is around them either: the whole function is the block. So it fits better into the list of the functions that are as a whole assembly, reported apart, than into the percentage.
+
+## Second review (31 December 2026, a fresh agent that tried to refute it): the block stands, as a whole function
+
+- Own scan for every branch of coprocessor 0: this one place, also none in the libraries. The match is repeated (10 of 10). With the four `nop` written out, with all of it under `.set noreorder`, or as two blocks: the same; without `sync` or without the last `nop` 90%.
+- No C++ around it, and no text `bc0` in the compiler: nothing to refute it with. Condition 1 holds by the instruction only, not by repetition.
+1 **holds in part** (one place), 2 **holds**, 3 **not refuted**, 4 **holds**: `"sync; 0: bc0f 0b; nop"`. It belongs to the functions that are reported apart, not to the helpers.

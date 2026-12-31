@@ -21,3 +21,10 @@ Without the macro: 56.0 and 83.3%, 2 instructions too few.
 3. A second agent: **open**.
 4. Nothing more inside: **holds**. It belongs into `include/eectrl.h`, list `CONTROL` of `tools/check_rules.py`, and `README.md`.
 Found on the way: `TimerReset` is `volatile int` (also in `cMovie.cpp`); `func_002CA690` is called with `&Snd`; `VSyncHandler` reads `VSyncCount` once without use.
+
+## Second review (31 December 2026, a fresh agent that tried to refute it): it stands
+
+- Own scan: 15 `ei` in main, none in a module; in the game's own code only these two, both with `sync` in front. `cc1plus` has neither instruction among its texts.
+- Both matches repeated (25 of 25, 84 of 84; the declaration `void func_002CA690(cSnd *);` has to be added in front of the drafts). One or two `__asm__`, `sync.l`, `"memory"`, an inline function, without `__volatile__`: all match. Only `ei`: 96.0 and 98.8; nothing: 56.0 and 83.3.
+- **The public macro of the console's development kit explains it**: `ExitHandler()`, for the end of an interrupt handler, is exactly `sync` and `ei`. So it is no invention of the game's programmers, and nothing contradicts it.
+1 **holds**, 2 **holds**, 3 **not refuted**, 4 **holds**. Smallest text: `#define ExitHandler() __asm__ __volatile__("sync\n ei")`.

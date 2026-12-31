@@ -47,3 +47,22 @@ Own scan of the open functions of main and of all functions of the 81 modules fo
 | 0x2d7e50 (`CustomIDWork`, 436) | **does not hold** as a whole: compiled, with one block at 0x2d7fa0 (a clip); not looked at closely |
 
 C++ compiled: `Adjust_theta` 5 forms, best 9.5%; `unpackF16` 1 form, 11.8%. The others were not tried: the compiler has no instruction of the vector unit for them.
+
+### Second review (31 December 2026, a fresh agent that tried to refute it)
+
+Own scan of all functions of the game for instructions of coprocessors 0 and 2 and of 128 bits outside of the known helpers: no function is missing in the list. What decides, function by function:
+| functions | verdict |
+| --- | --- |
+| `Adjust_theta` | **stands**: `add`, `$t0` to `$t2`; C++ 9.5% (3 more forms) |
+| `Adjust_theta_vec`, `capVu0Length`, `LengthSq`, `LengthAB`, `MagnitudeXZ`, `MagnitudeSqXZ`, `AddVectorXYZ`, `ApplyMatrixXYZ` | **stands**: the vector unit from the first instruction to the last, the compiler adds the return only |
+| `capVu0Sin`, `capVu0Cos`, `capVu0SinCos` | **stands, now certain**: they hold the only three `j` inside of a function in the whole game, main and 81 modules (the compiler writes `b`). Its own code for the test for the sign, 5 forms, fills the slots of both branches and loads pi / 2 in each half; the game does neither |
+| 0x2a38e8, 0x2a3930, 0x133948 | **stands**; 0x2a3930 reads `$vf4` to `$vf7` that only 0x2a38e8 has loaded |
+| `unpackF16` | **stands with a correction**: it matches as a C++ function around one block of 14 instructions that uses up `$4` to `$7`; the copy in front is the compiler's. The parameter is `u32`, not `u16` as in `motion_math.h` (94.1%). C++ 11.8% (3 more forms), also with only the `add` in assembly |
+| `unpackF16x4` | **stands with a correction**: the same, 20 of 20, 14 in the block; the two copies and the address of the table are the compiler's. The compiler does have functions for four numbers at once (`__builtin_pand`, `por`, `paddw`, `psllw`); 3 forms with them do not even assemble: `psllw` gets its count in a register, which the instruction does not have |
+| `capVu0Atan2` | **not whole, proven**: MATCH (109 of 109) as C++ around one block of 31 instructions |
+| `MtxInverse` | **not whole, proven**: MATCH (89 of 89) as C++ with `setUnit()` and one block of 46 instructions |
+| 0x2d7e50, `cWorldLight::setLightMatrix` | **not whole, proven**: MATCH (109 of 109) as C++ around one block of 19 instructions, the four rows held between 0 and 1 |
+
+Drafts: `process/parked/cArea/capVu0Atan2__Fff.cpp`, `mtx/MtxInverse__...cpp`, `CustomIDWork/setLightMatrix.cpp`, `motion_math/unpackF16__FUi.cpp`, `unpackF16x4__...cpp`.
+Conditions for the 17: 1 **holds** by the instructions, 2 **holds**, 3 **not refuted**, 4 does not apply to a whole function. For the three blocks (`vu0Atan`, `vu0Inverse`, `vu0ClampMatrix`): 1 only by the instructions, each has a single place;
+2 and 4 **hold**; 3 **open**: they are new, and nobody but their finder has looked at them.

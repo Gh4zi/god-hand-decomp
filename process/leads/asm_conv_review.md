@@ -129,3 +129,36 @@ With both `cR501::Move` (428), `cR501::MoveScroll` (796), `UFO::move` (1,500 byt
 | 4 nothing more inside | **holds**: the subtraction outside does not match | **not certain**: `div.s` and `mul.s` are ordinary; inside because no form with them outside matches, and `$f1` is fixed in both places |
 
 Not tried for `fpuRemainder`: `fmodf` (not in `math.h`). `UFOTask`, `CannonGame::game` and `ElectricTask` hold the other places and are open for other reasons.
+
+## Second review of the fraction and the remainder (31 December 2026, a fresh agent that tried to refute them)
+
+Own scan (`cvt.w.s d` with `cvt.s.w` from the same register within three instructions): the same 18 places, and 4 in the libraries that go through a general register, as compiled code does. The four matches repeated. About 230 versions compiled on `Move`, `MoveScroll` and `UFO::move`.
+
+**`fpuFraction`: stands**, with exactly `"cvt.w.s $f0, %1; cvt.s.w $f0, $f0; sub.s %0, %1, $f0" : "=f"(r) : "f"(x) : "$f0", "memory"`, volatile.
+- Strongest attack: only the pair is assembly, `$f0` is what the compiler would take anyway, `x - r` is C++. Refuted by `UFO::move`: the game keeps x in `$f1` while `$f0` is free, so the block uses `$f0` up. Compiled 95.2 (pair in any register), 97.9 (pair in `$f0`);
+  one register for all three 94.9; the temporary as a second output 96.0; each volatile or not, with and without `"memory"`.
+- `"memory"` rests on one place: `m_Pos.y` is loaded again behind the fraction in `UFO::move`. 9 other spellings of these three lines without the clobber: 99.47 at best. `fpuTruncate` needs it as well.
+- x as input and output matches in r501 but not in `RoundFloat` (52.4).
+
+**`fpuRemainder`: stands, but on 2 places in one file.** Smallest text: `"div.s $f1, %1, %2; cvt.w.s $f0, $f1; cvt.s.w $f0, $f0; sub.s $f0, $f1, $f0; mul.s %0, $f0, %2" : "=f"(r) : "f"(x), "f"(range) : "$f0", "$f1"`, volatile; no `"memory"`.
+| held in assembly | best over all spellings, `Move` | `MoveScroll` |
+| --- | --- | --- |
+| all five | MATCH | MATCH |
+| without `mul.s` | 85.1 | 99.5 |
+| without `div.s` | 96.3 (one store too many) | 96.0 |
+| `fpuFraction`, division and product in C++ | 95.3 | 97.0 |
+| `fpuTruncate`, the rest in C++ | 87.9 | 98.5 |
+| the pair alone, quotient and result bound to `$f1` and `$f0` | 85.1 | 95.5 |
+| nothing (`(int)`) | 92.7 | 87.9 |
+| all five, only one of the two registers named; not volatile; in three blocks | 86.0; 98.1; 91.6 | 96.0; 93.0; 99.0 |
+
+The spellings: value, reference, macro, one variable or a new one per step, five forms of the caller in both functions. No single form comes near in both.
+- Why the `mul.s` is inside: in `Move` compiled code moves the argument of the next call in front of the store behind a product, the game does not; in `MoveScroll` it moves the shift for `m_LayerZ[i]`. Why the `div.s` is inside: x is in `$f2` and the quotient in `$f1` in both places, although x is not needed any more.
+- `fpuFraction` cannot be part of it: its result can never be `$f0`, which it uses up; here it is. `fmodf` is no explanation: that is a call, and it multiplies before it subtracts.
+
+| condition | `fpuFraction` | `fpuRemainder` |
+| --- | --- | --- |
+| 1 the game shows it | **holds** (11 places, 3 files) | **holds** by the pair, which the compiler never makes; the block of five: 2 functions, 1 file, so not "several independent places" |
+| 2 C++ was tried | **holds** | **holds** |
+| 3 a second agent | **not refuted** | **not refuted** |
+| 4 nothing more inside | **holds** | **holds by compiling**: each ordinary instruction taken out breaks both matches |

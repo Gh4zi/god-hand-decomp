@@ -82,3 +82,21 @@ So the operands, which the review could not decide, are decided by `makeTag`. (W
 3. A second agent: **open**. What it should attack: the clobber `"memory"` is different from the copy of a matrix, which refuses it.
 4. Nothing more inside: **holds**. The name `vu0MulMatrix` is ours.
 Next, if allowed: `makeTagRate` (0x14c7e8, 2,300 bytes), nearly the same text as `makeTag`; not written yet.
+
+### Second review (31 December 2026, a fresh agent that tried to refute it): it stands
+
+- **Places**: own scan by the words `vmula`, `vmadda`, `vmadd` (not by the block): the same 9 places in 3 functions, none in a module; all others are functions that hold nothing else, or the vector library.
+- **All 9 places are now in full matches.** `makeTag` and `update` repeated; new: `cModel::makeTagRate` (2,300 bytes, 4 products), 575 of 575: `process/parked/cModel/makeTagRate__6cModel.cpp`.
+- **Nothing in `vec.h` or `vu0.h` gives it**: no helper there has `vmula` or `vmadd`; the library's `sceVu0MulMatrix` is a call with a loop.
+
+| operands | `makeTag` | `makeTagRate` | `update` |
+| --- | --- | --- | --- |
+| **`: "r"(d), "r"(a), "r"(b) : "memory"`** | MATCH | MATCH | MATCH |
+| no clobber | 47.8 | 68.5 | MATCH |
+| the whole of d as `"=m"`, with or without the clobber | 90.0 | 93.6 | MATCH |
+| the four rows of d as `"=m"`, two forms | 72.0; 71.0 | 79.0; 80.7 | MATCH |
+| the whole of d as `"=m"`, a and b as `"m"` | 60.7 | 85.1 | not shown |
+| not volatile, d as `"=m"` | 85.5 | 86.2 | 93.2 |
+| no clobber, an empty block with `"memory"` behind it; the sums and the stores in two blocks | 49.4; 49.6 | 68.5; 68.3 | MATCH; not shown |
+
+1 **holds**. 2 **holds**. 3 **not refuted**. 4 **holds**: 28 instructions, no register of the compiler named; `"memory"` is the smallest that all need. Open: the name, and whether an `operator*` stood around it (it matches too).
