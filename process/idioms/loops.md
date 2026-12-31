@@ -123,6 +123,8 @@ Do not leave senseless code (`size++; size--;`, results nobody reads) as the ans
   through an inline function with the array and the number: `static T *&GetCard(T **p, int no) { return p[no]; }`; the call that fills it keeps `&m_pCard[i]` (`BlackJack::StepDealCard`).
 - About 25 instructions too few in a long loop with many tests of one `s8` member -> its getter lies in a second one with another width: `s16 getMarkType(obj) { return obj->getRaderMark(); }`, each use makes three that vanish.
   `s8` over `s8` leaves `sll; sra`, `int` over `s8` gives none (`cCockRader::move`, 90 to 99.5%).
+- Two constants of a loop stand in the wrong order in front of it, and the first pass takes both out -> their `life` has to be so short, or the loop so long, that only the second pass moves them: life 2 by
+  `(src & ~mask) | (dst & mask)` in an inline function (written out 1, as an argument 6); 6 to 11 instructions more by getters with `bool` and `s16` (`cCockRoulette::moveSelect`, 98.8% to a match).
 - Two constants of a loop in each other's saved register, one of them the mask of `bitOff` (`addiu -2`) with life 2: it is taken out in the second pass -> the mask as the argument of one more inline
   (`flagAnd(flag, ~(1 << no))`) lives 4 and goes in the first (r200 `R200Move`).
 - Values taken out of a short loop stand in another order in front of it (`srl` of a colour in front of `addiu p,pos,16`, ours behind) -> no walking pointer in the source: `pos[i - 1]` in the loop, the compiler makes the pointer

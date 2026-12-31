@@ -1,10 +1,6 @@
-#include <new>
-#include "cSubScrGodReel.h"
-#include "include_asm.h"
-#include "cIDManager.h"
-#include "cSnd.h"
-#include "Sys.h"
+#include "types.h"
 
+/* stands in front of the text of <new> in the game */
 extern const f32 SubScrItemScale[7][10] = {
     {0.75f, 0.8f, 0.7f, 0.8f, 0.45f, 0.5f, 0.75f, 0.7f, 0.7f, 0.6f},
     {0.7f, 0.8f, 0.7f, 0.7f, 0.45f, 0.5f, 0.7f, 0.7f, 0.7f, 0.6f},
@@ -14,6 +10,13 @@ extern const f32 SubScrItemScale[7][10] = {
     {0.75f, 0.8f, 0.7f, 0.8f, 0.45f, 0.5f, 0.75f, 0.7f, 0.7f, 0.6f},
     {0.75f, 0.8f, 0.7f, 0.8f, 0.45f, 0.5f, 0.75f, 0.7f, 0.7f, 0.6f},
 };
+
+#include <new>
+#include "cSubScrGodReel.h"
+#include "include_asm.h"
+#include "cIDManager.h"
+#include "cSnd.h"
+#include "Sys.h"
 
 /* the blows in the order of the list */
 static eCommandNo CommandTable[cSubScrGodReel::COMMAND_NUM] = {
@@ -172,7 +175,83 @@ void cSubScrGodReel::trans() {
     m_IdBase.trans();
 }
 
-INCLUDE_ASM(control__14cSubScrGodReel);
+void cSubScrGodReel::control() {
+    switch (m_Cursor) {
+    case STATE_PLACE:
+        if (Sys.m_Key.m_Onon & KEY_MENU_UP) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Row--;
+        }
+        if (Sys.m_Key.m_Onon & KEY_MENU_DOWN) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Row++;
+        }
+        if ((Sys.m_Key.m_Onon & (KEY_MENU_LEFT | KEY_MENU_RIGHT)) && m_Row != ROW_BACK) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Column ^= 1;
+        }
+        m_Row = LOOP_NO(m_Row, ROW_BACK, ROW_NUM - 1);
+        if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+            Snd.SeCall(SE_BLK_0, SE_NO_DECIDE, -1, -1, 0, 0);
+            if (m_Row != ROW_BACK) {
+                m_Cursor = STATE_COMMAND;
+            } else {
+                back();
+            }
+        }
+        if (Sys.m_Key.m_Push & KEY_MENU_CANCEL) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CANCEL, -1, -1, 0, 0);
+            back();
+        }
+        break;
+    case STATE_COMMAND:
+        if (Sys.m_Key.m_Onon & KEY_MENU_UP) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Line--;
+            if (m_Line < 0) {
+                m_Line = 0;
+                m_LineTop--;
+                if (m_LineTop < 0) {
+                    m_LineTop = m_CommandNum - LINE_NUM;
+                    m_Line = LINE_NUM - 1;
+                    if (m_LineTop < 0) {
+                        m_LineTop = 0;
+                        m_Line = LINE_NUM - 1; /* GUESS: set a second time */
+                    }
+                }
+            }
+        }
+        if (Sys.m_Key.m_Onon & KEY_MENU_DOWN) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CURSOR, -1, -1, 0, 0);
+            m_Line++;
+            if (m_Line >= LINE_NUM) {
+                m_Line = LINE_NUM - 1;
+                m_LineTop++;
+                if (m_LineTop + LINE_NUM - 1 >= m_CommandNum) {
+                    m_Line = 0;
+                    m_LineTop = 0;
+                }
+            }
+        }
+        if (Sys.m_Key.m_Push & KEY_MENU_DECIDE) {
+            if (m_pWork[WORK_LINE + m_Line]->m_TexNo == TEX_COMMAND) {
+                Snd.SeCall(SE_BLK_0, SE_NO_DECIDE, -1, -1, 0, 0);
+                CoreSave.setReelCommand(m_Row + m_Column * ROW_NUM, CommandTable[m_Command[m_Line + m_LineTop]]);
+            } else {
+                Snd.SeCall(SE_BLK_0, SE_NO_BEEP, -1, -1, 0, 0);
+            }
+        }
+        if (Sys.m_Key.m_Push & KEY_MENU_CANCEL) {
+            Snd.SeCall(SE_BLK_0, SE_NO_CANCEL, -1, -1, 0, 0);
+            m_Cursor = STATE_PLACE;
+        }
+        break;
+    }
+    if (Sys.m_Key.m_Push & KEY_MENU_START) {
+        Snd.SeCall(SE_BLK_0, SE_NO_CANCEL, -1, -1, 0, 0);
+        m_NextId = SUB_SCR_NONE;
+    }
+}
 
 void cSubScrGodReel::back() {
     switch (m_Mode) {

@@ -4,7 +4,10 @@
    2. in the last loop `button` gets $t1, needs $t0, and `j - 1` of the switch the other way round.
    Decided: the hidden arrow of the first loop is onFlag(cIDWork::HIDE), hide() gives other registers.
    Excluded for 2.: the place and the width of `button`, no first value, the order of the cases, switch (j - 1), one `button` or one `j` for the whole function (80%),
-   onFlag / offFlag for hide() / show() at all other places, one flag for isSet and isFound. A reference or an inline function for the four numbers of the picture is worse (94.8%). Next idea: lreg.py, why `j - 1` is dealt out before `button`.
+   onFlag / offFlag for hide() / show() at all other places, one flag for isSet and isFound. A reference or an inline function for the four numbers of the picture is worse (94.8%). Measured (tools/lreg.py, also for $t registers): j - 1 has 6 uses / 20 = 600, button 12 / 128 = 281; 128 is the double of 64, because its first value is a constant.
+   button needs more than 600: every case with its own `button = n; break;` (joined later) gives 16 / 144 = 444, with the else arm of the picture twice as well 18 / 152 = 474.
+   For 1.: the table of gcse has to have a size of 785 to 808 (now 779, 1557 instructions): 11 to 58 instructions more in front of the pass that vanish later. The test of the language as two nested ifs with
+   the else arm twice (1581, table 791) puts all six addresses right (98.36%), but five instructions stay. So the two causes are one: code that stood twice near the pictures of the buttons.
    The tables stand in front of init(); names for config/symbols/cSubScrWaza.csv: 0x41ff80 LineY, 0x41ff98 ListX, 0x41ffa0 ButtonUv, 0x420000 CursorPos, all static */
 /* a part of a picture */
 struct UV_RECT {

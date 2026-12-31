@@ -1,8 +1,12 @@
-/* 89.1% as written (93.8% with ShopItemTbl[i].isNeed() for the test and a helper with two returns for the test of NO_NONE, but then a movn too many).
-   Only the third loop (the items) is open: the game reads m_NeedNo with an address of its own, ShopItemTbl + 4 + i * 28, made in the loop, as moveItem does behind a label: so there is
-   the end of a block between the test of m_No and this read (an if that the compiler removed?). It keeps 0x22 and 1 in $fp and $s7 over the loop, not ShopItemTbl and 28.
-   No change: the test as switch, as empty if with else, do { } while (0) in front; a second test of i behind it: 89.9%.
-   The one i for all loops is right (it gets $s4 as soon as the third loop has the game's length); all other registers follow from this loop */
+/* 94.66%, 485 of 487 instructions (tools/try.py). Only the third loop (the items) is open; all other registers follow from it.
+   Solved: the 34 stays in $fp because it comes from an inline function that returns int (life 3). The 1 of `getShopItem(need) == 1` needs the same (getHave(), then it is moved out, too).
+   Left: the game reads m_NeedNo with an address of its own, lui / addiu ShopItemTbl + 4, addu with i * 28, as moveItem does behind a label; ours takes it from the address of the table. For that the first pass of
+   cse has to see the end of a block (a label that is used) between the test of m_No and this read. With `int need` read first and then isNeed(need) the rest of the block has the game's form (89.9%);
+   the member function isNeed() here reads 4($s3) and is better only by the score.
+   No label came from: the test as switch, bool / int inline functions with one or two returns, an empty if, for (;;) { break; }, do { } while (0) around each of the statements. Next: a test of i against SHOP_ITEM_NUM
+   inside an inline function that moveItem uses, too. */
+static inline int getNone() { return SHOP_ITEM::NO_NONE; }
+static inline bool isHave(int no) { return CoreSave.getShopItem(no) == 1; }
 void cSubScrShopMain::move() {
     int i;
     bitOnTop(&Sys.m_StopFlag2, 0);
@@ -44,13 +48,13 @@ void cSubScrShopMain::move() {
     m_ItemNum = 0;
     for (i = 0; i < SHOP_ITEM_NUM; i++) {
         ItemNo = i;
-        if (ShopItemTbl[i].m_No == SHOP_ITEM::NO_NONE) {
+        if (ShopItemTbl[i].m_No == getNone()) {
             continue;
         }
         int need = ShopItemTbl[i].m_NeedNo;
-        if (isNeed(need)) {
+        if (ShopItemTbl[i].isNeed()) {
             if (ShopItemTbl[i].m_Stage < CoreSave.getNextStage() || CoreSave.getClearNum()) {
-                if (CoreSave.getShopItem(need) == 1 && ShopItemTbl[i].m_NameNo != ShopItemTbl[need].m_NameNo
+                if (isHave(need) && ShopItemTbl[i].m_NameNo != ShopItemTbl[need].m_NameNo
                     && ShopItemTbl[i].m_Difficulty >= CoreSave.getGameDifficulty()) {
                     m_ItemNum++;
                 }

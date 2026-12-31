@@ -4,7 +4,12 @@
    share it as in the game, but then i (198.5: 9 uses) comes before save (179.5: 7 uses) and the 1 (22.4) before the upper half of CoreSave (22.1).
    With the body (m_PhotoNum++ and the test of ckMenuFlag) written in both arms, `if (ckClearStage(stage)) X else if (minute >= .. || hour) X`, save, i and the mask are right,
    but `minute` gets a pointer of its own (532 instructions): so the game has more uses of save, by something that leaves no code, without a longer loop for the pointers.
-   Excluded: onFlag / offFlag / setFlag / setHide for the marks, i set further up, save in front of the loop, a pointer or reference to the entry of PhotoTable, `continue`, one joined if, the stage in a local. */
+   Excluded: onFlag / offFlag / setFlag / setHide for the marks, i set further up, save in front of the loop, a pointer or reference to the entry of PhotoTable, `continue`, one joined if, the stage in a local.
+   Measured with tools/lreg.py: a variable whose first value is a constant counts with its double length. i 9 / 136 = 198.5, save 7 / 78 = 179.5 (both doubled), mask 144.9, the 1 22.4, upper half of CoreSave 22.1.
+   save needs one use more (8: 307), the loop two instructions more (then the 1 falls behind the upper half). So the call of ckMenuFlag stood twice and was joined after the registers were dealt out.
+   Why minute gets its own pointer then: the 36 (size of an entry) has to be taken out in the first pass over the loop (tools/loops.py), and it is the third one moved: at most about 57 instructions
+   in the loop. This text has 51, the whole body twice 63 (order of the arms, a reference to CoreSave: the same). Wanted: only the call twice (5 more), without m_PhotoNum++ and show().
+   A reference to the entry (96.23%), getters for it (90%), a bool for "open" (96.07%): worse. */
 void cSubScrMenu::move() {
     m_pWork[WORK_CURSOR]->m_Y = CursorY[m_Cursor];
     for (u16 i = 0; i < ITEM_NUM; i++) {
