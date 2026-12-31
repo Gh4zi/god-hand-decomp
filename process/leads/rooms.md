@@ -316,3 +316,15 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
   only made the loop longer for T = 64: take it out first, `ckEventFlag(n)` alone, then count again). r101 is whole: `ems[i]->getNo()` in `taskEmAdd` (92 to 100%).
 - r000 `taskTicketDoor`: 36 places of a `do { } while (0)` around its statements give no copy of the address. Next: the forms of the waits and the first `exit()` as in `idioms/flow.md`, last entry of the waiting loops.
 - r700 `taskLight`: the address of `obj` is made for the loop only; try its six loops and `case 0` again with `loops.py` and the option.
+
+## r304 and r301CannonGameId: whole; r305, r301CannonGame: ready for `-mvu0-use-vf0-vf15` (31 December 2026)
+
+- **Lands together with the option, not before** (compared, whole files, data equal): r305 `R305Init` as parked (17 of 17); r301CannonGame `ChkMastCannonBallHit`, `ChkPlCannonBallHit` as parked, **with** this line in `include/r301CannonBall.h`:
+  `bool IsFlag(int no) const { return ((s64)m_Flag >> no) & 1; }` in place of `s64 IsFlag`. Then `ChkCannonBallReflect`, which is lost with the option alone, matches again: 19 of 19. `return bitTest(m_Flag, no)` loses `ExecGame`, `int` / `u32` lose five.
+- r304 `taskDoors`: the enemy in a local first, `cEmBase *pEm = g_EmManage.GetEm(no); Snd.SeCall(.., *pEm, ..)`, with the usual `SaveManager()->`. The address of `g_EmManage` lives through the whole function otherwise and takes a saved register: look for it in every room that is left.
+- `ExecCountDownAnim`: the draft had the two alpha values the wrong way round (`from.a = 0`, `to.a = 0x80` in the first three steps). "Only registers and order" can be a wrong constant between two equal blocks. The same countdown stands in `DogRaceId`, `BlackJackId`.
+- The table of member functions in `Main` of a class of a room is not `const`: it lies in `.data`.
+- r601 `taskBattle`: 97.37% with the option and the plain text, only stack slots; the numbers are in the parked draft.
+- Compared again with the option, unchanged: `cOmTrump::Initialize` 87.2%, `cOmBase::checkDamage` 93.4%, `cOmSub::setVibration` 73.3%, `ColiseumEmSelect::SetStatus` 99.17%, `ClutColorSetWorkInterpolate` 96.45%, `calcObjSync` 52.4%, `cEventMessage::initPlay` 92.7%.
+  The three drafts of `cEmSetParam` do not compile any more: they call `itof`, which is gone.
+- `mkrel.py: ... no such symbol: __DTOR_LIST__` when a room becomes complete: the columns of `config/module_sections.csv` are one step off. The empty lists of the linker stand in `.sbss`, `pRoom` 0x80 behind them in `.bss` (r304: 0x1C00, 0x1C80; model: r003, r305).

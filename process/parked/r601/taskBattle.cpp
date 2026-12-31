@@ -1,16 +1,11 @@
-/* taskBattle (0xFB0, 2,132 bytes), 95.5%: same operations, 25 places with other registers or stack slots.
-   Open: the address of humans[] is spilled to the last of six slots (0xC4) in the game, here to the first (0xB0), and "2" (humans[0])
-   is stored before "1" and "0": in the game its pseudo register is made later than those of the other arrays.
-   Proven by loops.py: the loop needs 210 or more instructions for loop.c, so that 0.0f and the numbers 3 and 4 stay inside; e6() is only a stand-in that
-   adds them (the test of a flag of the room goes through several inline functions that return bool). m_Time is counted by an inline function.
-   Calculated (gcse.py, loops.py): the place of humans[] comes last only with a table of 309 or 359 (614 to 617 or 714 to 717 instructions). With `bool` through four plain inline
-   functions (614, table 309) all places are right, 96.6%; then the loop has 204 instructions and 210 are needed: 6 to 10 more in the loop, as many fewer behind it.
-   512 mixtures of the depth of the test in the first loop, in the `if` and behind the loop were tried: none has both.
-   Excluded: goto, do, for, the tests in one ||, the order of the two arrays, humans[i] through a pointer or a reference. */
-static inline bool ckEv3(int no) { return ckEventFlag(no); }
-static inline void subTime2(f32 rate) { Room()->m_Time -= rate; }
-static inline bool c3(int no) { return ckEv3(no) == true; }
-static inline bool e6(int no) { bool r = c3(no) == true; return r == true; }
+/* taskBattle (r601 0xFB0, 2,132 bytes), with -mvu0-use-vf0-vf15: 97.37%, 533 of 533 instructions, all registers right, only 14 places with other stack slots.
+   This is the plain text: ckEventFlag(n) alone, the stand-ins that only made the loop longer for T = 64 are gone. (Without the option it is worse.)
+   Stuck: the slot of the address of humans[] (sp+0x10) is the first of six (0xB0), in the game the last (0xC4); the other five keep their order.
+   Calculated from tools/gcse.py: the pass has 542 instructions, table of 273, sp+0x10 at 171. It comes last with a table of 271 (538 to 541 instructions: one to four fewer)
+   or of 277 (550 to 553: eight to eleven more).
+   No effect on the score: num > 1, the two tests of the end joined in one ||. bitTest(Sys.m_Flag5ec, 27) in place of ckEventFlag(4): 78%.
+   Not compared yet: no local `no`, u32 i, alive[i] = !ckEventFlag(i + 1), one local for the player, the position given to setPlayerPos directly, a reference for getPos(), onFlag(0),
+   the time as `(m_Time -= rate) < 0.0f`. Count each with gcse.py first. */
 static void taskBattle() {
     g_SceAt.SetDisable(AT_BATTLE);
     Sce()->waitEventStartOk();
@@ -35,21 +30,21 @@ static void taskBattle() {
             if (ems[i].isDead()) {
                 num++;
             }
-            if (!e6(4)) {
+            if (!ckEventFlag(4)) {
                 ems[i].setMutekiTimer(5.0f);
             }
         }
-        subTime2(rate);
+        Room()->m_Time -= rate;
         if (Room()->m_Time < 0.0f) {
             break;
         }
         if (num >= 2) {
             break;
         }
-        if (e6(1) && e6(2) && e6(3)) {
+        if (ckEventFlag(1) && ckEventFlag(2) && ckEventFlag(3)) {
             break;
         }
-        if (!e6(4)) {
+        if (!ckEventFlag(4)) {
             for (int i = 0; i < cR601::HUMAN_NUM; i++) {
                 int no = i + 1;
                 Room()->m_HumanTime[i] -= rate;
@@ -62,7 +57,7 @@ static void taskBattle() {
         }
         Sce()->sleep(1);
     }
-    if (e6(1) && e6(2) && e6(3)) {
+    if (ckEventFlag(1) && ckEventFlag(2) && ckEventFlag(3)) {
         cEmWrap ems[] = {0, 1};
         for (u32 i = 0; i < 2; i++) {
             if (!ems[i].CkActive()) {

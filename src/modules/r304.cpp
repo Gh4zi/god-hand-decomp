@@ -85,7 +85,7 @@ static void taskStart();
 static void taskCheckPoint();
 static void taskBack();
 static void taskLift();
-extern "C" void func_00000C20(void);
+static void taskDoors();
 static void taskSetBackEm();
 static void taskNextEm();
 static void setDoorA(int isOpen, int isScene);
@@ -176,7 +176,7 @@ static void taskStart() {
     setDoorA(false, false);
     setDoorB(false, false);
     Sce()->taskExec(taskLift, -1);
-    Sce()->taskExec(func_00000C20, -1);
+    Sce()->taskExec(taskDoors, -1);
     Sce()->taskExec(taskLever, -1);
     {
         cVec pos;
@@ -202,7 +202,7 @@ static void taskCheckPoint() {
     setDoorA(false, false);
     setDoorB(false, false);
     Sce()->taskExec(taskLift, -1);
-    Sce()->taskExec(func_00000C20, -1);
+    Sce()->taskExec(taskDoors, -1);
     Sce()->taskExec(taskLever, -1);
     {
         cVec pos;
@@ -282,7 +282,76 @@ static void taskLift() {
     Sce()->exit();
 }
 
-INCLUDE_ASM(func_00000C20);
+static void taskDoors() {
+    if (!bitCk(&Sys.m_Flag5ec, NO5EC_CHECK_POINT)) {
+        while (g_RoomSave.getFree(FREE_DEAD_NUM) < DOORS_DEAD_NUM) {
+            Sce()->sleep(1);
+        }
+        g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_DOORS;
+        cVec pos;
+        g_SceAt.SetEnable(AT_CHECK_POINT);
+        g_SceAt.getCenterPos(AT_CHECK_POINT, pos);
+        g_SceAt.SetDisable(AT_CHECK_POINT);
+        cVec ang(0.0f, -85.0f * PI / 180.0f, 0.0f);
+        SaveManager()->setCheckPoint(false, &pos, &ang);
+    }
+    Sce()->sleep(5);
+    Sce()->startSoftEvent(SOFT_EVENT_0);
+    {
+        cEmWrap em0(19);
+        g_EmSet.setEm(em0.m_No);
+        Room()->m_EmNum++;
+        cEmWrap em1(23);
+        g_EmSet.setEm(em1.m_No);
+        Room()->m_EmNum++;
+        setDoorA(true, true);
+        cVec pos;
+        g_SceAt.getCenterPos(AT_DOOR_A, pos);
+        em0.setGoto(pos, EM00_GOTO_4, 0, 60.0f);
+        em1.setGoto(pos, EM00_GOTO_4, 0, 60.0f);
+        em0.SetKeepPos(pos);
+        em0.setSuspend(false);
+        em1.SetKeepPos(pos);
+        em1.setSuspend(false);
+        cEmBase *pEm = g_EmManage.GetEm(em0.m_No);
+        Snd.SeCall(SE_BLK_2, 50, *pEm, 0, 0, 0, 0);
+        Sce()->setCam("A00");
+        Sce()->waitCam();
+    }
+    {
+        cEmWrap em0(0);
+        g_EmSet.setEm(em0.m_No);
+        Room()->m_EmNum++;
+        setDoorB(true, true);
+        cVec pos;
+        g_SceAt.getCenterPos(AT_DOOR_B, pos);
+        em0.setGoto(pos, EM00_GOTO_4, 0, 60.0f);
+        em0.SetKeepPos(pos);
+        em0.setSuspend(false);
+        cEmBase *pEm = g_EmManage.GetEm(em0.m_No);
+        Snd.SeCall(SE_BLK_2, 52, *pEm, 0, 0, 0, 0);
+        Sce()->setCam("A01");
+        Sce()->waitCam();
+    }
+    cEmWrap em0(3);
+    g_EmSet.setEm(em0.m_No);
+    em0.StartAction();
+    Room()->m_EmNum++;
+    cEmWrap em1(1);
+    g_EmSet.setEm(em1.m_No);
+    em1.StartAction();
+    Room()->m_EmNum++;
+    cEmWrap em2(2);
+    g_EmSet.setEm(em2.m_No);
+    em2.StartAction();
+    Room()->m_EmNum++;
+    cEmWrap em3(6);
+    g_EmSet.setEm(em3.m_No);
+    em3.StartAction();
+    Room()->m_EmNum++;
+    Sce()->endSoftEvent();
+    Sce()->exit();
+}
 
 static void taskSetBackEm() {
     cEmWrap em0(21);

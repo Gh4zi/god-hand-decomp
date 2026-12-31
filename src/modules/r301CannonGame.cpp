@@ -77,7 +77,7 @@ void cR301CannonGame::Initialize() {
 }
 
 void cR301CannonGame::Main() {
-    static void (cR301CannonGame::*const modes[])() = {
+    static void (cR301CannonGame::*modes[])() = {
         &cR301CannonGame::ExecStartWait, &cR301CannonGame::ExecStart, &cR301CannonGame::ExecGame, &cR301CannonGame::ExecMastBreakDown, &cR301CannonGame::ExecGameEnd};
 
     (this->*modes[m_Mode])();

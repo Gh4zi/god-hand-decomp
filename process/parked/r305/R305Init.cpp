@@ -1,12 +1,4 @@
-/* r305 0x1a0 R305Init, 192 of 198 instructions, 70.2% (70.7% with u32 i).
-   Stuck: the loop. The game moves 0.0174, 0.01 and 1.0 into $f24, $f23, $f22 in front of it and has i, i * 0x90 and the address in atNo as three
-   counters; ours leaves the constants in the loop and multiplies i * 0x90 ($s1) in each round. Everything else follows from that.
-   The game also loads the upper half of pRoom's address anew for the second and third setStat, ours keeps one register.
-   Excluded: if (unit) in place of continue, while, do, i++ in both arms, a pointer or a reference to the dog, pRoom without Room(),
-   angle and scale as locals, bitOn or |= without setStat, the size from sizeof, pos outside of the loop.
-   tools/loops.py: our loop has 78 instructions, 68 in the second run; the three numbers live for one instruction with savings 1 and stay, 144 too.
-   Next: what makes them live longer or be used twice, or the loop shorter (an inline function of the dog that takes degrees and percent, a
-   smaller setStat). All else of the file matches. */
+/* MATCH with -mvu0-use-vf0-vf15: lands together with the option; the room is complete then (17 of 17, data equal). */
 void R305Init() {
     Room() = new cR305;
     const u32 atNo[DOG_NUM] = {2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12, 13, 14, 15,
@@ -26,4 +18,3 @@ void R305Init() {
     g_SceAt.AtDataSet_exec(AT_MESS, -1, (void *)taskMess, 0, AREA_TRG_NONE);
     Sce()->taskExec(taskMessEnd, -1);
 }
-

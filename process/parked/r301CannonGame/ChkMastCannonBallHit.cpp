@@ -1,6 +1,4 @@
-/* 67.6%, the text is right, the stack places too. The game takes 1.0f and 5.0f out of the loop, ours has 68 instructions in the second pass of loop.c and 61 or fewer
-   are needed; $s7, $fp and the end pointer in $s4 follow from it. Excluded: break or return, continue, a local for the distance; 70.3% with a reference to m_pBall[i].
-   See ChkPlCannonBallHit: the same cause. The address of effPos (sp+0x20) is set in both arms of GetPos in the game. */
+/* MATCH with -mvu0-use-vf0-vf15: lands together with the option, see process/leads/rooms.md (r301CannonGame, IsFlag). */
 void cR301CannonGame::ChkMastCannonBallHit() {
     if (!m_pMast) {
         return;

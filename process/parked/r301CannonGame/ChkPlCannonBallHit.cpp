@@ -1,8 +1,4 @@
-/* 90.2%. Only the constant 1.5f stays in the loop; the game takes 1.0f ($f21) and 1.5f ($f20) out of it.
-   tools/loops.py: the second pass of loop.c sees 63 instructions, 61 or fewer are needed (ChkCannonBallReflect has 60 and matches with the same helper getLengthXZ).
-   Excluded: break or return, continue, a local for the distance (no change); a local for 1.5f (it goes out, but behind the other registers: 95%);
-   a reference to m_pBall[i]; getLengthXZ with two arguments (other stack places). Next idea: what stands behind the hit (Delete, NULL, the flag) as one inline function of the
-   game class that is shared with ChkMastCannonBallHit, which lacks the same thing. */
+/* MATCH with -mvu0-use-vf0-vf15: lands together with the option, see process/leads/rooms.md (r301CannonGame, IsFlag). */
 void cR301CannonGame::ChkPlCannonBallHit() {
     pl00 *pl = (pl00 *)Getplayer();
     if (!pl) {

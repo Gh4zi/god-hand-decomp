@@ -159,7 +159,7 @@ int cR305_Chihuahua::Create(cVec pos, f32 angY, f32 scale, u16 color) {
 }
 
 void cR305_Chihuahua::Main() {
-    static void (cR305_Chihuahua::*const Exec[])() = {
+    static void (cR305_Chihuahua::*Exec[])() = {
         &cR305_Chihuahua::ExecNormalWait, &cR305_Chihuahua::ExecPlLookWait, &cR305_Chihuahua::Exec02,
         &cR305_Chihuahua::Exec03,         &cR305_Chihuahua::Exec04,         &cR305_Chihuahua::Exec05};
 
