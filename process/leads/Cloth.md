@@ -1,5 +1,8 @@
 # `Cloth` (0x2ad238 to 0x2ae390)
 
-Not begun; `include/Cloth.h` has the types, the unit has no `src/Cloth.cpp` yet (`newunit.py Cloth`). What `draft.py --unit Cloth` shows:
-- `func_002AD748`, `func_002ADC70`, `func_002ADF50`, `func_002AE1C8` are methods called by `move`: declare them in `Cloth.h` first, then the drafts compile further (two of nine do now).
-- `move` stands at 65% untouched. `CLOTH_SPRING::field_0x08` (0x10 bytes) needs its members (the length and the constants), taken from `init`.
+All match but `calcForce` (0x2ad748, 1,316 bytes, 93%): `process/parked/Cloth/calcForce__5Cloth.cpp` says what is missing.
+- The six numbers at 0x3c238c (parts of a frame, power and damping of a spring, gravity, drag of the air, greatest force) are read through inline functions that return a reference: a plain variable
+  and a `struct` both give another order or one shared base.
+- `init`, last loop: a counter, an index and a pointer to the data beside each other (`data++, no++, i++`), else the counter does not run down.
+- `getPoint` is `y * (m_DivX + 1) + x`, in this order.
+- `hitCapsule`, `hitBall` and `moveOut` are called by `R0_wait` of `cOl0c`, `cOl1c`, `cOl30` and by `cOm57`. `m_Push` ends at 0x1020; what the last 0x10 bytes of the class are is not known.

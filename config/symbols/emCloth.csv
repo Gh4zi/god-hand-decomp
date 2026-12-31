@@ -1,2 +1,4 @@
 image,addr,name,from
 main,0x2df938,EmClothSetBody__FP4cObjP10CLOTH_INFO,ours
+main,0x2df950,__static_initialization_and_destruction_0$emCloth,static
+main,0x2e0ab8,_GLOBAL_$I$src_emCloth.cpp,static
