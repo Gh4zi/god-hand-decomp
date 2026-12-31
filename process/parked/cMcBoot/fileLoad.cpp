@@ -1,5 +1,5 @@
 /* 91.3%, one saved register short. The constant 1 stands in two registers in the game: $s4 for the shifts of isFile(), $s6 for the two m_IsEnd = 1; ours joins them
-   in the pass "loop" (tools/loops.py: r144 savings 4). Excluded: else in place of return, one m_IsEnd = 1 for both arms, a local, == true, permute.py 4 minutes. This text matches as it stands with a compiler that does not join constants of two widths (process/leads/compiler.md); a setter with `const u8 &` does not help here. Same family as cMcSave/fileLoad.cpp (what leaves the loop). */
+   in the pass "loop" (tools/loops.py: r144 savings 4). Excluded: else in place of return, one m_IsEnd = 1 for both arms, a local, == true, permute.py 4 minutes. This text matches as it stands with a compiler that does not join constants of two widths (process/leads/compiler.md); a setter with `const u8 &` does not help here; nor the option -mvu0-use-vf0-vf15, isFile() with its new two locals, eight setters or locals for m_IsEnd (31 December). Same family as cMcSave/fileLoad.cpp (what leaves the loop). */
 void cMcBoot::fileLoad() {
     int ret;
 

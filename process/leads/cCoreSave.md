@@ -1,6 +1,7 @@
 # cCoreSave (0x1f9848 to 0x1fc7c8), and what is next in part B5
 
-- 137 of 142 functions match. Open: the five of the items that lie in a room (process/parked/cCoreSave). Three of them have `cvt.w.s` in one register.
+- Open: only `createSaveItem` and `translateSaveItem`; both MATCH with `itof()` (and the option `-mvu0-use-vf0-vf15`), `process/parked/cCoreSave/`; they wait for the decision on `itof()` (`asm_conv_review.md`).
+- The items are reached by accessors of `ITEM_SAVE` (`getNo()`, `setPosX()`...): each reads `m_pSave` anew and gives `addu index, base`. The room number beside a getter is read as `Sys.m_RoomNo`, not by a getter (`createSaveItem`).
 - Getters: `if (!m_pSave) { return 0; }` first, then one early `return 0;` for each failed test, the value last. The good case first gives another flow.
 - A test that ends in `movz $v0, $zero` is `if (x & (1 << no)) { return 1; } return 0;`; `!= 0` gives `sltu`.
 - `ITEM_FLAG` (one byte, its constructor sets it to 0): `ITEM_SAVE` has one, `cOmItem` two (0x676, 0x677, both set in its constructor 0x1c0068).

@@ -1,5 +1,4 @@
-/* 84%, 5 instructions short. The loop over m_LoadNo: the game also takes the address of Mc, 0x13 ($s3) and 0x11 ($s4) out of the loop,
-   ours only 6 and -1. cMcLoad::fileLoad with the same text matches. Excluded: the check of m_Version (not in this one). Next: other forms of the last two tests of m_TopNo. */
+/* MATCH with -mvu0-use-vf0-vf15 (process/leads/vu0_option.md), as it stands. Put it in as soon as the option is in config/compiler.json. */
 void cMcSave::fileLoad() {
     int ret;
 
@@ -42,7 +41,7 @@ void cMcSave::fileLoad() {
         break;
     case 1:
         if (McPort.CheckCommand(&ret) == true) {
-            switch (ReadOpenCheck(ret)) {
+            switch (McSave.ReadOpenCheck(ret)) {
             case CHECK_OK:
                 m_Fd = ret;
                 ret = McPort.ReadFile(m_Fd, GetInfoDataAddr(m_LoadNo), INFO_SIZE, false);
@@ -66,7 +65,7 @@ void cMcSave::fileLoad() {
         break;
     case 2:
         if (McPort.CheckCommand(&ret) == true) {
-            switch (ReadFileCheck(ret)) {
+            switch (McSave.ReadFileCheck(ret)) {
             case CHECK_OK:
                 ret = McPort.FileClose(m_Fd, false);
                 if (!ASyncCommandCheck(ret)) {

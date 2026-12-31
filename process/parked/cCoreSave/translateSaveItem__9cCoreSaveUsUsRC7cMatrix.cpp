@@ -1,6 +1,5 @@
-/* 96.75% with itof(): 1.0f and 10.0f are exchanged where they are loaded in front of the loop (the game: 0.1, 10, sp+0x20, 1, sp+0x10), all else is right. Without itof() 80.5%.
-   Needs the constructor of cVec with four numbers, `cVec(f32 vx, f32 vy, f32 vz, f32 vw = 1.0f)`: with the one of vec.h 1.0f stays inside the loop (life 1; 88.6%).
-   Excluded: 10.0f in a local in front of the loop or at the top of its body; w first; int or s16 for itof(). Next: what puts 10.0f in front of 1.0f, or takes 1.0f out in the second pass (62 to 68 instructions; ours has 81). */
+/* MATCH with itof() and -mvu0-use-vf0-vf15. Without the helper 80.5%.
+   Waits only for the decision on itof() (process/leads/asm_conv_review.md). */
 /* The accessors of ITEM_SAVE that it needs stand below; itof() is process/leads/asm_conv/fpu.h. */
 #define ITEM_POS_UNIT 0.1f
 inline f32 itof(int x) {

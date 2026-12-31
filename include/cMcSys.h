@@ -281,7 +281,9 @@ public:
             }
             return false;
         }
-        return (m_IsFile.m_Flag[no / 32] & (1 << (no % 32))) != 0;
+        u32 bit = 1;
+        u32 flag = m_IsFile.m_Flag[no / 32];
+        return (flag & (bit << (no % 32))) != 0;
     }
     int getFileNo() { return (m_TopNo + m_CursorNo) % FILE_NUM; } /* where the cursor stands */
     void clearLastNo() {

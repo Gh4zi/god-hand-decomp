@@ -166,3 +166,10 @@ The spellings: value, reference, macro, one variable or a new one per step, five
 ### Decided (31 December 2026)
 `fpuFraction` is in `include/fpu.h`. `fpuRemainder` is **not allowed** (2 places in one file): `Move` and `MoveScroll` of r501 stay `INCLUDE_ASM`.
 `UFO::move` matches but waits for `UFOTask`: it is an inline function of the class, and the compiler writes it only when a function of the file calls it.
+
+## Two more functions decide `itof` (31 December 2026)
+
+With the proposed text (`volatile`, clobber `"memory"`) and nothing else changed:
+- `createSaveItem__9cCoreSave` (106 instructions): MATCH, with and without `-mvu0-use-vf0-vf15`. Without `volatile` 82%, without the helper 73% at best: `m_pPos` is then loaded in front of the conversion and the factor of the angle far too early.
+- `translateSaveItem__9cCoreSaveUsUsRC7cMatrix` (123): MATCH with the option (96.75% at best without it). `m_pSave` is loaded again between three numbers that are only read, with no store between them; without the helper the compiler reads it once.
+- So the point against `volatile` above is gone: `translateSaveItem` needs it too. Ready texts: `process/parked/cCoreSave/`. Not tried again with the option: `getSetDataPos`, `createEm`, `setEmAll`.

@@ -85,3 +85,4 @@ instruction (the longest chain behind it), then its place in the source. `cc.py`
 - `daddu a0,fp` / `addiu a0,sp` exchanged at many calls -> the call written out in place of an inline function with references (`ChkLine` in `cGameObj::searchRoute`).
 - A float parameter that is passed on is moved at each call (`mov.s f13,f12` in front of the conversion into f12), ours moves it once at the top -> the callee has its float parameters
   in front of a pointer one: `f(pos, radius, r2, &dist, &hit)`, not `f(pos, &dist, &hit, radius, r2)`. The registers are the same, so the callee alone never shows it.
+- `andi a2` of a narrow argument stands behind the copies of the float arguments, ours in front -> the callee has its parameters in another order: whole numbers and floats have registers of their own, so an unnamed function does not show it (`cArea::set`: the kind comes last).

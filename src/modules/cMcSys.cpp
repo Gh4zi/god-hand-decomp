@@ -276,7 +276,26 @@ void cMcSys::setProgressTime(f32 frames) {
     setProgress(progress);
 }
 
-INCLUDE_ASM(setProgressCheck__6cMcSys);
+void cMcSys::setProgressCheck() {
+    if (m_CheckNo + m_LoadNo == 0) {
+        return;
+    }
+    f32 checkRate = 0.5f;
+    f32 loadRate = 1.0f;
+    f32 sum = m_CheckNo * checkRate;
+    for (int i = 0; i < m_CheckNo; i++) {
+        if (!isFile(i)) {
+            sum += loadRate;
+        }
+    }
+    for (int i = 0; i < m_LoadNo; i++) {
+        if (isFile(i) == true) {
+            sum += loadRate;
+        }
+    }
+    f32 total = checkRate * 20.0f + loadRate * 20.0f;
+    setProgress(sum / total);
+}
 
 void cMcSys::setProgress(f32 progress) {
     m_Progress = progress;
@@ -569,7 +588,23 @@ void cMcSys::ClockTimeInit() {
     memset(&m_NewClock, 0, sizeof(m_NewClock));
 }
 
-INCLUDE_ASM(GetNewFile__6cMcSys);
+/* GUESS: the name. A clock as one number, the later one is the greater */
+#define CLOCK_NUMBER(clock) \
+    ((u64)(clock).year << 40 | (u64)(clock).month << 32 | (u64)(clock).day << 24 | (u64)(clock).hour << 16 | \
+     (u64)(clock).minute << 8 | (u64)(clock).second)
+
+int cMcSys::GetNewFile() {
+    int no = 0;
+    for (int i = 0; i < FILE_NUM; i++) {
+        if (isFile(i)) {
+            if (CLOCK_NUMBER(m_NewClock) < CLOCK_NUMBER(GetInfoDataAddr(i)->m_Clock)) {
+                m_NewClock = GetInfoDataAddr(i)->m_Clock;
+                no = i;
+            }
+        }
+    }
+    return no;
+}
 
 int cMcSys::ClockTimeCheck() {
     return (GetNewFile() + FILE_NUM - 1) % FILE_NUM;

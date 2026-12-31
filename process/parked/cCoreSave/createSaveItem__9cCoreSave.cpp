@@ -1,4 +1,4 @@
-/* MATCH with itof() (volatile, "memory"); 85% at best without it: m_pPos is then loaded before the conversion, and the factor of the angle far too early.
+/* MATCH with itof() (volatile, "memory"), with and without -mvu0-use-vf0-vf15; 73% at best without the helper.
    Waits only for the decision on itof() (process/leads/asm_conv_review.md). */
 /* The accessors of ITEM_SAVE that it needs stand below; itof() is process/leads/asm_conv/fpu.h. */
 #define ITEM_POS_UNIT 0.1f
