@@ -288,7 +288,32 @@ int MessScript::startCutFrame() {
     return CODE_WAIT;
 }
 
-INCLUDE_ASM(beginPage__10MessScript);
+void MessScript::beginPage() {
+    u32 *data;
+    if (m_pObj == NULL) {
+        data = NULL;
+    } else {
+        data = SearchData(m_pObj->m_pData, "SES", 0);
+    }
+    if (data != m_pVoiceData) {
+        if (m_pVoiceData != NULL) {
+            Snd.SeDataDelete(m_VoiceId);
+        }
+        if (data != NULL) {
+            m_VoiceId = Snd.SeDataLoad(data);
+        }
+        m_pVoiceData = data;
+    }
+    /* FAKE: both arms do the same; the game reads m_pObj here and does not use it */
+    if (m_pObj != NULL) {
+        field_0x88 = 0xFFFF;
+    } else {
+        field_0x88 = 0xFFFF;
+    }
+    m_PageTime = m_ScriptTime;
+    m_pPage = m_pScript;
+    m_Page++;
+}
 
 int MessScript::codeSpeed() {
     m_Speed = m_pScript[1] / 100.0f;
@@ -790,7 +815,26 @@ int MessScript::close() {
     return m_Frame == OPEN_FRAMES;
 }
 
-INCLUDE_ASM(endClose__10MessScript);
+void MessScript::endClose() {
+    int flag = m_Flag;
+    m_Flag = flag & ~FLAG_OPEN;
+    if (flagTest(flag, 6)) {
+        setState(STATE_END);
+        return;
+    }
+    switch (*m_pScript & 0xFF00) {
+    case 0x8000:
+        setState(STATE_END);
+        break;
+    case 0x9000:
+        setMessage(m_pScript[1]);
+        setState(STATE_START);
+        break;
+    default:
+        setState(STATE_START);
+        break;
+    }
+}
 
 void MessScript::pauseCamera() {
     stopCameraMove();
@@ -802,7 +846,23 @@ void MessScript::clearCamera() {
     }
 }
 
-INCLUDE_ASM(setCamera__10MessScriptiPUi);
+int MessScript::setCamera(int kind, u32 *data) {
+    if (m_CamKind == kind && m_pCamData == data) {
+        return 0;
+    }
+    if (Sys.m_Flag5e4[0] & 0x20000000) {
+        return 0;
+    }
+    if (kind == 0) {
+        startCamera();
+        memcpy(CamWork(), &SaveCam, sizeof(cCamera));
+    } else if (m_CamKind == 0) {
+        memcpy(&SaveCam, CamWork(), sizeof(cCamera));
+    }
+    m_pCamData = data;
+    m_CamKind = kind;
+    return 1;
+}
 
 int MessScript::isCamera(int kind) {
     return m_CamKind == kind;
