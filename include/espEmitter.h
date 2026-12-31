@@ -12,10 +12,6 @@
 #include "espWork.h"
 #include "vec.h"
 
-/* GUESS: the names of both */
-inline void setRot(cMatrix &mtx, const cVec &rot) { MtxInitRotVec(mtx, rot, 0); }
-inline void setTrans(cMatrix &mtx, const cVec &trans) { MtxInitTransVec(mtx, trans); }
-
 /* Makes the effects of one EST_DATA, a few in each frame. */
 class espEmitter : public cNode
 {
@@ -23,7 +19,7 @@ public:
     /* GUESS: all names */
     enum eFlag
     {
-        FLAG_PLACED = 0x800000,      /* place() was called */
+        FLAG_PLACED = 0x800000,      /* it was put in its place or moved in this frame */
         FLAG_SPEED_RATE = 0x1000000, /* moves with espSys::m_SpeedRate */
         FLAG_STOP = 0x4000000,
         FLAG_END = 0x40000000        /* makes nothing any more, and goes when its last effect is gone */
@@ -46,47 +42,7 @@ public:
     int getMakeNum(); /* how many effects it makes in this frame */
     void kill();
     void killOf(cObj *pOwner, int ownerId);
-    /* its place from the part it belongs to and m_Param */
-    void place() {
-        cMatrix mtx;
-        if (m_pParts) {
-            if (m_pEst->m_Flag2 & EST_DATA::FLAG2_PARTS_POS) {
-                MtxCopy(mtx, m_pObj->m_Mtx);
-                cVec pos = m_pParts->getWorldTranslation();
-                mtx.m[3][0] = pos.x;
-                mtx.m[3][1] = pos.y;
-                mtx.m[3][2] = pos.z;
-            } else {
-                MtxCopy(mtx, m_pParts->m_Mtx);
-            }
-            cMatrix offset;
-            setRot(offset, m_Param.m_Rot);
-            cMatrix trans;
-            setTrans(trans, m_Param.m_Trans);
-            MtxMultiply(offset, trans, offset);
-            MtxMultiply(mtx, mtx, offset);
-        } else {
-            MtxCopy(mtx, getWorldMatrix());
-        }
-        cVec rot;
-        MtxGetRotVec(rot, mtx, 0);
-        setLocalRotation(rot);
-        cVec pos;
-        MtxGetTrans(pos, mtx);
-        setLocalTranslation(pos);
-    }
-    /* the movement of one frame, or place() */
-    void step() {
-        if (flagTest(m_pEst->m_Flag, 7)) {
-            stepSpeed();
-            leaveParent();
-            stepRot();
-            stepPos();
-        } else {
-            place();
-        }
-        m_Flag |= FLAG_PLACED;
-    }
+    int checkFlag(int flag) { return m_Flag & flag; } /* flag: a value of eFlag. GUESS: the name */
     /* how much of its movement is over, 0 to 1 */
     f32 getMoveRate() {
         if (m_pEst->m_Emitter.m_Frame) {

@@ -35,25 +35,22 @@ inline espEmitter *createEmitter(void *pBuf, u8 id) {
     switch (id) {
     case 0:
         pEmitter = createEmitter<espEmitter>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     case 1:
         pEmitter = createEmitter<espEmitter01>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     case 2:
         pEmitter = createEmitter<espEmitter02>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     case 3:
         pEmitter = createEmitter<espEmitter03>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     default:
         pEmitter = createEmitter<espEmitter>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     }
+    pEmitter->m_Id = id;
+    return pEmitter;
 }
 
 void InitEmitterWork() {
@@ -70,7 +67,44 @@ void PushEmitter(espEmitter *pEmitter) {
     bitOnTop(g_EmitterKill, no);
 }
 
-INCLUDE_ASM(MoveEmitter__Fv);
+void MoveEmitter() {
+    int count = 0;
+    bool isStop = bitCkTop(Sys.m_Flag5e4, 15);
+    for (int i = 0; i < EMITTER_NUM; i++) {
+        if (bitCkTop(g_EmitterUsed, i)) {
+            espEmitter *pEmitter = getEmitter(i);
+            if (bitCkTop(g_EmitterKillOld, i)) {
+                pEmitter->~espEmitter();
+                bitOffTop(g_EmitterUsed, i);
+            } else if (bitCkTop(g_EmitterKill, i)) {
+                bitOnTop(g_EmitterKillOld, i);
+            } else {
+                if (!pEmitter->checkFlag(espEmitter::FLAG_END)) {
+                    if (pEmitter->m_pObj && (pEmitter->m_pObj->m_ModelFlag & cObj::MODEL_SUSPEND)) {
+                        continue;
+                    }
+                    bool isObjMoving = false;
+                    if (pEmitter->m_pObj) {
+                        isObjMoving = isFlagClear(pEmitter->m_pObj->m_ModelFlag, cObj::MODEL_SUSPEND);
+                    }
+                    if (isStop && !(pEmitter->m_ParamFlag & tagEFF_PARAM::FLAG_EVENT)) {
+                        if (!getBit(pEmitter->m_ParamFlag, 6)) {
+                            if (!isObjMoving) {
+                                continue;
+                            }
+                        } else if (!bitCkTop(Sys.m_Flag5e4, 5)) {
+                            continue;
+                        }
+                    }
+                }
+                count++;
+                pEmitter->Move();
+            }
+        }
+    }
+    printf(100, 100, 0, 4, "emitter %d", count);
+    g_iEmitterNum[0] = count;
+}
 
 void EmitterAllKill() {
     for (int i = 0; i < EMITTER_NUM; i++) {
@@ -191,7 +225,94 @@ void espEmitter::setEst(EST_DATA *pEst) {
     }
 }
 
-INCLUDE_ASM(Move__10espEmitter);
+void espEmitter::Move() {
+    if (m_Flag & FLAG_STOP) {
+        return;
+    }
+    m_Flag |= FLAG_SPEED_RATE;
+    if (m_ParamFlag & tagEFF_PARAM::FLAG_NO_SPEED_RATE) {
+        m_Flag &= ~FLAG_SPEED_RATE;
+    }
+    if (m_pEst->m_Flag2 & EST_DATA::FLAG2_OWN_SPEED) {
+        m_Flag &= ~FLAG_SPEED_RATE;
+    }
+    if (m_pEst->checkFlag2(EST_DATA::FLAG2_END_WITH_STATE2) || m_pEst->checkFlag2(EST_DATA::FLAG2_END_WITH_STATE)) {
+        if (m_pObj && m_pObj->m_Rno0 == 2) {
+            kill();
+        }
+    }
+    if (m_pObj && (m_pObj->m_ModelFlag & 0x80000000)) {
+        m_DetachCnt = 0;
+        kill();
+    }
+    if (m_Timer >= m_StartFrame) {
+        if (flagTest(m_pEst->m_Flag, 7)) {
+            stepSpeed();
+            leaveParent();
+            stepRot();
+            stepPos();
+        } else {
+            cMatrix mtx;
+            if (m_pParts) {
+                if (m_pEst->m_Flag2 & EST_DATA::FLAG2_PARTS_POS) {
+                    MtxCopy(mtx, m_pObj->m_Mtx);
+                    cVec pos = m_pParts->getWorldTranslation();
+                    mtx.m[3][0] = pos.x;
+                    mtx.m[3][1] = pos.y;
+                    mtx.m[3][2] = pos.z;
+                } else {
+                    MtxCopy(mtx, m_pParts->m_Mtx);
+                }
+                cMatrix offset;
+                MtxInitRotVec(offset, m_Param.m_Rot, 0);
+                cMatrix trans;
+                MtxInitTransVec(trans, m_Param.m_Trans);
+                MtxMultiply(offset, trans, offset);
+                MtxMultiply(mtx, mtx, offset);
+            } else {
+                MtxCopy(mtx, getWorldMatrix());
+            }
+            cVec rot;
+            MtxGetRotVec(rot, mtx, 0);
+            setLocalRotation(rot);
+            cVec pos;
+            MtxGetTrans(pos, mtx);
+            setLocalTranslation(pos);
+        }
+        m_Flag |= FLAG_PLACED;
+    }
+    if (m_Flag & FLAG_END) {
+        if (getChildNum() == 0) {
+            leave(getParent());
+            PushEmitter(this);
+        }
+        return;
+    }
+    if (ESP_IS_SCALED) {
+        addFrameRate(&m_Timer);
+    } else {
+        m_Timer += 1.0f;
+    }
+    if (ESP_IS_SCALED) {
+        addFrameRate(&m_FrameCnt);
+    } else {
+        m_FrameCnt += 1.0f;
+    }
+    if (m_EndFrame && (s16)m_FrameCnt >= m_EndFrame) {
+        kill();
+        return;
+    }
+    int num = getMakeNum();
+    while (num-- > 0) {
+        espBase *pEsp = (espBase *)PullEsp((eEspId)m_pEst->m_EspId);
+        if (pEsp) {
+            initEsp(pEsp);
+            if (pEsp->setup(&m_Param) == 0) {
+                pEsp->kill();
+            }
+        }
+    }
+}
 
 void espEmitter::stepRot() {
     cVec rot = getLocalRotation();
@@ -210,7 +331,66 @@ void espEmitter::stepRot() {
     setLocalRotation(rot);
 }
 
-INCLUDE_ASM(stepPos__10espEmitter);
+void espEmitter::stepPos() {
+    cVec pos;
+    cVec trans;
+    cVec tmp;
+    f32 rate = getMoveRate();
+    if (rate >= m_pEst->m_Emitter.m_TransStart && rate < m_pEst->m_Emitter.m_TransEnd) {
+        cVec speed(m_TransSpeedX, m_TransSpeedY, m_TransSpeedZ);
+        tmp = cVec(m_pEst->m_Emitter.m_TransAccel[0], m_pEst->m_Emitter.m_TransAccel[1], m_pEst->m_Emitter.m_TransAccel[2]);
+        capVu0AddVectorXYZ(speed, speed, tmp);
+        m_TransSpeedX = speed.x;
+        m_TransSpeedY = speed.y;
+        m_TransSpeedZ = speed.z;
+    }
+    if (rate >= m_pEst->m_Emitter.m_TransKeepStart) {
+        m_TransSpeedX *= m_pEst->m_Emitter.m_TransKeep[0];
+        m_TransSpeedY *= m_pEst->m_Emitter.m_TransKeep[1];
+        m_TransSpeedZ *= m_pEst->m_Emitter.m_TransKeep[2];
+    }
+    cMatrix mtx;
+    MtxCopy(mtx, getLocalMatrix());
+    MtxSetTrans(mtx, cVec());
+    cVec transSpeed(m_TransSpeedX, m_TransSpeedY, m_TransSpeedZ);
+    sceVu0MulVector(tmp, transSpeed, m_Param.m_Scale);
+    sceVu0ApplyMatrix(trans, mtx, tmp);
+    cVec speedPos(m_SpeedPosX, m_SpeedPosY, m_SpeedPosZ);
+    if (m_DetachCnt != 0) {
+        if (m_pParts) {
+            cVec parts = m_pParts->getWorldTranslation();
+            capVu0AddVectorXYZ(pos, parts, speedPos);
+            m_PartsPosX = parts.x;
+            m_PartsPosY = parts.y;
+            m_PartsPosZ = parts.z;
+        }
+    } else {
+        cVec parts(m_PartsPosX, m_PartsPosY, m_PartsPosZ);
+        capVu0AddVectorXYZ(pos, parts, speedPos);
+    }
+    capVu0AddVectorXYZ(pos, pos, trans);
+    if (rate >= m_pEst->m_Emitter.m_OffsetKeepStart) {
+        cVec offset(m_pEst->m_Emitter.m_Offset[0], m_pEst->m_Emitter.m_Offset[1], m_pEst->m_Emitter.m_Offset[2]);
+        m_OffsetX *= m_pEst->m_Emitter.m_OffsetKeep[0];
+        m_OffsetY *= m_pEst->m_Emitter.m_OffsetKeep[1];
+        m_OffsetZ *= m_pEst->m_Emitter.m_OffsetKeep[2];
+        cVec sum(m_OffsetX, m_OffsetY, m_OffsetZ);
+        capVu0AddVectorXYZ(tmp, offset, sum);
+        capVu0AddVectorXYZ(pos, pos, tmp);
+    }
+    if (rate >= m_pEst->m_Emitter.m_OffsetStart && rate < m_pEst->m_Emitter.m_OffsetEnd) {
+        cVec offset(m_pEst->m_Emitter.m_Offset[0], m_pEst->m_Emitter.m_Offset[1], m_pEst->m_Emitter.m_Offset[2]);
+        cVec speed(m_pEst->m_Emitter.m_OffsetSpeed[0], m_pEst->m_Emitter.m_OffsetSpeed[1], m_pEst->m_Emitter.m_OffsetSpeed[2]);
+        cVec sum(m_OffsetX, m_OffsetY, m_OffsetZ);
+        capVu0AddVectorXYZ(sum, sum, speed);
+        capVu0AddVectorXYZ(tmp, sum, offset);
+        capVu0AddVectorXYZ(pos, pos, tmp);
+        m_OffsetX = sum.x;
+        m_OffsetY = sum.y;
+        m_OffsetZ = sum.z;
+    }
+    setWorldTranslation(pos);
+}
 
 void espEmitter::stepSpeed() {
     cVec speed(m_SpeedX, m_SpeedY, m_SpeedZ);
@@ -256,7 +436,82 @@ void espEmitter::leaveParent() {
     }
 }
 
-INCLUDE_ASM(getMakeNum__10espEmitter);
+int espEmitter::getMakeNum() {
+    f32 time = fpuTruncate(m_Timer);
+    if (time <= m_StartFrame) {
+        return 0;
+    }
+    if (m_LastFrame > 0 && time > m_LastFrame) {
+        kill();
+        return 0;
+    }
+    if ((m_pEst->m_Flag & EST_DATA::FLAG_MAKE_RAND) && (irand(&m_RandSeed) & 7) < 4) {
+        return 0;
+    }
+    if (!(m_Flag & FLAG_PLACED)) {
+        if (flagTest(m_pEst->m_Flag, 7)) {
+            stepSpeed();
+            leaveParent();
+            stepRot();
+            stepPos();
+        } else {
+            cMatrix mtx;
+            if (m_pParts) {
+                if (m_pEst->m_Flag2 & EST_DATA::FLAG2_PARTS_POS) {
+                    MtxCopy(mtx, m_pObj->m_Mtx);
+                    cVec pos = m_pParts->getWorldTranslation();
+                    mtx.m[3][0] = pos.x;
+                    mtx.m[3][1] = pos.y;
+                    mtx.m[3][2] = pos.z;
+                } else {
+                    MtxCopy(mtx, m_pParts->m_Mtx);
+                }
+                cMatrix offset;
+                MtxInitRotVec(offset, m_Param.m_Rot, 0);
+                cMatrix trans;
+                MtxInitTransVec(trans, m_Param.m_Trans);
+                MtxMultiply(offset, trans, offset);
+                MtxMultiply(mtx, mtx, offset);
+            } else {
+                MtxCopy(mtx, getWorldMatrix());
+            }
+            cVec rot;
+            MtxGetRotVec(rot, mtx, 0);
+            setLocalRotation(rot);
+            cVec pos;
+            MtxGetTrans(pos, mtx);
+            setLocalTranslation(pos);
+        }
+        m_Flag |= FLAG_PLACED;
+    }
+    if (m_pEst->m_IntervalAdd == 0 && m_pEst->m_Interval == 0) {
+        if (ESP_IS_SCALED) {
+            addFrameRate(&m_MakeCnt);
+            if (m_MakeCnt >= 1.0f) {
+                m_MakeCnt = 0.0f;
+                return m_pEst->m_MakeNum < 1 ? 0 : m_pEst->m_MakeNum;
+            }
+            return 0;
+        }
+        return m_pEst->m_MakeNum < 1 ? 0 : m_pEst->m_MakeNum;
+    }
+    if (ESP_IS_SCALED) {
+        subFrameRate(&m_Interval);
+    } else {
+        m_Interval -= 1.0f;
+    }
+    if (m_Interval <= 0.0f) {
+        m_Interval = m_pEst->m_Interval;
+        if (m_pEst->m_IntervalAdd) {
+            m_Interval += (int)(m_Timer / m_LastFrame * m_pEst->m_IntervalAdd);
+            if (m_Interval < 0.0f) {
+                m_Interval = 0.0f;
+            }
+        }
+        return m_pEst->m_MakeNum < 1 ? 0 : m_pEst->m_MakeNum;
+    }
+    return 0;
+}
 
 void espEmitter::killOf(cObj *pOwner, int ownerId) {
     if (m_pOwner == pOwner && m_OwnerId == ownerId) {
@@ -269,7 +524,137 @@ int espEmitter::setup() {
     return 1;
 }
 
-INCLUDE_ASM(init__10espEmitterP8EST_DATAP4cObjT2P12tagEFF_PARAMiii);
+int espEmitter::init(EST_DATA *pEst, cObj *pObj, cObj *pOwner, tagEFF_PARAM *pParam, int dataType, int ownerId, int effId) {
+    m_pOwner = pOwner;
+    m_OwnerId = ownerId;
+    m_EffId = effId;
+    m_DataType = dataType;
+    m_pObj = pObj;
+    if (pParam) {
+        m_ParamFlag = pParam->m_Flag & ~tagEFF_PARAM::FLAG_EVENT_OBJ;
+    }
+    if (pEst->m_RandSeed) {
+        m_RandSeed = pEst->m_RandSeed;
+    } else {
+        m_RandSeed = irand();
+    }
+    bool isMirror = isFlagOn(m_ParamFlag, 0x80);
+    EST_EMITTER data = pEst->m_Emitter;
+    cVec vec(data.m_Dir[0], data.m_Dir[1], data.m_Dir[2]);
+    sceVu0Normalize(vec, vec);
+    sceVu0ScaleVectorXYZ(vec, vec, data.m_Speed);
+    if (isMirror) {
+        vec.x = -vec.x;
+    }
+    m_SpeedX = vec.x;
+    m_SpeedY = vec.y;
+    m_SpeedZ = vec.z;
+    m_SpeedKeep = data.m_SpeedKeep;
+    m_Gravity = -data.m_Gravity;
+    m_DetachCnt = data.m_DetachFrame * 2;
+    if (!isMirror) {
+        vec = cVec(data.m_Rot[0], data.m_Rot[1], data.m_Rot[2]);
+        setLocalRotation(vec);
+        vec = cVec(data.m_RotSpeed[0], data.m_RotSpeed[1], data.m_RotSpeed[2]);
+        m_RotSpeedX = vec.x;
+        m_RotSpeedY = vec.y;
+        m_RotSpeedZ = vec.z;
+    } else {
+        vec = cVec(data.m_Rot[0], -data.m_Rot[1], -data.m_Rot[2]);
+        setLocalRotation(vec);
+        vec = cVec(data.m_RotSpeed[0], -data.m_RotSpeed[1], -data.m_RotSpeed[2]);
+        m_RotSpeedX = vec.x;
+        m_RotSpeedY = vec.y;
+        m_RotSpeedZ = vec.z;
+    }
+    vec = cVec(data.m_TransSpeed[0], data.m_TransSpeed[1], data.m_TransSpeed[2]);
+    if (isMirror) {
+        vec.x = -vec.x;
+    }
+    m_TransSpeedX = vec.x;
+    m_TransSpeedY = vec.y;
+    m_TransSpeedZ = vec.z;
+    vec = cVec(data.m_TransAccel[0], data.m_TransAccel[1], data.m_TransAccel[2]);
+    if (isMirror) {
+        vec.x = -vec.x;
+    }
+    m_TransAccelX = vec.x;
+    m_TransAccelY = vec.y;
+    m_TransAccelZ = vec.z;
+    vec = cVec(data.m_Offset[0], data.m_Offset[1], data.m_Offset[2]);
+    if (isMirror) {
+        vec.x = -vec.x;
+    }
+    setLocalTranslation(vec);
+    vec = cVec(data.m_OffsetSpeed[0], data.m_OffsetSpeed[1], data.m_OffsetSpeed[2]);
+    if (isMirror) {
+        vec.x = -vec.x;
+    }
+    m_OffsetX = vec.x;
+    m_OffsetY = vec.y;
+    m_OffsetZ = vec.z;
+    int partsNo = pEst->m_PartsNo;
+    if (pParam) {
+        m_Param = *pParam;
+        if (pParam->m_PartsNo >= -3) {
+            if (pParam->m_PartsNo != -1) {
+                partsNo = pParam->m_PartsNo;
+            }
+        }
+    }
+    if (partsNo >= -2 && partsNo != -1) {
+        if (pObj) {
+            if (partsNo >= pObj->getPartsNum()) {
+                char name[64];
+                getEffTypeString(name, (eEffDataType)m_DataType);
+                return 0;
+            }
+            cParts *pParts;
+            if (partsNo != -2) {
+                cParts *p = pObj->getParts(partsNo);
+                pParts = p;
+            } else {
+                pParts = pObj;
+            }
+            if (partsNo != -2 && isMirror && pParts) {
+                if (pParts->m_pLinked) {
+                    pParts = pParts->m_pLinked;
+                    m_Param.m_PartsNo = pParts - pObj->getParts(0);
+                } else {
+                    char name[64];
+                    getEffTypeString(name, (eEffDataType)m_DataType);
+                }
+            }
+            m_pParts = pParts;
+        }
+    } else if (partsNo == -3) {
+        return 0;
+    }
+    setEst(pEst);
+    if (m_pParts == 0) {
+        cMatrix mtx;
+        MtxCopy(mtx, getWorldMatrix());
+        cMatrix offset;
+        MtxInitRotVec(offset, m_Param.m_Rot, 0);
+        cMatrix trans;
+        MtxInitTransVec(trans, m_Param.m_Trans);
+        MtxMultiply(offset, trans, offset);
+        MtxMultiply(mtx, mtx, offset);
+        cVec rot;
+        MtxGetRotVec(rot, mtx, 0);
+        setLocalRotation(rot);
+        cVec pos;
+        MtxGetTrans(pos, mtx);
+        setLocalTranslation(pos);
+    }
+    if (m_pEst->checkFlag2(EST_DATA::FLAG2_END_WITH_STATE2) || m_pEst->checkFlag2(EST_DATA::FLAG2_END_WITH_STATE)) {
+        if (m_pObj) {
+            m_StartRno0 = m_pObj->m_Rno0;
+            m_StartRno1 = m_pObj->m_Rno1;
+        }
+    }
+    return 1;
+}
 
 void espEmitter02::Move() {
     if (m_Flag & FLAG_STOP) {

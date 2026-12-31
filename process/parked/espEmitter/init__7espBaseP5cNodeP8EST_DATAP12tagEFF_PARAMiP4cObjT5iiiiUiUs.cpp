@@ -1,5 +1,8 @@
-/* 96.4%, the lengths are equal. Left: isMirror gets $fp, needs $s7 (it follows from the 1 in $s6 that is loaded in front of the test of field_0x141); setCameraRot: the word is loaded in the slot of beql;
-   m_PicNum in $v1 for $v0; frand: the address of m_RandSeed in the slot of jal. */
+/* 99.11%, the lengths are equal (it needs the header with (u32)FLAG_CAMERA_ROT in setCameraRot). Left:
+   - 0x544: m_PatPicNo gets $v1, needs $a0, and the comparison takes it, not its copy (`no < ..`, `!(no < ..)`, `picNo >= ..` tried);
+   - 0xBE0: the address of m_RandSeed for frand(min, max) of X and Y stands behind the two mov.s, in the slot of jal (a member function around frand and max before min: no change);
+   - 0xD38: the constant 1 for `field_0x141 == 1` is loaded in front of the first test of FLAG2_ORBIT and kept in $s6. No loop is there. `switch` makes it worse, an `int` local does nothing.
+     Next: a variable that is 1 there and used in the comparison. The rest (0xF08) follows from it. */
 #include <new>
 #include <string.h>
 #include "espEmitter.h"
@@ -37,25 +40,22 @@ inline espEmitter *createEmitter(void *pBuf, u8 id) {
     switch (id) {
     case 0:
         pEmitter = createEmitter<espEmitter>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     case 1:
         pEmitter = createEmitter<espEmitter01>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     case 2:
         pEmitter = createEmitter<espEmitter02>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     case 3:
         pEmitter = createEmitter<espEmitter03>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     default:
         pEmitter = createEmitter<espEmitter>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     }
+    pEmitter->m_Id = id;
+    return pEmitter;
 }
 
 void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int effId, cObj *pObj, cObj *pOwner, int ownerId, int paramFlag, int dataType,
@@ -63,8 +63,8 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
     int isMirror = isFlagOn(pParam->m_Flag, 0x80);
     m_RandSeed = seed;
     m_EffId = effId;
-    m_pObj = pObj;
     m_pOwner = pOwner;
+    m_pObj = pObj;
     m_OwnerId = ownerId;
     m_pControl = pParam->m_pControl;
     int partsNo = pEst->m_PartsNo;
@@ -139,15 +139,19 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
     } else {
         int no = pEst->m_PatPicNo;
         if (no >= 0) {
-            picNo = no < pEst->m_PatCols * pEst->m_PatRows ? no : 0;
+            picNo = no;
+            if (picNo >= pEst->m_PatCols * pEst->m_PatRows) {
+                picNo = 0;
+            }
         }
     }
     m_PatPicNo = picNo;
     int picNum = pEst->m_PicNum;
-    if (picNum <= 0) {
-        picNum = pEst->m_PatCols * pEst->m_PatRows;
+    if (picNum > 0) {
+        m_PicNum = picNum;
+    } else {
+        m_PicNum = pEst->m_PatCols * pEst->m_PatRows;
     }
-    m_PicNum = picNum;
     s16 patNum;
     if (pParam->field_0x44) {
         patNum = pParam->field_0x44;
@@ -185,7 +189,7 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
         }
         cVec scale(m_ScaleSwing.scale[0], m_ScaleSwing.scale[1], 1.0f);
         if (scale.x == 0.0f && scale.y == 0.0f) {
-            scale.x = scale.y = 0.00001f;
+            scale.y = scale.x = 0.00001f;
         }
         setLocalScale(scale);
     } else {
@@ -215,7 +219,7 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
             setScaleLimit(limitX, limitY);
         }
         if (scale.x == 0.0f && scale.y == 0.0f) {
-            scale.x = scale.y = 0.00001f;
+            scale.y = scale.x = 0.00001f;
         }
         scale.z = 1.0f;
         setLocalScale(scale);
@@ -319,11 +323,11 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
     }
     setLocalTranslation(trans);
 
+    cVec speed;
     field_0x141 = pEst->m_SpeedType;
     if (field_0x141 >= 2) {
         field_0x141 = 0;
     }
-    cVec speed;
     if (field_0x141 == 0) {
         speed = cVec(pEst->m_SpeedDir.dir[0], pEst->m_SpeedDir.dir[1], pEst->m_SpeedDir.dir[2]);
         speed = speed.normalize();
@@ -366,78 +370,80 @@ void espBase::init(cNode *pParent, EST_DATA *pEst, tagEFF_PARAM *pParam, int eff
     }
 
     m_ColorType = pEst->m_ColorType;
-    ESP_COLOR color(1.0f, 1.0f, 1.0f, 1.0f);
-    switch (m_ColorType) {
-    case COLOR_TYPE_KEY:
-        color.a = pEst->m_ColorKey.alpha[0].value;
-        color.r = pEst->m_ColorKey.color[0].r;
-        color.g = pEst->m_ColorKey.color[0].g;
-        color.b = pEst->m_ColorKey.color[0].b;
-        break;
-    case COLOR_TYPE_FADE:
-        color.a = pEst->m_ColorFade.color[3];
-        color.r = pEst->m_ColorFade.color[0];
-        color.g = pEst->m_ColorFade.color[1];
-        color.b = pEst->m_ColorFade.color[2];
-        break;
-    }
-    if (pParam->m_Color.r != 1.0f || pParam->m_Color.g != 1.0f || pParam->m_Color.b != 1.0f || pParam->m_Color.a != 1.0f) {
+    {
+        ESP_COLOR color(1.0f, 1.0f, 1.0f, 1.0f);
         switch (m_ColorType) {
         case COLOR_TYPE_KEY:
+            color.a = pEst->m_ColorKey.alpha[0].value;
+            color.r = pEst->m_ColorKey.color[0].r;
+            color.g = pEst->m_ColorKey.color[0].g;
+            color.b = pEst->m_ColorKey.color[0].b;
+            break;
         case COLOR_TYPE_FADE:
-            m_ColorFlag |= 1;
-            m_Tint[0] = (int)(pParam->m_Color.r * 255.0f);
-            m_Tint[1] = (int)(pParam->m_Color.g * 255.0f);
-            m_Tint[2] = (int)(pParam->m_Color.b * 255.0f);
-            m_Tint[3] = (int)(pParam->m_Color.a * 255.0f);
+            color.a = pEst->m_ColorFade.color[3];
+            color.r = pEst->m_ColorFade.color[0];
+            color.g = pEst->m_ColorFade.color[1];
+            color.b = pEst->m_ColorFade.color[2];
             break;
         }
-    }
-    if (pEst->m_Flag2 & EST_DATA::FLAG2_COLOR_START_RAND) {
-        m_ColorStart = (int)(fRand0_1(&m_RandSeed) * 255.0f);
-    }
-    if (m_ColorType == COLOR_TYPE_KEY) {
-        f32 rate = pEst->m_ColorRand;
-        f32 r = fRand0_1(&m_RandSeed);
-        f32 g = fRand0_1(&m_RandSeed);
-        f32 b = fRand0_1(&m_RandSeed);
-        ESP_COLOR other(r, g, b, color.a);
-        color = other * rate + color * (1.0f - rate);
-        field_0x208 = rate;
-        m_BaseColor = color;
-        m_Color = color;
-    } else {
-        field_0x208 = 0.0f;
-        m_Color = color;
-    }
-    switch (m_ColorType) {
-    case COLOR_TYPE_KEY:
-        m_ColorKey.alpha[0] = pEst->m_ColorKey.alpha[0];
-        m_ColorKey.alpha[1] = pEst->m_ColorKey.alpha[1];
-        m_ColorKey.alpha[2] = pEst->m_ColorKey.alpha[2];
-        m_ColorKey.alpha[3] = pEst->m_ColorKey.alpha[3];
-        m_ColorKey.color[0] = pEst->m_ColorKey.color[0];
-        m_ColorKey.color[0].r = color.r;
-        m_ColorKey.color[0].g = color.g;
-        m_ColorKey.color[0].b = color.b;
-        m_ColorKey.color[1] = pEst->m_ColorKey.color[1];
-        m_ColorKey.color[2] = pEst->m_ColorKey.color[2];
-        m_ColorKey.color[3] = pEst->m_ColorKey.color[3];
-        break;
-    case COLOR_TYPE_FADE:
-        m_ColorFade.color[0] = pEst->m_ColorFade.color[0];
-        m_ColorFade.color[1] = pEst->m_ColorFade.color[1];
-        m_ColorFade.color[2] = pEst->m_ColorFade.color[2];
-        m_ColorFade.color[3] = pEst->m_ColorFade.color[3];
-        m_ColorFade.keep[0] = pEst->m_ColorFade.keep[0];
-        m_ColorFade.keep[1] = pEst->m_ColorFade.keep[1];
-        m_ColorFade.keep[2] = pEst->m_ColorFade.keep[2];
-        m_ColorFade.keep[3] = pEst->m_ColorFade.keep[3];
-        m_ColorFade.field_0x1b8[0] = pEst->m_ColorFade.field_0xe4[0];
-        m_ColorFade.field_0x1b8[1] = pEst->m_ColorFade.field_0xe4[1];
-        m_ColorFade.field_0x1b8[2] = pEst->m_ColorFade.field_0xe4[2];
-        m_ColorFade.field_0x1b8[3] = pEst->m_ColorFade.field_0xe4[3];
-        break;
+        if (pParam->m_Color.r != 1.0f || pParam->m_Color.g != 1.0f || pParam->m_Color.b != 1.0f || pParam->m_Color.a != 1.0f) {
+            switch (m_ColorType) {
+            case COLOR_TYPE_KEY:
+            case COLOR_TYPE_FADE:
+                m_ColorFlag |= 1;
+                m_Tint[0] = (int)(pParam->m_Color.r * 255.0f);
+                m_Tint[1] = (int)(pParam->m_Color.g * 255.0f);
+                m_Tint[2] = (int)(pParam->m_Color.b * 255.0f);
+                m_Tint[3] = (int)(pParam->m_Color.a * 255.0f);
+                break;
+            }
+        }
+        if (pEst->m_Flag2 & EST_DATA::FLAG2_COLOR_START_RAND) {
+            m_ColorStart = (int)(fRand0_1(&m_RandSeed) * 255.0f);
+        }
+        if (m_ColorType == COLOR_TYPE_KEY) {
+            f32 rate = pEst->m_ColorRand;
+            f32 r = fRand0_1(&m_RandSeed);
+            f32 g = fRand0_1(&m_RandSeed);
+            f32 b = fRand0_1(&m_RandSeed);
+            ESP_COLOR other(r, g, b, color.a);
+            color = other * rate + color * (1.0f - rate);
+            field_0x208 = rate;
+            m_BaseColor = color;
+            m_Color = color;
+        } else {
+            field_0x208 = 0.0f;
+            m_Color = color;
+        }
+        switch (m_ColorType) {
+        case COLOR_TYPE_KEY:
+            m_ColorKey.alpha[0] = pEst->m_ColorKey.alpha[0];
+            m_ColorKey.alpha[1] = pEst->m_ColorKey.alpha[1];
+            m_ColorKey.alpha[2] = pEst->m_ColorKey.alpha[2];
+            m_ColorKey.alpha[3] = pEst->m_ColorKey.alpha[3];
+            m_ColorKey.color[0] = pEst->m_ColorKey.color[0];
+            m_ColorKey.color[0].r = color.r;
+            m_ColorKey.color[0].g = color.g;
+            m_ColorKey.color[0].b = color.b;
+            m_ColorKey.color[1] = pEst->m_ColorKey.color[1];
+            m_ColorKey.color[2] = pEst->m_ColorKey.color[2];
+            m_ColorKey.color[3] = pEst->m_ColorKey.color[3];
+            break;
+        case COLOR_TYPE_FADE:
+            m_ColorFade.color[0] = pEst->m_ColorFade.color[0];
+            m_ColorFade.color[1] = pEst->m_ColorFade.color[1];
+            m_ColorFade.color[2] = pEst->m_ColorFade.color[2];
+            m_ColorFade.color[3] = pEst->m_ColorFade.color[3];
+            m_ColorFade.keep[0] = pEst->m_ColorFade.keep[0];
+            m_ColorFade.keep[1] = pEst->m_ColorFade.keep[1];
+            m_ColorFade.keep[2] = pEst->m_ColorFade.keep[2];
+            m_ColorFade.keep[3] = pEst->m_ColorFade.keep[3];
+            m_ColorFade.field_0x1b8[0] = pEst->m_ColorFade.field_0xe4[0];
+            m_ColorFade.field_0x1b8[1] = pEst->m_ColorFade.field_0xe4[1];
+            m_ColorFade.field_0x1b8[2] = pEst->m_ColorFade.field_0xe4[2];
+            m_ColorFade.field_0x1b8[3] = pEst->m_ColorFade.field_0xe4[3];
+            break;
+        }
     }
     m_BlendId = pEst->m_BlendId;
     m_NearFade = pEst->m_NearFade;

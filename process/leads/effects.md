@@ -61,12 +61,13 @@
   `espEmitter.cpp` has the same pool loops as `espWork.cpp` (0x3005d8 to 0x300e30); copy them: `getEsp(i)` inline, `if (used && !kill && !old) { pointer; if (..) ..; }`, removed ones with the bits in the same order.
 - `cEspVecPool` (`espSys.h`, 0x306d18 to 0x307060): read and declared, not written yet. `espSys::m_IsInArea` is set by `checkArea` (0x305c20).
 - 0x2fa350 (`addFrameRate`) and 0x2fa3e0 belong to `effEvent`, see `process/leads/asm_conv/effEvent.cpp`.
-- `espEmitter.cpp`: all but 7 functions; their complete C++ is in `process/parked/espEmitter/` (each head says what is stuck). `EST_DATA` is read as a whole there: `EST_EMITTER` (0x198) is the movement of the emitter.
-  `init__7espBase...` (6,296 bytes, 71%) was only compiled, not worked on. `Move`, `getMakeNum` and `init` of `espEmitter` share `place()` (in the header): solve it once. `if`s in a row, not `switch`, on `m_Axis`.
+- `espEmitter.cpp`: all but `PullEmitter` (57.9%, only constants that the game takes out of the loop) and `espBase::init` (99.11%), both in `process/parked/espEmitter/`; each head says what is stuck. `EST_DATA` is read as a whole there: `EST_EMITTER` (0x198) is the movement of the emitter. `if`s in a row, not `switch`, on `m_Axis`.
+  Found there: the block that puts an emitter on its part stands written out in `Move`, `getMakeNum` and `init`; as an inline function the addresses of its matrices are made anew for each call. `cParts *p = pObj->getParts(no); pParts = p;` in the arm that calls it,
+  `pParts = pObj` in the other one. `checkFlag(FLAG_END)` as a method: the constant lives one instruction longer and leaves the loop.
 - The leftovers of the game behind `__tf7espBase` show inline setters of `espBase` that are not in its header yet: `m_PatCols` (`sb 0x245`), `m_PivotX`, `m_ScaleAdd`, `m_SpeedZ`, `m_RotSpeed`, `m_OwnerId`, eight or more that end with a store to `m_Flag`
   (`tools/deadstrip.py --notes`, `espWork: WRONG`). `init__7espBase...` probably calls them: write them first, then compare it again.
 - `espFF` is a file of its own: the type names of `espEmitter` end its literals at 0x44fdf8.
-- `espBase::init`: 96.4%, equal length, `process/parked/espEmitter/init__7espBase...UiUs.cpp`, its head says what is left. `espBase::m_Flag` is an `int` (proved by `li -0x1001`); the setters `setCameraRot(int on)`.. of `espBase` stand in the header.
+- `espBase::init`: `espBase::m_Flag` is an `int` (proved by `li -0x1001`); the setters `setCameraRot(int on)`.. of `espBase` stand in the header.
   Still to do for the leftovers behind `__tf7espBase`: nine setters give `sw 0x11C`, seven inline tests `sltu`, one `slti` (`FLAG_CAMERA_ROT`); run `tools/deadstrip.py --notes` after a build and fit them.
 - `espSys.cpp` is written; the open functions are in `process/parked/espSys/`, each head says what is stuck. Two `return 0` that the game does not join: `if (..) { .. } else { return 0; } return 1;` (`cEspModel::addFile`, `removeFile`).
 - **`esp37::Trans` matches; use the same text for the corners in `esp03::Trans` and `espStrip`**: a block for each corner, `f32 u = s; ..st.s = u * g_EspCornerQ[0]; f32 v = t; ..st.t = v * g_EspCornerQ[0];`. The two marks of a block or of an inline

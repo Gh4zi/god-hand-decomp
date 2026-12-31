@@ -1,4 +1,7 @@
-/* the switch: the original keeps 1, 2, 3, `id < 2` and 0x80000000 in saved registers outside of the loop, so its cases do not leave the loop by themselves; excluded: the switch written out with a `return` in each case (45%), an inline function around it (38%). Next: one `return` behind the switch, after `break`s. */
+/* Everything but the constants: the game takes 1, 2, 3, `id < 2` and 0x80000000 out of the loop, ours stay in it. tools/loops.py: each lives for 1 instruction, so the
+   loop may have at most about 52 instructions in the second run (T = 64, minus 3 for each one moved); this text has 67, with a pointer that is counted up beside i 64.
+   Excluded: the switch in an inline function (76), `return` in each case, `m_Id` with the number of the case, do / while around the switch (a label too many).
+   Next: what makes the loop shorter for the compiler by about 10 instructions, or makes the constants live longer. */
 #include <new>
 #include <string.h>
 #include "espEmitter.h"
@@ -36,25 +39,22 @@ inline espEmitter *createEmitter(void *pBuf, u8 id) {
     switch (id) {
     case 0:
         pEmitter = createEmitter<espEmitter>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     case 1:
         pEmitter = createEmitter<espEmitter01>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     case 2:
         pEmitter = createEmitter<espEmitter02>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     case 3:
         pEmitter = createEmitter<espEmitter03>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     default:
         pEmitter = createEmitter<espEmitter>(pBuf);
-        pEmitter->m_Id = id;
-        return pEmitter;
+        break;
     }
+    pEmitter->m_Id = id;
+    return pEmitter;
 }
 
 espEmitter *PullEmitter(u8 id) {
@@ -64,7 +64,26 @@ espEmitter *PullEmitter(u8 id) {
             bitOffTop(g_EmitterKill, i);
             bitOffTop(g_EmitterKillOld, i);
             memset(&g_EmitterBuf[i], 0, sizeof(EMITTER_BUF));
-            return createEmitter(&g_EmitterBuf[i], id);
+            espEmitter *pEmitter;
+            switch (id) {
+            case 0:
+                pEmitter = createEmitter<espEmitter>(&g_EmitterBuf[i]);
+                break;
+            case 1:
+                pEmitter = createEmitter<espEmitter01>(&g_EmitterBuf[i]);
+                break;
+            case 2:
+                pEmitter = createEmitter<espEmitter02>(&g_EmitterBuf[i]);
+                break;
+            case 3:
+                pEmitter = createEmitter<espEmitter03>(&g_EmitterBuf[i]);
+                break;
+            default:
+                pEmitter = createEmitter<espEmitter>(&g_EmitterBuf[i]);
+                break;
+            }
+            pEmitter->m_Id = id;
+            return pEmitter;
         }
     }
     return 0;

@@ -423,9 +423,9 @@ public:
     }
     void setCameraRot(int on) {
         if (on) {
-            m_Flag |= FLAG_CAMERA_ROT;
+            m_Flag |= (u32)FLAG_CAMERA_ROT;
         } else {
-            m_Flag &= ~FLAG_CAMERA_ROT;
+            m_Flag &= ~(u32)FLAG_CAMERA_ROT;
         }
     }
     void setKeepRot(int on) {
