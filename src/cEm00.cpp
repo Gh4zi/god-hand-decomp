@@ -49,7 +49,7 @@
 #include "stageData.h"
 #include "cCockpit.h"
 #include "worldLight.h"
-#include "scroll_set.h"
+#include "file_31d6e8.h"
 #include "turn.h"
 #include "include_asm.h"
 
@@ -872,7 +872,7 @@ int cEm00::setup(const SET_EM_DATA *pSet, cEmBase *pParent)
             hp = 3000;
         }
         if ((bitCkTop(Sys.m_Flag58c, 144) || bitCkTop(Sys.m_Flag58c, 145)) && Sys.m_RoomNo == 0x45) {
-            hp = DebugEm50Hp;
+            hp = DebugParam.m_Em50Hp;
         }
         break;
     case OBJ_ID_EM51:

@@ -71,13 +71,3 @@ int createScrolls(const SCR_HEADER *pHeader, u8 isTexArchive) {
     }
     return pHeader->m_MeshNum;
 }
-
-INCLUDE_ASM(func_0031D6E8);
-
-INCLUDE_ASM(func_0031D778);
-
-INCLUDE_ASM(func_0031D928);
-
-INCLUDE_ASM(func_0031D9F0);
-
-INCLUDE_ASM(func_0031DA28);

@@ -17,8 +17,6 @@ struct SCROLL_MESH {
     const void *m_pTex;       /* 0x4 */
 };
 
-extern s16 DebugEm50Hp; /* GUESS: the name; the energy of the enemy 0x250 in the room 0x45, when bit 144 or 145 of m_Flag58c is set */
-
 void initScroll();
 void addScrollMesh(const MESH_DATA *pData, const void *pTex); /* into the list of this room */
 void setScrollMesh(objScroll *pScr, int no);                  /* gives a piece an entry of the list as one more mesh */

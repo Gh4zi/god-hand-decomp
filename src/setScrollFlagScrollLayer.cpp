@@ -129,9 +129,65 @@ void Add_nullspeedDir(cObjBase *obj, f32 angY) {
     sceVu0ApplyMatrix(*obj->m_pPos, mtx, obj->field_0x330);
 }
 
-INCLUDE_ASM(hitCkCylinder__FPC4cVecN20PfP4cVecff);
+bool hitCkCylinder(const cVec *from, const cVec *to, const cVec *pos, f32 *pDist, cVec *pHit, f32 radius, f32 posRadius) {
+    cVec v = *to - *from;
+    f32 xz = fpuSqrt(v.x * v.x + v.z * v.z);
+    f32 length = fpuSqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+    cMatrix mtx;
+    mtx.setUnit();
+    sceVu0RotMatrixX(mtx, mtx, -capVu0Atan2(v.y, xz));
+    sceVu0RotMatrixY(mtx, mtx, capVu0Atan2(v.x, v.z));
+    sceVu0CopyVector(mtx.row(3), *from);
+    cMatrix inv;
+    sceVu0InversMatrix(inv, mtx);
+    cVec p = inv * *pos;
+    if (p.z > 0.0f && p.z < length) {
+        f32 dist = fpuSqrt(p.x * p.x + p.y * p.y);
+        if (dist < radius + posRadius) {
+            if (pDist) {
+                *pDist = dist;
+            }
+            if (pHit) {
+                cVec hit(0.0f, 0.0f, p.z);
+                *pHit = mtx * hit;
+            }
+            if (bitCkTop(Sys.m_Flag58c, 26)) {
+                drawCircleLine(from, to, radius + 1.0f, 0xFFFF0000);
+            }
+            return true;
+        }
+    }
+    if (bitCkTop(Sys.m_Flag58c, 26)) {
+        drawCircleLine(from, to, radius, 0xFFFFFFFF);
+    }
+    return false;
+}
 
-INCLUDE_ASM(hitCkBox__FPC4cVecN20PfP4cVecfff);
+bool hitCkBox(const cVec *from, const cVec *to, const cVec *pos, f32 *pDist, cVec *pHit, f32 width, f32 height, f32 posRadius) {
+    cVec v = *to - *from;
+    f32 xz = fpuSqrt(v.x * v.x + v.z * v.z);
+    f32 length = fpuSqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+    cMatrix mtx;
+    mtx.setUnit();
+    sceVu0RotMatrixX(mtx, mtx, -capVu0Atan2(v.y, xz));
+    sceVu0RotMatrixY(mtx, mtx, capVu0Atan2(v.x, v.z));
+    sceVu0CopyVector(mtx.row(3), *from);
+    cMatrix inv;
+    sceVu0InversMatrix(inv, mtx);
+    cVec p = inv * *pos;
+    if (p.z > 0.0f && p.z < length && p.y > -(height + posRadius) && p.y < height + posRadius &&
+        p.x > -(width + posRadius) && p.x < width + posRadius) {
+        if (pDist) {
+            *pDist = fpuSqrt(p.x * p.x + p.y * p.y);
+        }
+        if (pHit) {
+            cVec hit(0.0f, 0.0f, p.z);
+            *pHit = mtx * hit;
+        }
+        return true;
+    }
+    return false;
+}
 
 int hitCkSphere(const cVec *center, const cVec *pos, f32 *pDist, cVec *pHit, f32 radius, f32 posRadius) {
     cVec v = *center - *pos;
