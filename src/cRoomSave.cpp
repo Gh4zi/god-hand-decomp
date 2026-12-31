@@ -232,7 +232,7 @@ void cSaveLoad::clear() {
     field_0x0a = 0;
     m_IsLoaded = 0;
     field_0x0d = 0;
-    setMode(MODE_NONE, 0);
+    startMode(MODE_NONE);
 }
 
 int cSaveLoad::openSave(eSavePoint point) {
@@ -258,7 +258,7 @@ int cSaveLoad::openLoad() {
     }
     clear();
     bitOn(Sys.m_Flag5e4, cSys::FLAG5E4_SAVE_LOAD);
-    setMode(MODE_LOAD, 0);
+    startMode(MODE_LOAD);
     return 1;
 }
 
@@ -287,8 +287,7 @@ void cSaveLoad::move() {
     }
 }
 
-void cSaveLoad::debugMove() {
-}
+INCLUDE_ASM(debugMove__9cSaveLoad);
 
 void cSaveLoad::moveLoad() {
     switch (m_Step) {
@@ -308,7 +307,17 @@ void cSaveLoad::loadStart() {
     setMode(m_Mode, 1);
 }
 
-INCLUDE_ASM(loadWait__9cSaveLoad);
+void cSaveLoad::loadWait() {
+    if (bitCk(Sys.m_Flag5e4, cSys::FLAG5E4_MC_TASK)) {
+        return;
+    }
+    if (flagTest(Sys.m_Flag584, 6)) {
+        m_IsLoaded = 1;
+        startMode(MODE_LOADED);
+    } else {
+        startMode(MODE_END);
+    }
+}
 
 void cSaveLoad::moveSave() {
     switch (m_Step) {
@@ -330,14 +339,14 @@ void cSaveLoad::saveStart() {
 
 void cSaveLoad::saveWait() {
     if (!bitCk(Sys.m_Flag5e4, cSys::FLAG5E4_MC_TASK)) {
-        setMode(MODE_END, 0);
+        startMode(MODE_END);
     }
 }
 
 void cSaveLoad::moveLoaded() {
     switch (m_Step) {
     case 0:
-        setMode(MODE_END, 0);
+        startMode(MODE_END);
         break;
     }
 }
@@ -348,7 +357,7 @@ void cSaveLoad::moveEnd() {
         bitOff(Sys.m_Flag5e4, cSys::FLAG5E4_SAVE_LOAD);
         resetStopFlag();
         resetStopFlag2();
-        setMode(MODE_NONE, 0);
+        startMode(MODE_NONE);
         if (m_IsLoaded == 1) {
             bitOn(Sys.m_Flag584, 6);
             Snd.BgmEventFade(BGM_REQ_0, 10.0f, 0.0f, -1.0f);

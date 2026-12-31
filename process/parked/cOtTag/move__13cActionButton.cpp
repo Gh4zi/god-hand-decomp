@@ -1,3 +1,4 @@
+/* One of the reloads: matches with the plain g_Sce when both rules of tools/late_loads.py are off (compiled again on 31 December 2026); waits for that decision. */
 /* 99.32%, 147 instructions as the game. Only `lw $a0, g_Sce` stands in front of `li $a3, -1`, in the game behind it (ACT_FUNC_TASK).
    Proven: the loop is a do while whose test reads the next unit; g_Sce is the plain variable (Sce() moves its address out of the loop).
    Excluded: a local for the scenario, the function or -1, an inline function around the call, other casts, permute.py (4 minutes, twice). */

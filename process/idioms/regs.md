@@ -131,5 +131,6 @@ So ask for each wrong register: does the value live in one block or in the whole
   -> an inline test in the loop takes its number and limit by `const int &` (`isFrom(const int &id, const int &min)`). `displayOmLayer` 38%, `searchWeapon` 87% -> matches.
 - `daddu` of a size in front of a loop, ours sets it at once -> the pointer has a wider type and the size is divided (`u128 *p; p += size / 16;`): `Tim2LoadClut`.
 - The result of a call goes into the register of a parameter (`daddu $t1, $v0`), ours keeps `$v0` -> `no = func(no);` whose variable is still used or set behind the next test (`cScenario::execUpCut`).
+- In a loop the game copies a saved address back at the end of each turn (`daddu s0,a3` in the slot) and stores through a counter of its own -> two pointers from a getter: `src = getConfig(); dst = getConfig(); for (..; i++, src = getConfig()) dst[i] = f(src[i]);` (`cDir::init`; with the member itself 95%).
 - A product of a temporary object loads y, z, w again through a register and x not: the object came as the returned reference of an inline method (`rot = parentRot.Inverse() * rot`, `Inverse()` returns `*this`).
 - Two equal loads in the wrong order next to `speed *= rate`: write the product out at each use (`(speed * rate) * (speed * rate)`), no changed variable.

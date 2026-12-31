@@ -2,9 +2,11 @@
 //   Excluded: a variable of their own for the number in the loop over the packs (72), the number of the model set after the first call (99.1, but movz in place of movn),
 //   one variable for costumeId and baseId (93.8), other types. "goto ok" is what the game's branches show; do { } while (0) and an inline function move the blocks.
 //   Next idea: a variable that several blocks share (that solved getCostumeModelId, ExtraRelease and ExtraInitialize of this file).
-// suspendUnneededObj, unsuspendAllObj 58.7: every instruction is there, three registers go round: the object in $a2, needs $a0; the place in the list in $a0, needs $a1;
-//   the result of isIdOutside in $a1, needs $a2. Needed: min of isIdOutside is a reference (0x300 stays in a register), *p is read again after the call of it.
-//   95.8 with "(*p)->getId() == 0x376 || isIdOutside((*p)->getId(), ..)": right registers, but the number is loaded a second time.
+// suspendUnneededObj, unsuspendAllObj: 95.8% with the form below (before: 58.7). Left: the number is loaded once more for isIdOutside (lhu; daddu). The copy of the pointer
+//   (`daddu $a0, $v0` behind the test for 0) needs two readings of *p; with one variable for the number, that copy is gone (89%). `bnez; b` needs isGe() as a function of its own.
+//   Excluded: id as int, u16, s16, u32, eObjId; obj as a reference; *p at each place; min by value, id by reference. Next: a member of cObj that answers for the range.
+//     inline bool isGe(int no, const int &min) { return no >= min; }      isIdOutside(int id, const int &min, int max) { return !isGe(id, min) || id >= max; }
+//     if ((*p)->m_Id == 0) continue;  cObj *pObj = *p;  if (pObj->getId() == 0x376 || isIdOutside(pObj->getId(), OBJ_ID_OM, OBJ_ID_EF)) pObj->m_ModelFlag |= cObj::MODEL_SUSPEND;
 /* GUESS: the name */
 static inline bool isIdOutside(int id, const int &min, int max) {
     bool isMin = id >= min;

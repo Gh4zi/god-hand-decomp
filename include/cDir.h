@@ -34,7 +34,8 @@ public:
     };
 
     cDir();
-    int init(const char *path); /* path is not used */
+    int init(const char *path);
+    char *getConfig() { return m_Config; } /* GUESS: the name */ /* path is not used */
     int getFileNo(const char *path, u32 *pSize, char *pFullPath); /* -1: there is none */
     u32 getFileSize(const char *path);
     ENTRY *search(const char *path);

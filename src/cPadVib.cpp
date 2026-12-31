@@ -8,10 +8,14 @@ cPadVib PadVib;
 void cPadVib::systemInit() {
     m_pFile = (FILE_HEAD *)(Sys.m_pTex[1] + (u32)Sys.m_pTex);
     stopSeq();
-    m_IsOn = 1;
+    m_IsOn = true;
 }
 
-INCLUDE_ASM(moveCk__7cPadVib);
+void cPadVib::moveCk() {
+    if (!isOff()) {
+        move();
+    }
+}
 
 void cPadVib::move() {
     if (!m_pFile || !m_pSeq) {

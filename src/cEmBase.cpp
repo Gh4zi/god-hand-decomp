@@ -1,3 +1,4 @@
+#include <new>
 #include "cEmBase.h"
 #include "cCamera.h"
 #include "cCockpit.h"
@@ -85,7 +86,64 @@ void cEmBase::decStun() {
     }
 }
 
-INCLUDE_ASM(Trans_Extra__7cEmBase);
+void cEmBase::Trans_Extra() {
+    KageDraw();
+    if (flagTest(Sys.m_Flag584, 3)) {
+        return;
+    }
+    if (Sys.m_StopFlag2 & 0x40000) {
+        return;
+    }
+    if (CoreSave.isBossBar()) {
+        return;
+    }
+    if (m_IsBoss) {
+        return;
+    }
+    if (m_HpBarOff) {
+        return;
+    }
+    if (m_HpMax == 0) {
+        return;
+    }
+    cVec pos;
+    pos.x = getWorldTranslation().x;
+    pos.y = getParts(4)->getWorldTranslation().y;
+    pos.z = getWorldTranslation().z;
+    if ((m_HpBarFlag & HPBAR_POS_SET) == 0) {
+        switch (field_0x564) {
+        case 0x223:
+            m_pHpBar = &Cockpit->m_EmBar.m_Em23ID;
+            break;
+        case 0x209:
+            m_pHpBar = &Cockpit->m_EmBar.m_Em09ID;
+            break;
+        case 0x220:
+        case 0x221:
+        case 0x222:
+            m_pHpBar = &Cockpit->m_EmBar.m_ID;
+            break;
+        }
+        m_pHpBar->restartAnim();
+        m_HpBarPos = pos;
+        m_HpBarFlag |= HPBAR_POS_SET;
+    }
+    f32 dist = capVu0Length(pos - m_HpBarPos);
+    if (isFlagClear(m_HpBarFlag, HPBAR_FOLLOW) && dist > 0.1f) {
+        m_HpBarFlag |= HPBAR_FOLLOW;
+    }
+    if (m_HpBarFlag & HPBAR_FOLLOW) {
+        m_HpBarPos = m_HpBarPos + (pos - m_HpBarPos) * 0.3f;
+        if (dist < 0.0001f) {
+            m_HpBarFlag &= ~HPBAR_FOLLOW;
+        }
+    }
+    if (m_HpBarType) {
+        drawHpBar2(m_HpBarPos);
+    } else {
+        drawHpBar(m_HpBarPos);
+    }
+}
 
 void cEmBase::drawHpBar(cVec pos) {
     cIDWork *pWork[3];

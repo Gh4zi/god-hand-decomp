@@ -173,6 +173,7 @@ public:
         field_0x02 = 0;
         field_0x03 = 0;
     }
+    void startMode(const int &mode) { setMode(mode, 0); } /* GUESS: the name; from its first step on */
 
     s8 m_Mode;           /* 0x00 eMode */
     s8 m_Step;           /* 0x01 */

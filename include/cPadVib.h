@@ -27,8 +27,9 @@ public:
 
     void systemInit();
     void moveCk(); /* GUESS: the name */
-    /* GUESS: the names of the next five */
+    /* GUESS: the names of the next six */
     void move();
+    bool isOff() { return m_IsOn == false; }
     int getLastFrame();
     int getPower(KEY *pKey, int num, f32 frame); /* between two keys */
     KEY *findKeyBefore(KEY *pKey, int num, f32 frame);
@@ -40,7 +41,7 @@ public:
     SEQ *m_pSeq;        /* 0x04 0: none is running */
     KEY *m_pLarge;      /* 0x08 */
     KEY *m_pSmall;      /* 0x0C */
-    u32 m_IsOn : 1;     /* 0x10 */
+    bool m_IsOn : 1;    /* 0x10 */
     int m_SeqNo;        /* 0x14 */
     u32 m_Flag;         /* 0x18 */
     f32 m_Speed;        /* 0x1C frames for each frame of the game */

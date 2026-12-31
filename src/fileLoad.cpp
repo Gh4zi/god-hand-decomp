@@ -21,7 +21,32 @@ cDir::cDir() {
     memset(PtInfo, 0, sizeof(PtInfo));
 }
 
-INCLUDE_ASM(init__4cDirPCc);
+int cDir::init(const char *path) {
+    HEADER header;
+    int size = sizeof(header);
+    int i;
+    memset(m_Config, 0, sizeof(m_Config));
+    strcpy(m_Config, "Release");
+    char *src = getConfig();
+    char *dst = getConfig();
+    for (i = 0; dst[i] != 0; i++, src = getConfig()) {
+        dst[i] = tolower(src[i]);
+    }
+    i = 0;
+    loadPartition("_DATA.AFS");
+    m_pName = (char *)loadFile("GodHand.fst");
+    memcpy(&header, m_pName, size);
+    m_pEntry = (ENTRY *)(m_pName + header.entryOffset);
+    m_pName += header.nameOffset;
+    ENTRY *p = m_pEntry;
+    for (; i < m_Num; i++, p++) {
+        if (p->type == ENTRY_DIR && p->pChild != 0) {
+            p->pChild = (ENTRY *)((u32)p->pChild + (u32)m_pEntry);
+        }
+        p->pName += (u32)m_pName;
+    }
+    return 1;
+}
 
 int cDir::getFileNo(const char *path, u32 *pSize, char *) {
     if (pSize != 0) {
@@ -113,7 +138,5 @@ void cDir::read(const char *path, void *buf) {
     }
 }
 
-u32 cDir::getSize(ENTRY *p) {
-    return (p->sizeLow + (p->sizeHigh << 16)) * 16;
-}
+INCLUDE_ASM(getSize__4cDirPQ24cDir5ENTRY);
 

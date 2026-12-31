@@ -1,6 +1,7 @@
 #include <new>
 #include "cEmad.h"
 #include "Sys.h"
+#include "bit.h"
 #include "cActionButton.h"
 #include "cCollisionScroll.h"
 #include "cCoreSave.h"
@@ -34,7 +35,77 @@ cEmad::~cEmad() {
     Release();
 }
 
-INCLUDE_ASM(setup__5cEmadPC11SET_EM_DATAP7cEmBase);
+int cEmad::setup(const SET_EM_DATA *pSet, cEmBase *pParent) {
+    m_Set = *pSet;
+    field_0x564 = pSet->field_0x28;
+    EspSys.effDataRegist((eEffDataType)EFF_DATA, (void *)(m_pData[4] + (u32)m_pData));
+
+    /* it is gone from a room for good */
+    switch (Sys.m_RoomNo) {
+    case 0x105:
+        if (bitCk(&CoreSave.m_pSave->m_Flag, 14)) {
+            return 0;
+        }
+        break;
+    case 0x102:
+        if (bitCk(&CoreSave.m_pSave->m_Flag, 13)) {
+            return 0;
+        }
+        break;
+    case 0x204:
+        if (bitCk(&CoreSave.m_pSave->m_Flag, 12)) {
+            return 0;
+        }
+        break;
+    case 0x300:
+        if (bitCk(&CoreSave.m_pSave->m_Flag, 11)) {
+            return 0;
+        }
+        break;
+    case 0x404:
+        if (bitCk(&CoreSave.m_pSave->m_Flag, 10)) {
+            return 0;
+        }
+        break;
+    case 0x503:
+        if (bitCk(&CoreSave.m_pSave->m_Flag, 9)) {
+            return 0;
+        }
+        break;
+    case 0x607:
+        if (bitCk(&CoreSave.m_pSave->m_Flag, 8)) {
+            return 0;
+        }
+        break;
+    case 0x701:
+        if (bitCk(&CoreSave.m_pSave->m_Flag, 7)) {
+            return 0;
+        }
+        break;
+    case 0x802:
+        if (bitCk(&CoreSave.m_pSave->m_Flag, 6)) {
+            return 0;
+        }
+        break;
+    }
+    if (!initModel()) {
+        return 0;
+    }
+    cEmBase::setup(pSet, pParent);
+    m_Scale.x = m_Scale.y = m_Scale.z = 0.5f;
+    SetMotion(this, m_pData[3] + (u32)m_pData, 0, 0, 0.0f, 0, 0);
+    moveMotion(this);
+    calcParts();
+    m_IK.InverseKinematics(this);
+    calcWorldParts();
+    field_0x258 |= 0x80000000;
+    setRotationOrder(4);
+    field_0x531 = 0;
+    KageInit(m_KageWork, HUMAN_SHADOWLIST);
+    SetEffect((eEffDataType)EFF_DATA, eEffId_1, this, 0, -1, (cObj *)0xFFFFFFFF);
+    m_SeId = (eSndId)0;
+    return 1;
+}
 
 void cEmad::Release() {
 }

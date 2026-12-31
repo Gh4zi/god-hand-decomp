@@ -31,14 +31,38 @@ void cMessage::systemInit() {
     field_0xbf0 = 0;
 }
 
-INCLUDE_ASM(roomInit__8cMessage);
+/* two more `daddu` in the original in front of the loop: the zero arguments of link() */
+void cMessage::roomInit() {
+    MESS_DATA *data = (MESS_DATA *)SearchData(Sys.m_pRoomData, "MSD", Sys.m_Language);
+    getMessage()->m_pData[DATA_ROOM] = data;
+    MessScript *mess = m_Mess;
+    for (int i = 0; i < MESS_NUM - 1; i++) {
+        MessScript *next = mess + 1;
+        mess->link(0, next, 0, 0);
+        mess = next;
+    }
+    mess->link(0, 0, 0, 0);
+    m_NextId = 1;
+    m_pFree = m_Mess;
+    m_pTop = 0;
+}
 
 const u16 *cMessage::getMessageAddr(u16 no) const {
     MESS_DATA *data = m_pData[no >> 12];
     return (const u16 *)((u8 *)data + data->m_Entry[no & 0xFFF].m_Text);
 }
 
-INCLUDE_ASM(getRubyAddr__C8cMessageUs);
+const u16 *cMessage::getRubyAddr(u16 no) const {
+    if (Sys.m_Language == cSys::LANGUAGE_JP) {
+        MESS_DATA *data = m_pData[no >> 12];
+        int ruby = data->m_Entry[no & 0xFFF].m_Ruby;
+        if (ruby != 0) {
+            return (const u16 *)((u8 *)data + ruby);
+        }
+        return 0;
+    }
+    return 0;
+}
 
 u16 cMessage::getMessNo(u16 kind, u16 no) {
     u16 messNo = m_pData[DATA_ROOM]->m_RoomTop + no;
@@ -103,7 +127,14 @@ MessScript *cMessage::searchMessNo(u16 no) {
     return 0;
 }
 
-INCLUDE_ASM(closeMessNo__8cMessageUs);
+int cMessage::closeMessNo(u16 no) {
+    MessScript *mess = searchMessNo(no);
+    if (mess == 0) {
+        return 0;
+    }
+    mess->startClose();
+    return 1;
+}
 
 bool cMessage::ckMessage(u16 no) {
     return searchMessNo(no) != 0;
@@ -168,11 +199,22 @@ u8 cMessage::isField0xbf0() {
     return field_0xbf0;
 }
 
-void cMessage::clearField0xbf0() {
-    field_0xbf0 = 0;
-}
+INCLUDE_ASM(clearField0xbf0__8cMessage);
 
-INCLUDE_ASM(move__8cMessage);
+void cMessage::move() {
+    if (Sys.m_StopFlag[0] & 0x80000) {
+        return;
+    }
+    MessScript *mess = m_pTop;
+    while (mess) {
+        mess->move();
+        if (mess->isEnd()) {
+            mess = deleteWork(mess);
+        } else {
+            mess = mess->m_pNext;
+        }
+    }
+}
 
 void cMessage::draw() {
     for (MessScript *mess = m_pTop; mess; mess = mess->m_pNext) {

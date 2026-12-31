@@ -4,4 +4,4 @@
   The border between `cCollisionShape` and `cCollisionUtils` is a guess. 0x5e8080 (0x60 bytes of .bss, nobody uses them) is counted to `cCollisionUtils`.
 - `cCollisionUtils` is complete (`cCollisionUtils.md`).
 - `cEventVib`: the member `m_Power` goes to `cPadVib::setSeq` as `speed` (frames for each frame of the game): the name is wrong there.
-- Parked with notes: `moveCk`, `loadModule`, `cCollisionUserData::set`.
+- `m_IsOn` is `bool : 1` (a test reads one byte, a store the whole word). Parked with notes: `loadModule`, `cCollisionUserData::set`.

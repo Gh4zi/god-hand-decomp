@@ -68,6 +68,7 @@ struct MessScript {
     };
 
     void move();
+    bool isEnd() { return m_State == STATE_END; }
     int moveStart();
     void initStart();
     int readStart();

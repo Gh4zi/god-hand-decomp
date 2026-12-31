@@ -46,7 +46,7 @@ public:
     int deleteWorkId(u16 id);
     int searchWorkId(u16 id) const; /* 0: it is gone */
     void closeAll();
-    void closeMessNo(u16 no);
+    int closeMessNo(u16 no);
 
     /* GUESS: the names of these seven */
     MessScript *searchMessNo(u16 no);
