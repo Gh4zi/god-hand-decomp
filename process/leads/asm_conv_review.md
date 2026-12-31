@@ -173,3 +173,43 @@ With the proposed text (`volatile`, clobber `"memory"`) and nothing else changed
 - `createSaveItem__9cCoreSave` (106 instructions): MATCH, with and without `-mvu0-use-vf0-vf15`. Without `volatile` 82%, without the helper 73% at best: `m_pPos` is then loaded in front of the conversion and the factor of the angle far too early.
 - `translateSaveItem__9cCoreSaveUsUsRC7cMatrix` (123): MATCH with the option (96.75% at best without it). `m_pSave` is loaded again between three numbers that are only read, with no store between them; without the helper the compiler reads it once.
 - So the point against `volatile` above is gone: `translateSaveItem` needs it too. Ready texts: `process/parked/cCoreSave/`. Not tried again with the option: `getSetDataPos`, `createEm`, `setEmAll`.
+
+### Second review of `itof`, begun and stopped half way (31 December 2026, a fresh agent that tries to refute it)
+
+**So far not refuted, but not finished: condition 3 stays open.** All with `-mvu0-use-vf0-vf15`. Both parked texts compiled again: MATCH.
+
+**(a) Without assembly**: 25 ways to convert (22 of them without `itof`'s instructions), each with 3 ways to reach `m_pSave` (member, reference, `volatile` read) and in `translateSaveItem` 6 ways to fill the vector: 75 and 450 versions, `asm_conv/itof_forms.py`.
+75 of the 450 (the vector as `f32 n[4]`) did not compile and say nothing. Best of each, in percent:
+| way | `createSaveItem` | `translateSaveItem` |
+| --- | --- | --- |
+| `itof`, this spelling of the items | 96.2 | 97.6 |
+| `itof` with the `lh` inside the block | 95.3 | 91.9 |
+| plain conversion, then an empty `__asm__` with `"memory"` that holds the number | 92.5 | 91.1 |
+| the same without the number, behind / in front of the conversion | 89.6 / 86.8 | 88.6 / 88.6 |
+| getter by reference, `const s16 &`, fixed-point type with `operator f32`, inline with the factor | 85.9 | 85.4 (only with the `volatile` read of `m_pSave`) |
+| cast, inline by value, template, `register` | 83.0 | 84.6 (the same) |
+| loop that runs once, 3 kinds | 69.8 | 87.8 |
+| `/ 10.0f`; `volatile` member; `volatile` int; `volatile` f32; `double` | 77.4; 71.9; 62.2; 58.6; 24.1 | 77.2; 80.3; 61.3; 57.3; 50.4 |
+
+- These forms write `m_pSave->m_Item[i].m_Pos[n]`; the matching texts use accessors of `ITEM_SAVE` (`getPosX(ITEM_SAVE &)`), which cures the last 3 or 4 registers (`addu`). So the scores without assembly are up to 4 points too low, and "73% at best" above is too low as well.
+  The best forms were not compiled again with these accessors.
+- `volatile` for `m_pSave` itself is no explanation: the game reads the room number and the object number of an item (`createSaveItem`) with one load.
+- A number that passes through the stack is no explanation for `createSaveItem`: its frame has no place for locals (`$ra` at `sp+0`).
+- A store that the compiler moves down can explain a second load without a visible store (`moveAct` of `classPAD_WORK` is plain C++ and has one). For `translateSaveItem` this was tried as a vector without constructor, filled member by member (`mem`, `memw`): no match.
+
+**(b) Scan** (`asm_conv/itof_scan.py`, main and 81 modules; finished = no `INCLUDE_ASM` line, libraries included): 1,326 places `mtc1; cvt.s.w`, 1,053 of them in 320 finished functions, 273 in 43 open ones.
+- The three words together prove nothing: the finished code is full of them.
+- Load, conversion, load, conversion in one block: 33 blocks in finished functions, 18 in open ones. `cDoor::getJumpData` has it four times from plain `m_Pos[0] * 0.01f`, because a store stands between. So the order alone is no evidence in `createSaveItem`, where stores stand between too.
+- The same load twice in one block with only a conversion between, no store: 2 places in the whole game, both in `translateSaveItem`. No finished function has it.
+- Not counted yet: independent files; the three open functions without a store between (`getSetDataPos`, `createEm`, `setEmAll` are all in `cEmSetParam`).
+
+**(c) Not begun**: `getSetDataPos`, `createEm`, `setEmAll` with the option and the forms of (a). `getMotionCurve` was only read: its open place is `cvt.w.s` with `cvt.s.w`, not `itof`.
+
+| condition | so far |
+| --- | --- |
+| 1 the game shows it | **weak**: the words are the compiler's own; the second load without a store is in one function only |
+| 2 C++ was tried | **holds so far**, with the gaps named above |
+| 3 a second agent | **open**, this review is not finished |
+| 4 nothing more inside | with the `lh` inside it is worse; the conversion outside, with an empty block, 92.5 and 91.1 |
+
+Next: the best forms of (a) with the accessors, the 75 versions that did not compile, (c), the count of files.
