@@ -4,7 +4,9 @@
 #include "capVu0.h"
 #include "cObjBaseArray.h"
 #include "cOtManager.h"
+#include "display.h"
 #include "fpu.h"
+#include "gp.h"
 #include "include_asm.h"
 #include "memory.h"
 #include "motion_math.h"
@@ -474,7 +476,121 @@ void cModel::Tag_set_scr(int no, bool isFar) {
     addOtScr(no);
 }
 
-INCLUDE_ASM(Tag_set_rate__6cModelib);
+void cModel::Tag_set_rate(int no, bool isFar) {
+    int frame = Sys.m_FrameNo & 1;
+    int alpha = max((int)(getAlpha() * 128.0f) - 1, 0);
+    if (m_ModelFlag & MODEL_FADE) {
+        setTestReg(SCE_GS_SET_TEST(1, 6, alpha, 0, 0, 0, 1, 2), frame);
+    } else {
+        bool isSort = flagTest(getMeshPtr(0)->m_Flag, 7);
+        for (MESH *mesh = getMeshPtr(0); mesh; mesh = mesh->m_pNext) {
+            if (isSort) {
+                setMeshTestReg(mesh, SCE_GS_SET_TEST(1, 6, alpha, 1, 0, 0, 1, 2), frame);
+            } else {
+                setMeshTestReg(mesh, SCE_GS_SET_TEST(1, 6, alpha, 1, 0, 0, 1, 2), frame);
+            }
+        }
+    }
+    makeTagRate();
+    for (MESH *mesh = getMeshPtr(0); mesh; mesh = mesh->m_pNext) {
+        bool isDisp = !(mesh->m_Flag & MESH::NO_DISP);
+        if (isDisp) {
+            updateMeshPacketSkin(this, mesh);
+        }
+    }
+    setModelRefTag(this, 0x80000000, frame);
+    MESH *last = NULL;
+    int lastPrg = 0;
+    for (MESH *mesh = getMeshPtr(0); mesh; mesh = mesh->m_pNext) {
+        if (mesh->m_Flag & MESH::NO_DISP) {
+            continue;
+        }
+        if (!(m_ModelFlag & MODEL_NO_FAR_MESH) && isFar != isFlag(mesh->m_pInfo->m_Flag, MESH_INFO::FAR_MESH)) {
+            continue;
+        }
+        if (!(mesh->m_Flag & 0x200000)) {
+            f32 dist = World_light_work.m_Far1;
+            if (mesh->m_Flag & 0x20000) {
+                dist = World_light_work.m_Far4;
+            }
+            if (mesh->m_Flag & 0x2) {
+                dist = World_light_work.m_Far2;
+            }
+            if (mesh->m_Flag & 0x40000) {
+                dist = World_light_work.m_Far3;
+            }
+            if (!m_Box.isNear(m_Mtx, dist)) {
+                continue;
+            }
+        }
+        if (!(m_ModelFlag & MODEL_NO_MATERIAL)) {
+            setMeshMaterial(mesh);
+        }
+        if (m_ModelFlag & MODEL_EXTRA_TEX) {
+            setMeshMaterial2(mesh);
+        }
+        int prg = getPrgNoRate(mesh);
+        setMeshRefTag(mesh, prg | 0x80000000, frame);
+        if (lastPrg != prg && last) {
+            setMeshRefTag(last, lastPrg, frame);
+        }
+        last = mesh;
+        lastPrg = prg;
+        addOtPacket(last->m_Flag, &last->m_Gs[frame], &last->m_Gs[frame].last, no);
+    }
+    if (last) {
+        setMeshRefTag(last, lastPrg, frame);
+    }
+    addOtRate(no);
+    if (m_ModelFlag & MODEL_FADE) {
+        /* The lists are drawn from the last packet to the first: first the meshes only into the depth buffer,
+           then the model itself, so that it does not show through itself. This one: the colours count again */
+        PACKET_TAG *p = (PACKET_TAG *)Gp_alloc(sizeof(PACKET_TAG) * 3);
+        {
+            PACKET_TAG *top = p;
+            p->set(2, VIF1_FLUSH, VIF1_DIRECT | 2);
+            p++;
+            p->set(SCE_GIF_SET_TAG(1, 1, 0, 0, SCE_GIF_PACKED, 1), SCE_GIF_PACKED_AD, 0);
+            p++;
+            ((PACKET_REG *)p)->set(SCE_GS_SET_FRAME(0x70, DisplayW() / 64, 0, 0), SCE_GS_FRAME_1);
+            p++;
+            addOtExtra(getMeshPtr(0)->m_Flag, top, no);
+        }
+        for (MESH *mesh = getMeshPtr(0); mesh; mesh = mesh->m_pNext) {
+            if (mesh->m_Flag & MESH::NO_DISP) {
+                continue;
+            }
+            if (!(m_ModelFlag & MODEL_NO_FAR_MESH) && isFar != isFlag(mesh->m_pInfo->m_Flag, MESH_INFO::FAR_MESH)) {
+                continue;
+            }
+            addOtMeshFade(mesh, no);
+        }
+        /* no colours, and the matrices for the meshes above */
+        {
+            s16 otNo = no;
+            p = (PACKET_TAG *)Gp_alloc(sizeof(PACKET_TAG) * 9);
+            PACKET_TAG *top = p;
+            p->set(DMA_TAG_CNT | 5, VIF1_FLUSH, VIF1_DIRECT | 5);
+            p++;
+            p->set(SCE_GIF_SET_TAG(4, 1, 0, 0, SCE_GIF_PACKED, 1), SCE_GIF_PACKED_AD, 0);
+            p++;
+            ((PACKET_REG *)p)->set(SCE_GS_SET_FRAME(0x70, DisplayW() / 64, 0, 0xFFFFFFFF), SCE_GS_FRAME_1);
+            p++;
+            ((PACKET_REG *)p)->set(SCE_GS_SET_TEX1(0, 0, 1, 5, 1, 0, -200), SCE_GS_TEX1_1);
+            p++;
+            ((PACKET_REG *)p)->set(SCE_GS_SET_TEST(1, 6, 0x7F, 0, 0, 0, 1, 2), SCE_GS_TEST_1);
+            p++;
+            ((PACKET_REG *)p)->set(SCE_GS_SET_ALPHA(0, 1, 0, 1, 128), SCE_GS_ALPHA_1);
+            p++;
+            p->set(dmaRef(m_pSkinPacket[frame], getSkinPacketQwc(m_PartsNum)), VIF1_NOP, VIF1_NOP);
+            p++;
+            p->set(dmaRef(m_pMtxPacket[frame], 21), VIF1_NOP, VIF1_NOP);
+            p++;
+            p->set(0, VIF1_NOP, VIF1_NOP);
+            addOtPacket(getMeshPtr(0)->m_Flag, top, p, otNo);
+        }
+    }
+}
 
 bool cModel::isClip() const {
     if ((Sys.m_StopFlag2 & 0x800000) || (m_ModelFlag & MODEL_NO_CLIP_OUT)) {
@@ -591,7 +707,51 @@ void cModel::addOtMeshScreen(MESH *pMesh, s16 no) {
     }
 }
 
-INCLUDE_ASM(addOtMeshFade__6cModelP4MESHs);
+/* the packet for the vector unit at p */
+#define VU_PACKET(p) ((MESH::VU_PACKET *)(p))
+
+void cModel::addOtMeshFade(MESH *pMesh, s16 no) {
+    int frame = Sys.m_FrameNo & 1;
+    int prg = (m_ModelFlag & MODEL_2000) ? 0x14 : 2;
+    setModelRefTag(this, prg, frame);
+    PACKET_TAG *p = (PACKET_TAG *)Gp_alloc(sizeof(PACKET_TAG) * 5 + sizeof(MESH::VU_PACKET));
+    PACKET_TAG *top = p;
+    if (!p) {
+        return;
+    }
+    p->set(DMA_TAG_CNT | 13, VIF1_NOP, VIF1_NOP);
+    p++;
+    VU_PACKET(p)->vif[2] = VIF1_STCYCL | VIF1_CYCLE(4, 4);
+    VU_PACKET(p)->vif[3] = VIF1_UNPACK_V4_32 | 12 << 16 | 200;
+    VU_PACKET(p)->vif[0] = VIF1_NOP;
+    VU_PACKET(p)->vif[1] = VIF1_NOP;
+    VU_PACKET(p)->mtx[0] = V1110;
+    VU_PACKET(p)->mtx[1] = V0000;
+    VU_PACKET(p)->mtx[2] = V0000;
+    VU_PACKET(p)->mtx[3] = V0001;
+    VU_PACKET(p)->texMtx[0] = V0001;
+    VU_PACKET(p)->texMtx[1] = V0001;
+    VU_PACKET(p)->texMtx[2] = V0001;
+    VU_PACKET(p)->texMtx[3] = V1111;
+    VU_PACKET(p)->mtx[1][3] = 255.0f;
+    sceVu0CopyMatrix(VU_PACKET(p)->clipMtx, ScreenMtx.m);
+    sceVu0UnitMatrix(VU_PACKET(p)->clipMtx);
+    sceVu0FVECTOR scroll = {pMesh->m_ScrollU, pMesh->m_ScrollV, 0.0f, 1.0f};
+    VU_PACKET(p)->clipMtx[3] = scroll;
+    p = (PACKET_TAG *)(VU_PACKET(p) + 1);
+    PACKET_TAG *prgTag = p;
+    p->set(DMA_TAG_CNT, VIF1_NOP, VIF1_NOP);
+    p++;
+    PACKET_TAG *startTag = p;
+    p->set(DMA_TAG_CNT, VIF1_NOP, VIF1_NOP);
+    p++;
+    MESH::GS_PACKET *gs = &pMesh->m_Gs[frame];
+    p->set(gs->tex.dma, VIF1_NOP, VIF1_NOP);
+    p++;
+    p->set(0, VIF1_NOP, VIF1_NOP);
+    setRefTag(&prgTag->dma, &startTag->dma, prg);
+    addOtPacket(pMesh->m_Flag, top, p, no);
+}
 
 void cModel::addOtMeshRate(MESH *pMesh, s16 no) {
     int frame = Sys.m_FrameNo & 1;

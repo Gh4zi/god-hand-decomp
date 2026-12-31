@@ -73,7 +73,7 @@ public:
     enum { /* in m_ModelFlag */
         MODEL_NO_CLIP_OUT = 0x2, /* isClip is always true */
         MODEL_BLEND = 0x4,       /* m_BlendRate counts */
-        MODEL_FADE = 0x10,       /* GUESS: the name; drawn into another picture first, that one then with m_Alpha */
+        MODEL_FADE = 0x10,       /* GUESS: the name; the meshes go into the depth buffer first, so that the model does not show through itself */
         MODEL_BLEND_WORLD = 0x20, /* the blend is done in calcWorldParts */
         MODEL_NO_MATERIAL = 0x80, /* the colours of the meshes are not set for each frame */
         MODEL_NO_FAR_MESH = 0x400, /* no mesh has MESH_INFO::FAR_MESH: all are always drawn */
@@ -138,7 +138,7 @@ public:
     int getPrgNoScr(MESH *pMesh);
     int makePacketRate();
     int makePacketScr();
-    void addOtMeshFade(MESH *pMesh, s16 no); /* the mesh once more, only its shape. GUESS: the name */
+    void addOtMeshFade(MESH *pMesh, s16 no); /* the mesh once more, only for the depth buffer. GUESS: the name */
     void addOtRate(s16 no);
     /* flag: m_Flag of the first mesh */
     void addOtExtra(u32 flag, void *packet, s16 no) {
@@ -259,6 +259,8 @@ public:
 /* the matrices and the light of a mesh for this frame. Skin: the vertices have weights. GUESS: the names */
 void updateMeshPacket(cModel *pModel, MESH *pMesh);
 void updateMeshPacketSkin(cModel *pModel, MESH *pMesh);
+extern cMatrix ScreenMtx; /* from the view volume to the coordinates of the drawing hardware */
+
 /* like MESH::setRefTag, for the packet of the model. GUESS: the name */
 void setModelRefTag(cModel *pModel, int no, int frame);
 
