@@ -90,7 +90,7 @@ Files and commit messages speak only about God Hand.
 - **Vector operations and square roots are operators and functions, never assembly of your own**: `include/vec.h` has `a + b`, `a - b`, `+=`, `-=`, `*=` of `cVec` with a vector, `v += s`, `v -= s`, `v *= s` with a number, copy, `=` and `setUnit()` of `cMatrix`; `include/fpu.h` has `fpuSqrt()`, `fpuAbs()` (`abs.s` that keeps its place between its neighbours; `fabsf` first), `ftoi()` (`cvt.w.s` and `mfc1` in the same register; also behind a test for below zero: a conversion to `u32`) `fpuTruncate()` (`cvt.w.s; cvt.s.w`) and `fpuFraction()` (`cvt.w.s; cvt.s.w; sub.s` through `$f0`).
   The product of two matrices in place (28 instructions, `vmulax.xyzw` ...) is `vu0MulMatrix(d, a, b)`, called by its name: an operation of `cMatrix` around it gives other code. Do not call the other `vu0...` yourself. An interrupt handler ends with `ExitHandler();` (`eekernel.h`).
   Functions that are as a whole assembly stand in `README.md`, each as one block: change nothing in them.
-  Not allowed: the remainder (`div.s; cvt.w.s; cvt.s.w; sub.s; mul.s` in one block: `Move` and `MoveScroll` of r501), the blocks of `capVu0Atan2`, `MtxInverse` and `setLightMatrix` (not decided, `process/leads/mtx.md`),
+  Not allowed: the remainder (`div.s; cvt.w.s; cvt.s.w; sub.s; mul.s` in one block: `Move` and `MoveScroll` of r501),
   and a bare `mtc1; cvt.s.w` pair that C++ does not give (`process/leads/asm_conv_review.md`): park with that reason.
 - **`bool` has one byte** (`-fbyte-bool`): `slti; copy; andi 0xff` is a function or variable of type `bool` (`isInRange` of `range.h`, `isIdInRange` of `objId.h`, `bitTest`, `flagTest`). A pair `slt` / `sltu` in a loop limit: the getter returns `u8`.
 

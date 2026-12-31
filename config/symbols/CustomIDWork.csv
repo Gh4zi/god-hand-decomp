@@ -9,7 +9,7 @@ main,0x2d6d80,__11cWorldLight,ours
 main,0x2d6f40,roomInit__11cWorldLight,ours
 main,0x2d73e0,roomExit__11cWorldLight,ours
 main,0x2d74b8,isLightObj__Fi,ours
-main,0x2d7e50,setLightMatrix__11cWorldLightP6cModelR7cMatrixT2RC4cVecT4Uc,ours
+main,0x2d7e50,setLightMatrix__11cWorldLightP6cModelR7cMatrixT2RC4cVecR4cVecUc,ours
 main,0x2d8008,setLightColor__11cWorldLightR7cMatrixT1RC4cVecT3,ours
 main,0x2d8070,getFogColor__11cWorldLightP4cVecPUlf,ours
 main,0x2d81a0,getFogRate__11cWorldLightP4cVecPUl,ours

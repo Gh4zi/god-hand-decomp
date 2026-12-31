@@ -233,7 +233,7 @@ public:
     ROOM_LIGHT_DATA *Light_curent_set2(u32 no); /* only its single lights */
     /* GUESS: the names of all functions from here on that a comment does not describe otherwise */
     /* the same with m_LightDir and m_LightColor */
-    void setLightMatrix(cModel *pModel, cMatrix &light, cMatrix &color, const cVec &pos, const cVec &rate, u8 areaNo);
+    void setLightMatrix(cModel *pModel, cMatrix &light, cMatrix &color, const cVec &pos, cVec &rate, u8 areaNo);
     void setLightColor(cMatrix &light, cMatrix &color, const cVec &pos, const cVec &rate);
     void getFogColor(cVec *pFog, u64 *pColor, f32 depth); /* pFog[1].w: 255 without fog, 0 all fog */
     void getFogRate(cVec *pFog, u64 *pColor);             /* the same for a depth of 0, and how much it is less for each unit */

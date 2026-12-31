@@ -13,7 +13,9 @@
 #include "motion_math.h"
 #include "objId.h"
 #include "rnd.h"
+#include "sifdev.h"
 #include "stageData.h"
+#include "stdio.h"
 #include "Sys.h"
 #include "worldLight.h"
 
@@ -696,7 +698,15 @@ void cWorldLight::Move() {
     }
 }
 
-INCLUDE_ASM(setLightMatrix__11cWorldLightP6cModelR7cMatrixT2RC4cVecT4Uc);
+void cWorldLight::setLightMatrix(cModel *pModel, cMatrix &light, cMatrix &color, const cVec &pos, cVec &rate, u8 areaNo) {
+    sceVu0NormalLightMatrix(light, m_LightDir[0].v, m_LightDir[1].v, m_LightDir[2].v);
+    light.m[3] = rate.v;
+    color.m[0] = m_LightColor[0].v;
+    color.m[1] = m_LightColor[1].v;
+    color.m[2] = m_LightColor[2].v;
+    color.m[3] = m_ObjColor.v;
+    vu0ClampMatrix(color, 1.0f);
+}
 
 void cWorldLight::setLightColor(cMatrix &light, cMatrix &color, const cVec &pos, const cVec &rate) {
     sceVu0FVECTOR v;
@@ -1180,4 +1190,44 @@ void cWorldLight::Init_SatanLight(cObj *pObj) {
     light.field_0x4c[1] = 1;
     light.m_Flag = LIGHT_DATA_TBL::FLAG_OFFSET | LIGHT_DATA_TBL::FLAG_PARTS;
     Set_LightData(&light);
+}
+
+/* The name of a file on the computer of the programmers. GUESS: known are only its texts */
+inline void getHostPath(char *path, const char *name) {
+    if (strncmp(name, "//Express5800/share", 19) == 0) {
+        sprintf(path, "host0:%s", name);
+    } else {
+        sprintf(path, "host0:d:%s", name);
+    }
+}
+
+/* Reads the lights of a room from the computer of the programmers -> the version of the file, -1: another file.
+   GUESS: the game removed this function; known are only its texts, with the marks of the older versions */
+int LightData_LoadHost(const char *name) {
+    char path[256];
+    char mark[4];
+
+    getHostPath(path, name);
+    int fd = sceOpen(path, SCE_RDONLY);
+    if (fd < 0) {
+        return -1;
+    }
+    sceRead(fd, mark, sizeof(mark));
+    sceClose(fd);
+    if (memcmp(mark, "LI33", sizeof(mark)) == 0) {
+        return 33;
+    }
+    if (memcmp(mark, "LI32", sizeof(mark)) == 0) {
+        return 32;
+    }
+    if (memcmp(mark, "LI31", sizeof(mark)) == 0) {
+        return 31;
+    }
+    if (memcmp(mark, "LI30", sizeof(mark)) == 0) {
+        return 30;
+    }
+    if (memcmp(mark, "LI", 2) == 0) {
+        return 0;
+    }
+    return -1;
 }

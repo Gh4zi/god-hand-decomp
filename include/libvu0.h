@@ -30,6 +30,7 @@ void sceVu0Normalize(f32 *dst, const f32 *src);
 void sceVu0OuterProduct(f32 *dst, const f32 *a, const f32 *b);
 void sceVu0DivVector(f32 *dst, const f32 *src, f32 q);
 void sceVu0ViewScreenMatrix(f32 (*dst)[4], f32 dist, f32 ax, f32 ay, f32 cx, f32 cy, f32 zMin, f32 zMax, f32 nearZ, f32 farZ);
+void sceVu0NormalLightMatrix(f32 (*dst)[4], const f32 *l0, const f32 *l1, const f32 *l2); /* the directions of three lights */
 void sceVu0RotTransPers(int *dst, const f32 (*mtx)[4], const f32 *src, int mode); /* a place in the picture, 4 bits behind the point */
 void sceVu0FTOI4Vector(int *dst, const f32 *src); /* 4 bits behind the point */
 }

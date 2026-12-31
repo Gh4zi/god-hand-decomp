@@ -331,7 +331,7 @@ file_2d5070,,,0x44d190,,,
 cTaskManager,,,0x44d198,,,
 CustomIDWork,,,0x44d238,,,0x604700
 literals_44d2c8,,,0x44d2c8,,,
-dbClass,,,0x44d2d8,,,0x61a998
+dbClass,,,0x44d2d8,,,0x61a990
 dbEffErr,,,0x44d3b0,,,
 literals_44d3e8,,,0x44d3e8,,,
 setScrollFlagScrollLayer,,,0x44d410,,,

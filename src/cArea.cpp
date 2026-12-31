@@ -168,8 +168,8 @@ void capVu0AddVectorXYZ(f32 *d, const f32 *a, const f32 *b) {
         : "r"(d), "r"(a), "r"(b));
 }
 
-/* The sine of an angle between -PI and PI: x - x^3 / 6 + x^5 / 120 - ... */
-f32 SinTbl[4] __attribute__((aligned(16))) = { 2.601887e-06f, -0.00019807414f, 0.0083330255f, -0.16666657f };
+/* The sine of an angle between -PI and PI: x - x^3 / 6 + x^5 / 120 - ... The eighth turn is not read */
+f32 SinTbl[8] __attribute__((aligned(16))) = { 2.601887e-06f, -0.00019807414f, 0.0083330255f, -0.16666657f, PI / 4.0f };
 
 /* The three functions below take the sine of what is left to a quarter turn: that is the cosine; the other one follows from the root of 1 - sin^2. */
 f32 capVu0Sin(f32 x) {
@@ -330,7 +330,41 @@ f32 capVu0Acos(f32 x) {
     return capVu0Atan2(y, x);
 }
 
-INCLUDE_ASM(capVu0Atan2__Fff);
+f32 capVu0Atan2(f32 y, f32 x) {
+    /* the factors of x, x^3, x^5 to x^15 and an eighth turn */
+    static const f32 tbl[12] __attribute__((aligned(16))) = { 0.99999934f, -0.33329856f, 0.19946536f, -0.13908534f, 0.09642004f, -0.055909887f, 0.02186123f, -0.004054058f, PI / 4.0f };
+    f32 absX = fabsf(x);
+    f32 absY = fabsf(y);
+    if (absX < 1e-05f) {
+        if (absY < 1e-05f) {
+            return 0.0f;
+        }
+        if (y < 0.0f) {
+            return -PI / 2.0f;
+        }
+        return PI / 2.0f;
+    }
+    if (absY < 1e-05f) {
+        if (x < 0.0f) {
+            if (y < 0.0f) {
+                return -PI;
+            }
+            return PI;
+        }
+        return 0.0f;
+    }
+    f32 ang = vu0Atan(absX, absY, tbl);
+    if (x < 0.0f) {
+        if (y < 0.0f) {
+            ang = ang - PI;
+        } else {
+            ang = PI - ang;
+        }
+    } else if (y < 0.0f) {
+        ang = -ang;
+    }
+    return ang;
+}
 
 void capVu0ApplyMatrixXYZ(f32 *d, const f32 (*m)[4], const f32 *v) {
     __asm__ __volatile__(

@@ -11,6 +11,8 @@ enum {
     FRAMES_HOUR = 60 * FRAMES_MINUTE
 };
 
+cWorldTime WorldTime;
+
 void cWorldTime::gameInit() {
     m_GlobalTime = 0;
 }

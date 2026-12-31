@@ -13,7 +13,15 @@ void MtxMultiply(cMatrix &dst, const cMatrix &a, const cMatrix &b) {
     sceVu0MulMatrix(dst, a, b);
 }
 
-INCLUDE_ASM(MtxInverse__FR7cMatrixRC7cMatrix);
+void MtxInverse(cMatrix &dst, const cMatrix &src) {
+    f32 det = src.m[0][0] * src.m[1][1] * src.m[2][2] + src.m[1][0] * src.m[2][1] * src.m[0][2] + src.m[2][0] * src.m[0][1] * src.m[1][2]
+        - src.m[0][2] * src.m[1][1] * src.m[2][0] - src.m[0][1] * src.m[1][0] * src.m[2][2] - src.m[0][0] * src.m[1][2] * src.m[2][1];
+    if (det == 0.0f) {
+        dst.setUnit();
+        return;
+    }
+    vu0Inverse(dst, src, det);
+}
 
 void MtxInitTransVec(cMatrix &mtx, const cVec &trans) {
     mtx.m[0][0] = 1.0f;
