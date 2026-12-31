@@ -127,6 +127,12 @@ class P:
             v = self.num()
         return repr(chr(v)) if t == 'char' and 32 <= v < 127 else str(-v if neg else v)
 
+    def part(self):
+        """One part of a qualified name; behind a template that ends in a number the compiler writes an underscore."""
+        if self.i and self.peek() == '_' and self.s[self.i - 1].isdigit():
+            self.i += 1
+        return self.template() if self.peek() == 't' else self.ident()
+
     def cls(self):
         """A class name: plain, template or qualified."""
         c = self.peek()
@@ -142,7 +148,7 @@ class P:
                 n = int(self.take()) if self.peek().isdigit() else 0
             if n < 1:
                 raise Bad
-            return '::'.join(self.template() if self.peek() == 't' else self.ident() for _ in range(n))
+            return '::'.join(self.part() for _ in range(n))
         if c.isdigit():
             return self.ident()
         raise Bad

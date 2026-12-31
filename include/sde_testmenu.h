@@ -187,4 +187,6 @@ void SdeTestEfxDisp(sdeTestMenu *menu);
 void SdeTestEfxItemDisp(sdeTestMenu *menu);
 }
 
+void DebugPrintf(short x, short y, int color, const char *fmt, ...);
+
 #endif

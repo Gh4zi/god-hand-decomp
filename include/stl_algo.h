@@ -2,27 +2,9 @@
 #ifndef __SGI_STL_INTERNAL_ALGO_H
 #define __SGI_STL_INTERNAL_ALGO_H
 
+#include <stl_copy.h>
+
 extern "C++" {
-
-/* the types behind an iterator, given as a null pointer */
-template <class T>
-inline T *__value_type(const T *) {
-    return (T *)0;
-}
-template <class T>
-inline int *__distance_type(const T *) {
-    return (int *)0;
-}
-
-struct input_iterator_tag {};
-struct forward_iterator_tag : public input_iterator_tag {};
-struct bidirectional_iterator_tag : public forward_iterator_tag {};
-struct random_access_iterator_tag : public bidirectional_iterator_tag {};
-
-template <class T>
-inline random_access_iterator_tag __iterator_category(const T *) {
-    return random_access_iterator_tag();
-}
 
 template <class RandomAccessIter, class T>
 RandomAccessIter __find(RandomAccessIter first, RandomAccessIter last, const T &val, random_access_iterator_tag) {
@@ -61,14 +43,6 @@ RandomAccessIter __find(RandomAccessIter first, RandomAccessIter last, const T &
 template <class InputIter, class T>
 inline InputIter find(InputIter first, InputIter last, const T &val) {
     return __find(first, last, val, __iterator_category(first));
-}
-
-template <class BidirectionalIter1, class BidirectionalIter2>
-inline BidirectionalIter2 copy_backward(BidirectionalIter1 first, BidirectionalIter1 last, BidirectionalIter2 result) {
-    for (int n = last - first; n > 0; --n) {
-        *--result = *--last;
-    }
-    return result;
 }
 
 template <class ForwardIter1, class ForwardIter2, class T>

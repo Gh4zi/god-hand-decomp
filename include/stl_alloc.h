@@ -50,6 +50,20 @@ void *__malloc_alloc_template<inst>::_S_oom_malloc(size_t n) {
 
 typedef __malloc_alloc_template<0> malloc_alloc;
 
+/* counts in objects of a type */
+template <class T, class Alloc>
+class simple_alloc {
+public:
+    static T *allocate(size_t n) { return 0 == n ? 0 : (T *)Alloc::allocate(n * sizeof(T)); }
+    static T *allocate() { return (T *)Alloc::allocate(sizeof(T)); }
+    static void deallocate(T *p, size_t n) {
+        if (0 != n) {
+            Alloc::deallocate(p, n * sizeof(T));
+        }
+    }
+    static void deallocate(T *p) { Alloc::deallocate(p, sizeof(T)); }
+};
+
 template <bool threads, int inst>
 class __default_alloc_template {
 private:
@@ -192,6 +206,16 @@ template <bool threads, int inst>
 size_t __default_alloc_template<threads, inst>::_S_heap_size = 0;
 
 typedef __default_alloc_template<false, 0> alloc;
+
+/* an allocator as an object, which the containers take for their constructor */
+template <class T, class Alloc>
+struct __allocator {
+    Alloc __underlying_alloc;
+
+    __allocator() {}
+    __allocator(const __allocator &a) : __underlying_alloc(a.__underlying_alloc) {}
+    ~__allocator() {}
+};
 
 } // extern "C++"
 

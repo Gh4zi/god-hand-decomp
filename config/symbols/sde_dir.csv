@@ -1,2 +1,8 @@
 image,addr,name,from
+main,0x385a68,__6sdeDirPCcUcPPCc,ours
 main,0x385e98,read__6sdeDir,ours
+main,0x3863b8,leave__6sdeDir,ours
+main,0x386520,enter__6sdeDirPCc,ours
+main,0x386640,getDepth__6sdeDir,ours
+main,0x3866b8,isExt__6sdeDirPCcT1,ours
+main,0x386700,readFiles__6sdeDirPCcT1,ours

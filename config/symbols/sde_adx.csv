@@ -80,6 +80,8 @@ main,0x3f2840,pauseName,ours
 main,0x3f2848,adxtErrorName,ours
 main,0x3f2858,aixpStatName,ours
 main,0x3f2870,muteName,ours
+main,0x3f2878,fileExt,ours
 main,0x3f2888,modeName,ours
 main,0x3f28a0,fileErrorName,ours
 main,0x3f28b0,handleErrorName,ours
+main,0x3f28c0,dirErrorName,ours

@@ -58,6 +58,8 @@ import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import given  # noqa: E402
 STUB = 0x00DEC0DE                                       # first word of an INCLUDE_ASM or INCLUDE_INLINE; the second is 0 or the size
 LOCAL, GLOBAL, WEAK = 0, 1, 2
 FUNC, SECTION = 2, 3
@@ -192,6 +194,7 @@ def once(lines, prefix):
 def unit_info(m, unit, places, tables, tail, names, target):
     """What fit() has to know of a file: functions, inline: [[name, address, size]] in order; once: the inline
     functions of all files, tables: {virtual table: (address, size)}, sections: {section: (start, end)}, data: {variable: address};
+    elsewhere(name, size) -> the bytes of a variable of main, wherever it stands: a static member of a template has a section of its own;
     entry(address) -> the names of what a word of a table points to; why(name): a remark on a name that is not in once.
     tables: where the virtual tables stand, [(start, end)]; tail: the file's part of the inline functions; names: {address: [(name, weak)]}"""
     inside = lambda a: any(x <= a < y for k, (x, y) in places.items() if k != '.text')  # noqa: E731
@@ -207,10 +210,14 @@ def unit_info(m, unit, places, tables, tail, names, target):
     def why(n):
         return {'import': ' (the module takes it from the main program: it is not inline)',
                 'global': ' (there it is an ordinary function: it is not inline)'}.get(kinds.get(n), '')
+
+    def elsewhere(n, size):
+        a = None if m.residue is None else next((a for a, x in given.names(m.name).items() if x == n), None)
+        return None if a is None else bytes(m.read(a, size))
     return {'functions': rows(*places.get('.text', (0, 0))), 'inline': rows(*tail),
             'once': {n for n, k in kinds.items() if k == 'weak'}, 'tables': table,
             'leftovers': [] if m.residue is None else left(rows(*places.get('.text', (0, 0))), *places.get('.text', (0, 0))),
-            'sections': places, 'data': {n: a for a, ns in names.items() if inside(a) for n, _ in ns}, 'entry': entry, 'why': why}
+            'sections': places, 'data': {n: a for a, ns in names.items() if inside(a) for n, _ in ns}, 'entry': entry, 'why': why, 'elsewhere': elsewhere}
 
 
 def left(rows, lo, hi):
@@ -453,6 +460,10 @@ def inline(e, unit, partial):
                 e.drop(i)
             else:
                 raise Error('the source gives an inline function that the game does not have: %s%s' % (n, unit['why'](n)))
+        elif kind == 'd.' and n not in unit['tables'] and not n.startswith('_vt$') and unit['elsewhere'](n, len(e.body[i])) is not None:
+            if e.rels.get(i) or unit['elsewhere'](n, len(e.body[i])) != bytes(e.body[i]):
+                raise Error('%s differs from the game' % n)
+            e.drop(i)
         elif kind == 'd.' and n not in unit['tables']:
             raise Error('the source gives a virtual table that the game does not have: %s' % n)
         elif kind not in ('t.', 'd.'):

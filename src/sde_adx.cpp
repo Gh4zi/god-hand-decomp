@@ -4,6 +4,7 @@
 #include "sde_iss.h"
 #include "cAdx.h"
 #include "sde_system.h"
+#include "sifdev.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -776,9 +777,37 @@ void SdeVoiceReset(unsigned char kind, unsigned short type) {
     }
 }
 
-INCLUDE_ASM(__8cAdxTest);
+const char *fileExt[] = {"adx", "aix", "afs", "acx"};
 
-INCLUDE_ASM(_$_8cAdxTest);
+cAdxTest::cAdxTest() {
+    memset(this, 0, 0x10);
+    m_pDir = new sdeDir("d:/godhand/room/sound/", 4, fileExt);
+    memset(m_Adx, 0, sizeof(m_Adx));
+    memset(&m_Aix, 0, sizeof(m_Aix));
+    memset(&m_Afs, 0, sizeof(m_Afs));
+    memset(&m_Acx, 0, sizeof(m_Acx));
+    for (int i = 0; i < ADX_MAX; i++) {
+        m_Adx[i].m_VolNo = VOL_NO_MAX;
+        m_Adx[i].m_Pan[0] = PAN_AUTO;
+        m_Adx[i].m_Pan[1] = PAN_AUTO;
+    }
+    m_Acx.m_VolNo = VOL_NO_MAX;
+    m_Acx.m_Pan[0] = PAN_AUTO;
+    m_Acx.m_Pan[1] = PAN_AUTO;
+    for (int i = 0; i < TRACK_MAX + 1; i++) {
+        m_Aix.m_VolNo[i] = VOL_NO_MAX;
+        m_Aix.m_PanL[i] = PAN_AUTO;
+        m_Aix.m_PanR[i] = PAN_AUTO;
+        m_Afs.m_VolNo[i] = VOL_NO_MAX;
+        m_Afs.m_PanL[i] = PAN_AUTO;
+        m_Afs.m_PanR[i] = PAN_AUTO;
+    }
+}
+
+cAdxTest::~cAdxTest() {
+    releaseAll();
+    delete m_pDir;
+}
 
 void cAdxTest::move(sdeTestMenu *menu) {
     int ret = 1;
@@ -949,7 +978,34 @@ void cAdxTest::fileSelect(sdeTestMenu *menu) {
     m_FileTop = m_FileCsr / FILE_LINE_MAX * FILE_LINE_MAX;
 }
 
-INCLUDE_ASM(fileOpen__8cAdxTest);
+void cAdxTest::fileOpen() {
+    if (m_pDir->getDepth() && m_FileCsr == 0) {
+        m_pDir->leave();
+        if (readDir()) {
+            m_Step = FILE_STEP_DIR_ERROR;
+        }
+        return;
+    }
+
+    sdeDir::ENTRY entry = m_pDir->get(m_FileCsr);
+
+    if (entry.m_IsDir) {
+        m_pDir->enter(entry.m_Name.c_str());
+        if (readDir()) {
+            m_Step = FILE_STEP_DIR_ERROR;
+        }
+        return;
+    }
+    if (m_pDir->isExt(entry.m_Name.c_str(), "aix")) {
+        fileOpenAix();
+    } else if (m_pDir->isExt(entry.m_Name.c_str(), "adx")) {
+        fileOpenAdx();
+    } else if (m_pDir->isExt(entry.m_Name.c_str(), "afs")) {
+        fileOpenAfs();
+    } else {
+        fileOpenAcx();
+    }
+}
 
 int cAdxTest::readDir() {
     m_FileTop = 0;
@@ -957,13 +1013,130 @@ int cAdxTest::readDir() {
     return m_pDir->read() != 0;
 }
 
-INCLUDE_ASM(fileOpenAdx__8cAdxTest);
+void cAdxTest::fileOpenAdx() {
+    ADX_WRK *adx = &m_Adx[m_Block];
+    ADXT_WRK *play = &adx->m_Play;
+    sdeDir::ENTRY entry = m_pDir->get(m_FileCsr);
+    int error;
 
-INCLUDE_ASM(fileOpenAix__8cAdxTest);
+    m_AdxName[m_Block] = m_pDir->getPath();
+    m_AdxName[m_Block] += entry.m_Name.c_str();
+    error = adxtCreate(play, &adx->m_Pause);
+    if (error) {
+        adx->m_Error = error;
+        m_Step = FILE_STEP_ADX_ERROR;
+        return;
+    }
+    adx->m_VolNo = VOL_NO_MAX;
+    adx->m_Vol = deciBelTbl[VOL_NO_MAX];
+    ADXT_SetOutVol(play->m_Adxt, adx->m_Vol);
+    adx->m_Pan[1] = adx->m_Pan[0] = PAN_AUTO;
+    ADXT_SetOutPan(play->m_Adxt, 0, adx->m_Pan[0]);
+    ADXT_SetOutPan(play->m_Adxt, 1, adx->m_Pan[1]);
+    play->m_Balance = ADXT_GetOutBalance(play->m_Adxt);
 
-INCLUDE_ASM(fileOpenAfs__8cAdxTest);
+    std::string name("HST:host0:");
 
-INCLUDE_ASM(fileOpenAcx__8cAdxTest);
+    name += m_AdxName[m_Block].c_str();
+    ADXT_StartFname(play->m_Adxt, name.c_str());
+    m_Step = FILE_STEP_ADX_INFO;
+}
+
+void cAdxTest::fileOpenAix() {
+    static char name[0x100];
+    AIX_WRK *aix = &m_Aix;
+    AIXP_WRK *play = &m_Aix.m_Play;
+    sdeDir::ENTRY entry = m_pDir->get(m_FileCsr);
+    int error;
+
+    m_AixName = m_pDir->getPath();
+    m_AixName += entry.m_Name.c_str();
+    error = aixpCreate(play, &aix->m_Pause);
+    if (error) {
+        aix->m_Error = error;
+        m_Step = FILE_STEP_AIX_ERROR;
+        return;
+    }
+    strcpy(name, "HST:host0:");
+    strcat(name, m_AixName.c_str());
+    func_0032D9B8(play->m_Aixp, name, 0);
+    m_Step = FILE_STEP_AIX_INFO;
+}
+
+void cAdxTest::fileOpenAfs() {
+    sdeDir::ENTRY entry = m_pDir->get(m_FileCsr);
+    AFS_WRK *afs = &m_Afs;
+
+    m_AfsName = m_pDir->getPath();
+    m_AfsName += entry.m_Name.c_str();
+    afsRelease();
+    afs->m_pFile = (AFS_FILE *)MemAlloc(ADXF_CALC_PTINFO_SIZE(256));
+    if (afs->m_pFile == 0) {
+        printf("Error:Memory Allocating Error!!(ptinfo)\n");
+        afs->m_Error = ERROR_MEMORY;
+        m_Step = FILE_STEP_AFS_ERROR;
+        return;
+    }
+
+    std::string name("HST:host0:");
+
+    name += m_AfsName.c_str();
+    func_003229D0(0xFF, name.c_str(), 0, afs->m_pFile);
+    m_Step = FILE_STEP_AFS_OPEN;
+    m_AfsId = 0;
+}
+
+void cAdxTest::fileOpenAcx() {
+    sdeDir::ENTRY entry = m_pDir->get(m_FileCsr);
+    ACX_WRK *acx = &m_Acx;
+    ADXT_WRK *select = &m_Acx.m_Select;
+    int fd;
+    int size;
+    int error;
+
+    m_AcxName = m_pDir->getPath();
+    m_AcxName += entry.m_Name.c_str();
+    acxRelease();
+
+    std::string name("host0:");
+
+    name += m_AcxName.c_str();
+    fd = sceOpen(name.c_str(), SCE_RDONLY);
+    if (fd < 0) {
+        printf("File not found : %s\n", name.c_str());
+        acx->m_Error = ERROR_FILE;
+        m_Step = FILE_STEP_ACX_ERROR;
+        return;
+    }
+    size = sceLseek(fd, 0, SCE_SEEK_END);
+    sceLseek(fd, 0, SCE_SEEK_SET);
+    acx->m_pFile = (ACX_FILE *)MemAlloc(size);
+    if (acx->m_pFile == 0) {
+        sceClose(fd);
+        printf("Error:Memory Allocating Error!!(ptinfo)\n");
+        acx->m_Error = ERROR_MEMORY;
+        m_Step = FILE_STEP_ACX_ERROR;
+        return;
+    }
+    sceRead(fd, acx->m_pFile, size);
+    sceClose(fd);
+    error = adxtCreate(select, &acx->m_Pause);
+    if (error) {
+        acx->m_Error = error;
+        m_Step = FILE_STEP_ACX_ERROR;
+        return;
+    }
+    acx->m_VolNo = VOL_NO_MAX;
+    acx->m_Vol = deciBelTbl[VOL_NO_MAX];
+    ADXT_SetOutVol(select->m_Adxt, acx->m_Vol);
+    acx->m_Pan[1] = acx->m_Pan[0] = PAN_AUTO;
+    ADXT_SetOutPan(select->m_Adxt, 0, acx->m_Pan[0]);
+    ADXT_SetOutPan(select->m_Adxt, 1, acx->m_Pan[1]);
+    select->m_Balance = ADXT_GetOutBalance(select->m_Adxt);
+    m_AcxId = 0;
+    ADXT_StartMemIdx(select->m_Adxt, acx->m_pFile, 0);
+    m_Step = FILE_STEP_ACX_INFO;
+}
 
 void cAdxTest::fileGetAdxInfo() {
     ADX_WRK *adx = &m_Adx[m_Block];
@@ -1134,9 +1307,46 @@ void cAdxTest::fileDispError(sdeTestMenu *menu, unsigned char step) {
     DebugPrintf(3, 21, 10, "Press \x02 key.");
 }
 
-INCLUDE_ASM(fileDispDirError__8cAdxTestP11sdeTestMenu);
+void cAdxTest::fileDispDirError(sdeTestMenu *menu) {
+    if (menu->m_KeyTrg & sdeTestMenu::KEY_CROSS) {
+        m_pDir->restorePath();
+        if (readDir()) {
+            m_Step = FILE_STEP_DIR_ERROR;
+        } else {
+            m_Step = FILE_STEP_SELECT;
+        }
+        return;
+    }
+    DebugPrintf(3, 20, 10, dirErrorName[m_pDir->m_Error - 1]);
+    DebugPrintf(3, 21, 10, "Press \x02 key.");
+}
 
-INCLUDE_ASM(fileDisp__8cAdxTest);
+void cAdxTest::fileDisp() {
+    DebugPrintf(17, 3, 13, "-- ADX FILE SELECT --");
+    DebugPrintf(3, 5, 8, "DIR : %s", m_pDir->getPath().c_str());
+
+    unsigned int end = m_FileTop + FILE_LINE_MAX;
+    int y = 7;
+
+    if (m_pDir->getNum() < end) {
+        end = m_pDir->getNum();
+    }
+    for (unsigned int i = m_FileTop; i < end; i++) {
+        sdeDir::ENTRY entry = m_pDir->get(i);
+
+        if (entry.m_IsDir) {
+            DebugPrintf(5, y, 12, "[D]");
+        } else {
+            DebugPrintf(5, y, 13, "[F]");
+        }
+        DebugPrintf(10, y, 8, "%s", entry.m_Name.c_str());
+        y++;
+    }
+    DebugPrintf(3, 23, 8, "ADX[%d] : %s", m_Block, m_AdxName[m_Block].c_str());
+    DebugPrintf(3, 24, 8, "AIX : %s", m_AixName.c_str());
+    DebugPrintf(3, 25, 8, "AFS : %s", m_AfsName.c_str());
+    DebugPrintf(3, 26, 8, "ACX : %s", m_AcxName.c_str());
+}
 
 void cAdxTest::fileDispCursor() {
     int y = m_FileCsr - m_FileTop + 7;

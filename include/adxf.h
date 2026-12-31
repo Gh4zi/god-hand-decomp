@@ -22,6 +22,7 @@ enum {
 
 extern "C" {
 int ADXF_LoadPartitionNw(int ptid, const char *fname, void *atr, void *ptinfo);
+int func_003229D0(int ptid, const char *fname, void *atr, void *ptinfo);
 int ADXF_LoadPartitionFromAfsNw(int ptid, int ptid2, int flid, void *ptinfo); /* an AFS file inside of another one */
 void ADXF_StopPtLd(void);
 int ADXF_GetPtStat(int ptid);

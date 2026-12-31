@@ -1,0 +1,13 @@
+/* The C++ library: string. */
+#ifndef __STRING__
+#define __STRING__
+
+#include <std/bastring.h>
+
+extern "C++" {
+
+typedef basic_string<char> string;
+
+} // extern "C++"
+
+#endif

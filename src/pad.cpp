@@ -1,10 +1,10 @@
 #include <new>
 #include "pad.h"
 #include "bit.h"
-#include "cAdxTest.h"
 #include "cCamera.h"
 #include "include_asm.h"
 #include "math.h"
+#include "sde_testmenu.h"
 #include "stdio.h"
 #include "string.h"
 #include "Sys.h"

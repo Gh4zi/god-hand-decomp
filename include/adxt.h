@@ -31,6 +31,7 @@ void ADXT_SetOutPan(ADXT adxt, int ch, int pan);
 void ADXT_SetOutPos(ADXT adxt, int x, int y);
 void ADXT_SetOutputMono(int flg); /* for all players */
 void ADXT_SetOutBalance(ADXT adxt, int balance);
+int ADXT_GetOutBalance(ADXT adxt);
 void ADXT_SetLpFlg(ADXT adxt, int flg);
 void ADXT_StartFname(ADXT adxt, const char *fname);
 void ADXT_StartAfs(ADXT adxt, int patid, int fid);

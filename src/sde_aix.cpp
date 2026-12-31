@@ -2,7 +2,66 @@
 #include "include_asm.h"
 #include <stdio.h>
 
-INCLUDE_ASM(aixMove__8cAdxTestP11sdeTestMenu);
+int cAdxTest::aixMove(sdeTestMenu *menu) {
+    AIX_WRK *aix = &m_Aix;
+    AIXP_WRK *play = &m_Aix.m_Play;
+
+    if (m_AixName.length() == 0) {
+        if (menu->m_KeyTrg & sdeTestMenu::KEY_ACTION) {
+            m_Mode = 0;
+        } else {
+            DebugPrintf(14, 10, 14, "The AIX file is not loaded.");
+            DebugPrintf(13, 12, 8, "PUSH \x01 or \x02 or \x03 or \x04 BUTTON");
+        }
+        return 1;
+    }
+    if (aix->m_Error) {
+        if (menu->m_KeyTrg & sdeTestMenu::KEY_ACTION) {
+            aix->m_Error = 0;
+        }
+    } else {
+        aixpCheckEnd(play);
+        if (menu->m_KeyTrg & sdeTestMenu::KEY_CROSS) {
+            m_Mode = 0;
+            aix->m_Stat = 0;
+            return 1;
+        }
+        if (menu->m_KeyTrg & sdeTestMenu::KEY_CIRCLE) {
+            if (menu->m_KeyOn & sdeTestMenu::KEY_R2) {
+                stopAll();
+            }
+            if (aixPlay(aix)) {
+                goto disp;
+            }
+        }
+        if (menu->m_KeyTrg & sdeTestMenu::KEY_SQUARE) {
+            aixpPause(play, &aix->m_Pause);
+        }
+        if (menu->m_KeyTrg & sdeTestMenu::KEY_TRIANGLE) {
+            aixpRelease(play, &aix->m_Pause);
+        }
+        moveCursor(menu, AIX_CSR_MAX - 1);
+        aixMoveTrack(menu);
+        aixEdit(menu);
+        if (play->m_Aixp) {
+            aix->m_Stat = AIXP_GetStat(play->m_Aixp);
+        } else {
+            aix->m_Stat = -1;
+        }
+        if (aix->m_Stat >= 0) {
+            ADXT adxt = AIXP_GetAdxt(play->m_Aixp, 0);
+
+            if (adxt) {
+                int tscale;
+                ADXT_GetTime(adxt, &play->m_Time, &tscale);
+            }
+        }
+    }
+disp:
+    aixDisp();
+    dispCursor(24, m_Csr * 8 + 120, 0x80006060, 0xFFF8);
+    return 1;
+}
 
 int cAdxTest::aixpCreate(AIXP_WRK *aixp, unsigned char *pause) {
     aixpRelease(aixp, pause);

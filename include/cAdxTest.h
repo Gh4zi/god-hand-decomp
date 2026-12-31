@@ -47,7 +47,8 @@ public:
     /* the numbers in m_Error */
     enum {
         ERROR_MEMORY = 1,
-        ERROR_HANDLE = 2
+        ERROR_HANDLE = 2,
+        ERROR_FILE = 3
     };
 
     enum {
@@ -378,10 +379,10 @@ public:
     unsigned int m_FileTop;          /* 0x008: the first file on the screen */
     unsigned int m_FileCsr;          /* 0x00C */
     sdeDir *m_pDir;                  /* 0x010 */
-    char *m_AdxName[ADX_MAX];        /* 0x014: these four are std::string */
-    char *m_AixName;                 /* 0x03C */
-    char *m_AfsName;                 /* 0x040 */
-    char *m_AcxName;                 /* 0x044 */
+    std::string m_AdxName[ADX_MAX];  /* 0x014: the files with their path */
+    std::string m_AixName;           /* 0x03C */
+    std::string m_AfsName;           /* 0x040 */
+    std::string m_AcxName;           /* 0x044 */
     ADX_WRK m_Adx[ADX_MAX];          /* 0x048 */
     AIX_WRK m_Aix;                   /* 0x318 */
     AFS_WRK m_Afs;                   /* 0x370 */
@@ -398,8 +399,8 @@ extern const char *muteName[];
 extern const char *modeName[];
 extern const char *fileErrorName[];
 extern const char *handleErrorName[];
-
-void DebugPrintf(short x, short y, int color, const char *fmt, ...);
+extern const char *dirErrorName[];
+extern const char *fileExt[];
 
 unsigned int SwapEndian(unsigned int n);
 

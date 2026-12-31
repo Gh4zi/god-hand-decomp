@@ -2,35 +2,56 @@
 #ifndef SDE_DIR_H
 #define SDE_DIR_H
 
+#include <string>
+#include <stl_vector.h>
+
 /* GUESS: the names of this class and of its members; the game has none for them */
 class sdeDir {
 public:
     struct ENTRY {
-        char *m_Name;                 /* 0x0: a std::string */
+        std::string m_Name;           /* 0x0 */
         unsigned char m_IsDir;        /* 0x4 */
     };
 
+    /* the numbers in m_Error */
+    enum {
+        ERROR_OPEN = 1,
+        ERROR_READ = 2
+    };
+
+    sdeDir(const char *path, unsigned char extNum, const char **ext); /* only the files whose names end in one of the extNum texts */
+    ~sdeDir() {}
     int read();                       /* reads the directory anew; not 0: an error */
-    ENTRY *begin() {
-        return m_pEntry;
+    void leave();                     /* to the directory above */
+    void enter(const char *name);     /* to one of the directories in the list */
+
+    std::string getPath() {
+        return m_Path;
     }
-    ENTRY *end() {
-        return m_pEntryEnd;
+    void restorePath() {
+        m_Path = m_OldPath;
+    }
+    ENTRY get(unsigned int no) {
+        return m_Entry[no];
     }
     unsigned int size() {
-        return end() - begin();
+        return m_Entry.size();
     }
     int getNum() {
         return size();
     }
 
-    char *m_Path;                     /* 0x00: a std::string */
-    char *field_0x04;                 /* 0x04: a std::string */
-    unsigned char field_0x08[0xC];    /* 0x08: a std::vector */
-    ENTRY *m_pEntry;                  /* 0x14: a std::vector of the entries, its begin, */
-    ENTRY *m_pEntryEnd;               /* 0x18: its end */
-    ENTRY *m_pEntryMax;               /* 0x1C: and the end of its memory */
+    std::string m_Path;               /* 0x00: ends in '/' */
+    std::string m_OldPath;            /* 0x04: the one before */
+    std::vector<std::string> m_Ext;   /* 0x08 */
+    std::vector<ENTRY> m_Entry;       /* 0x14 */
     unsigned char m_Error;            /* 0x20 */
+
+    int getDepth();                   /* how many directories m_Path is below the first one */
+    int isExt(const char *name, const char *ext);
+
+private:
+    int readFiles(const char *path, const char *ext); /* adds the files that end in ext; ext 0: the directories */
 };
 
 #endif
