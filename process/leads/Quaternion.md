@@ -43,3 +43,6 @@
   transfer an address of its own, the game counts from the packet. `setTransImage`, `setTransClut` are parked with one difference in the registers.
 - A test of `Sys.m_FrameRate` whose two registers are exchanged: an inline function that takes the `f32` and returns it (`getFrameNum`).
 - `hermiteTrack`: the factor of the speed at the start is a local; with it all three functions that use it match.
+- 31 December, with `-mvu0-use-vf0-vf15`: `Gp_draw_fan` 97.83% (two registers exchanged), `Cloth::calcForce` matches as it is parked (land it when the option is on main). No change by the option: `readMotionCurveKeys` 94.16%,
+  `getMotionCurve` 80.45%, `setTransImage`, `setTransClut`, `PathFinding::search` 93.81%, `KageDraw` 73.6%. Worse: `cModel::makePacketScr` 98.73 -> 75.00%, so its form is fitted to 64: take it back to the plain one.
+  Not compared, the parked text does not compile as it stands: `drawText` (`s_Color`, `MOJI_MAX`), `selectLight` and `searchNearLine` (`FLT_MAX`), `searchNearPoint` and `MESH::setTexture` (a label twice), `ElectricTask` (`fpuFraction` twice).

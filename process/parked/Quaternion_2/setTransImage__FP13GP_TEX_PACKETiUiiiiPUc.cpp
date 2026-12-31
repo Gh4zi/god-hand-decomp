@@ -1,7 +1,10 @@
 /* 99.2%: one row in another place. `h << 32` of the size (num << 32 in setTransClut) is worked out in front of the registers of BITBLTBUF: that brought it from 85%.
    Left: `li 0x3F` (SCE_GS_TEXFLUSH) stands right behind the two constants that are stored twice (0x11000000, 0xE), ours last. The scheduler puts a constant there when two instructions wait for it, or when it is
    set first in the text; with a variable set first its store comes in front of the first tag (the last statement of the text goes first, because pPacket ends there), in the game as the second one.
-   Excluded: a function that returns int (with -fpermissive), return of the constant, loops that run once, every place of the variable and of the shift, a second equal store. */
+   Excluded: a function that returns int (with -fpermissive), return of the constant, loops that run once, every place of the variable and of the shift, a second equal store.
+   From the dumps: ours is right up to the first scheduling. In the second one (after the registers are dealt out) the li has one instruction that depends on it, the game needs two and the same priority: an instruction
+   behind the store that sets, clobbers or uses $2 and leaves no code (a copy of a register to itself, a CLOBBER, a USE). Refuted too: return type int, u64, f32, bool, pointer, class without a value; a returned constant;
+   a local struct of bit fields or of two numbers, used or not; loops around the end or the whole; empty loops behind the end. */
 /* how many bytes a line of a picture has; 0: not known */
 #define TEX_LINE_SIZE(size, psm, w) \
     switch (psm) { \

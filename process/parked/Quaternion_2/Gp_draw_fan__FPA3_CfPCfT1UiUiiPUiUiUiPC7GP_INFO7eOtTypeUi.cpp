@@ -1,7 +1,10 @@
-/* 95.96% with -mvu0-use-vf0-vf15, 322 of 322. In the second run of the loop pass the loop has 72 instructions, T is 79, 76, 73: DISPLAY_W, DISPLAY_TOP and 0x800 all leave it. In the game only the two
-   addresses do, 0x800 stays: the loop must have 74 to 76 instructions there, two to four more than here, and DISPLAY_TOP must be read in front of 0x800 (as here, with the two locals).
+/* 97.83% with -mvu0-use-vf0-vf15, 322 of 322: only $v0 and $v1 exchanged at 7 places (w needs $v1, the address of DISPLAY_TOP $v0; ours the other way round).
+   In the second run of the loop pass the loop must have 74 to 76 instructions (T is 79, 76, 73): then the addresses of DISPLAY_W and DISPLAY_TOP leave it and 0x800 stays. Two locals of the point in all
+   (x in both arms, or x and y in one) give 74, with DISPLAY_TOP read in a local in front of 0x800. GUESS: that x is a local; an inline function for the three numbers gives 91.61% (x, y, z) or 95.96% (the point).
    With DisplayW() in place of DISPLAY_W it matches only without the option (T 64): that form was fitted, do not use it.
-   Excluded: pPoint[i] in both arms, s and t through a pointer or two locals, pCamWork itself, x as a variable that is set twice (0x800 stays, but then 5 leaves). */
+   Tried for the exchange, no change: w halved in place or in a second local, the left edge in a local, top * 16 in the local, top in front of w, point.x in a local.
+   Excluded: pPoint[i] in both arms, s and t through a pointer or two locals, pCamWork itself, x as a variable that is set twice (0x800 stays, but then 5 leaves).
+   Next: x.i.lreg / x.i.greg of this form: the length of w against that of its sign (srl 31); the two addresses are made again by reload inside the loop, that takes the register. */
 GP_FAN_WORK *Gp_draw_fan(const f32 (*pos)[4], const f32 *s, const f32 *t, u32 num, u32 color, int isScreen, u32 *pTex, u32 texAddr, u32 clutAddr,
                          const GP_INFO *info, eOtType otType, u32 otNo) {
     if (num < 3) {
@@ -64,10 +67,12 @@ GP_FAN_WORK *Gp_draw_fan(const f32 (*pos)[4], const f32 *s, const f32 *t, u32 nu
             point.y += top * 16;
         }
         if (i != 0) {
-            pPoint[i].xyz.data = SCE_GS_SET_XYZ(point.x, point.y, point.z >> 4);
+            int x = point.x;
+            pPoint[i].xyz.data = SCE_GS_SET_XYZ(x, point.y, point.z >> 4);
             pPoint[i].xyz.addr = SCE_GS_XYZ2;
         } else {
-            pPoint[0].xyz.data = SCE_GS_SET_XYZ(point.x, point.y, point.z >> 4);
+            int x = point.x;
+            pPoint[0].xyz.data = SCE_GS_SET_XYZ(x, point.y, point.z >> 4);
             pPoint[0].xyz.addr = SCE_GS_XYZ3;
         }
         pPoint[i].st.s = s[i];
