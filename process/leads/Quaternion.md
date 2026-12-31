@@ -1,7 +1,7 @@
 # Quaternion (0x157568 to 0x15a3e4)
 
 - Two files, probably: the motions (0x157568 to 0x159fc3) and the class Quaternion (0x159fc8 on, its rest is at the head of `Quaternion_2`). The packets `Gp_...` of `Quaternion_2` would then be a third one. Not tested.
-- All 25 functions are written; those that do not match are in `process/parked/Quaternion/`. Done on 31 December: `calcMotion`, `resetMotionPose`, `getTrackKeyFloat`, `getTrackKey16`, `SetRotationMatrix`; open and nearly right: `setMotionInfo` 99.06%, `getTrackKey8` 98.9%, `moveMotion` 97.7%.
+- All 25 functions are written; those that do not match are in `process/parked/Quaternion/`. Done on 31 December: `calcMotion`, `resetMotionPose`, `getTrackKeyFloat`, `getTrackKey16`, `SetRotationMatrix`; also `setMotionInfo`, `getTrackKey8`, `moveMotion`; open: `readMotionCurveKeys`, `MotionGetParam`, `getMotionCurve`.
 - The functions of the table `MotionTrackFunc` (0x3bd910, seven entries, .data of this file) and all helpers are `static` in the end; they stand without it as long as their users are assembly (table `ours`, not `static`).
 - Members of `cObjBase` that this file explains, their names are free to give (56 users of 0x434, so in one step, when no lane has open work on it):
   0x310/0x320/0x330 the way of the motion now, before, difference; 0x340/0x350/0x360 the same for its angles (0x340 and 0x350 have a copy by four numbers, 0x360 is a cVec); 0x370/0x380/0x390 for its size;
@@ -36,3 +36,7 @@
 - A place that is worked out again behind a loop although the loop had it: the exit of the loop was `next = i; goto between;`. A copy in front of the jump keeps the compiler from following it, and it is gone at the end (`getTrackKeyFloat`).
 - `Quaternion` has its four numbers also as `v[4]`: `v[i]` gives `addu this, i * 4`, `operator f32 *` the other order.
 - An array inside a struct that is aligned to 16 (`MESH::VU_PACKET`): `m_Vu[frame].texMtx[0][0]` adds only `frame * size` to `this`, the rest stands in each store. Aligned to 4, the compiler adds the place to `this` first.
+- `Quaternion_2`: `setTexPack` is done (each register copied by itself, its change right behind the copy). A transfer is written with macros (`GP_TRANS_TAG`, `_IMAGE`, `_FLUSH`, `_SET`): a method of `GP_TRANS` gives the palette's
+  transfer an address of its own, the game counts from the packet. `setTransImage`, `setTransClut` are parked with one difference in the registers.
+- A test of `Sys.m_FrameRate` whose two registers are exchanged: an inline function that takes the `f32` and returns it (`getFrameNum`).
+- `hermiteTrack`: the factor of the speed at the start is a local; with it all three functions that use it match.

@@ -103,7 +103,8 @@ inline f32 hermite(f32 t, f32 from, f32 to, f32 fromSpeed, f32 toSpeed) {
 inline f32 hermiteTrack(f32 t, f32 from, f32 to, f32 fromSpeed, f32 toSpeed) {
     f32 t2 = t * t;
     f32 t3 = t2 * t;
-    return (2.0f * t3 - 3.0f * t2) * from + from + to * (-(2.0f * t3) + 3.0f * t2) + fromSpeed * (t3 - t2 - t2 + t) + toSpeed * (t3 - t2);
+    f32 rate = t3 - t2 - t2 + t; /* of fromSpeed */
+    return (2.0f * t3 - 3.0f * t2) * from + from + to * (-(2.0f * t3) + 3.0f * t2) + fromSpeed * rate + toSpeed * (t3 - t2);
 }
 
 /* does it or a part above it turn by m_TurnY? */
@@ -116,9 +117,202 @@ inline bool isPartsTurned(cParts *parts) {
     return false;
 }
 
-INCLUDE_ASM(setMotionInfo__FP8cObjBaseUiUiUiffUs);
+/* a time that is counted in frames of 1/30 second, in frames of the game. GUESS: the name */
+inline f32 getFrameNum(f32 time) {
+    if (Sys.m_FrameRate == 1) {
+        time *= 2.0f;
+    }
+    return time;
+}
 
-INCLUDE_ASM(moveMotion__FP8cObjBase);
+int setMotionInfo(cObjBase *obj, u32 no, u32 seq, u32 blend, f32 speed, f32 frame, u16 mode) {
+    MOTION_DATA *motion = (MOTION_DATA *)no;
+    obj->field_0x428 = motion;
+    if (mode & 4) {
+        obj->field_0x430 = (motion->m_FrameNum - 1) - frame;
+    } else {
+        obj->field_0x430 = frame;
+    }
+    obj->field_0x434 = mode;
+    obj->field_0x440 = 1.0f;
+    obj->field_0x444 = speed;
+    if (mode & 4) {
+        obj->field_0x444 = -speed;
+    }
+    f32 time = getFrameNum(blend);
+    obj->field_0x436 = 0;
+    obj->field_0x438 = obj->field_0x43c = time;
+    if (isSeqData((SEQ_DATA_HEADER_1 *)seq)) {
+        obj->field_0x42c = (SEQ_DATA_HEADER_1 *)seq;
+    } else {
+        obj->field_0x42c = 0;
+    }
+    obj->field_0x310.x = 0.0f;
+    obj->field_0x310.y = 0.0f;
+    obj->field_0x310.z = 0.0f;
+    obj->field_0x320 = obj->field_0x310;
+    obj->field_0x330 = obj->field_0x310 - obj->field_0x320;
+    obj->field_0x340.x = 0.0f;
+    obj->field_0x340.y = 0.0f;
+    obj->field_0x340.z = 0.0f;
+    obj->field_0x350 = obj->field_0x340;
+    obj->field_0x360 = (const f32 *)(obj->field_0x340 - obj->field_0x350);
+    if (blend == 0) {
+        obj->m_BlendRate = 0.0f;
+        resetMotionPose(obj);
+    } else {
+        int num = obj->m_PartsNum;
+        for (int i = 0; i < num; i++) {
+            cParts *parts = obj->getParts(i);
+            bool turned = false;
+            for (cParts *p = parts; p; p = p->m_pParentParts) {
+                turned = isFlag(p->m_PartsFlag, 1 << cParts::PARTS_TURN_Y);
+                if (turned) {
+                    break;
+                }
+            }
+            if (turned) {
+                bitOff(parts->m_PartsFlag, cParts::PARTS_TURN_Y);
+                parts->calcWorldMtx(obj->m_ModelFlag);
+                bitOn(parts->m_PartsFlag, cParts::PARTS_TURN_Y);
+            }
+            cMatrix inv;
+            MtxInverse(inv, parts->m_pParentParts->m_Mtx);
+            sceVu0MulMatrix(parts->m_BlendMtx, inv, parts->m_Mtx);
+        }
+        obj->m_BlendRate = 1.0f;
+        resetMotionPose(obj);
+    }
+    int mirror = (obj->field_0x434 >> 1) & 1;
+    if (!obj->field_0x428 || memcmp(obj->field_0x428, "mtb3", 4) != 0) {
+        return 0;
+    }
+    initMotionCurves(obj);
+    if (speed <= frame) {
+        MOTION_DATA *now = (MOTION_DATA *)obj->field_0x428;
+        MOTION_TRACK *track = now->m_Track;
+        frame -= speed;
+        obj->field_0x310.x = track->m_PartsNo == -1 && track->m_No == TRACK_MOVE_X ? getMotionCurve(&obj->m_RotCurve[0], now, track++, frame) : 0.0f;
+        obj->field_0x310.y = track->m_PartsNo == -1 && track->m_No == TRACK_MOVE_Y ? getMotionCurve(&obj->m_RotCurve[1], now, track++, frame) : 0.0f;
+        obj->field_0x310.z = track->m_PartsNo == -1 && track->m_No == TRACK_MOVE_Z ? getMotionCurve(&obj->m_RotCurve[2], now, track++, frame) : 0.0f;
+        if (mirror) {
+            obj->field_0x310.x = -obj->field_0x310.x;
+        }
+        obj->field_0x340.x = track->m_PartsNo == -1 && track->m_No == TRACK_TURN_X ? MotionTrackFunc[track->m_Type](now, track++, frame) : 0.0f;
+        obj->field_0x340.y = track->m_PartsNo == -1 && track->m_No == TRACK_TURN_Y ? MotionTrackFunc[track->m_Type](now, track++, frame) : 0.0f;
+        obj->field_0x340.z = track->m_PartsNo == -1 && track->m_No == TRACK_TURN_Z ? MotionTrackFunc[track->m_Type](now, track++, frame) : 0.0f;
+        obj->field_0x370.x = track->m_PartsNo == -1 && track->m_No == TRACK_SIZE_X ? MotionTrackFunc[track->m_Type](now, track++, frame) : 1.0f;
+        obj->field_0x370.y = track->m_PartsNo == -1 && track->m_No == TRACK_SIZE_Y ? MotionTrackFunc[track->m_Type](now, track++, frame) : 1.0f;
+        obj->field_0x370.z = track->m_PartsNo == -1 && track->m_No == TRACK_SIZE_Z ? MotionTrackFunc[track->m_Type](now, track, frame) : 1.0f;
+    }
+    if (mode & 0x40) {
+        obj->field_0x320 = obj->field_0x310;
+    }
+    obj->m_IK.setMotion(obj, (MOTION_DATA *)obj->field_0x428);
+    return 1;
+}
+
+int moveMotion(cObjBase *obj) {
+    if (!obj->field_0x428) {
+        return 0;
+    }
+    if (memcmp(obj->field_0x428, "mtb3", 4) != 0) {
+        return 1;
+    }
+    Motion_seq_ctr(obj, obj->field_0x42c);
+    f32 rate = Sys.m_SpeedRate;
+    if (Sys.m_FrameRate == 1) {
+        rate *= 0.5f;
+    }
+    f32 step = obj->field_0x444 * obj->field_0x440 * rate;
+    if (obj->field_0x434 & 0x10) {
+        if (obj->field_0x438 > 0.0f) {
+            cParts *parts = obj->getParts(0);
+            if (parts) {
+                VecSub(*parts->m_pLocalPos, *parts->m_pLocalPos, obj->field_0x310);
+            }
+            obj->field_0x310.set(0.0f, 0.0f, 0.0f);
+        }
+    }
+    f32 time = obj->field_0x438 - step;
+    if (time < 0.0f) {
+        time = 0.0f;
+    }
+    obj->field_0x438 = time;
+    if (time > 0.0f) {
+        f32 blend = time / obj->field_0x43c;
+        calcMotion(obj);
+        obj->m_BlendRate = blend;
+    } else {
+        calcMotion(obj);
+        obj->m_BlendRate = 0.0f;
+    }
+    if (obj->field_0x434 & 0x10) {
+        cParts *parts = obj->getParts(0);
+        if (parts) {
+            VecAdd(*parts->m_pLocalPos, *parts->m_pLocalPos, obj->field_0x310);
+        }
+        obj->field_0x310.set(0.0f, 0.0f, 0.0f);
+    }
+    cVec rot(*(cVec *)&obj->field_0x340);
+    rot.y = -rot.y;
+    obj->field_0x330 = obj->field_0x310 - obj->field_0x320;
+    obj->field_0x320 = obj->field_0x310;
+    VecRotVec(obj->field_0x330, obj->field_0x330, rot, 0);
+    obj->field_0x360 = (const f32 *)(obj->field_0x340 - obj->field_0x350);
+    Adjust_theta_vec(obj->field_0x360);
+    obj->field_0x350 = obj->field_0x340;
+    obj->field_0x390 = obj->field_0x370 - obj->field_0x380;
+    obj->field_0x380 = obj->field_0x370;
+    if (!(obj->field_0x434 & 1)) {
+        obj->field_0x430 += step;
+        if (step == 1.0f) {
+            obj->field_0x430 = (int)(obj->field_0x430 + 0.0001f);
+        }
+    }
+    MOTION_DATA *motion = (MOTION_DATA *)obj->field_0x428;
+    if (obj->field_0x434 & 4) {
+        if (!(!(obj->field_0x434 & 1) ? obj->field_0x430 <= 0.0f : obj->field_0x430 < 0.0f)) {
+            return 0;
+        }
+        if ((motion->m_Flag & 1) && !(obj->field_0x434 & 8)) {
+            obj->field_0x430 = (motion->m_FrameNum - 1) - obj->field_0x440 * rate;
+            obj->field_0x320.x = 0.0f;
+            obj->field_0x320.y = 0.0f;
+            obj->field_0x320.z = 0.0f;
+            obj->field_0x350.x = 0.0f;
+            obj->field_0x350.y = 0.0f;
+            obj->field_0x350.z = 0.0f;
+        } else {
+            obj->field_0x430 = 0.0f;
+        }
+    } else {
+        if (!(obj->field_0x434 & 1)) {
+            if (obj->field_0x430 <= motion->m_FrameNum - 1) {
+                return 0;
+            }
+        } else {
+            if (!(obj->field_0x430 > motion->m_FrameNum - 1)) {
+                return 0;
+            }
+        }
+        if ((motion->m_Flag & 1) && !(obj->field_0x434 & 8)) {
+            obj->field_0x430 = clampTo(0.0f, obj->field_0x430 - (motion->m_FrameNum - 1), motion->m_FrameNum - 1.0f);
+            obj->field_0x320.x = 0.0f;
+            obj->field_0x320.y = 0.0f;
+            obj->field_0x320.z = 0.0f;
+            obj->field_0x350.x = 0.0f;
+            obj->field_0x350.y = 0.0f;
+            obj->field_0x350.z = 0.0f;
+        } else {
+            obj->field_0x430 = motion->m_FrameNum - 1.0f;
+        }
+    }
+    if (obj->field_0x436 < 0xFF) {
+        obj->field_0x436++;
+    }
+    return 1;
+}
 
 /* all parts as the file of the model has them */
 void resetMotionPose(cObjBase *obj) {
@@ -312,7 +506,63 @@ f32 getTrackConst(void *pMotion, MOTION_TRACK *track, f32 frame) {
     return track->m_Value;
 }
 
-INCLUDE_ASM(getTrackKey8__FPvP12MOTION_TRACKf);
+/* FAKE: the goto. Two loops that end at their first key behind the frame give another code with break */
+f32 getTrackKey8(void *pMotion, MOTION_TRACK *track, f32 frame) {
+    TRACK_KEY8_HEAD *head = (TRACK_KEY8_HEAD *)((u8 *)pMotion + track->m_Offset);
+    TRACK_KEY8 *key = head->m_Key;
+    f32 base = unpackF16(head->m_Base);
+    f32 scale = unpackF16(head->m_Scale);
+    u32 num = track->m_KeyNum;
+    f32 now = 0.0f;
+    f32 from;
+    u32 i;
+    u32 no;
+    u32 next;
+    for (i = 0; i < num; i++) {
+        now += key[i].m_Frame;
+        if (now == frame) {
+            return key[i].m_Value * scale + base;
+        }
+        if (!(now < frame)) {
+            from = now - key[i].m_Frame;
+            no = i - 1;
+            goto found;
+        }
+    }
+    return key[num - 1].m_Value * scale + base;
+found:
+    now = from;
+    for (i = no + 1; i < num; i++) {
+        now += key[i].m_Frame;
+        if (now == frame) {
+            return key[i].m_Value * scale + base;
+        }
+        if (!(now < frame)) {
+            next = i;
+            goto between;
+        }
+    }
+    return key[no].m_Value * scale + base;
+between:
+    F32X4 half;
+    F32X4 speed;
+    speed.bits[0] = head->m_SpeedInBase;
+    speed.bits[1] = head->m_SpeedInScale;
+    speed.bits[2] = head->m_SpeedOutBase;
+    speed.bits[3] = head->m_SpeedOutScale;
+    half = speed;
+    unpackF16x4(speed, half);
+    f32 inBase = speed.f[0];
+    f32 inScale = speed.f[1];
+    f32 outBase = speed.f[2];
+    f32 outScale = speed.f[3];
+    f32 t = (frame - from) / (now - from);
+    f32 a = key[no].m_Value * scale + base;
+    f32 b = key[next].m_Value * scale + base;
+    f32 d = key[next].m_SpeedIn * inScale + inBase;
+    f32 c = key[no].m_SpeedOut * outScale + outBase;
+    return hermiteTrack(t, a, b, c, d);
+}
 
 f32 getTrackNone2(void *pMotion, MOTION_TRACK *track, f32 frame) {
     return 0.0f;

@@ -1,6 +1,8 @@
-/* 81.10%, 127 of 126 instructions. Everything but the middle is right: size and the number of lines.
-   The game tests n * h < max, and both arms carry the trap of a division by the length of a line: the number of lines is worked out in each arm
-   (here nobody uses it, so only the trap is left). See setTransClut, which has the same lines and uses the number. */
+/* 85.71%, 126 of 126 instructions: the same operations, 24 places in another order.
+   size and num must be set in this order in each arm (num first). What is left is one allocation: in the game the constant VIF1_DIRECT | 2 gets $t4 (ours $t3), and 0x3F (SCE_GS_TEXFLUSH) is
+   loaded before the tag, ours last; everything else follows from it. In setTransImage 93.65% when the statement flushTag.vif[1] of GP_TRANS_FLUSH stands anywhere before the tag of the picture (then $t2, and its store is too early).
+   Excluded by search: every single move of one of the 25 statements, set() for each register and tag (1024 combinations), 700 shuffles of the groups. setTransImageFast matches with the macro as it is.
+   Next idea: a constant for the flush that is worked out in another way (its length in quadwords as a variable), so that its life is longer by one or two instructions. */
 /* how many bytes a line of a picture has; 0: not known */
 #define TEX_LINE_SIZE(size, psm, w) \
     switch (psm) { \
@@ -28,19 +30,20 @@
     default: \
         return; \
     }
-
-
 void setTransImage(GP_TEX_PACKET *pPacket, int psm, u32 tbp, int tbw, int w, int h, u8 *pImage) {
     int line;
     TEX_LINE_SIZE(line, psm, w);
-    u32 size = line * h;
+    u32 all = line * h;
     u32 max = (0x80000 - line) / (u32)line * line;
+    u32 size;
     u32 num;
-    if (size < max) {
-        num = (size + line - 1) / line;
+    if (all < max) {
+        num = (all + line - 1) / line;
+        size = all;
     } else {
+        num = (max + line - 1) / line;
         size = max;
-        num = (size + line - 1) / line;
     }
-    pPacket->image.set(pImage, (size + 15) >> 4, tbp, tbw, psm, w, h);
+    u32 qwc = (size + 15) >> 4;
+    pPacket->setImage(pImage, qwc, tbp, tbw, psm, w, h);
 }

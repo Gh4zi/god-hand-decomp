@@ -1,5 +1,8 @@
 /* 69% (79% with ppTex counted up beside i). The frame is 0x10 too small: the game keeps func << 35 on the stack in the second and the
    fourth loop, ours in a register. Excluded: int texNo, `? :` for the first texture, one texNo for all loops, first + texNo turned round.
+   In the loops with load() the game takes this + 0x300 out of the loop; in setExtraTexture that came with m_pTex[frame][i]->setTex0(cVram_work.load(..)) (the packet as `this` of an inline method). Here also the 0x387 (m_ClutOfs)
+   is loaded behind the constant that clears CBP, ours in front of it. Tried: setTex0 with texNo only, with palette and function, the exchanged number as an inline function, CBP = CBP + ofs.
+   try.py --variants needs whole files here: mesh.cpp has two functions of this name.
    Next idea: the four bodies share inline functions (the exchanged number of a texture; the store of TEX0 with palette and function). */
 void MESH::setTexture(int no, const u8 *pExchange, int func) {
     cMeshData data(m_pData);
@@ -73,7 +76,7 @@ void MESH::setTexture(int no, const u8 *pExchange, int func) {
             }
             if (texNo != MESH_DATA::TEX_NONE) {
                 TEX_PACKET *pTex = m_pTex[frame][i];
-                pTex->tex0 = cVram_work.getTex0(cVram_work.load(SearchData2(m_pTexFile, "T32", "TM2", texNo), no));
+                pTex->tex0 = cVram_work.getTex0(cVram_work.load(SearchData2((u32 *)m_pTexFile, (const u32 *)"T32", (const u32 *)"TM2", texNo), no));
                 pTex->tex0Bits.CBP += m_ClutOfs;
                 pTex->tex0Bits.TFX = func;
             }

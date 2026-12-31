@@ -280,49 +280,57 @@ struct GP_TRANS {
     PACKET_TAG flushTag; /* 0x80 */
     PACKET_REG flushGif; /* 0x90 */
     PACKET_REG texFlush; /* 0xA0 */
-
-    void setTag() {
-        tag.dma = DMA_TAG_CNT | 6;
-        tag.vif[0] = VIF1_FLUSH;
-        tag.vif[1] = VIF1_DIRECT | 6;
-    }
-    void setImage(const void *pImage, u32 qwc) {
-        image.dma = DMA_TAG_REF | qwc | DMA_ADDR(pImage);
-        image.vif[0] = VIF1_NOP;
-        image.vif[1] = VIF1_DIRECT | qwc;
-    }
-    void setFlush(u32 vif) {
-        flushTag.dma = DMA_TAG_CNT | 2;
-        flushTag.vif[0] = vif;
-        flushTag.vif[1] = VIF1_DIRECT | 2;
-        flushGif.data = SCE_GIF_SET_TAG(1, 1, 0, 0, SCE_GIF_PACKED, 1);
-        flushGif.addr = SCE_GIF_PACKED_AD;
-        texFlush.data = 0xFF;
-        texFlush.addr = SCE_GS_TEXFLUSH;
-    }
-    void set(const void *pImage, u32 qwc, u32 tbp, int tbw, int psm, int w, int h) {
-        setTag();
-        regs.gif.data = SCE_GIF_SET_TAG(4, 1, 0, 0, SCE_GIF_PACKED, 1);
-        regs.gif.addr = SCE_GIF_PACKED_AD;
-        *(u64 *)&regs.bitblt = SCE_GS_SET_BITBLTBUF(0, 0, 0, tbp, tbw, psm);
-        regs.bitblt.addr = SCE_GS_BITBLTBUF;
-        regs.trxPos.data = SCE_GS_SET_TRXPOS(0, 0, 0, 0, 0);
-        regs.trxPos.addr = SCE_GS_TRXPOS;
-        regs.trxReg.data = SCE_GS_SET_TRXREG(w, h);
-        regs.trxReg.addr = SCE_GS_TRXREG;
-        regs.trxDir.data = 0;
-        regs.trxDir.addr = SCE_GS_TRXDIR;
-        regs.imageGif.data = SCE_GIF_SET_TAG(qwc, 1, 0, 0, SCE_GIF_IMAGE, 0);
-        regs.imageGif.addr = 0;
-        setImage(pImage, qwc);
-        setFlush(VIF1_FLUSH);
-    }
 };
+
+/* the pieces of a GP_TRANS */
+#define GP_TRANS_TAG(trans) \
+    (trans).tag.dma = DMA_TAG_CNT | 6; \
+    (trans).tag.vif[0] = VIF1_FLUSH; \
+    (trans).tag.vif[1] = VIF1_DIRECT | 6
+
+#define GP_TRANS_IMAGE(trans, pImage, qwc) \
+    (trans).image.dma = DMA_TAG_REF | (qwc) | DMA_ADDR(pImage); \
+    (trans).image.vif[0] = VIF1_NOP; \
+    (trans).image.vif[1] = VIF1_DIRECT | (qwc)
+
+#define GP_TRANS_FLUSH(trans, code) \
+    (trans).flushTag.dma = DMA_TAG_CNT | 2; \
+    (trans).flushTag.vif[0] = code; \
+    (trans).flushTag.vif[1] = VIF1_DIRECT | 2; \
+    (trans).flushGif.data = SCE_GIF_SET_TAG(1, 1, 0, 0, SCE_GIF_PACKED, 1); \
+    (trans).flushGif.addr = SCE_GIF_PACKED_AD; \
+    (trans).texFlush.data = 0xFF; \
+    (trans).texFlush.addr = SCE_GS_TEXFLUSH
+
+/* a picture or a palette of w * h dots, qwc quadwords long */
+#define GP_TRANS_SET(trans, pImage, qwc, tbp, tbw, psm, w, h) \
+    GP_TRANS_TAG(trans); \
+    (trans).regs.gif.data = SCE_GIF_SET_TAG(4, 1, 0, 0, SCE_GIF_PACKED, 1); \
+    (trans).regs.gif.addr = SCE_GIF_PACKED_AD; \
+    *(u64 *)&(trans).regs.bitblt = SCE_GS_SET_BITBLTBUF(0, 0, 0, tbp, tbw, psm); \
+    (trans).regs.bitblt.addr = SCE_GS_BITBLTBUF; \
+    (trans).regs.trxPos.data = SCE_GS_SET_TRXPOS(0, 0, 0, 0, 0); \
+    (trans).regs.trxPos.addr = SCE_GS_TRXPOS; \
+    (trans).regs.trxReg.data = SCE_GS_SET_TRXREG(w, h); \
+    (trans).regs.trxReg.addr = SCE_GS_TRXREG; \
+    (trans).regs.trxDir.data = 0; \
+    (trans).regs.trxDir.addr = SCE_GS_TRXDIR; \
+    (trans).regs.imageGif.data = SCE_GIF_SET_TAG(qwc, 1, 0, 0, SCE_GIF_IMAGE, 0); \
+    (trans).regs.imageGif.addr = 0; \
+    GP_TRANS_IMAGE(trans, pImage, qwc); \
+    GP_TRANS_FLUSH(trans, VIF1_FLUSH)
 
 /* the start of all packets with a texture: the picture and its palette go to the GS first */
 struct GP_TEX_PACKET {
     GP_TRANS image; /* 0x000 */
     GP_TRANS clut;  /* 0x0B0 */
+
+    void setImage(const void *pImage, u32 qwc, u32 tbp, int tbw, int psm, int w, int h) {
+        GP_TRANS_SET(image, pImage, qwc, tbp, tbw, psm, w, h);
+    }
+    void setClut(const void *pImage, u32 qwc, u32 tbp, int tbw, int psm, int w, int h) {
+        GP_TRANS_SET(clut, pImage, qwc, tbp, tbw, psm, w, h);
+    }
 };
 
 void setTexPack(GP_TEX_PACKET *pPacket, u32 *pTex, u32 tbp, u32 cbp, sceGsTex0 *pTex0);
@@ -796,7 +804,52 @@ INCLUDE_ASM(Gp_draw_spriteTim2__FPA3_CfUiUiPUiUiUiPC7GP_INFO7eOtTypeUi);
 INCLUDE_ASM(Gp_draw_sprite__FPA3_CfUiUiPC7GP_INFO7eOtTypeUi);
 
 /* a file whose transfers are made already; at the first time they are linked */
-INCLUDE_ASM(setTexPack__FP13GP_TEX_PACKETPUiUiUiP9sceGsTex0);
+void setTexPack(GP_TEX_PACKET *pPacket, u32 *pTex, u32 tbp, u32 cbp, sceGsTex0 *pTex0) {
+    TEX_PACK *pPack = (TEX_PACK *)pTex;
+    TEX_PACK::TRANS *pImage = (TEX_PACK::TRANS *)((u8 *)pPack + pPack->ofsImage);
+    TEX_PACK::TRANS *pClut = (TEX_PACK::TRANS *)((u8 *)pPack + pPack->ofsClut);
+    if (pPack->num >= 0) {
+        u32 base = (u32)pImage;
+        for (u32 i = 0; i < pPack->imageNum; i++) {
+            pImage->addr += base;
+            pImage++;
+        }
+        base = (u32)pClut;
+        for (u32 i = 0; i < pPack->clutNum; i++) {
+            pClut->addr += base;
+            pClut++;
+        }
+        pPack->num |= TEX_PACK::READY;
+    }
+    pImage = (TEX_PACK::TRANS *)((u8 *)pPack + pPack->ofsImage);
+    pClut = (TEX_PACK::TRANS *)((u8 *)pPack + pPack->ofsClut);
+    /* the registers of the file, with another place in the memory of the GS */
+    GP_TRANS_REGS *pRegs = (GP_TRANS_REGS *)pImage->addr;
+    GP_TRANS_TAG(pPacket->image);
+    pPacket->image.regs.gif = pRegs->gif;
+    pPacket->image.regs.gif.data = SCE_GIF_SET_TAG(4, 0, 0, 0, SCE_GIF_PACKED, 1);
+    pPacket->image.regs.bitblt = pRegs->bitblt;
+    pPacket->image.regs.bitblt.dst += tbp;
+    pPacket->image.regs.trxPos = pRegs->trxPos;
+    pPacket->image.regs.trxReg = pRegs->trxReg;
+    pPacket->image.regs.trxDir = pRegs->trxDir;
+    pPacket->image.regs.imageGif = pRegs->imageGif;
+    GP_TRANS_IMAGE(pPacket->image, pRegs + 1, (u32)pRegs->imageGif.data & 0x7FFF);
+    GP_TRANS_FLUSH(pPacket->image, VIF1_NOP);
+    pRegs = (GP_TRANS_REGS *)pClut->addr;
+    GP_TRANS_TAG(pPacket->clut);
+    pPacket->clut.regs.gif = pRegs->gif;
+    pPacket->clut.regs.gif.data = SCE_GIF_SET_TAG(4, 1, 0, 0, SCE_GIF_PACKED, 1);
+    pPacket->clut.regs.bitblt = pRegs->bitblt;
+    pPacket->clut.regs.bitblt.dst = cbp;
+    pPacket->clut.regs.trxPos = pRegs->trxPos;
+    pPacket->clut.regs.trxReg = pRegs->trxReg;
+    pPacket->clut.regs.trxDir = pRegs->trxDir;
+    pPacket->clut.regs.imageGif = pRegs->imageGif;
+    GP_TRANS_IMAGE(pPacket->clut, pRegs + 1, (u32)pRegs->imageGif.data & 0x7FFF);
+    GP_TRANS_FLUSH(pPacket->clut, VIF1_NOP);
+    *pTex0 = pPack->tex[0].tex0;
+}
 
 /* a file with one picture */
 void setTexTim2(GP_TEX_PACKET *pPacket, u32 *pTex, u32 tbp, u32 cbp, sceGsTex0 *pTex0) {
@@ -866,7 +919,7 @@ void setTransImageFast(GP_TEX_PACKET *pPacket, int psm, u32 tbp, int tbw, int w,
         h /= 2;
     }
     int qwc = w * h >> 2;
-    pPacket->image.set(pImage, qwc, tbp, w / 64, SCE_GS_PSMCT32, w, h);
+    pPacket->setImage(pImage, qwc, tbp, w / 64, SCE_GS_PSMCT32, w, h);
 }
 
 INCLUDE_ASM(setTransClut__FP13GP_TEX_PACKETiUiiiiPUc);

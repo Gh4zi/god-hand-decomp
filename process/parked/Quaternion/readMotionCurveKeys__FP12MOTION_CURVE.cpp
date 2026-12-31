@@ -12,10 +12,10 @@ void readMotionCurveKeys(MOTION_CURVE *curve) {
         TRACK_KEY8_HEAD *head = (TRACK_KEY8_HEAD *)curve->m_pHead;
         F32X4 half;
         F32X4 speed;
-        speed.half[0] = head->m_SpeedInBase;
-        speed.half[1] = head->m_SpeedInScale;
-        speed.half[2] = head->m_SpeedOutBase;
-        speed.half[3] = head->m_SpeedOutScale;
+        speed.bits[0] = head->m_SpeedInBase;
+        speed.bits[1] = head->m_SpeedInScale;
+        speed.bits[2] = head->m_SpeedOutBase;
+        speed.bits[3] = head->m_SpeedOutScale;
         half = speed;
         unpackF16x4(speed, half);
         TRACK_KEY8 *key = (TRACK_KEY8 *)curve->m_pKey;

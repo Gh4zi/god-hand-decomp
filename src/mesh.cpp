@@ -139,7 +139,40 @@ void MESH::setTexture(int no, const void *pTexFile, int func) {
     }
 }
 
-INCLUDE_ASM(setExtraTexture__4MESHi);
+inline void MESH::TEX_PACKET::setTex0(int texNo) {
+    tex0 = cVram_work.getTex0(texNo);
+}
+
+void MESH::setExtraTexture(int no) {
+    if (!Sys.m_pExtraTex) {
+        return;
+    }
+    if (m_Flag & TEX_ARCHIVE) {
+        cMeshData data(m_pData);
+        int num = data.getPartNum();
+        int frame = Sys.m_FrameNo & 1;
+        for (int i = 0; i < num; i++) {
+            cMeshPart part(data.getPart(i));
+            u8 texNo = part.getTexNo();
+            if (texNo != MESH_DATA::TEX_NONE) {
+                const void *file = SearchData2((u32 *)Sys.m_pExtraTex, (const u32 *)"T32", (const u32 *)"TM2", texNo);
+                m_pTex[frame][i]->setTex0(cVram_work.load(file, no));
+            }
+        }
+    } else {
+        cMeshData data(m_pData);
+        int num = data.getPartNum();
+        int frame = Sys.m_FrameNo & 1;
+        for (int i = 0; i < num; i++) {
+            cMeshPart part(data.getPart(i));
+            u8 texNo = part.getTexNo();
+            if (texNo != MESH_DATA::TEX_NONE) {
+                const void *file = cVram_work.getPicture(Sys.m_pExtraTex, texNo);
+                m_pTex[frame][i]->setTex0(cVram_work.load(file, no));
+            }
+        }
+    }
+}
 
 void MESH::setRefTag(int no) {
     setMeshRefTag(this, no, Sys.m_FrameNo & 1);

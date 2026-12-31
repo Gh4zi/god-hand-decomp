@@ -1,6 +1,8 @@
-/* 52.63%, 133 of 132 instructions, with the same operations but one. The game: $t1 = line * h, $a2 = max; first arm $v0 = $t1 + line - 1, $v1 = $t1;
-   second arm $v0 = $a2 + line - 1, $v1 = $a2; then one divu for both, $v1 is the size. Tried: size first or last in the arms, `? :` for both values.
-   Next: the size in a variable of its own that the first arm sets last; an inline function that gives size and number of lines. */
+/* 84.21%, 133 of 132 instructions, the middle is right; see setTransImage, it is the same difference.
+   size and num must be set in this order in each arm (num first). What is left is one allocation: in the game the constant VIF1_DIRECT | 2 gets $t4 (ours $t3), and 0x3F (SCE_GS_TEXFLUSH) is
+   loaded before the tag, ours last; everything else follows from it. In setTransImage 93.65% when the statement flushTag.vif[1] of GP_TRANS_FLUSH stands anywhere before the tag of the picture (then $t2, and its store is too early).
+   Excluded by search: every single move of one of the 25 statements, set() for each register and tag (1024 combinations), 700 shuffles of the groups. setTransImageFast matches with the macro as it is.
+   Next idea: a constant for the flush that is worked out in another way (its length in quadwords as a variable), so that its life is longer by one or two instructions. */
 /* how many bytes a line of a picture has; 0: not known */
 #define TEX_LINE_SIZE(size, psm, w) \
     switch (psm) { \
@@ -28,8 +30,6 @@
     default: \
         return; \
     }
-
-
 void setTransClut(GP_TEX_PACKET *pPacket, int psm, u32 tbp, int tbw, int w, int h, u8 *pClut) {
     int line;
     TEX_LINE_SIZE(line, psm, w);
@@ -44,5 +44,6 @@ void setTransClut(GP_TEX_PACKET *pPacket, int psm, u32 tbp, int tbw, int w, int 
         num = (max + line - 1) / line;
         size = max;
     }
-    pPacket->clut.set(pClut, (size + 15) >> 4, tbp, tbw, psm, w, num);
+    u32 qwc = (size + 15) >> 4;
+    pPacket->setClut(pClut, qwc, tbp, tbw, psm, w, num);
 }

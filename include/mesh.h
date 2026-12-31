@@ -202,6 +202,8 @@ struct MESH {
         };
         u64 tex0Addr;    /* 0x28 */
         PACKET_TAG next; /* 0x30 goes on with the next part */
+
+        void setTex0(int texNo); /* GUESS: the name; texNo: of cVram_work */
     };
 
     struct COLOR {

@@ -121,3 +121,5 @@
 - The second `return 0;` or a jump over the second test is missing in ours -> one of two tests of the same flag through `isFlagClear()` (`bit.h`), or `if (ok) { ..; return x; } return 0;` twice, nested (`cEmBase::Trans_Extra`, `getRubyAddr`).
 - `xori v0,N; bnel v0,zero` where ours keeps N in a saved register over the loop -> a `bool` function for the test: `isEnd() { return m_State == STATE_END; }`. `lbu; xori 1; andi 1` -> `bool m_IsOn : 1` and `isOff() { return m_IsOn == false; }`.
 - Many `case`s with the same call, each with its own `jal`, ours has one -> `return f();` in each case and `default: return ..;` as the **first** case (`MessScript::runCode`).
+- `b` over a single instruction that is the same in both ways (`b L; daddu a0,s1; daddu a0,s1; L: jal`), and a 0 in a saved register -> the call stands in both arms with all that follows it
+  (`if (t > 0.0f) { blend = t / all; f(p); p->rate = blend; } else { f(p); p->rate = 0.0f; }`): joined from the `jal` on (`moveMotion`).
