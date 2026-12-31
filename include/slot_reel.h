@@ -71,13 +71,19 @@ public:
     /* the number of a picture further on, and back */
     static int addNo(int no, int add) {
         no += add;
-        return no < PATT_MAX ? no : no - PATT_MAX;
+        if (no >= PATT_MAX) {
+            no -= PATT_MAX;
+        }
+        return no;
     }
     static int subNo(int no, int sub) {
         no -= sub;
-        return no >= 0 ? no : no + PATT_MAX;
+        if (no < 0) {
+            no += PATT_MAX;
+        }
+        return no;
     }
-    f32 getAngleTo(f32 angle) {
+    f32 getAngleTo(const f32 &angle) {
         f32 now = getAngle();
         if (angle - now >= 0.0f) {
             return angle - now;
@@ -101,20 +107,21 @@ public:
     void initialize(objScroll *pObj, ePattId *pPatt, u16 pattNum);
     void move();
 
-    bool isStopPatt(int line) { return m_StopPatt[line] != PATT_ANY && !bitTest(m_Flag, FLAG_FREE); }
-    bool isNgPatt(const ePattId *pNg, int no) {
-        for (int i = 0; i < LINE_NUM; i++) {
-            if (pNg[i] == m_Patt[no]) {
-                return true;
-            }
-        }
-        return false;
-    }
+    bool isStopSet(int line) { return m_StopPatt[line] != PATT_ANY; }
+    bool isStopPatt(int line) { return isStopSet(line) && !bitTest(m_Flag, FLAG_FREE); }
+    /* the three pictures that are seen when the reel stops at no */
     void setResult(int no) {
-        m_StopAngle = no * (360.0f / PATT_MAX);
-        m_ResultPatt[0] = m_Patt[addNo(no, 1)];
+        int line = no + 1;
+        if (line >= PATT_MAX) {
+            line -= PATT_MAX;
+        }
+        m_ResultPatt[0] = m_Patt[line];
         m_ResultPatt[1] = m_Patt[no];
-        m_ResultPatt[2] = m_Patt[subNo(no, 1)];
+        line = no - 1;
+        if (line < 0) {
+            line += PATT_MAX;
+        }
+        m_ResultPatt[2] = m_Patt[line];
     }
 
     f32 m_SpeedMax;                       /* 0x0BC */
@@ -134,13 +141,16 @@ public:
     void initialize(objScroll *pObj, ePattId *pPatt, u16 pattNum);
     void move();
 
-    bool isNgPatt(int no) {
+    bool isStopPatt(int no) { return m_Patt[no] == m_StopPatt; }
+    int isNgPatt(int no) {
+        int ret = false;
         for (int i = 0; i < LINE_NUM; i++) {
             if (m_NgPatt[i] == m_Patt[no]) {
-                return true;
+                ret = true;
+                break;
             }
         }
-        return false;
+        return ret;
     }
 
     void setStop(ePattId patt, u8 line) {

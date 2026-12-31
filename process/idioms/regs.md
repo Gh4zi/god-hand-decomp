@@ -136,6 +136,9 @@ So ask for each wrong register: does the value live in one block or in the whole
 - In a loop the game copies a saved address back at the end of each turn (`daddu s0,a3` in the slot) and stores through a counter of its own -> two pointers from a getter: `src = getConfig(); dst = getConfig(); for (..; i++, src = getConfig()) dst[i] = f(src[i]);` (`cDir::init`; with the member itself 95%).
 - A product of a temporary object loads y, z, w again through a register and x not: the object came as the returned reference of an inline method (`rot = parentRot.Inverse() * rot`, `Inverse()` returns `*this`).
 - Two equal loads in the wrong order next to `speed *= rate`: write the product out at each use (`(speed * rate) * (speed * rate)`), no changed variable.
+- `lw v0; daddu a0,v0; xori v0,v0,6; beqz; .. xori v0,a0,7`: a loaded member is copied, the first test uses the load, all later ones the copy; ours tests one register -> the comparison is an inline function with two references,
+  `isPatt(const T &a, const T &b) { return a == b; }`, called with constants: the constant is stored to a temporary object, so `cse` loads the member again and `gcse` makes the copy (`Slot1::moveRot`, 72% -> matches).
+- A scratch register exchanged between two variables of an endless search loop -> the step stands once at each exit (`if (isNg) { n++; ..; continue; }`), not once at the bottom: more uses, joined later (`SlotReel1::move`).
 - A constant that is stored gets `v1`, the game has `a0` though `v1` is free again -> the same store stands once more behind the next branch (`m_Line = 5; if (top < 0) { top = 0; m_Line = 5; }`): the second one
   is taken away after the registers are dealt out, its use counts (`cSubScrGodReel::control`).
 - `lreg.py` shows twice the length that a variable really has -> its first value is a constant (the note `REG_EQUAL`): its priority is halved. A value that is no constant counts in full. Code that stands twice in the

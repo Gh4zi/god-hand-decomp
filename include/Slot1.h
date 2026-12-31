@@ -170,10 +170,12 @@ public:
     void moveZfiver();
 
     /* a picture that brings something by itself, not one of the chance */
-    static bool isChance(SlotReelBase::ePattId patt) { return patt == SlotReelBase::PATT_CHANCE; }
-    static bool isChanceEnd(SlotReelBase::ePattId patt) { return patt == SlotReelBase::PATT_CHANCE_END; }
-    static bool isPrizePatt(SlotReelBase::ePattId patt) { return !isChance(patt) && !isChanceEnd(patt); }
-    static bool isSamePatt(SlotReelBase::ePattId a, SlotReelBase::ePattId b) { return !isChance(a) && !isChanceEnd(a) && !isChance(b) && !isChanceEnd(b) && a == b; }
+    static bool isPatt(const SlotReelBase::ePattId &a, const SlotReelBase::ePattId &b) { return a == b; }
+    static bool isPrizePatt(const SlotReelBase::ePattId &patt) { return !isPatt(patt, SlotReelBase::PATT_CHANCE) && !isPatt(patt, SlotReelBase::PATT_CHANCE_END); }
+    static bool isSamePatt(const SlotReelBase::ePattId &a, const SlotReelBase::ePattId &b) {
+        return !isPatt(a, SlotReelBase::PATT_CHANCE) && !isPatt(a, SlotReelBase::PATT_CHANCE_END) && !isPatt(b, SlotReelBase::PATT_CHANCE) &&
+               !isPatt(b, SlotReelBase::PATT_CHANCE_END) && isPatt(a, b);
+    }
 
     u32 m_Flag;                      /* 0x054 */
     SlotReel1 m_Reel[REEL_NUM];      /* 0x058 */

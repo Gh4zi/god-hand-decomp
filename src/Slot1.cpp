@@ -232,7 +232,315 @@ void Slot1::moveBet() {
 
 INCLUDE_ASM(moveStart__5Slot1);
 
-INCLUDE_ASM(moveRot__5Slot1);
+void Slot1::moveRot() {
+    switch (m_SubStep) {
+    case 0:
+        bitOff(m_Flag, FLAG_STOP_L);
+        bitOff(m_Flag, FLAG_STOP_S);
+        bitOff(m_Flag, FLAG_STOP_R);
+        setButton(0, true, true);
+        setButton(1, true, true);
+        setButton(2, true, true);
+        m_SubStep++;
+    case 1:
+        if ((Sys.m_Key.m_Push & KEY_SLOT_STOP_L) && bitTest(m_Reel[0].m_Flag, SlotReelBase::FLAG_ROT)) {
+            if (!bitTest(m_Flag, FLAG_STOP_S) && !bitTest(m_Flag, FLAG_STOP_R)) {
+                switch (irand() % 3) {
+                case 0:
+                default:
+                    m_Reel[0].m_StopPatt[0] = m_NextPatt;
+                    break;
+                case 1:
+                    m_Reel[0].m_StopPatt[2] = m_Reel[0].m_StopPatt[0] = m_NextPatt;
+                    break;
+                case 2:
+                    m_Reel[0].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[0].m_StopPatt[1] = m_NextPatt;
+                    m_Reel[0].m_StopPatt[2] = m_NextPatt;
+                    break;
+                }
+            } else if (bitTest(m_Flag, FLAG_STOP_S) && !bitTest(m_Flag, FLAG_STOP_R)) {
+                if (m_Reel[1].m_ResultPatt[0] == m_NextPatt) {
+                    m_Reel[0].m_StopPatt[0] = m_NextPatt;
+                } else if (m_Reel[1].m_ResultPatt[1] == m_NextPatt) {
+                    m_Reel[0].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[0].m_StopPatt[1] = m_NextPatt;
+                    m_Reel[0].m_StopPatt[2] = m_NextPatt;
+                } else if (m_Reel[1].m_ResultPatt[2] == m_NextPatt) {
+                    m_Reel[0].m_StopPatt[2] = m_NextPatt;
+                }
+            } else if (!bitTest(m_Flag, FLAG_STOP_S) && bitTest(m_Flag, FLAG_STOP_R)) {
+                if (m_Reel[2].m_ResultPatt[0] == m_NextPatt) {
+                    m_Reel[0].m_StopPatt[2] = m_Reel[0].m_StopPatt[0] = m_NextPatt;
+                } else if (m_Reel[2].m_ResultPatt[1] == m_NextPatt) {
+                    m_Reel[0].m_StopPatt[1] = m_NextPatt;
+                } else if (m_Reel[2].m_ResultPatt[2] == m_NextPatt) {
+                    m_Reel[0].m_StopPatt[2] = m_Reel[0].m_StopPatt[0] = m_NextPatt;
+                }
+            } else if (bitTest(m_Flag, FLAG_STOP_S) && bitTest(m_Flag, FLAG_STOP_R)) {
+                if (m_NextPatt == SlotReelBase::PATT_ANY) {
+                    if (isSamePatt(m_Reel[1].m_ResultPatt[0], m_Reel[2].m_ResultPatt[0])) {
+                        m_Reel[0].m_NgPatt[0][0] = m_Reel[1].m_ResultPatt[0];
+                    }
+                    if (isSamePatt(m_Reel[1].m_ResultPatt[1], m_Reel[2].m_ResultPatt[2])) {
+                        m_Reel[0].m_NgPatt[0][1] = m_Reel[1].m_ResultPatt[1];
+                    }
+                    if (isSamePatt(m_Reel[1].m_ResultPatt[1], m_Reel[2].m_ResultPatt[1])) {
+                        m_Reel[0].m_NgPatt[1][0] = m_Reel[1].m_ResultPatt[1];
+                    }
+                    if (isSamePatt(m_Reel[1].m_ResultPatt[2], m_Reel[2].m_ResultPatt[2])) {
+                        m_Reel[0].m_NgPatt[2][0] = m_Reel[1].m_ResultPatt[2];
+                    }
+                    if (isSamePatt(m_Reel[1].m_ResultPatt[1], m_Reel[2].m_ResultPatt[0])) {
+                        m_Reel[0].m_NgPatt[2][1] = m_Reel[1].m_ResultPatt[1];
+                    }
+                } else {
+                    if (m_Reel[1].m_ResultPatt[0] == m_NextPatt && m_Reel[2].m_ResultPatt[0] == m_NextPatt) {
+                        m_Reel[0].m_StopPatt[0] = m_NextPatt;
+                    } else if (m_Reel[1].m_ResultPatt[1] == m_NextPatt) {
+                        if (m_Reel[2].m_ResultPatt[0] == m_NextPatt) {
+                            m_Reel[0].m_StopPatt[2] = m_NextPatt;
+                        } else if (m_Reel[2].m_ResultPatt[1] == m_NextPatt) {
+                            m_Reel[0].m_StopPatt[1] = m_NextPatt;
+                        } else if (m_Reel[2].m_ResultPatt[2] == m_NextPatt) {
+                            m_Reel[0].m_StopPatt[0] = m_NextPatt;
+                        } else {
+                            if (isPrizePatt(m_Reel[1].m_ResultPatt[0])) {
+                                m_Reel[0].m_NgPatt[0][0] = m_Reel[1].m_ResultPatt[0];
+                            }
+                            if (isPrizePatt(m_Reel[1].m_ResultPatt[2])) {
+                                m_Reel[0].m_NgPatt[2][0] = m_Reel[1].m_ResultPatt[2];
+                            }
+                        }
+                    } else if (m_Reel[1].m_ResultPatt[2] == m_NextPatt && m_Reel[2].m_ResultPatt[2] == m_NextPatt) {
+                        m_Reel[0].m_StopPatt[2] = m_NextPatt;
+                    } else {
+                        if (isPrizePatt(m_Reel[1].m_ResultPatt[0])) {
+                            m_Reel[0].m_NgPatt[0][0] = m_Reel[1].m_ResultPatt[0];
+                        }
+                        if (isPrizePatt(m_Reel[1].m_ResultPatt[1])) {
+                            m_Reel[0].m_NgPatt[0][1] = m_Reel[1].m_ResultPatt[1];
+                        }
+                        if (isPrizePatt(m_Reel[1].m_ResultPatt[1])) {
+                            m_Reel[0].m_NgPatt[1][0] = m_Reel[1].m_ResultPatt[1];
+                        }
+                        if (isPrizePatt(m_Reel[1].m_ResultPatt[1])) {
+                            m_Reel[0].m_NgPatt[2][0] = m_Reel[1].m_ResultPatt[1];
+                        }
+                        if (isPrizePatt(m_Reel[1].m_ResultPatt[2])) {
+                            m_Reel[0].m_NgPatt[2][1] = m_Reel[1].m_ResultPatt[2];
+                        }
+                    }
+                }
+            }
+            SlotReelBase *reel = &m_Reel[0];
+            if (bitTest(m_Reel[0].m_Flag, SlotReelBase::FLAG_ROT)) {
+                reel->setStep(SlotReelBase::STEP_STOP);
+            }
+            setButton(0, true, false);
+            Snd.SeCall(SE_BLK_0, 0x15E, -1, -1, 0, 0);
+            bitOn(m_Flag, FLAG_STOP_L);
+        } else if ((Sys.m_Key.m_Push & KEY_SLOT_STOP_S) && bitTest(m_Reel[1].m_Flag, SlotReelBase::FLAG_ROT)) {
+            if (!bitTest(m_Flag, FLAG_STOP_L) && !bitTest(m_Flag, FLAG_STOP_R)) {
+                switch (irand() % 3) {
+                case 0:
+                default:
+                    m_Reel[1].m_StopPatt[0] = m_NextPatt;
+                    break;
+                case 1:
+                    m_Reel[1].m_StopPatt[2] = m_Reel[1].m_StopPatt[0] = m_NextPatt;
+                    break;
+                case 2:
+                    m_Reel[1].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[1].m_StopPatt[1] = m_NextPatt;
+                    m_Reel[1].m_StopPatt[2] = m_NextPatt;
+                    break;
+                }
+            } else if (bitTest(m_Flag, FLAG_STOP_L) && !bitTest(m_Flag, FLAG_STOP_R)) {
+                if (m_Reel[0].m_ResultPatt[0] == m_NextPatt) {
+                    m_Reel[1].m_StopPatt[1] = m_Reel[1].m_StopPatt[0] = m_NextPatt;
+                } else if (m_Reel[0].m_ResultPatt[1] == m_NextPatt) {
+                    m_Reel[1].m_StopPatt[1] = m_NextPatt;
+                } else if (m_Reel[0].m_ResultPatt[2] == m_NextPatt) {
+                    m_Reel[1].m_StopPatt[2] = m_Reel[1].m_StopPatt[1] = m_NextPatt;
+                }
+            } else if (!bitTest(m_Flag, FLAG_STOP_L) && bitTest(m_Flag, FLAG_STOP_R)) {
+                if (m_Reel[2].m_ResultPatt[0] == m_NextPatt) {
+                    m_Reel[1].m_StopPatt[1] = m_Reel[1].m_StopPatt[0] = m_NextPatt;
+                } else if (m_Reel[2].m_ResultPatt[1] == m_NextPatt) {
+                    m_Reel[1].m_StopPatt[1] = m_NextPatt;
+                } else if (m_Reel[2].m_ResultPatt[2] == m_NextPatt) {
+                    m_Reel[1].m_StopPatt[2] = m_Reel[1].m_StopPatt[1] = m_NextPatt;
+                }
+            } else if (bitTest(m_Flag, FLAG_STOP_L) && bitTest(m_Flag, FLAG_STOP_R)) {
+                if (m_NextPatt == SlotReelBase::PATT_ANY) {
+                    if (isSamePatt(m_Reel[0].m_ResultPatt[0], m_Reel[2].m_ResultPatt[0])) {
+                        m_Reel[1].m_NgPatt[0][0] = m_Reel[0].m_ResultPatt[0];
+                    }
+                    if (isSamePatt(m_Reel[0].m_ResultPatt[0], m_Reel[2].m_ResultPatt[2])) {
+                        m_Reel[1].m_NgPatt[1][0] = m_Reel[0].m_ResultPatt[0];
+                    }
+                    if (isSamePatt(m_Reel[0].m_ResultPatt[1], m_Reel[2].m_ResultPatt[1])) {
+                        m_Reel[1].m_NgPatt[1][1] = m_Reel[0].m_ResultPatt[1];
+                    }
+                    if (isSamePatt(m_Reel[0].m_ResultPatt[2], m_Reel[2].m_ResultPatt[0])) {
+                        m_Reel[1].m_NgPatt[1][2] = m_Reel[0].m_ResultPatt[2];
+                    }
+                    if (isSamePatt(m_Reel[0].m_ResultPatt[2], m_Reel[2].m_ResultPatt[2])) {
+                        m_Reel[1].m_NgPatt[2][0] = m_Reel[0].m_ResultPatt[2];
+                    }
+                } else {
+                    if (m_Reel[0].m_ResultPatt[0] == m_NextPatt) {
+                        if (m_Reel[2].m_ResultPatt[0] == m_NextPatt) {
+                            m_Reel[1].m_StopPatt[0] = m_NextPatt;
+                        } else if (m_Reel[2].m_ResultPatt[2] == m_NextPatt) {
+                            m_Reel[1].m_StopPatt[1] = m_NextPatt;
+                        }
+                    } else if (m_Reel[0].m_ResultPatt[1] == m_NextPatt && m_Reel[2].m_ResultPatt[1] == m_NextPatt) {
+                        m_Reel[1].m_StopPatt[1] = m_NextPatt;
+                    } else if (m_Reel[0].m_ResultPatt[2] == m_NextPatt) {
+                        if (m_Reel[2].m_ResultPatt[0] == m_NextPatt) {
+                            m_Reel[1].m_StopPatt[1] = m_NextPatt;
+                        } else if (m_Reel[2].m_ResultPatt[2] == m_NextPatt) {
+                            m_Reel[1].m_StopPatt[2] = m_NextPatt;
+                        }
+                    } else {
+                        if (isPrizePatt(m_Reel[0].m_ResultPatt[0])) {
+                            m_Reel[1].m_NgPatt[0][0] = m_Reel[0].m_ResultPatt[0];
+                        }
+                        if (isPrizePatt(m_Reel[0].m_ResultPatt[0])) {
+                            m_Reel[1].m_NgPatt[1][0] = m_Reel[0].m_ResultPatt[0];
+                        }
+                        if (isPrizePatt(m_Reel[0].m_ResultPatt[1])) {
+                            m_Reel[1].m_NgPatt[1][1] = m_Reel[0].m_ResultPatt[1];
+                        }
+                        if (isPrizePatt(m_Reel[0].m_ResultPatt[2])) {
+                            m_Reel[1].m_NgPatt[1][2] = m_Reel[0].m_ResultPatt[2];
+                        }
+                        if (isPrizePatt(m_Reel[0].m_ResultPatt[2])) {
+                            m_Reel[1].m_NgPatt[2][0] = m_Reel[0].m_ResultPatt[2];
+                        }
+                    }
+                }
+            }
+            SlotReelBase *reel = &m_Reel[1];
+            if (bitTest(m_Reel[1].m_Flag, SlotReelBase::FLAG_ROT)) {
+                reel->setStep(SlotReelBase::STEP_STOP);
+            }
+            setButton(1, true, false);
+            Snd.SeCall(SE_BLK_0, 0x15E, -1, -1, 0, 0);
+            bitOn(m_Flag, FLAG_STOP_S);
+        } else if ((Sys.m_Key.m_Push & KEY_SLOT_STOP_R) && bitTest(m_Reel[2].m_Flag, SlotReelBase::FLAG_ROT)) {
+            if (!bitTest(m_Flag, FLAG_STOP_L) && !bitTest(m_Flag, FLAG_STOP_S)) {
+                switch (irand() % 3) {
+                case 0:
+                default:
+                    m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                    break;
+                case 1:
+                    m_Reel[2].m_StopPatt[2] = m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                    break;
+                case 2:
+                    m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[1] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[2] = m_NextPatt;
+                    break;
+                }
+            } else if (!bitTest(m_Flag, FLAG_STOP_L) && bitTest(m_Flag, FLAG_STOP_S)) {
+                if (m_Reel[1].m_ResultPatt[0] == m_NextPatt) {
+                    m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                } else if (m_Reel[1].m_ResultPatt[1] == m_NextPatt) {
+                    m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[1] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[2] = m_NextPatt;
+                } else if (m_Reel[1].m_ResultPatt[2] == m_NextPatt) {
+                    m_Reel[2].m_StopPatt[2] = m_NextPatt;
+                }
+            } else if (bitTest(m_Flag, FLAG_STOP_L) && !bitTest(m_Flag, FLAG_STOP_S)) {
+                if (m_Reel[0].m_ResultPatt[0] == m_NextPatt) {
+                    m_Reel[2].m_StopPatt[2] = m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                } else if (m_Reel[0].m_ResultPatt[1] == m_NextPatt) {
+                    m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[1] = m_NextPatt;
+                    m_Reel[2].m_StopPatt[2] = m_NextPatt;
+                } else if (m_Reel[0].m_ResultPatt[2] == m_NextPatt) {
+                    m_Reel[2].m_StopPatt[2] = m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                }
+            } else if (bitTest(m_Flag, FLAG_STOP_L) && bitTest(m_Flag, FLAG_STOP_S)) {
+                if (m_NextPatt == SlotReelBase::PATT_ANY) {
+                    if (isSamePatt(m_Reel[1].m_ResultPatt[0], m_Reel[0].m_ResultPatt[0])) {
+                        m_Reel[2].m_NgPatt[0][0] = m_Reel[1].m_ResultPatt[0];
+                    }
+                    if (isSamePatt(m_Reel[1].m_ResultPatt[1], m_Reel[0].m_ResultPatt[2])) {
+                        m_Reel[2].m_NgPatt[0][1] = m_Reel[1].m_ResultPatt[1];
+                    }
+                    if (isSamePatt(m_Reel[1].m_ResultPatt[1], m_Reel[0].m_ResultPatt[1])) {
+                        m_Reel[2].m_NgPatt[1][0] = m_Reel[1].m_ResultPatt[1];
+                    }
+                    if (isSamePatt(m_Reel[1].m_ResultPatt[2], m_Reel[0].m_ResultPatt[2])) {
+                        m_Reel[2].m_NgPatt[2][0] = m_Reel[1].m_ResultPatt[2];
+                    }
+                    if (isSamePatt(m_Reel[1].m_ResultPatt[1], m_Reel[0].m_ResultPatt[0])) {
+                        m_Reel[2].m_NgPatt[2][1] = m_Reel[1].m_ResultPatt[1];
+                    }
+                } else {
+                    if (m_Reel[1].m_ResultPatt[0] == m_NextPatt && m_Reel[0].m_ResultPatt[0] == m_NextPatt) {
+                        m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                    } else if (m_Reel[1].m_ResultPatt[1] == m_NextPatt) {
+                        if (m_Reel[0].m_ResultPatt[0] == m_NextPatt) {
+                            m_Reel[2].m_StopPatt[2] = m_NextPatt;
+                        } else if (m_Reel[0].m_ResultPatt[1] == m_NextPatt) {
+                            m_Reel[2].m_StopPatt[1] = m_NextPatt;
+                        } else if (m_Reel[0].m_ResultPatt[2] == m_NextPatt) {
+                            m_Reel[2].m_StopPatt[0] = m_NextPatt;
+                        } else {
+                            if (isPrizePatt(m_Reel[1].m_ResultPatt[0])) {
+                                m_Reel[2].m_NgPatt[0][0] = m_Reel[1].m_ResultPatt[0];
+                            }
+                            if (isPrizePatt(m_Reel[1].m_ResultPatt[2])) {
+                                m_Reel[2].m_NgPatt[2][0] = m_Reel[1].m_ResultPatt[2];
+                            }
+                        }
+                    } else if (m_Reel[1].m_ResultPatt[2] == m_NextPatt && m_Reel[0].m_ResultPatt[2] == m_NextPatt) {
+                        m_Reel[2].m_StopPatt[2] = m_NextPatt;
+                    } else {
+                        if (isPrizePatt(m_Reel[1].m_ResultPatt[0])) {
+                            m_Reel[2].m_NgPatt[0][0] = m_Reel[1].m_ResultPatt[0];
+                        }
+                        if (isPrizePatt(m_Reel[1].m_ResultPatt[1])) {
+                            m_Reel[2].m_NgPatt[0][1] = m_Reel[1].m_ResultPatt[1];
+                        }
+                        if (isPrizePatt(m_Reel[1].m_ResultPatt[1])) {
+                            m_Reel[2].m_NgPatt[1][0] = m_Reel[1].m_ResultPatt[1];
+                        }
+                        if (isPrizePatt(m_Reel[1].m_ResultPatt[1])) {
+                            m_Reel[2].m_NgPatt[2][0] = m_Reel[1].m_ResultPatt[1];
+                        }
+                        if (isPrizePatt(m_Reel[1].m_ResultPatt[2])) {
+                            m_Reel[2].m_NgPatt[2][1] = m_Reel[1].m_ResultPatt[2];
+                        }
+                    }
+                }
+            }
+            SlotReelBase *reel = &m_Reel[2];
+            if (bitTest(m_Reel[2].m_Flag, SlotReelBase::FLAG_ROT)) {
+                reel->setStep(SlotReelBase::STEP_STOP);
+            }
+            setButton(2, true, false);
+            Snd.SeCall(SE_BLK_0, 0x15E, -1, -1, 0, 0);
+            bitOn(m_Flag, FLAG_STOP_R);
+        }
+        if (bitTest(m_Reel[0].m_Flag, SlotReelBase::FLAG_STOP) && bitTest(m_Reel[1].m_Flag, SlotReelBase::FLAG_STOP) &&
+            bitTest(m_Reel[2].m_Flag, SlotReelBase::FLAG_STOP)) {
+            Snd.SeStop((eSndId)m_RotSe);
+            m_SubStep++;
+        }
+        break;
+    case 2:
+        setStep(STEP_PRIZE);
+        break;
+    }
+}
 
 static void (Slot1::*PrizeFunc[Slot1::PRIZE_NUM])() = {
     &Slot1::movePrizeCheck,
