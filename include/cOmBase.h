@@ -78,6 +78,11 @@ public:
     virtual void setPos(const cVec &pos);
     virtual void setRot(const cVec &rot);
     void setPickUpButton(f32 distance);
+    /* GUESS: the name; the sounds when it breaks and when it is hit, -1 = none */
+    void setSe(int breakSe, int damageSe) {
+        m_DamageSe = damageSe;
+        m_BreakSe = breakSe;
+    }
     bool isItem() const;
     virtual void setBreak() {}
     virtual bool isClip() const {

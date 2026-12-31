@@ -1,7 +1,6 @@
 #include <new>
 #include "cOl18.h"
 #include "cDamageUnit.h"
-#include "include_asm.h"
 
 cOl18::cOl18() {
 }
@@ -13,7 +12,30 @@ cOl18::~cOl18() {
     }
 }
 
-INCLUDE_ASM(Initialize__5cOl18);
+int cOl18::Initialize() {
+    cOmBase::Initialize();
+
+    cVec size(4.8f, 3.0f, 4.8f);
+    cVec box(size.x, size.y, size.z);
+    cVec ofs(0.0f, 0.0f, 0.0f);
+    m_pDamageTake = g_DmgManage.CreateDamageTake(this, DMG_KIND_2);
+    if (m_pDamageTake) {
+        m_pDamageTake->AddDamageCollBox(m_Mtx, ofs, cVec(0.0f, 0.0f, 0.0f), box);
+        m_pDamageTake->m_Flag |= 1;
+    }
+
+    initHp(this, 1);
+    m_pPiece = m_Piece;
+    m_PieceNum = PIECE_NUM;
+    m_BreakEffId = eEffId_17;
+    m_DamageEffType = eEffDataType_0;
+    m_DamageEffId = eEffId_0;
+    m_BreakEffType = eEffDataType_0;
+    setSe(5, -1);
+    bitOn(m_OmFlag, OM_FLAG_HARD);
+    cOmScrfix::Initialize();
+    return 1;
+}
 
 void cOl18::Move() {
     cOmScrfix::Move();

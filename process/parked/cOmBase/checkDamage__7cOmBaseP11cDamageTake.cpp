@@ -3,7 +3,10 @@
    The limit put into hp first (`if (hp > m_HpMax) hp = m_HpMax; m_Hp = hp;`): 74%.
    Also excluded: setHp() of cGameObj, early returns or nested tests in front, damage as a variable of the whole function, a local for m_HeatMode. The game believes $v0 is still in use behind
    the test of m_DamageFlag bit 0 (`beql`, not `beqz`), so a value in $v0 lives there: a result variable or an inline function around the tests.
-   Next: tools/lreg.py on the pseudo of `damage * 2`. */
+   Next: tools/lreg.py on the pseudo of `damage * 2`.
+   Seen since: in the game the doubled damage is in $v0 right behind `lui $v0, %hi(g_HeatSys)`. Two temporaries of one block never follow each other in one register (the compiler lengthens
+   their lives), so one of the two is not local to the block. 30 forms more excluded: getter for the damage by value and by reference, isHeat(), limit functions, flat returns, a result variable, ?: for the factor.
+*/
 #include "cOmBase.h"
 #include "cDamageUnit.h"
 #include "cHeatSys.h"

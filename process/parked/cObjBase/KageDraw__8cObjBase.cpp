@@ -1,9 +1,11 @@
-/* 73.8%, ours 601, the game 606 instructions; 5 variants of the whole function so far, the structure and all constants are right.
+/* 73.8% with the present headers, ours 601, the game 606 instructions; 5 variants of the whole function so far, the structure and all constants are right.
    Stuck: 1. the counter `no` of the shadow list starts as `li -1; sll 3` in the game, ours folds it to -8 (one more use or a type is missing);
    2. the limit of alpha: the game keeps x, x or 0, and the result in three registers (mov.s; bc1f), ours joins them;
    3. the temporaries of `start + dir * length`: the game copies B0 to A0 and builds the sum in B0 again; `lerp` for the place decided the same thing further down (+11%).
    Excluded: order of alpha, size, pos.y; isHit before alpha; an inline for start + dir * length (worse); lerp for alpha and size changes nothing.
    KageDir (main 0x61a920, .bss, 16 bytes) has no name in config/symbols yet and nothing writes it: it needs the line when this lands. */
+#include "cObjBase.h"
+#include "Sys.h"
 #include "bit.h"
 #include "cCamera.h"
 #include "cCollisionScroll.h"
@@ -85,16 +87,16 @@ void cObjBase::KageDraw() {
                 cVec normal;
                 if (bitCk(Sys.m_StopFlag, 12) || (!isEnd && ChkLine(start, pos, &pos, &normal, 2, 0, 0, 0, 0, 0, 0, 0, true))) {
                     if (bitCk(Sys.m_StopFlag, 12)) {
-                        cVec up = V0101;
+                        cVec up(*(const cVec *)V0101);
                         LinePlane(start, pos, up, *m_pPos, &pos);
                     }
                     isHit = 1;
-                    cVec up = V0101;
+                    cVec up(*(const cVec *)V0101);
                     rot.SetVectorRotation(up, normal);
                     f32 rate = limit2(1.0f - (start.y - pos.y) / length, 0.0f, 1.0f);
                     pos.y += 0.02f;
                     size = m_pShadowData[no].m_Size * scale;
-                    alpha = m_pShadowData[no].m_Alpha * rate * World_light_work.m_KageRate * m_Color.w;
+                    alpha = m_pShadowData[no].m_Alpha * rate * World_light_work.m_ShadowColor.x * m_Color.w;
                 } else {
                     isHit = 0;
                 }
@@ -119,8 +121,8 @@ void cObjBase::KageDraw() {
         if (ChkLine(*m_pPos, *m_pPos + ofs, &hit, &field_0x460, 2, 0, 0, 0, 0, 0, 0, 0, true)) {
             field_0x470 = hit.y;
             f32 rate = limit2(1.0f - (hit.y - m_pPos->y) / length, 0.0f, 1.0f);
-            f32 a = limit2(rate * 128.0f * World_light_work.m_KageRate * m_Color.w, 0.0f, 128.0f);
-            cVec up = V0101;
+            f32 a = limit2(rate * 128.0f * World_light_work.m_ShadowColor.x * m_Color.w, 0.0f, 128.0f);
+            cVec up(*(const cVec *)V0101);
             rot.SetVectorRotation(up, field_0x460);
             setKageQuad(pQuad, hit, rot, (u8)a, scale * 0.55f);
             pQuad++;

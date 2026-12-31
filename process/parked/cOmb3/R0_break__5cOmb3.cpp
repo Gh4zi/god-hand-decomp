@@ -6,7 +6,11 @@
    Excluded for g_EmManage: a pointer or reference to it at the top or inside, inline functions by pointer, reference or without a parameter, `rate` in two statements.
    Excluded for `1`: 1 == isActive(), a local for the result, an early return, isActive() as bool, int, s8, u16, s16, u32, == true, a template or function that compares (80 to 90%).
    A vector product in a single instruction block instead of two gives cOme9 and cOmb3 a match, but changes cOl1a and leaves cOmScrfix.
-   Excluded before: the test in the body with break, i outside of the for, a pointer to the piece, a block around BREAK_INIT. */
+   Excluded before: the test in the body with break, i outside of the for, a pointer to the piece, a block around BREAK_INIT.
+   Counted again (threshold 64 in the first run, 3 less for each one taken out; the 96 of the index goes first, so g_EmManage needs a loop of at most 58): cOl1a 61 (matches, it must stay above 58),
+   cOme9 and cOmb3 60, cOmDoor 63, cOmScrfix 64. So move() with exactly 2 instructions less decides cOme9 and cOmb3 and leaves cOl1a; cOmDoor and cOmScrfix need 3 and 4 more, or no 96 in front.
+   A running pointer takes `1` and g_EmManage out in the first run, but the addresses of the piece are other ones (cOme9 51 to 55%, cOmDoor 84%); (m_Piece + i)->, a pointer to the array and u32 i: excluded.
+*/
 void cOmb3::R0_break() {
     switch (m_Rno1) {
     case BREAK_INIT:

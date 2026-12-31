@@ -1,4 +1,4 @@
-/* 95.4%, two instructions short: only the loop that fills the parts from PartHp differs, and the saved registers that follow from it.
+/* 92.8% (95.4% with `int hp = 0; if (i < PART_NUM) { hp = PartHp[i]; }` in the loop, but then its code is another one), two instructions short: only the loop that fills the parts from PartHp differs, and the saved registers that follow from it.
    The plain loop (as here) has the game's loop, two things are missing in front of it:
    1. a dead `li $a0, 0` in the register of the value: the value has a 0 from outside of the loop and still lives into it when the registers are given;
    2. a second `lui %hi(PartHp)`: in ours the pass cse2 joins the one of the loop with the one of initHp, so the pseudo has 4 references and gets $s6. With 3 it would lose
