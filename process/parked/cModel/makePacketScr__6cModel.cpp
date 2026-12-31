@@ -1,6 +1,8 @@
 /* 98.73%, all operations the same: the mask 0xFFFFFFF of DMA_ADDR is taken out of the loop as the last constant (`lui $s5` behind the address of World_light_work), here as the first.
    `u64 tag`, which nobody uses, is not of the game: without it the mask (life 1) stays in the loop, 78.98%. A local `u32 mask` gives the same code as `tag`.
    Excluded: 150 orders of the assignments, ten spellings of the tag. In makePacketRate, which matches, the mask is used twice and stays in the loop.
+   Counted: the mask with life 1 stays also when the loop is 14 instructions shorter; life 2 or 3 (`u32 mask`, an inline with the mask as parameter) leaves in the first pass;
+   the tag at any later place is worse (77 to 83%). So it must have life 2 in a loop of more than 84 instructions that the second pass finds shorter, or another reason.
    Next: something that takes the mask out in the second pass of `loop` or puts its first use behind the first DMA_TAG_CNT (tools/loops.py). */
 int cModel::makePacketScr() {
     int frame = 0;

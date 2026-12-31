@@ -38,7 +38,7 @@ struct MODEL_DATA {
 class cModelData {
 public:
     cModelData(const MESH_INFO *info) { m_pData = (const MODEL_DATA *)(info->m_Offset + (u32)info); }
-    cModelData(const MODEL_DATA *data) { m_pData = data; }
+    cModelData(const MODEL_DATA *const &data) { m_pData = data; }
     ~cModelData() {}
     const JOINT *getJoint(int no) const { return m_pData->getJoint(no); }
     u16 getJointNum() const { return m_pData->m_JointNum; }
