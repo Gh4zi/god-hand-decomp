@@ -3,17 +3,22 @@
 
 #include "bit.h"
 #include "cCockpit.h"
+#include "cCoreSave.h"
 #include "cEm00.h"
 #include "cEmManage.h"
+#include "cEmSetParam.h"
 #include "cEmWrap.h"
 #include "cEvent.h"
+#include "cObjBaseArray.h"
+#include "cOmBase.h"
 #include "cPlBase.h"
 #include "cRoomSave.h"
 #include "cSaveManager.h"
-#include "cScenario.h"
 #include "cSceAtManager.h"
+#include "cScenario.h"
 #include "cSnd.h"
 #include "include_asm.h"
+#include "setScrollFlagScrollLayer.h"
 #include "Sys.h"
 #include "types.h"
 #include "vec.h"
@@ -33,12 +38,22 @@ enum {
     ROOM_FLAG_CLEAR = 0x40000000
 };
 
+/* numbers of the bits of Sys.m_Flag5ec: the pair is in the battle; before that it cannot be hurt */
+enum {
+    NO5EC_VOICE = 26,  /* two are dead: the leaders speak */
+    NO5EC_PAIR_4 = 28, /* the enemies 0 and 1 */
+    NO5EC_PAIR_3 = 29, /* 4 and 5 */
+    NO5EC_PAIR_2 = 30, /* 6 and 7 */
+    NO5EC_PAIR_1 = 31  /* 2 and 3 */
+};
+
 static cR103 *pRoom;
 inline cR103 *&Room() { return pRoom; }
+inline u32 &Flag5ec() { return Sys.m_Flag5ec; }
 
 static void taskVoice();
 static void taskOpening();
-extern "C" void func_00000670(void);
+static void taskBattle();
 
 void R103Init() {
     Room() = new cR103;
@@ -47,14 +62,53 @@ void R103Init() {
     if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_OPENING)) {
         Sce()->taskExec(taskOpening, -1);
     } else if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_CLEAR)) {
-        Sce()->taskExec(func_00000670, -1);
+        Sce()->taskExec(taskBattle, -1);
     }
 }
 
 void R103Move() {
 }
 
-INCLUDE_ASM(func_00000258);
+/* the enemies who wait cannot be hurt */
+static void taskGuard() {
+    while (1) {
+        if (!bitGet(&Sys.m_Flag5ec, NO5EC_PAIR_1)) {
+            cEmWrap em0(2);
+            cEmWrap em1(3);
+            em0.setMutekiTimer(20.0f);
+            em1.setMutekiTimer(20.0f);
+            em0.setLockOff(true);
+            em1.setLockOff(true);
+        }
+        if (!(Flag5ec() & (1 << NO5EC_PAIR_2))) {
+            cEmWrap em0(6);
+            cEmWrap em1(7);
+            em0.setMutekiTimer(20.0f);
+            em1.setMutekiTimer(20.0f);
+            em0.setLockOff(true);
+            em1.setLockOff(true);
+        }
+        if (!bitGet(&Sys.m_Flag5ec, NO5EC_PAIR_3)) {
+            cEmWrap em0(4);
+            cEmWrap em1(5);
+            em0.setMutekiTimer(20.0f);
+            em1.setMutekiTimer(20.0f);
+            em0.setLockOff(true);
+            em1.setLockOff(true);
+        }
+        if (bitGet(&Sys.m_Flag5ec, NO5EC_PAIR_4)) {
+            break;
+        }
+        cEmWrap em0(0);
+        cEmWrap em1(1);
+        em0.setMutekiTimer(20.0f);
+        em1.setMutekiTimer(20.0f);
+        em0.setLockOff(true);
+        em1.setLockOff(true);
+        g_Sce->sleep(1);
+    }
+    g_Sce->exit();
+}
 
 static void taskVoice() {
     cEmWrap em0(0);
@@ -79,8 +133,186 @@ static void taskOpening() {
         Event.playStartWait(0x1A);
     }
     SaveManager()->setCheckPoint(false, 0, 0);
-    Sce()->taskExec(func_00000670, -1);
+    Sce()->taskExec(taskBattle, -1);
     Sce()->exit();
 }
 
-INCLUDE_ASM(func_00000670);
+/* the battle: the enemies come two at a time */
+static void taskBattle() {
+    Snd.SetBgmState(BGM_STATE_2);
+    g_SceAt.SetDisable(g_SceAt.getJumpPointAt(1));
+    Sce()->taskExec(taskGuard, -1);
+    Sce()->sleep(30);
+    cEmWrap em0(0);
+    cEmWrap em1(1);
+    {
+        cVec pos0;
+        cVec pos1;
+        g_SceAt.getCenterPos(0, pos0);
+        g_SceAt.getCenterPos(1, pos1);
+        u32 time = 0;
+        cEmWrap em2(2);
+        cEmWrap em3(3);
+        bitOn(Sys.m_Flag5ec, NO5EC_PAIR_1);
+        em2.setGoto(pos0, EM00_GOTO_2, 0, 150.0f);
+        em3.setGoto(pos1, EM00_GOTO_2, 0, 150.0f);
+        em2.setLockOff(false);
+        em3.setLockOff(false);
+        Snd.SeCall(SE_BLK_2, 50, -1, -1, 0, 0);
+        u32 i = 0;
+        while (i < 1801) {
+            if (em2.isDead() == 1 || em3.isDead() == 1) {
+                break;
+            }
+            i++;
+            time++;
+            Sce()->sleep(1);
+        }
+        cEmWrap em6(6);
+        cEmWrap em7(7);
+        bitOn(Sys.m_Flag5ec, NO5EC_PAIR_2);
+        em6.setGoto(pos0, EM00_GOTO_2, 0, 150.0f);
+        em7.setGoto(pos1, EM00_GOTO_2, 0, 150.0f);
+        em6.setLockOff(false);
+        em7.setLockOff(false);
+        Snd.SeCall(SE_BLK_2, 51, -1, -1, 0, 0);
+        while (1) {
+            u32 num = 0;
+            if (em2.isDead() == 1) {
+                num++;
+            }
+            if (em3.isDead() == 1) {
+                num++;
+            }
+            if (em6.isDead() == 1) {
+                num++;
+            }
+            if (em7.isDead() == 1) {
+                num++;
+            }
+            if (!bitCk(&Sys.m_Flag5ec, NO5EC_VOICE) && num >= 2) {
+                bitOn(Sys.m_Flag5ec, NO5EC_VOICE);
+                Sce()->taskExec(taskVoice, -1);
+            }
+            if (num == 4) {
+                break;
+            }
+            time++;
+            Sce()->sleep(1);
+        }
+        cEmWrap em4(4);
+        cEmWrap em5(5);
+        bitOn(Sys.m_Flag5ec, NO5EC_PAIR_3);
+        em4.setGoto(pos0, EM00_GOTO_2, 0, 150.0f);
+        em5.setGoto(pos1, EM00_GOTO_2, 0, 150.0f);
+        em4.setLockOff(false);
+        em5.setLockOff(false);
+        Snd.SeCall(SE_BLK_2, 52, -1, -1, 0, 0);
+        while (1) {
+            if (em2.isDead() == 1 && em3.isDead() == 1 && em6.isDead() == 1 && em7.isDead() == 1 && em4.isDead() == 1 && em5.isDead() == 1) {
+                break;
+            }
+            time++;
+            Sce()->sleep(1);
+        }
+        if ((time < 2851 && CoreSave.getGameLevel() >= 3) || CoreSave.getGameLevel() >= 5) {
+            cEmWrap em8(8);
+            cEmWrap em9(9);
+            Sce()->waitEventStartOk();
+            Sce()->startSoftEvent(SOFT_EVENT_0);
+            Sce()->setCam("A00");
+            em0.setSuspend(false);
+            em1.setSuspend(false);
+            Snd.SeCall(SE_BLK_2, 55, -1, -1, 0, 0);
+            em0.StartAction();
+            Sce()->sleep(3);
+            em1.StartAction();
+            Sce()->waitCam();
+            em0.setSuspend(true);
+            em1.setSuspend(true);
+            cOmBase *door = objbaseArray.SearchOM("om26");
+            if (!Sce()->isOmBreak(door)) {
+                door->setBreak();
+                Snd.SeCall(SE_BLK_2, 12, -1, -1, 0, 0);
+            }
+            bitOff(Sys.m_Flag5e4, 16);
+            bitOff(Sys.m_Flag5e4, 26);
+            Sce()->setCam("A01");
+            g_EmSet.setEm(em8.m_No);
+            em8.setSuspend(false);
+            Snd.SeCall(SE_BLK_2, 53, -1, -1, 0, 0);
+            Sce()->waitCam();
+            em8.setSuspend(true);
+            door = objbaseArray.SearchOM("om25");
+            if (!Sce()->isOmBreak(door)) {
+                door->setBreak();
+                Snd.SeCall(SE_BLK_2, 12, -1, -1, 0, 0);
+            }
+            Sce()->setCam("A02");
+            g_EmSet.setEm(em9.m_No);
+            em9.setSuspend(false);
+            Snd.SeCall(SE_BLK_2, 54, -1, -1, 0, 0);
+            Sce()->waitCam();
+            em9.setSuspend(true);
+            Sce()->endSoftEvent();
+            while (1) {
+                if (em8.isDead() == 1 && em9.isDead() == 1) {
+                    break;
+                }
+                Sce()->sleep(1);
+            }
+        }
+        Snd.SetBgmState(BGM_STATE_1);
+        bitOn(Sys.m_Flag5ec, NO5EC_PAIR_4);
+        Sce()->startSoftEvent(SOFT_EVENT_0);
+        Sce()->setCam("A03");
+        em0.setDropItem(OBJ_ID_ITEM_3D1);
+        em1.setDropItem(OBJ_ID_ITEM_GOLD_1000_3D7);
+        em0.setSuspend(false);
+        em1.setSuspend(false);
+        em0.setMutekiTimer(60.0f);
+        em1.setMutekiTimer(60.0f);
+        g_SceAt.getCenterPos(2, pos0);
+        g_SceAt.getCenterPos(3, pos1);
+        em0.setGoto(pos0, EM00_GOTO_3, 0, 150.0f);
+        em1.setGoto(pos1, EM00_GOTO_3, 0, 150.0f);
+        em0.setLockOff(false);
+        em1.setLockOff(false);
+        Snd.SeCall(SE_BLK_2, 56, -1, -1, 0, 0);
+        Sce()->waitCam();
+    }
+    Sce()->endSoftEvent();
+    getCockpit()->m_MiddleBoss.m_Flag |= cCockMiddleBoss::FLAG_SHOW;
+    while (1) {
+        if (em0.isDead() == 1 && em1.isDead() == 1) {
+            break;
+        }
+        Sce()->sleep(1);
+    }
+    g_RoomSave.m_pSave->m_Flag |= ROOM_FLAG_CLEAR;
+    Sce()->sleep(30);
+    Snd.SetBgmState(BGM_STATE_0);
+    {
+        cVec pos(em0.getPos());
+        Room()->m_Mess[0].AtInit(SCE_AT_MESS, AREA_HIT_1, AREA_TRG_8, ACT_TYPE_2);
+        Room()->m_Mess[0].AreaSet(pos, 2.0f, 2.0f, AREA_TYPE_1);
+        Room()->m_Mess[0].m_Mess.m_MessNo = 0x1000;
+        g_SceAt.addUnitData(&Room()->m_Mess[0], SCE_PRIORITY_1, 0, -1);
+    }
+    {
+        cVec pos(em1.getPos());
+        Room()->m_Mess[1].AtInit(SCE_AT_MESS, AREA_HIT_1, AREA_TRG_8, ACT_TYPE_2);
+        Room()->m_Mess[1].AreaSet(pos, 2.0f, 2.0f, AREA_TYPE_1);
+        Room()->m_Mess[1].m_Mess.m_MessNo = 0x1001;
+        g_SceAt.addUnitData(&Room()->m_Mess[1], SCE_PRIORITY_1, 0, -1);
+    }
+    f32 alpha = 1.0f;
+    do {
+        alpha -= 0.02f;
+        setAlphaScrollLayer(1, alpha);
+        Sce()->sleep(1);
+    } while (alpha > 0.1f);
+    displayScrollLayer(1, false);
+    g_SceAt.SetEnable(g_SceAt.getJumpPointAt(1));
+    Sce()->exit();
+}
