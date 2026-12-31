@@ -1,8 +1,10 @@
 #include "classCFILTER_TAG.h"
 #include "bit.h"
+#include "cCamera.h"
 #include "cEventConfig.h"
 #include "cOtManager.h"
 #include "display.h"
+#include "eekernel.h"
 #include "include_asm.h"
 #include "moji.h"
 #include "packet.h"
@@ -23,10 +25,14 @@ extern u8 FilClutWork[256];   /* the place of each number in FilClutLevel */
 extern u32 FilClut[256];      /* the palette that Fil_clut_set fills */
 extern u32 FilClutLow[256];
 
+extern EVENT_CONFIG EventConfigTbl[]; /* GUESS: the name; the settings of the scenes, by their numbers */
+
 void makeClut(CLUT_COLOR_SET_WORK *pSet, u32 *pClut, int mode, u32 color);
 
-
-INCLUDE_ASM(setEventNo__12cEventConfigi);
+void cEventConfig::setEventNo(int no) {
+    m_pConfig = &EventConfigTbl[no];
+    m_Flag = m_pConfig->m_Flag;
+}
 
 void classCFILTER_TAG::clear() {
     m_Work.field_0x000 = 0;
@@ -1171,7 +1177,69 @@ static void sortPoint(s16 *pPos, u32 *pColor, int left, int right) {
 
 INCLUDE_ASM(makeClut__FP19CLUT_COLOR_SET_WORKPUiiUi);
 
-INCLUDE_ASM(Fil_clut_set__FUi);
+/* GUESS: the name. The distance from the camera that belongs to a depth of the Z buffer */
+static inline f32 calcDepthDist(const cCamera *pCam, int z) {
+    f32 zMax = 2031585.0f / (2.0f * pCam->m_Fov) * 2.0f;
+    f32 zMin = 1.0f;
+    f32 a = -(zMax * 0.1f - zMin * 600.0f) / (600.0f - 0.1f);
+    f32 b = (zMax - zMin) * 600.0f * 0.1f / (600.0f - 0.1f);
+    return b / (z - a);
+}
+
+void Fil_clut_set(u32 type) {
+    switch (type) {
+    case FIL_CLUT_0:
+        makeClut(&cFilter_tag.m_Work.field_0x014, FilClut, 0, 0x80808080);
+        break;
+    case FIL_CLUT_1:
+        makeClut(&cFilter_tag.m_Work.field_0x078[1], FilClut, 0, 0x80808080);
+        break;
+    case FIL_CLUT_2:
+        makeClut(&cFilter_tag.m_Work.field_0x078[2], FilClut, 1, 0x80808080);
+        break;
+    case FIL_CLUT_4:
+        makeClut(&cFilter_tag.m_Work.field_0x078[0], FilClut, 1, 0);
+        break;
+    case FIL_CLUT_5:
+        makeClut(&cFilter_tag.m_Work.field_0x078[3], FilClut, 0, 0x80808080);
+        break;
+    case FIL_CLUT_6:
+        makeClut(&cFilter_tag.m_Work.field_0x208, FilClut, 0, 0x80808080);
+        break;
+    case FIL_CLUT_DEPTH: {
+        cCamera *pCam = CamWork();
+        for (int i = 256; i; i--) {
+            u32 alpha = (FilClutDepth[i - 1] >> 24) / 2;
+            f32 rate;
+            /* FAKE: the game tests alpha here and does nothing with the result */
+            if (alpha) {
+                rate = 1.0f;
+            } else {
+                alpha = 0x80;
+            }
+            alpha = 0;
+            f32 dist = calcDepthDist(pCam, (0xE0 - (FilClutDepth[i - 1] >> 24)) << 5);
+            f32 nearDist = cFilter_tag.m_Work.field_0x008;
+            f32 farDist = cFilter_tag.m_Work.field_0x00c;
+            if (nearDist < dist) {
+                rate = (dist - nearDist) * (128.0f / (farDist - nearDist));
+                alpha = (u32)rate;
+                if (alpha > 0x80) {
+                    alpha = 0x80;
+                }
+            }
+            FilClut[i - 1] = (FilClutDepth[i - 1] & 0xFFFFFF) | alpha << 24;
+        }
+        break;
+    }
+    }
+    FlushCache(0);
+    int num = 256;
+    for (int i = 0; num; i++, num--) {
+        FilClutCsm[i] = FilClut[ClutCsmTbl[i]];
+    }
+    FlushCache(0);
+}
 
 INCLUDE_ASM(ApplyMatrixClip__FPfPA3_CfPCf);
 
@@ -1179,6 +1247,7 @@ INCLUDE_ASM(ApplyMatrixClipNext__FPfPCf);
 
 INCLUDE_ASM(drawDepthBlur2__16classCFILTER_TAG);
 
-INCLUDE_ASM(func_002A48A8);
-
-INCLUDE_ASM(func_002A4950);
+int DISPLAY_TOP = 0x800 - DISPLAY_H / 2;
+f32 DISPLAY_TOPF = 2048.0f - DISPLAY_HF * 0.5f;
+f32 DISPLAY_SCALE_Y = DISPLAY_H / 480.0f;
+classCFILTER_TAG cFilter_tag;

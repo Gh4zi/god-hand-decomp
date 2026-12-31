@@ -17,8 +17,10 @@
   0x400 0x2a1bf8, 0x4000 0x2a39a8; with 0x1000 most of them are off. `m_Flag`: 1 0x2a0c60, 2 0x2a10e8, 4 0x2a1640.
 - 0x2a2ed0 (`CLUT_COLOR_SET_WORK *`, `u32 *pClut`, mode, colour) makes a palette from the points, `sortPoint` first; the places are raised to a power when mode is 1.
 - Parked: see `process/parked/classCFILTER_TAG/`. The pattern for the others: 0x29e2c0, 0x29ce70 in the source.
-- Open are 0x29bab8 (95.6%: two constants of one loop), the loop over the 256 colours in 0x29e8e0, 0x2a39a8 and `Fil_clut_set` (one question for all three, their packets are right) and `makeClut`:
-  the heads of the files in `process/parked/classCFILTER_TAG/` say what is stuck. 0x2a48a8 and 0x2a4950 are the initialisers of the data of this file.
+- Open are 0x29bab8 (95.6%: two constants of one loop), 0x29e8e0 and 0x2a39a8 (the palette loop is solved, one spilled variable that is 0 is missing), `makeClut`, `clearSmall`, `loadClutAlpha`:
+  the heads of the files in `process/parked/classCFILTER_TAG/` say what is stuck.
+- The palette by the distance (`Fil_clut_set`, 100%): what made the loop right is a test of `alpha` with two arms that set different variables and are both dead. The address of `FilClutDepth[i - 1]` is then made again behind it, and the
+  loads stay in the loop because a branch stands in front of them; no store is needed.
 - 0x1ee9a0 was not looked at.
 - Constants of calls stand in registers only when they are written as arguments (`powf(0.95f, 4.0f)`), not behind the parameter of an inline function: then a macro.
 - `f32 q = 1.0f;` can stand at the top of the function (0x29ac10, 0x29bab8).

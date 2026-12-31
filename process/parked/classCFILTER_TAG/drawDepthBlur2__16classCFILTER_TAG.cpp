@@ -1,8 +1,15 @@
-/* main:0x2a39a8. 60.7%, 941 of 959 instructions; as drawDepthBlur, with the start and the end of the distance in hundredths: FilClutDepth[i - 1] is loaded three times (srl 25; lbu +3; lw), and what follows the
-   first load begins a new block (the address is calculated again); near, far and pCamWork are loaded in the loop although nothing in it stores to them; the srl 25 has no
-   use left. So a test of alpha stood there whose body was a call or a store and which the compiler dropped after flow. A printf behind (alpha > 0x80) is not
-   dropped, and the .rodata of the file has no string for it. Next: int alpha and a test for below zero; a body without a string. */
-/* calcDepthDist: see drawDepthBlur */
+/* main:0x2a39a8. 68.0%, 949 of 959 instructions. The palette loop is solved: a test of alpha whose two arms are dead at
+   flow, an (u32) conversion of a float in one of them (its call makes the loop pass count with 64 in place of 128, so 0xE0, 2031585.0f and pCamWork stay inside) and ftou(rate) + 1.
+   calcDepthDist is in the source. Open: a variable of the function (int, declared before the loop, stack slot 0x400 below frame / 32) is 0 in front of the palette loop (sw $zero, 0x400($sp))
+   and never read. A value of pSys that the combine pass folds to 0 gives just that zero: u8 x = pSys->m_Flag5e4[0] & 0x20000000 (a truncated flag; then pSys also keeps its own
+   register, addiu %lo(Sys), as in the game). Its use has to vanish after flow; tried as test in the loop, behind it and at the end: gone too early, or a register is left.
+   All other differences (the saved registers of DISPLAY_H, DISPLAY_TEX_W, 0x800, 0xFFFF << 32) follow from the one more spilled variable. Next: where x is used. */
+/* needs fpu.h */
+/* a number below zero gives 0 */
+static inline u32 ftou(f32 x) {
+    return x < 0.0f ? 0 : ftoi(x);
+}
+
 void classCFILTER_TAG::drawDepthBlur2() {
     u32 clut[256];
     cSys *pSys = &Sys;
@@ -20,24 +27,28 @@ void classCFILTER_TAG::drawDepthBlur2() {
         disp = 0;
     }
     for (int i = 256; i; i--) {
-        u32 color = FilClutDepth[i - 1];
-        u32 alpha = (color >> 24) / 2;
-        f32 dist = calcDepthDist(CamWork(), 0xE0 - (color >> 24));
+        u32 alpha = (FilClutDepth[i - 1] >> 24) / 2;
+        f32 rate;
+        if (alpha) {
+            alpha = (u32)rate;
+        } else {
+            alpha = 0x80;
+        }
+        alpha = 0;
+        f32 dist = calcDepthDist(CamWork(), (0xE0 - (FilClutDepth[i - 1] >> 24)) << 5);
         f32 nearDist = m_Work.field_0x26e / 100.0f;
         f32 farDist = m_Work.field_0x270 / 100.0f;
         if (nearDist < dist) {
-            f32 rate = (dist - nearDist) * (128.0f / (farDist - nearDist));
-            alpha = (rate < 0.0f ? 0 : (int)rate) + 1;
+            rate = (dist - nearDist) * (128.0f / (farDist - nearDist));
+            alpha = ftou(rate) + 1;
             if (alpha > 0x80) {
                 alpha = 0x80;
             }
-        } else {
-            alpha = 0;
         }
         if (farDist < dist) {
             alpha = 0;
         }
-        clut[i - 1] = (color & 0xFFFFFF) | alpha << 24;
+        clut[i - 1] = (FilClutDepth[i - 1] & 0xFFFFFF) | alpha << 24;
     }
     endGif();
     loadClut(0x1C04, clut);

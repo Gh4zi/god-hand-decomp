@@ -89,8 +89,8 @@ public:
     enum { PACKET_SIZE = 0x10000, PACKET2_SIZE = 0x4000 };
 
     classCFILTER_TAG() {
-        m_Flag = 0;
         m_Work.field_0x000 = 0;
+        m_Flag = 0;
     }
     void clear();
     void initialize();
