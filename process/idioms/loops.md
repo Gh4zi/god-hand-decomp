@@ -131,3 +131,5 @@ Do not leave senseless code (`size++; size--;`, results nobody reads) as the ans
   itself and sets it up after the values that `gcse` took out (`Gp_draw_sprite`, `_spriteFT4`, `_spriteTim2`: 94 to 100% in one step).
 - Of four equal tests `flag & BIT` in a loop one bit's constant is made at the test and the others are taken out -> the tests are written differently: `bitGet(&X.m_Flag, n)` leaves the constant a life of 2, `X() & (1 << n)` through a getter by reference 1,
   the bit as an argument 4 (r103 `taskGuard`; the numbers of `loops.py` gave the window).
+- The game loads the bound (`p->num`) again in each round though nothing in the loop writes, ours keeps it in a register -> the test in front of the loop reads it through another variable than the loop: the typed pointer is
+  declared inside the test of the parameter, `if (pMotion) { MOTION_DATA *motion = (MOTION_DATA *)pMotion; for (..)`, not above it (`MotionGetParam`: 71 to 100%).
