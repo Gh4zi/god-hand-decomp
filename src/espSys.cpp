@@ -620,6 +620,35 @@ void cEspVecPool::deleteBlock(ESP_VEC_BLOCK *pBlock) {
 
 INCLUDE_ASM(addFree__11cEspVecPoolP13ESP_VEC_BLOCK);
 
-INCLUDE_ASM(joinFree__11cEspVecPool);
+/* GUESS: that the place is stored again; it is the same one, and the compiler leaves the store out */
+void cEspVecPool::joinFree() {
+    ESP_VEC_BLOCK *p = &m_FreeHead;
+    if (p->m_pNext) {
+        do {
+            ESP_VEC_BLOCK *pNext = p->m_pNext;
+            cVec *pVec = p->m_pVec;
+            if (pVec + p->m_Num == pNext->m_pVec) {
+                p->m_Num += pNext->m_Num;
+                p->m_pVec = pVec;
+                if (pNext->m_pNext) {
+                    pNext->m_pNext->m_pPrev = pNext->m_pPrev;
+                }
+                p->m_pNext = pNext->m_pNext;
+                deleteBlock(pNext);
+                p = &m_FreeHead;
+            }
+            p = p->m_pNext;
+        } while (p && p->m_pNext);
+    }
+}
 
-INCLUDE_ASM(isValid__11ESP_CONTROL);
+int ESP_CONTROL::isValid() {
+    if (m_Magic == 0xCDCDCDCD) {
+        return 1;
+    }
+    if (m_Magic == 0xDDDDDDDD) {
+        return 0;
+    } else {
+        return 0;
+    }
+}

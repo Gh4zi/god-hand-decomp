@@ -165,7 +165,67 @@ void cActionButton::roomInit() {
     }
 }
 
-INCLUDE_ASM(move__13cActionButton);
+void cActionButton::move() {
+    if (stopCk(cSys::NOSTOP2_ACT_BTN)) {
+        hide();
+        moveUnit();
+        return;
+    }
+    if (bitCkTop(Sys.m_StopFlag, cSys::NOSTOP_ACT_BTN)) {
+        return;
+    }
+    hide();
+    cOtTag *tag = &m_Ot[SCE_PRIORITY_NUM - 1];
+    if (tag) {
+    cUnit *next;
+    do {
+        if (tag->m_Kind != cOtTag::KIND_UNIT) {
+            continue;
+        }
+        cActionButtonUnit *unit = (cActionButtonUnit *)tag;
+        if (unit->m_ActType == ACT_TYPE_NONE) {
+            continue;
+        }
+        if (!unit->isActOk()) {
+            continue;
+        }
+        switch (unit->m_FuncType) {
+        case ACT_FUNC_CALL:
+            show(unit);
+            if (unit->isPush() == 1 && unit->m_pFunc) {
+                ((void (*)(void *))unit->m_pFunc)(unit->m_pArg);
+            }
+            break;
+        case ACT_FUNC_TASK:
+            show(unit);
+            if (unit->isPush() == 1 && unit->m_pFunc) {
+                g_ps2.stopKey(&Sys.m_Key);
+                Sys.m_Pad[0].m_Push = 0;
+                (*(cScenario *volatile *)&g_Sce)->taskExec(*(void (*)(void *))unit->m_pFunc, unit->m_pArg, -1);
+            }
+            break;
+        case ACT_FUNC_SCE_AT:
+            show(unit);
+            if (unit->isPush() == 1 && unit->m_pFunc) {
+                g_ps2.stopKey(&Sys.m_Key);
+                Sys.m_Pad[0].m_Push = 0;
+                cSceAtUnit *at = (cSceAtUnit *)unit->m_pArg;
+                bitOnTop(&at->m_HitFlag, cSceAtUnit::HIT_BIT_EXEC);
+                ((void (*)(void *))unit->m_pFunc)(unit->m_pArg);
+                if (at->m_TrgType & 0x80) {
+                    g_SceAt.SetDisable(at->m_No);
+                }
+            }
+            break;
+        case ACT_FUNC_COMMAND:
+            unit->moveReel();
+            break;
+        }
+        break;
+    } while (next = tag->m_pNext, tag = (cOtTag *)next, next);
+    }
+    moveUnit();
+}
 
 void cActionButton::hide() {
     Cockpit->m_ActButton.hide();
