@@ -1,5 +1,14 @@
 # Compiler: what the samples showed
 
+- **New evidence for a compiler without the two rules of `tools/late_loads.py` (31 December 2026). To be decided by the main session, together with F9e below.** Everything measured with `-fbyte-bool`, which the older comparisons did not have.
+  - *All finished functions, 8,199:* with only rule 2 off (one constant of two widths) all 8,199 still match, without one change of the source. With both rules off 8,198 do; the one is `R021Init`, which
+    loads `pRoom` three times then (three stores in a row; one member function that does the three stores would load it once, not tried). So no finished function needs rule 2, and none but this one shows rule 1.
+  - *Functions that were open, the plain natural text, only rule 2 off:* `Light_curent_set2` (87.4% -> match), `setCurrentColor` (86.4% -> match), `Light_curent_set` (258 instructions, match), `cMcBoot::fileLoad` (91.3% -> match). `ElectricTask` of r505 90.3 -> 91.0,
+    `cCollisionScroll::checkLineSolid` 71.6 -> 72.6. Not one of the 347 parked functions became worse.
+  - *Both rules off, plain globals:* `cIDBase::initialize` (75% -> match), `cIDBase::setWorkFromData` (91% -> match), `cActionButton::move` (99.3% -> match). The first two match with the unchanged build too, through `getIDSys()`. `taskDoors` of r304 became worse (99.2 -> 95.0).
+  - With the unchanged build the first three match when the store goes through an inline function with `const int &` (`LIGHT_DATA_TBL::setType`); 23 other forms do not. For `fileLoad` that does not help (a constant 1 for a shift and for a byte): no form known.
+  - To repeat it: a copy of `config/compiler.json` whose default compiler is the changed one, as `CC_CONFIG` for `try.py --all` over all files (80 seconds) and for `retry_parked.py -v` (with a `RESULT_STORE` of its own, or the best scores are spoiled).
+
 - **Result of the count over the whole game (F9e):** no place was found that needs the rule, numbers or pointers (table in `docs/compiler.md`). Plain variables with the unchanged build are out. Reference or object everywhere against a compiler without the rule stays open: both give identical code in all six pieces.
   For the copy: one cause; also numbers of a single function (0x3bd540, 0x3bd9d0). Against it: 0x10f8 of `r100` still has no plain form that matches; no original build without the rule is at hand; the reference form costs nothing in the match.
   Checked by hand: about 40 places. Counted by the script only: the rest of the packets and two kept pointers (0x2bffc0, 0x2c047c). The script takes a pointer as a member store when its base comes from a parameter or from memory; a store through a plain `int *` looks the same.

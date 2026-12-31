@@ -47,10 +47,23 @@ void cIDBase::clear() {
     m_OtType = ID_OT_TYPE_DEFAULT;
 }
 
-INCLUDE_ASM(initialize__7cIDBase7eIdData5eIdNo);
+int cIDBase::initialize(eIdData data, eIdNo no) {
+    clear();
+    m_No = no;
+    m_Data = data;
+    m_OtType = ID_OT_TYPE_DEFAULT;
+    u32 *pData = getIDSys()->pManager->getGroupAddr(data, no + 1);
+    if (pData == 0) {
+        return 0;
+    }
+    if (setWorkFromData(pData)) {
+        resetAnim();
+    }
+    return 1;
+}
 
 int cIDBase::setPackedMessData(eIdData data, eIdNo no) {
-    u32 *pData = IDSys->pManager->getGroupAddr(data, no + 1);
+    u32 *pData = getIDSys()->pManager->getGroupAddr(data, no + 1);
     if (pData == 0) {
         return 0;
     }
@@ -77,7 +90,7 @@ int cIDBase::setPackedMessData(eIdData data, eIdNo no) {
 int cIDBase::release() {
     int isRelease = 0;
     if (m_pWork) {
-        IDSys->pManager->releaseWork(m_pWork, m_Data, m_No);
+        getIDSys()->pManager->releaseWork(m_pWork, m_Data, m_No);
         m_pParam = 0;
         m_pWork = 0;
         m_pMessData = 0;
@@ -86,13 +99,40 @@ int cIDBase::release() {
     return isRelease;
 }
 
-INCLUDE_ASM(setWorkFromData__7cIDBasePUi);
+int cIDBase::setWorkFromData(u32 *pData) {
+    ID_FILE *pFile = (ID_FILE *)pData;
+    if (pFile->mark != ID_FILE_MARK) {
+        return 0;
+    }
+    cIDParam *pParam = pFile->param;
+    m_WorkNum = 0;
+    if (getIDSys()->pManager == getIDManager()) {
+        for (u32 i = 0; i < pFile->num; i++) {
+            if (!(pFile->param[i].m_Flag & cIDWork::FLAG_COMMON)) {
+                m_WorkNum++;
+            }
+        }
+    } else {
+        m_WorkNum = pFile->num;
+    }
+    if (m_WorkNum != 0) {
+        if (m_pWork == 0) {
+            m_pWork = getIDSys()->pManager->allocWork(m_WorkNum, m_Data, m_No);
+        }
+        if (m_pWork) {
+            initWork(pParam, m_WorkNum);
+            setParent();
+            return 1;
+        }
+    }
+    return 0;
+}
 
 void cIDBase::initWork(cIDParam *pParam, int num) {
     m_pParam = pParam;
     memset(m_pWork, 0, num * sizeof(cIDWork));
     for (int i = 0; i < num; i++) {
-        if (IDSys->pManager == IDManager) {
+        if (getIDSys()->pManager == getIDManager()) {
             while (pParam->m_Flag & cIDWork::FLAG_COMMON) {
                 pParam++;
             }
@@ -390,11 +430,75 @@ void cIDBase::trans() {
     }
 }
 
-INCLUDE_ASM(transSprite__7cIDBaseP14cScrSpriteDrawP7cIDWork);
+static inline u32 *getTex(cIDWork *pWork) {
+    if (pWork->m_pTex) {
+        return pWork->m_pTex;
+    }
+    return getIDSys()->pManager->getTexAddr((eIdData)pWork->m_TexData, pWork->m_TexNo + 1);
+}
 
-INCLUDE_ASM(transNumber__7cIDBaseP14cScrSpriteDrawP7cIDWork);
+void cIDBase::transSprite(cScrSpriteDraw *pDraw, cIDWork *pWork) {
+    u32 *pTex = getTex(pWork);
+    if (m_OtType == ID_OT_TYPE_DEFAULT) {
+        pDraw->m_OtType = pWork->m_OtType;
+    } else {
+        pDraw->m_OtType = m_OtType;
+    }
+    pDraw->m_OtNo = pWork->m_OtNo;
+    pDraw->drawTexRot(pTex, pWork->m_DispX, pWork->m_DispY, pWork->getDispSize().x, pWork->getDispSize().y, pWork->m_DispRot, pWork->m_U0, pWork->m_V0,
+                      pWork->m_U1, pWork->m_V1, pWork->m_DispColor.rgba, pWork->field_0x80, (eSpriteRot)pWork->m_Align);
+}
 
-INCLUDE_ASM(transMessage__7cIDBaseP7cIDWork);
+void cIDBase::transNumber(cScrSpriteDraw *pDraw, cIDWork *pWork) {
+    if (m_OtType == ID_OT_TYPE_DEFAULT) {
+        pDraw->m_OtType = pWork->m_OtType;
+    } else {
+        pDraw->m_OtType = m_OtType;
+    }
+    pDraw->m_OtNo = pWork->m_OtNo;
+    pDraw->drawNumber(pWork->m_Digit, pWork->m_Number, pWork->m_DispX, pWork->m_DispY, pWork->getDispSize().x / pWork->m_Digit,
+                      pWork->getDispSize().y, pWork->m_DispColor.rgba, isFlag(pWork->m_Flag, cIDWork::FLAG_NUMBER_ZERO), pWork->m_Align,
+                      pWork->m_TexNo, pWork->m_TexData, pWork->m_U0);
+}
+
+void cIDBase::transMessage(cIDWork *pWork) {
+    eMessDrawFontPosAttr attr = MESS_DRAW_FONT_RIGHT;
+    setMessageFont(pWork->m_TexNo);
+    switch (pWork->m_Align) {
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+        attr = MESS_DRAW_FONT_LEFT;
+        break;
+    case 0:
+        attr = MESS_DRAW_FONT_CENTER;
+        break;
+    }
+    if (m_OtType == ID_OT_TYPE_DEFAULT) {
+        MessDrawFont.setOt(pWork->m_OtType, ID_OT_NO_DEFAULT);
+    } else {
+        MessDrawFont.setOt(m_OtType, ID_OT_NO_DEFAULT);
+    }
+    MessDrawFont.setZ(pWork->m_OtNo);
+    MessDrawFont.setScale(pWork->m_DispScaleX, pWork->m_DispScaleY);
+    if (Sys.m_Language == cSys::LANGUAGE_JP) {
+        MessDrawFont.setSpace(2.0f, -pWork->m_DispScaleY * 26.0f + 8.0f);
+    } else {
+        MessDrawFont.setSpace(2.0f, -pWork->m_DispScaleY * 26.0f + 8.0f);
+    }
+    MessDrawFont.setDrawPos(pWork->m_DispX, pWork->m_DispY, attr);
+    MessDrawFont.setMessage(pWork->m_MessageNo ? pWork->m_MessageNo : 0x3000);
+    if (flagTest(pWork->m_Flag, cIDWork::NO_MESSAGE_LETTER)) {
+        MessDrawFont.setFlag(4, true);
+    } else {
+        MessDrawFont.setFlag(4, false);
+    }
+    if (pWork->m_MessageNo == 0 && pWork->m_Digit != 0) {
+        MessDrawFont.setDrawCounter(0, (pWork->m_Digit - 1) * 30);
+    }
+    MessDrawFont.draw(0, 0);
+}
 
 void cIDBase::transMessageWindow(cIDWork *pWork) {
     MessScript *mess = getMessage()->searchMessNo(pWork->m_MessageNo ? pWork->m_MessageNo : 0x3000);
@@ -751,6 +855,12 @@ INCLUDE_ASM(restartWorkAnim__7cIDBaseP7cIDWorkUs);
 
 INCLUDE_ASM(func_002ACBE8);
 
-INCLUDE_ASM(setFlag__13cMessDrawFontii);
+void cMessDrawFont::setFlag(int flag, int on) {
+    if (on) {
+        m_Flag |= flag;
+    } else {
+        m_Flag &= ~flag;
+    }
+}
 
 INCLUDE_ASM(func_002ACC50);

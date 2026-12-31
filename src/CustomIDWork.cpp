@@ -6,6 +6,7 @@
 #include "cPlBase.h"
 #include "cSceAtManager.h"
 #include "classCFILTER_TAG.h"
+#include "fpu.h"
 #include "include_asm.h"
 #include "libvu0.h"
 #include "memory.h"
@@ -382,7 +383,45 @@ int LightData_Load(LIGHT_1ROOM_SAVE_DATA *pData); /* 0: the room has no such fil
 
 cWorldLight World_light_work;
 
-INCLUDE_ASM(LightData_Load__FP21LIGHT_1ROOM_SAVE_DATA);
+int LightData_Load(LIGHT_1ROOM_SAVE_DATA *pData) {
+    int i = 0;
+    int isLoaded = 0;
+    char *pFile = (char *)SearchData(Sys.m_pRoomData, "LI3", 0);
+    int pos = 0;
+    char *p = pFile;
+    if (p && strcmp(p, "") == 0) {
+        return 0;
+    }
+    memcpy(pData->m_Mark, p, sizeof(pData->m_Mark));
+    if (memcmp(pData->m_Mark, "LI33", sizeof(pData->m_Mark)) == 0) {
+        pos += sizeof(pData->m_Mark);
+        p = pFile + pos;
+        while (1) {
+            if (i >= LIGHT_1ROOM_SAVE_DATA::LIGHT_NUM) {
+                isLoaded = 1;
+                break;
+            }
+            memcpy(&pData->m_Light[i], p, LIGHT_1ROOM_SAVE_DATA::DATA_SIZE);
+            p += LIGHT_1ROOM_SAVE_DATA::DATA_SIZE;
+            pData->m_pFog[i] = (LIGHT_FOG_TBL *)p;
+            p += sizeof(LIGHT_FOG_TBL);
+            memcpy(&pData->m_Light[i].m_LightNum, p, sizeof(int));
+            p += sizeof(int);
+            if (pData->m_Light[i].m_pLight == 0 && pData->m_Light[i].m_LightNum > 0) {
+                pData->m_Light[i].m_pLight = (LIGHT_DATA_TBL *)_MemoryAlloc(pData->m_Light[i].m_LightNum * sizeof(LIGHT_DATA_TBL), 16, RoomHeap);
+                if (pData->m_Light[i].m_pLight == 0) {
+                    break;
+                }
+            }
+            for (int j = 0; j < pData->m_Light[i].m_LightNum; j++) {
+                memcpy(&pData->m_Light[i].m_pLight[j], p, sizeof(LIGHT_DATA_TBL));
+                p += sizeof(LIGHT_DATA_TBL);
+            }
+            i++;
+        }
+    }
+    return isLoaded;
+}
 
 cWorldLight::cWorldLight() {
     m_Flag = 0;
@@ -507,9 +546,155 @@ void cWorldLight::roomExit() {
     m_pFogArea = 0;
 }
 
-INCLUDE_ASM(isLightObj__Fi);
+/* GUESS: the name; the game only shows the code. min is in the range, max is not */
+inline bool isLightId(int id, int min, int max) {
+    bool isAbove = id >= min;
+    return isAbove && id < max;
+}
 
-INCLUDE_ASM(Move__11cWorldLight);
+/* whether the light areas count for an object of this kind */
+bool isLightObj(int id) {
+    if (isLightId(id, OBJ_ID_PL, OBJ_ID_EM) || isLightId(id, OBJ_ID_EM, OBJ_ID_OM + 1) || isLightId(id, OBJ_ID_OM, OBJ_ID_EF + 1)) {
+        return true;
+    }
+    if (isLightId(id, OBJ_ID_EF, OBJ_ID_EL + 1)) {
+        return true;
+    }
+    return id == OBJ_ID_TEST_SET || id == OBJ_ID_DB;
+}
+
+/* GUESS: the name */
+inline int lesser(const int &a, const int &b) { return a < b ? a : b; }
+
+void cWorldLight::Move() {
+    if (bitCk(Sys.m_StopFlag, 14) || bitCk(Sys.m_StopFlag, 83)) {
+        return;
+    }
+    int i;
+    m_FogAreaNo = 0;
+    if (m_pFogArea) {
+        cPlBase *pPlayer = Getplayer();
+        cVec pos;
+        pos = pPlayer->getWorldTranslation();
+        pos.y += 0.5f;
+        for (i = 0; i < m_pFogArea->m_Num; i++) {
+            if (m_pFogArea->m_Area[i].m_Area.HitCheck(pos) == true) {
+                m_FogAreaNo = m_pFogArea->m_Area[i].m_No;
+                break;
+            }
+        }
+    }
+    if (!(m_Flag & FLAG_CHANGE)) {
+        LIGHT_FOG *pFog = getFog();
+        f32 rate = 0.04f;
+        f32 rateLast = 1.0f - rate;
+        if (pFog == 0) {
+            m_FogNear = m_FogNear * rateLast + m_Near1 * rate;
+            m_FogFar = m_FogFar * rateLast + m_Far1 * rate;
+            m_FogR = m_FogR * rateLast + m_R1 * rate;
+            m_FogG = m_FogG * rateLast + m_G1 * rate;
+            m_FogB = m_FogB * rateLast + m_B1 * rate;
+        } else {
+            m_FogNear = m_FogNear * rateLast + pFog->m_Near * rate;
+            m_FogFar = m_FogFar * rateLast + pFog->m_Far * rate;
+            m_FogR = m_FogR * rateLast + pFog->m_R * rate;
+            m_FogG = m_FogG * rateLast + pFog->m_G * rate;
+            m_FogB = m_FogB * rateLast + pFog->m_B * rate;
+        }
+    }
+    field_0x16134[0] = 0;
+    field_0x16134[1] = field_0x16134[2] = field_0x16134[3] = 0xFF;
+    cVec pos;
+    for (cObjBase **p = objbaseArray.begin(); p != objbaseArray.end(); p++) {
+        if (!isLightObj((*p)->m_Id)) {
+            continue;
+        }
+        if ((*p)->m_ModelFlag & cObj::MODEL_RELEASED) {
+            continue;
+        }
+        if ((*p)->m_ModelFlag & cObj::MODEL_SUSPEND) {
+            continue;
+        }
+        (*p)->m_ModelFlag |= cModel::MODEL_200000;
+        if ((*p)->m_ModelFlag & 0x80000) {
+            continue;
+        }
+        if (!g_SceAt.isDisp((*p)->field_0x2fd)) {
+            continue;
+        }
+        pos = (*p)->getWorldTranslation();
+        pos.y += 0.5f;
+        (*p)->m_LightAreaNo = 0;
+        if (m_pObjArea) {
+            if (isIdInRange((*p)->m_Id, OBJ_ID_EF, OBJ_ID_EL)) {
+                continue;
+            }
+            if ((*p)->field_0x4a8 & 0x10000000) {
+                continue;
+            }
+            for (i = m_pObjArea->m_Num - 1; i >= 0; i--) {
+                if (m_pObjArea->m_Area[i].m_Area.HitCheck(pos)) {
+                    (*p)->m_LightAreaNo = m_pObjArea->m_Area[i].m_No;
+                }
+            }
+        } else {
+            (*p)->m_LightAreaNo = 0;
+        }
+    }
+    Set_bg_mode(BG_MODE_COLOR, m_BgR, m_BgG, m_BgB);
+    cWorldLight *pWork = &World_light_work;
+    for (i = 0; i < LIGHT_NUM; i++) {
+        if (pWork->m_LightTbl[i].m_Time) {
+            pWork->m_LightTbl[i].m_Time--;
+            if (pWork->m_LightTbl[i].m_Time == 0) {
+                pWork->m_LightTbl[i] = pWork->m_LightTbl[pWork->m_LightNum - 1];
+                pWork->m_LightTbl[pWork->m_LightNum - 1].m_Type = LIGHT_DATA_TBL::TYPE_NONE;
+                pWork->m_LightNum--;
+            }
+        }
+    }
+    field_0x16144[0] = field_0x16134[1];
+    field_0x16144[1] = field_0x16134[2];
+    field_0x16144[2] = field_0x16134[3];
+    if (m_Flag & FLAG_CHANGE) {
+        if (m_ChangeTime) {
+            m_ChangeRate = (f32)m_ChangeCount / m_ChangeTime;
+            m_ChangeCount++;
+        }
+        changeColor(m_NextNo, m_ChangeRate);
+        if (m_ChangeRate >= 1.0f) {
+            m_ChangeRate = 1.0f;
+            Light_curent_set(m_NextNo);
+            cFilter_tag.setRoomFilter(m_NextNo);
+            m_Flag &= ~FLAG_CHANGE;
+        }
+    }
+    int num = lesser(getLightNum(), ANIM_NUM);
+    for (int i = 0; i < num; i++) {
+        LIGHT_DATA_TBL *pLight = getLight(i);
+        LIGHT_ANIM *pAnim = getAnim(i);
+        if (isFlag(pLight->m_Flag, LIGHT_DATA_TBL::FLAG_ANIM)) {
+            switch (pLight->m_AnimType) {
+            case LIGHT_DATA_TBL::ANIM_FLICKER:
+                pAnim->m_Ang += (pAnim->m_AngTo - pAnim->m_Ang) * 0.05f;
+                pAnim->field_0x0c += (pAnim->field_0x08 - pAnim->field_0x0c) * 0.05f;
+                pAnim->m_Time--;
+                if (pAnim->m_Time == 0) {
+                    pAnim->m_AngTo = F16toF32(pLight->field_0x5c) + fRand1_1() * F16toF32(pLight->field_0x62);
+                    pAnim->field_0x08 = (pLight->field_0x5e + fRand1_1() * pLight->field_0x61) / 100.0f;
+                    pAnim->m_Time = 20;
+                }
+                break;
+            case LIGHT_DATA_TBL::ANIM_STEADY:
+            default:
+                pAnim->m_Ang = F16toF32(pLight->field_0x5c);
+                pAnim->field_0x0c = pLight->field_0x5e / 100.0f;
+                break;
+            }
+            pAnim->m_Turn += (int)((DEG_TO_RAD(pAnim->m_Ang) - PI + PI) / (2.0f * PI) * 256.0f);
+        }
+    }
+}
 
 INCLUDE_ASM(func_002D7E50);
 
@@ -520,9 +705,33 @@ void cWorldLight::setLightColor(cMatrix &light, cMatrix &color, const cVec &pos,
     color.m[3] = v;
 }
 
-INCLUDE_ASM(getFogColor__11cWorldLightP4cVecPUlf);
+/* a number below zero gives 0 */
+static inline u32 toColor(f32 x) {
+    return x < 0.0f ? 0 : ftoi(x);
+}
 
-INCLUDE_ASM(getFogRate__11cWorldLightP4cVecPUl);
+void cWorldLight::getFogColor(cVec *pFog, u64 *pColor, f32 depth) {
+    *pColor = (u64)toColor(m_FogR) | (u64)toColor(m_FogG) << 8 | (u64)toColor(m_FogB) << 16;
+    f32 fog;
+    if (depth > 0.0f) {
+        fog = (m_FogNear / (m_FogFar - m_FogNear) + 1.0f - depth / (m_FogFar - m_FogNear)) * 255.0f;
+    } else {
+        fog = 255.0f;
+    }
+    if (fog < 0.0f) {
+        fog = 0.0f;
+    }
+    if (fog > 255.0f) {
+        fog = 255.0f;
+    }
+    pFog[1].w = fog;
+}
+
+void cWorldLight::getFogRate(cVec *pFog, u64 *pColor) {
+    *pColor = (u64)toColor(m_FogR) | (u64)toColor(m_FogG) << 8 | (u64)toColor(m_FogB) << 16;
+    pFog[0].w = (m_FogNear / (m_FogFar - m_FogNear) + 1.0f) * 255.0f;
+    pFog[1].w = -255.0f / (m_FogFar - m_FogNear);
+}
 
 void cWorldLight::saveCurrent(ROOM_LIGHT_DATA *pRoom, cWorldLight *pWork) {
     pRoom->m_ScrColor = pWork->m_ScrColor;
@@ -551,11 +760,144 @@ void cWorldLight::saveCurrent(ROOM_LIGHT_DATA *pRoom, cWorldLight *pWork) {
     }
 }
 
-INCLUDE_ASM(Light_curent_set__11cWorldLightUi);
+ROOM_LIGHT_DATA *cWorldLight::Light_curent_set(u32 no) {
+    cWorldLight *pWork = &World_light_work;
+    ROOM_LIGHT_DATA *pRoom = &World_light_work.m_RoomData.m_Light[no];
+    if (pRoom == 0) {
+        return 0;
+    }
+    m_CurrentNo = no;
+    pWork->m_ScrColor = pRoom->m_ScrColor;
+    pWork->m_ObjColor = pRoom->m_ObjColor;
+    copyColor(&pWork->m_BgR, &pRoom->m_BgR);
+    copyColor(&pWork->m_R1, &pRoom->m_R1);
+    copyColor(&pWork->m_R2, &pRoom->m_R2);
+    copyColor(&pWork->m_R3, &pRoom->m_R3);
+    pWork->m_Near1 = pRoom->m_Near1;
+    pWork->m_Far1 = pRoom->m_Far1;
+    pWork->m_Near2 = pRoom->m_Near2;
+    pWork->m_Far2 = pRoom->m_Far2;
+    pWork->m_Near3 = pRoom->m_Near3;
+    pWork->m_Far3 = pRoom->m_Far3;
+    copyColor(&pWork->m_R4, &pRoom->m_R4);
+    pWork->m_Near4 = pRoom->m_Near4;
+    pWork->m_Far4 = pRoom->m_Far4;
+    copyColor(&pWork->m_R5, &pRoom->m_R5);
+    pWork->m_Near5 = pRoom->m_Near5;
+    pWork->m_Far5 = pRoom->m_Far5;
+    if (pRoom->m_pLight == 0) {
+        return pRoom;
+    }
+    int num = 0;
+    LIGHT_DATA_TBL light;
+    for (int i = 0; i < pWork->m_LightNum; i++) {
+        if (pWork->m_LightTbl[i].m_Type != LIGHT_DATA_TBL::TYPE_NONE && pWork->m_LightTbl[i].m_DelCode != 0) {
+            memcpy(&light, &pWork->m_LightTbl[i], sizeof(light));
+            pWork->m_LightTbl[i].setType(LIGHT_DATA_TBL::TYPE_NONE);
+            memcpy(&pWork->m_LightTbl[num], &light, sizeof(light));
+            num++;
+        }
+    }
+    pWork->m_LightNum = num;
+    for (int i = 0; i < pRoom->m_LightNum; i++) {
+        if (pRoom->m_pLight[i].m_Type == LIGHT_DATA_TBL::TYPE_NONE) {
+            continue;
+        }
+        if (pRoom->m_pLight[i].field_0x4c[1]) {
+            memcpy(&pWork->m_LightTbl[pWork->m_LightNum], &pRoom->m_pLight[i], sizeof(LIGHT_DATA_TBL));
+            if (bitGet(&pWork->m_LightTbl[pWork->m_LightNum].m_Flag, LIGHT_DATA_TBL::BIT_OFFSET)) {
+                pWork->m_LightTbl[pWork->m_LightNum].m_Pos.w = 1.0f;
+                if ((u32)pWork->m_LightTbl[pWork->m_LightNum].field_0x4c[0] > Getplayer()->getPartsNum()) {
+                    pWork->m_LightTbl[pWork->m_LightNum].m_pObj = Getplayer()->getParts(0);
+                } else {
+                    pWork->m_LightTbl[pWork->m_LightNum].m_pObj = Getplayer()->getParts(pWork->m_LightTbl[pWork->m_LightNum].field_0x4c[0]);
+                }
+            }
+        } else {
+            memcpy(&pWork->m_LightTbl[pWork->m_LightNum], &pRoom->m_pLight[i], sizeof(LIGHT_DATA_TBL));
+        }
+        pWork->m_LightNum++;
+    }
+    return pRoom;
+}
 
-INCLUDE_ASM(Light_curent_set2__11cWorldLightUi);
+ROOM_LIGHT_DATA *cWorldLight::Light_curent_set2(u32 no) {
+    ROOM_LIGHT_DATA *pRoom = &World_light_work.m_RoomData.m_Light[no];
+    cWorldLight *pWork = &World_light_work;
+    if (pRoom->m_pLight == 0) {
+        return 0;
+    }
+    int num = 0;
+    LIGHT_DATA_TBL light;
+    for (int i = 0; i < pWork->m_LightNum; i++) {
+        if (pWork->m_LightTbl[i].m_Type != LIGHT_DATA_TBL::TYPE_NONE && pWork->m_LightTbl[i].m_DelCode != 0) {
+            memcpy(&light, &pWork->m_LightTbl[i], sizeof(light));
+            pWork->m_LightTbl[i].setType(LIGHT_DATA_TBL::TYPE_NONE);
+            memcpy(&pWork->m_LightTbl[num], &light, sizeof(light));
+            num++;
+        }
+    }
+    if (bitCk(Sys.m_Flag5e4, 29)) {
+        return 0;
+    }
+    pWork->m_LightNum = num;
+    for (int i = 0; i < pRoom->m_LightNum; i++) {
+        if (pRoom->m_pLight[i].m_Type == LIGHT_DATA_TBL::TYPE_NONE) {
+            continue;
+        }
+        if (pRoom->m_pLight[i].field_0x4c[1]) {
+            memcpy(&pWork->m_LightTbl[pWork->m_LightNum], &pRoom->m_pLight[i], sizeof(LIGHT_DATA_TBL));
+        } else {
+            memcpy(&pWork->m_LightTbl[pWork->m_LightNum], &pRoom->m_pLight[i], sizeof(LIGHT_DATA_TBL));
+        }
+        pWork->m_LightNum++;
+    }
+    return pRoom;
+}
 
-INCLUDE_ASM(setCurrentColor__11cWorldLightUi);
+ROOM_LIGHT_DATA *cWorldLight::setCurrentColor(u32 no) {
+    cWorldLight *pWork = &World_light_work;
+    ROOM_LIGHT_DATA *pRoom = &World_light_work.m_RoomData.m_Light[no];
+    if (pRoom == 0) {
+        return 0;
+    }
+    m_CurrentNo = no;
+    pWork->m_ScrColor = pRoom->m_ScrColor;
+    pWork->m_ObjColor = pRoom->m_ObjColor;
+    copyColor(&pWork->m_BgR, &pRoom->m_BgR);
+    copyColor(&pWork->m_R1, &pRoom->m_R1);
+    copyColor(&pWork->m_R2, &pRoom->m_R2);
+    copyColor(&pWork->m_R3, &pRoom->m_R3);
+    pWork->m_Near1 = pRoom->m_Near1;
+    pWork->m_Far1 = pRoom->m_Far1;
+    pWork->m_Near2 = pRoom->m_Near2;
+    pWork->m_Far2 = pRoom->m_Far2;
+    pWork->m_Near3 = pRoom->m_Near3;
+    pWork->m_Far3 = pRoom->m_Far3;
+    copyColor(&pWork->m_R4, &pRoom->m_R4);
+    pWork->m_Near4 = pRoom->m_Near4;
+    pWork->m_Far4 = pRoom->m_Far4;
+    copyColor(&pWork->m_R5, &pRoom->m_R5);
+    pWork->m_Near5 = pRoom->m_Near5;
+    pWork->m_Far5 = pRoom->m_Far5;
+    if (pRoom->m_pLight == 0) {
+        return pRoom;
+    }
+    int num = 0;
+    LIGHT_DATA_TBL light;
+    for (int i = 0; i < pWork->m_LightNum; i++) {
+        if (pWork->m_LightTbl[i].m_Type != LIGHT_DATA_TBL::TYPE_NONE && pWork->m_LightTbl[i].m_DelCode != 0) {
+            memcpy(&light, &pWork->m_LightTbl[i], sizeof(light));
+            pWork->m_LightTbl[i].setType(LIGHT_DATA_TBL::TYPE_NONE);
+            memcpy(&pWork->m_LightTbl[num], &light, sizeof(light));
+            num++;
+        }
+    }
+    if (bitCk(Sys.m_Flag5e4, 29)) {
+        return 0;
+    }
+    return pRoom;
+}
 
 void cWorldLight::changeColor(u32 no, f32 rate) {
     ROOM_LIGHT_DATA *pRoom = &World_light_work.m_RoomData.m_Light[no];
@@ -683,7 +1025,23 @@ void cWorldLight::Del_LightData(u16 delCode, u32 obj) {
     }
 }
 
-INCLUDE_ASM(getAreaRate__11cWorldLighti);
+f32 cWorldLight::getAreaRate(int no) {
+    if (m_pObjArea == 0 || no == 0) {
+        return 1.0f;
+    }
+    union {
+        f32 f;
+        u32 u;
+    } rate; /* GUESS: the type; the game holds the rate like a whole number */
+    rate.f = 1.0f;
+    for (u32 i = 0; i < m_pObjArea->m_Num; i++) {
+        if (m_pObjArea->m_Area[i].m_No == no) {
+            rate.f = m_pObjArea->m_Area[i].m_Rate;
+            break;
+        }
+    }
+    return rate.f;
+}
 
 u16 cWorldLight::getFreeDelCode() {
     u16 code = 0xFFFF;
@@ -772,4 +1130,54 @@ void cWorldLight::resetSubScrLight() {
     *(LIGHT_WORK *)this = m_Save;
 }
 
-INCLUDE_ASM(Init_SatanLight__11cWorldLightP4cObj);
+void cWorldLight::Init_SatanLight(cObj *pObj) {
+    LIGHT_DATA_TBL light;
+
+    light.m_pObj = pObj;
+    light.m_Time = 0;
+    light.m_Type = 1;
+    light.m_DelCode = 1;
+    light.m_Pos.set(-2.389968f, 1.700025f, 0.09998f, 1.0f);
+    light.m_Color.set(0.08f, 0.07f, 0.08f, 1.0f);
+    light.field_0x40 = 0.0f;
+    light.field_0x44 = 0.8f;
+    light.field_0x48 = 0.0f;
+    light.field_0x4c[0] = 0;
+    light.field_0x4c[1] = 1;
+    light.m_Flag = LIGHT_DATA_TBL::FLAG_OFFSET | LIGHT_DATA_TBL::FLAG_CAMERA | LIGHT_DATA_TBL::FLAG_PARTS;
+    Set_LightData(&light);
+
+    light.m_pObj = pObj;
+    light.m_Time = 0;
+    light.m_Type = 1;
+    light.m_DelCode = 2;
+    light.m_Pos.set(-1.000152f, -12.299838f, -12.899819f, 1.0f);
+    light.m_Color.set(0.6f, 0.02f, 0.02f, 1.0f);
+    light.field_0x40 = 0.0f;
+    light.field_0x44 = 0.1f;
+    light.field_0x48 = 0.0f;
+    light.field_0x4c[0] = 0;
+    light.field_0x4c[1] = 1;
+    light.m_Flag = LIGHT_DATA_TBL::FLAG_OFFSET | LIGHT_DATA_TBL::FLAG_PARTS;
+    light.m_AnimType = LIGHT_DATA_TBL::ANIM_FLICKER;
+    light.field_0x5e = 30;
+    light.field_0x5c = 0x5100; /* 40.0f */
+    light.field_0x61 = 50;
+    light.field_0x62 = 0x3667; /* 0.4f */
+    light.m_Flag |= LIGHT_DATA_TBL::FLAG_ANIM;
+    Set_LightData(&light);
+
+    light.m_pObj = pObj;
+    light.m_Time = 0;
+    light.m_Type = 1;
+    light.m_DelCode = 2;
+    light.m_Pos.set(-21.199732f, -5.809957f, -6.899814f, 1.0f);
+    light.m_Color.set(0.0f, 0.53f, 0.0f, 1.0f);
+    light.field_0x40 = 0.0f;
+    light.field_0x44 = 0.1f;
+    light.field_0x48 = 0.0f;
+    light.field_0x4c[0] = 0;
+    light.field_0x4c[1] = 1;
+    light.m_Flag = LIGHT_DATA_TBL::FLAG_OFFSET | LIGHT_DATA_TBL::FLAG_PARTS;
+    Set_LightData(&light);
+}

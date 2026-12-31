@@ -14,6 +14,7 @@ inline void bitOn(u32 &flag, int no) { flag |= 1 << no; }
 inline void bitOff(u32 &flag, int no) { flag &= ~(1 << no); }
 /* the same for flags that fill several words */
 inline bool bitCk(const u32 *flag, int no) { return (flag[no >> 5] & (1 << (no & 31))) != 0; }
+inline u32 bitGet(const u32 *flag, int no) { return flag[no >> 5] & (1 << (no & 31)); } /* the bit where it stands, not 0 or 1 */
 inline bool flagTest(const u32 *flag, int no) { return ((u64)flag[no >> 5] >> (no & 31)) & 1; }
 
 /* The same for a row of words, counted from the highest bit of the first word. */

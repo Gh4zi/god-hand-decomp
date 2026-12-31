@@ -558,7 +558,25 @@ def code_of(e, f, read, module):
         import mkrel                                    # the assembler may have put a %hi in front of a %lo of another function
         key = {o: module.reloc(f.at + o)[1:] for o, _ in rel}
         rel = [[o, s << 8 | ty] for o, ty, s in mkrel.first_free_lo(sorted((o, i & 255, i >> 8) for o, i in rel), key)]
-    return bytes(body), rel
+    return bytes(body), rel if module else own_lo(e, body, rel)
+
+
+def own_lo(e, body, rel):
+    """rel, but a %hi that the assembler put in front of a %lo with another base register stands in front of its own: the first one
+    behind it in the code with the same symbol and the register that its lui writes. The linker takes the next %lo of the symbol for a %hi,
+    which is the wrong one when two addresses in the same variable are made side by side."""
+    rel, name = list(rel), lambda r: e.sym_name(e.syms[r[1] >> 8])
+    base = lambda r: word(body, r[0]) >> 21 & 31                # noqa: E731
+    for h in [r for r in rel if r[1] & 255 == HI16]:
+        reg, i = word(body, h[0]) >> 16 & 31, rel.index(h)
+        now = next((r for r in rel[i + 1:] if r[1] & 255 == LO16), None)
+        if now is None or base(now) == reg or not name(h):
+            continue
+        own = min((r for r in rel if r[1] & 255 == LO16 and r[0] > h[0] and base(r) == reg and name(r) == name(h)), default=None)
+        if own and not any(word(body, r[0]) >> 16 & 31 == reg for r in rel if r[1] & 255 == HI16 and h[0] < r[0] < own[0]):
+            rel.remove(h)
+            rel.insert(rel.index(own), h)
+    return rel
 
 
 def check_data(e, unit, bytes_of):

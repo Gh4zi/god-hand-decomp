@@ -121,6 +121,7 @@ struct ID_SYS {
 
 extern ID_SYS *IDSys;
 extern cIDManager *IDManager;
+inline ID_SYS *&getIDSys() { return IDSys; }
 inline cIDManager *&getIDManager() { return IDManager; }
 
 #endif

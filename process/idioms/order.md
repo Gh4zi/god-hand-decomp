@@ -80,6 +80,7 @@ instruction (the longest chain behind it), then its place in the source. `cc.py`
   (`getStencilCockpitAddr()` of `gp.h`): the load then waits for the store. Solved four `trans` at once; look at every parked call of `Gp_draw_polyFT4`.
 - `lui %hi(Sys+0x58c); addiu; addiu -0x58C` = a flag in front of it was asked for and the answer never read (`DogRace::moveBet`).
 - A sum or a conversion of an argument stands in front of `frand(..)`, ours behind it -> the operands of the comparison are the other way round: `wait * 2 >= frand(0.0f, 100.0f)`.
+- The arguments of a call are loaded in another order though all registers are right -> whole numbers and `f32` have registers of their own, so the code does not show how the parameters are mixed: move the whole numbers behind the floats in our own declaration (`drawTexRot`, `drawNumber` of `cScrSpriteDraw`).
 - A load through a parameter stands behind a store to the stack, ours in front -> the parameter goes to an inline function by reference: `cModelData(const MODEL_DATA *const &data)` (`cModel::createParts`).
 - `daddu a0,fp` / `addiu a0,sp` exchanged at many calls -> the call written out in place of an inline function with references (`ChkLine` in `cGameObj::searchRoute`).
 - A float parameter that is passed on is moved at each call (`mov.s f13,f12` in front of the conversion into f12), ours moves it once at the top -> the callee has its float parameters

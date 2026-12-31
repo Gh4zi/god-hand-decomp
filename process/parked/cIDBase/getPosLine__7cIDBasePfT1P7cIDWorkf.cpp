@@ -1,5 +1,5 @@
 /* 97.5%. Only i * 8 ($v1, ours $a0) and m_pPos ($a0, ours $v1) are exchanged.
-   Excluded: pointer + number, an extra pointer, a second pointer, the lengths as locals. Next: the same cause as getPosCurve. */
+   Excluded: pointer + number, an extra pointer, a second pointer, the lengths as locals. Also excluded: the element written out, an inline function for it. Next: the same cause as getPosCurve. */
 int cIDBase::getPosLine(f32 *pX, f32 *pY, cIDWork *pWork, f32 rate) {
     f32 length[cIDParam::POS_KEY_NUM * 2];
 

@@ -30,11 +30,11 @@ public:
     void drawInit();
     /* GUESS: the names of the next five */
     void drawSprite(int no, unsigned int color, eSpriteRot rotType, f32 x, f32 y, f32 ang, f32 rate);
-    void drawTexRot(unsigned int *pTex, unsigned int color, eSpriteRot rotType, f32 x, f32 y, f32 w, f32 h, f32 ang, f32 u0, f32 v0, f32 u1, f32 v1, f32 rate);
+    void drawTexRot(unsigned int *pTex, f32 x, f32 y, f32 w, f32 h, f32 ang, f32 u0, f32 v0, f32 u1, f32 v1, unsigned int color, f32 rate, eSpriteRot rotType);
     void drawTexCenter(unsigned int *pTex, f32 x, f32 y, f32 w, f32 h, f32 u0, f32 v0, f32 u1, f32 v1, unsigned int color);
     /* one character of the texture of the digits */
     void drawDigit(int no, f32 x, f32 y, f32 w, f32 h, unsigned int color, s16 texNo, u16 data);
-    void drawNumber(unsigned int digitNum, int num, f32 x, f32 y, f32 w, f32 h, f32 space, unsigned int color, int isZero, int posType, s16 texNo, u16 data);
+    void drawNumber(unsigned int digitNum, int num, f32 x, f32 y, f32 w, f32 h, unsigned int color, int isZero, int posType, s16 texNo, u16 data, f32 space);
     void clearZ(eOtType type, unsigned int no); /* GUESS: the name; what is drawn later lies in front of everything */
     void drawTex(unsigned int tex, f32 x, f32 y, f32 w, f32 h, f32 u0, f32 v0, f32 u1, f32 v1, unsigned int color);
     void drawPolyF(f32 x, f32 y, f32 w, f32 h, unsigned int color);

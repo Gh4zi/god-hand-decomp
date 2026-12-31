@@ -238,7 +238,7 @@ void cScrSpriteDraw::drawTex(u32 tex, f32 x, f32 y, f32 w, f32 h, f32 u0, f32 v0
     }
 }
 
-void cScrSpriteDraw::drawTexRot(u32 *pTex, u32 color, eSpriteRot rotType, f32 x, f32 y, f32 w, f32 h, f32 ang, f32 u0, f32 v0, f32 u1, f32 v1, f32 rate) {
+void cScrSpriteDraw::drawTexRot(u32 *pTex, f32 x, f32 y, f32 w, f32 h, f32 ang, f32 u0, f32 v0, f32 u1, f32 v1, u32 color, f32 rate, eSpriteRot rotType) {
     f32 pos[4][4];
     if (!pTex) {
         return;
@@ -586,7 +586,7 @@ void cScrSpriteDraw::drawDigit(int no, f32 x, f32 y, f32 w, f32 h, u32 color, s1
     }
 }
 
-void cScrSpriteDraw::drawNumber(u32 digitNum, int num, f32 x, f32 y, f32 w, f32 h, f32 space, u32 color, int isZero, int posType, s16 texNo, u16 data) {
+void cScrSpriteDraw::drawNumber(u32 digitNum, int num, f32 x, f32 y, f32 w, f32 h, u32 color, int isZero, int posType, s16 texNo, u16 data, f32 space) {
     u32 maxLen = digitNum ? (digitNum >= 10 ? 9 : digitNum) : 1;
     int max = 1;
     for (u32 i = 0; i < maxLen; i++) {

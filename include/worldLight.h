@@ -33,7 +33,7 @@ struct LIGHT_DATA_TBL {
         ANIM_FLICKER = 1
     };
 
-    enum { BIT_EVENT = 19 }; /* the number of FLAG_EVENT */
+    enum { BIT_EVENT = 19, BIT_OFFSET = 26 }; /* the numbers of FLAG_EVENT and FLAG_OFFSET */
 
     enum {
         TYPE_DIR = 0,    /* field_0x20 is the direction, but the distance counts */
@@ -42,6 +42,8 @@ struct LIGHT_DATA_TBL {
         TYPE_OFF = 3,    /* GUESS: it is there and does not shine */
         TYPE_NONE = 0xFF
     };
+
+    void setType(const int &type) { m_Type = type; } /* GUESS: the name, and where it is used */
 
     u16 m_Type;         /* 0x00 ? */
     u16 m_DelCode;      /* 0x02 with m_pObj for cWorldLight::Del_LightData, never 0 */
