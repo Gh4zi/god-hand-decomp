@@ -8,6 +8,12 @@ class cWorldTime {
 public:
     void gameInit();
     void roomInit(); /* does nothing */
+    void roomInitBegin(); /* before and after the init function of the room; do nothing. GUESS: the names of the two */
+    void roomInitEnd();
+    void move(); /* one more frame, when the player plays. GUESS: the names of this one and the next three */
+    void moveGlobalTime();
+    void moveStageTime();
+    void getHMS(u32 time, u32 *hour, u32 *minute, u32 *second);
     void setGlobalTime(u32 time);
     void setStageTime(u32 time);
     void getGlobalHMS(u32 *hour, u32 *minute, u32 *second); /* each may be 0 */

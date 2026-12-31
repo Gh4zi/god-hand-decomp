@@ -56,7 +56,7 @@ void cScenario::startSoftEvent(eSoftEventType type) {
             HideModelMgr::g_Singleton.ClearHiddenModelList();
             g_EmManage.setSuspend(true);
             setOmSuspend(true);
-            func_002FA470(true);
+            SuspendEffObj(true);
             Getplayer()->setSuspend(true);
             bitOn(Sys.m_Flag5e4[0], 24);
             break;
@@ -112,12 +112,12 @@ void cScenario::endSoftEvent() {
     case SOFT_EVENT_1:
     case SOFT_EVENT_3:
         bitOff(Sys.m_StopFlag2, 25);
-        func_002FA470(false);
+        SuspendEffObj(false);
         resetCam();
         break;
     case SOFT_EVENT_2:
         bitOff(Sys.m_StopFlag2, 25);
-        func_002FA470(false);
+        SuspendEffObj(false);
         break;
     case SOFT_EVENT_PLAY:
         bitOff(Sys.m_Flag5e4[0], 19);

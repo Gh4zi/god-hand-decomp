@@ -2,6 +2,7 @@
 #ifndef CSE_H
 #define CSE_H
 
+#include "string.h"
 #include "types.h"
 #include "cObj.h"
 
@@ -78,6 +79,9 @@ public:
     int GetTbl(s16 blk, s16 no, SDE_ISS_TBL *pTbl); /* -1: there is none */
     int GetTblVol(SDE_ISS_TBL *pTbl);
     int GetVol();
+    /* GUESS: the names of these two */
+    void setPos(const f32 *pos) { memcpy(m_Pos, pos, sizeof(m_Pos)); }
+    void setDist(f32 dist) { m_Dist = (s16)dist; }
     static int isNotPlay(u8 flag) { return !(flag & FLAG_PLAY); }
 
     cSe *m_pPrev;          /* 0x00 */

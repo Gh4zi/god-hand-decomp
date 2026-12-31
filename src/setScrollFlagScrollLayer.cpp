@@ -129,7 +129,7 @@ void Add_nullspeedDir(cObjBase *obj, f32 angY) {
     sceVu0ApplyMatrix(*obj->m_pPos, mtx, obj->field_0x330);
 }
 
-bool hitCkCylinder(const cVec *from, const cVec *to, const cVec *pos, f32 *pDist, cVec *pHit, f32 radius, f32 posRadius) {
+bool hitCkCylinder(const cVec *from, const cVec *to, const cVec *pos, f32 radius, f32 posRadius, f32 *pDist, cVec *pHit) {
     cVec v = *to - *from;
     f32 xz = fpuSqrt(v.x * v.x + v.z * v.z);
     f32 length = fpuSqrt(v.x * v.x + v.y * v.y + v.z * v.z);
@@ -163,7 +163,7 @@ bool hitCkCylinder(const cVec *from, const cVec *to, const cVec *pos, f32 *pDist
     return false;
 }
 
-bool hitCkBox(const cVec *from, const cVec *to, const cVec *pos, f32 *pDist, cVec *pHit, f32 width, f32 height, f32 posRadius) {
+bool hitCkBox(const cVec *from, const cVec *to, const cVec *pos, f32 width, f32 height, f32 posRadius, f32 *pDist, cVec *pHit) {
     cVec v = *to - *from;
     f32 xz = fpuSqrt(v.x * v.x + v.z * v.z);
     f32 length = fpuSqrt(v.x * v.x + v.y * v.y + v.z * v.z);
@@ -189,7 +189,7 @@ bool hitCkBox(const cVec *from, const cVec *to, const cVec *pos, f32 *pDist, cVe
     return false;
 }
 
-int hitCkSphere(const cVec *center, const cVec *pos, f32 *pDist, cVec *pHit, f32 radius, f32 posRadius) {
+int hitCkSphere(const cVec *center, const cVec *pos, f32 radius, f32 posRadius, f32 *pDist, cVec *pHit) {
     cVec v = *center - *pos;
     f32 dist = fpuSqrt(v.x * v.x + v.y * v.y + v.z * v.z);
     if (dist < radius + posRadius) {
@@ -204,7 +204,7 @@ int hitCkSphere(const cVec *center, const cVec *pos, f32 *pDist, cVec *pHit, f32
     return 0;
 }
 
-int hitCkCylinderY(const cVec *center, const cVec *pos, f32 *pDist, cVec *pHit, f32 radius, f32 height, f32 posRadius) {
+int hitCkCylinderY(const cVec *center, const cVec *pos, f32 radius, f32 height, f32 posRadius, f32 *pDist, cVec *pHit) {
     cVec v = *center - *pos;
     f32 range = height + posRadius;
     if (v.y < -range || v.y > range) {

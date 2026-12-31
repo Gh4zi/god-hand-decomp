@@ -10,19 +10,7 @@
 #include "motion.h"
 #include "motion_math.h"
 #include "range.h"
-
-/* the effects that a motion starts by itself, behind the head of its file */
-struct SEQ_EFFECT {
-    int m_No;          /* 0x0: -1 = none */
-    u8 field_0x4[0x6]; /* 0x4 */
-    u8 m_Flag;         /* 0xA: 2: ends in another way */
-    u8 field_0xb;      /* 0xB */
-};
-struct SEQ_DATA_HEADER_1 {
-    u8 field_0x00[0x14]; /* 0x00 */
-    u16 m_EffectOfs;     /* 0x14: from the start of the file */
-    u16 m_EffectNum;     /* 0x16 */
-};
+#include "seqData.h"
 
 /* The point and the line of the net of ways that are nearest to pos; 0: none. check: nothing of the scenery stands between. GUESS: the names */
 PATH_POINT *searchNearPoint(const cVec &pos, int check);

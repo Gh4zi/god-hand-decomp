@@ -11,7 +11,6 @@ class cScrArray : public cObjPtrArrayWrapper {
 public:
     cScrArray();
     void move();
-    void turnToCamera(); /* GUESS: the name; objScroll::turnToCamera of all pieces */
     cObj *SearchScroll(unsigned long name); /* eight characters in one number; 0 = none */
     cObj *SearchScroll(const char *name) { return SearchScroll(nameToU64(name)); }
 

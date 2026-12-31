@@ -17,7 +17,9 @@
 #include "cSaveManager.h"
 #include "cSceAtManager.h"
 #include "cSnd.h"
+#include "cWorldTime.h"
 #include "classFADE.h"
+#include "effEvent.h"
 #include "include_asm.h"
 #include "objId.h"
 #include "pad.h"
@@ -26,12 +28,6 @@
 #include "stdio.h"
 #include "string.h"
 
-struct cWorldTime;
-extern cWorldTime WorldTime;
-
-extern "C" void func_002D9BD0(cWorldTime *);
-extern "C" void func_002D9BD8(cWorldTime *);
-extern "C" void func_002FA470(bool); /* stops the effects or lets them go on */
 extern "C" void func_00306140();
 
 enum {
@@ -99,11 +95,11 @@ void cScenario::roomInit() {
     bitOff(m_Task.m_StopFlag, STOP_SOFT_EVENT);
     bitOff(m_Task.m_StopFlag, STOP_PLAYER_DEAD);
     if (!bitCk(Sys.m_Flag58c, 32)) {
-        func_002D9BD0(&WorldTime);
+        WorldTime.roomInitBegin();
         if (m_pRoom->pInitFunc) {
             m_pRoom->pInitFunc();
         }
-        func_002D9BD8(&WorldTime);
+        WorldTime.roomInitEnd();
     }
 }
 

@@ -1,0 +1,4 @@
+image,addr,name,from
+main,0x752cf8,ObjTime,ours
+main,0x752cfc,CollisionTime,ours
+main,0x752d44,MoveTime,ours

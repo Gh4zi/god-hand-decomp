@@ -54,7 +54,7 @@ cObj *cScrArray::SearchScroll(unsigned long name) {
     return NULL;
 }
 
-void cScrArray::turnToCamera() {
+void cObjPtrArrayWrapper::turnToCamera() {
     if (Sys.m_StopFlag[0] & 0x8000000) {
         return;
     }

@@ -113,3 +113,5 @@
 - `li v0,1` stands inside an arm: `return 1;` in the arm; arms that go to a common `b end; li v0,1`: `break;` and one `return 1;` behind.
 - A `switch` over 1, 2, 3 to 5 has a jump table in the game, ours compares -> two of the equal numbers have their own body (`case 3: case 4: x = 5; break; case 5: x = 5; break;`). A table that begins lower or ends higher than ours: these numbers stand as `case` at the `default`.
 - A label is aligned to 8 (a `nop` in front of it) behind the one statement of an `if` (`bc1tl L; mov.s; nop; L:`) -> a loop note: `while (x > max) x = max;` in place of `if`.
+- `sltiu t,x == 2; movz t,2; movz t,3` -> `t = 0;` and one plain `if (x == ..) t = ..;` after the other, no `else`, no `? :`. A `switch` over it that has the entry 0 in its table: `case 0: break;` is there.
+- `slti 0x200; slti 0x300` on one loaded id, ours one range test -> the id comes from an inline getter that returns `int`, called in each test.

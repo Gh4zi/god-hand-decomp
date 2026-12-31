@@ -80,3 +80,5 @@ instruction (the longest chain behind it), then its place in the source. `cc.py`
   (`getStencilCockpitAddr()` of `gp.h`): the load then waits for the store. Solved four `trans` at once; look at every parked call of `Gp_draw_polyFT4`.
 - `lui %hi(Sys+0x58c); addiu; addiu -0x58C` = a flag in front of it was asked for and the answer never read (`DogRace::moveBet`).
 - A sum or a conversion of an argument stands in front of `frand(..)`, ours behind it -> the operands of the comparison are the other way round: `wait * 2 >= frand(0.0f, 100.0f)`.
+- A float parameter that is passed on is moved at each call (`mov.s f13,f12` in front of the conversion into f12), ours moves it once at the top -> the callee has its float parameters
+  in front of a pointer one: `f(pos, radius, r2, &dist, &hit)`, not `f(pos, &dist, &hit, radius, r2)`. The registers are the same, so the callee alone never shows it.

@@ -1,6 +1,6 @@
 image,addr,name,from
 main,0x2c53a8,__9cScrArray,ours
-main,0x2c5470,turnToCamera__9cScrArray,ours
+main,0x2c5470,turnToCamera__19cObjPtrArrayWrapper,ours
 main,0x2c5548,drawSprite__14cScrSpriteDrawiUi10eSpriteRotffff,ours
 main,0x2c5ea8,drawTexRot__14cScrSpriteDrawPUiUi10eSpriteRotffffffffff,ours
 main,0x2c6550,drawTexCenter__14cScrSpriteDrawPUiffffffffUi,ours

@@ -1,3 +1,11 @@
 image,addr,name,from
 main,0x2d9bc8,roomInit__10cWorldTime,ours
+main,0x2d9bd0,roomInitBegin__10cWorldTime,ours
+main,0x2d9bd8,roomInitEnd__10cWorldTime,ours
+main,0x2d9be0,move__10cWorldTime,ours
+main,0x2d9c10,moveGlobalTime__10cWorldTime,ours
+main,0x2d9ca8,moveStageTime__10cWorldTime,ours
 main,0x2d9d48,setStageTime__10cWorldTimeUi,ours
+main,0x2d9d50,getHMS__10cWorldTimeUiPUiN22,ours
+main,0x2d9e98,__static_initialization_and_destruction_0$dbClass,static
+main,0x2d9f08,_GLOBAL_$I$src_dbClass.cpp,static

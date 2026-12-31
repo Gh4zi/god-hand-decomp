@@ -459,8 +459,8 @@ void cSnd::SetSescr(u32 *data) {
         m_pSescrTop = p;
         p->m_pNext = top;
         p->field_0x12 = 0;
-        p->field_0x13 = 0;
-        p->field_0x14 = 0;
+        p->m_State = cSescr::STATE_WAIT;
+        p->m_SeId = 0;
         if (!next) {
             break;
         }

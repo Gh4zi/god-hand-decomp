@@ -1,5 +1,15 @@
-#include "cWorldTime.h"
 #include "include_asm.h"
+#include "cWorldTime.h"
+#include "Sys.h"
+#include "bit.h"
+#include "dbClass.h"
+
+enum {
+    ROOM_TITLE = 0x21, /* GUESS: the name */
+    FRAMES_SECOND = 30,
+    FRAMES_MINUTE = 60 * FRAMES_SECOND,
+    FRAMES_HOUR = 60 * FRAMES_MINUTE
+};
 
 void cWorldTime::gameInit() {
     m_GlobalTime = 0;
@@ -8,32 +18,98 @@ void cWorldTime::gameInit() {
 void cWorldTime::roomInit() {
 }
 
-INCLUDE_ASM(func_002D9BD0);
+void cWorldTime::roomInitBegin() {
+}
 
-INCLUDE_ASM(func_002D9BD8);
+void cWorldTime::roomInitEnd() {
+}
 
-INCLUDE_ASM(func_002D9BE0);
+void cWorldTime::move() {
+    moveGlobalTime();
+    moveStageTime();
+}
 
-INCLUDE_ASM(func_002D9C10);
+void cWorldTime::moveGlobalTime() {
+    if (bitCk(Sys.m_StopFlag, 13)) {
+        return;
+    }
+    if (flagTest(Sys.m_Flag584, cSys::FLAG584_GAME_OVER)) {
+        return;
+    }
+    if (bitCk(Sys.m_Flag5e4, cSys::FLAG5E4_DOOR_JUMP)) {
+        return;
+    }
+    if (Sys.m_RoomNo == ROOM_TITLE) {
+        return;
+    }
+    if ((Sys.m_Flag58c[2] & 0x800) && bitCk(Sys.m_Flag5e4, 27)) {
+        return;
+    }
+    if (Sys.m_FrameRate != 1 || (Sys.m_FrameNo & 1)) {
+        m_GlobalTime++;
+    }
+}
 
-INCLUDE_ASM(func_002D9CA8);
+void cWorldTime::moveStageTime() {
+    if (bitCk(Sys.m_StopFlag, 13)) {
+        return;
+    }
+    if (flagTest(Sys.m_Flag584, cSys::FLAG584_GAME_OVER)) {
+        return;
+    }
+    if (bitCk(Sys.m_Flag5e4, cSys::FLAG5E4_DOOR_JUMP)) {
+        return;
+    }
+    if (Sys.m_RoomNo == ROOM_TITLE) {
+        return;
+    }
+    if ((Sys.m_Flag58c[2] & 0x800) && bitCk(Sys.m_Flag5e4, 27)) {
+        return;
+    }
+    if (Sys.m_FrameRate != 1 || (Sys.m_FrameNo & 1)) {
+        m_StageTime++;
+    }
+}
 
-INCLUDE_ASM(setGlobalTime__10cWorldTimeUi);
+void cWorldTime::setGlobalTime(u32 time) {
+    m_GlobalTime = time;
+}
 
-INCLUDE_ASM(setStageTime__10cWorldTimeUi);
+void cWorldTime::setStageTime(u32 time) {
+    m_StageTime = time;
+}
 
-INCLUDE_ASM(func_002D9D50);
+void cWorldTime::getHMS(u32 time, u32 *hour, u32 *minute, u32 *second) {
+    u32 h = time / FRAMES_HOUR;
+    time -= h * FRAMES_HOUR;
+    u32 m = time / FRAMES_MINUTE;
+    time -= m * FRAMES_MINUTE;
+    u32 s = time / FRAMES_SECOND;
+    if (hour) {
+        *hour = h;
+    }
+    if (minute) {
+        *minute = m;
+    }
+    if (second) {
+        *second = s;
+    }
+}
 
-INCLUDE_ASM(getGlobalHMS__10cWorldTimePUiN21);
+void cWorldTime::getGlobalHMS(u32 *hour, u32 *minute, u32 *second) {
+    getHMS(m_GlobalTime, hour, minute, second);
+}
 
-INCLUDE_ASM(getStageHMS__10cWorldTimePUiN21);
+void cWorldTime::getStageHMS(u32 *hour, u32 *minute, u32 *second) {
+    getHMS(m_StageTime, hour, minute, second);
+}
 
-INCLUDE_ASM(__7dbClass);
+dbClass::dbClass() {
+}
 
-INCLUDE_ASM(_$_7dbClass);
+dbClass::~dbClass() {
+}
 
-INCLUDE_ASM(func_002D9E98);
+dbClass Debug;
 
-INCLUDE_ASM(__tf7dbClass);
-
-INCLUDE_ASM(func_002D9F08);
+INCLUDE_DATA

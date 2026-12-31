@@ -1,6 +1,7 @@
 #ifndef ESPWORK_H
 #define ESPWORK_H
 
+#include "effEvent.h"
 #include "types.h"
 #include "cNode.h"
 #include "cObj.h"
@@ -291,10 +292,6 @@ public:
     void kill();
     /* size 0x100 */
 };
-
-/* one frame on, by espSys::m_SpeedRate and cSys::m_SpeedRate, in steps of a hundredth. GUESS: the name */
-void addFrameRate(f32 *pCount);
-void subFrameRate(f32 *pCount); /* the same back. GUESS: the name */
 
 /* in a function of espBase: it moves slower or faster with the speed of the game. GUESS: the name */
 #define ESP_IS_SCALED ((!(m_pEst->m_Flag2 & EST_DATA::FLAG2_OWN_SPEED) && isFlagOn(m_Flag, FLAG_SPEED_RATE)) || bitCkTop(Sys.m_Flag5e4, cSys::FLAG5E4_SLOW))

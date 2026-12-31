@@ -29,6 +29,8 @@ public:
     cObj **insert(cObj **ppPos, cObj *pObj); /* in front of ppPos; 0 = the list is full */
     cObj **push_back(cObj *pObj);            /* the same at the end */
 
+    void turnToCamera();                     /* for pieces of the scenery: objScroll::turnToCamera of all. GUESS: the name */
+
     cObj **begin() { return m_pList->begin(); }
     cObj **end() { return m_pList->end(); }
     void erase(cObj **ppPos) { m_pList->erase(ppPos); }

@@ -47,10 +47,10 @@ void setMashActBtn(); /* GUESS: the name; the button that he presses again and a
 
 /* pos, a sphere with the radius posRadius, against a simple shape. pDist gets its distance from the middle, pHit the place in the middle next to it; both can be NULL.
    GUESS: the names of all four */
-bool hitCkCylinder(const cVec *from, const cVec *to, const cVec *pos, f32 *pDist, cVec *pHit, f32 radius, f32 posRadius);
-bool hitCkBox(const cVec *from, const cVec *to, const cVec *pos, f32 *pDist, cVec *pHit, f32 width, f32 height, f32 posRadius);
-int hitCkSphere(const cVec *center, const cVec *pos, f32 *pDist, cVec *pHit, f32 radius, f32 posRadius);
-int hitCkCylinderY(const cVec *center, const cVec *pos, f32 *pDist, cVec *pHit, f32 radius, f32 height, f32 posRadius); /* it stands upright */
+bool hitCkCylinder(const cVec *from, const cVec *to, const cVec *pos, f32 radius, f32 posRadius, f32 *pDist, cVec *pHit);
+bool hitCkBox(const cVec *from, const cVec *to, const cVec *pos, f32 width, f32 height, f32 posRadius, f32 *pDist, cVec *pHit);
+int hitCkSphere(const cVec *center, const cVec *pos, f32 radius, f32 posRadius, f32 *pDist, cVec *pHit);
+int hitCkCylinderY(const cVec *center, const cVec *pos, f32 radius, f32 height, f32 posRadius, f32 *pDist, cVec *pHit); /* it stands upright */
 
 u32 getItemNumInRoom();
 
