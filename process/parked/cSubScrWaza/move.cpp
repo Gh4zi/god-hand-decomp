@@ -1,6 +1,10 @@
-/* 95.8%, the same length: the hidden arrow of the first loop takes its index (i + 8) in $v1, needs $v0 (then the places of m_PowerTime ... on the stack follow by themselves:
-   their order changes with the number of instructions); `button` of the last loop gets $t1, needs $t0.
-   Excluded: && || and nested forms of that condition, bitOn / bitOff for the arrow, all widths of button. a local pointer or number for the arrow, a switch over m_Cursor.
+/* 97.2%, the same length, only two things are left:
+   1. six addresses on the stack (sp + 0x08 to 0x1C) in another order: m_ListId and the one in $a0 come first in the game, the other four follow in our order.
+      The order comes from the hash table of gcse, so from the number of instructions at that time; it may follow by itself from 2.
+   2. in the last loop `button` gets $t1, needs $t0, and `j - 1` of the switch the other way round.
+   Decided: the hidden arrow of the first loop is onFlag(cIDWork::HIDE), hide() gives other registers.
+   Excluded for 2.: the place and the width of `button`, no first value, the order of the cases, switch (j - 1), one `button` or one `j` for the whole function (80%),
+   onFlag / offFlag for hide() / show() at all other places, one flag for isSet and isFound. A reference or an inline function for the four numbers of the picture is worse (94.8%). Next idea: lreg.py, why `j - 1` is dealt out before `button`.
    The tables stand in front of init(); names for config/symbols/cSubScrWaza.csv: 0x41ff80 LineY, 0x41ff98 ListX, 0x41ffa0 ButtonUv, 0x420000 CursorPos, all static */
 /* a part of a picture */
 struct UV_RECT {
@@ -101,7 +105,12 @@ void cSubScrWaza::move() {
             m_pWork[WORK_COMBO + i]->m_MessageNo = MESS_NO_NAME;
         }
         if (i != COMBO_NUM - 1) {
-if (i < m_ComboST - 1 && (m_Cursor == STEP_COMBO || m_Page == PAGE_COMBO || m_Cursor == STEP_END)) {m_pWork[WORK_COMBO_ARROW + i]->show();} else {m_pWork[WORK_COMBO_ARROW + i]->hide();}        }
+            if (i < m_ComboST - 1 && (m_Cursor == STEP_COMBO || m_Page == PAGE_COMBO || m_Cursor == STEP_END)) {
+                m_pWork[WORK_COMBO_ARROW + i]->show();
+            } else {
+                m_pWork[WORK_COMBO_ARROW + i]->onFlag(cIDWork::HIDE);
+            }
+        }
         if (CoreSave.getSkill((PL_SKILL)CoreSave.getCombo(0, i)) == cSkillListManager::SKILL_SHOP) {
             m_pWork[WORK_COMBO_SHOP + i]->show();
         }
@@ -263,7 +272,8 @@ if (i < m_ComboST - 1 && (m_Cursor == STEP_COMBO || m_Page == PAGE_COMBO || m_Cu
         } else {
             pData = g_SkillList.GetSaveData(m_Top + i);
             if (pData) {
-u32 j = 0;                int isSet = 0;
+                u32 j = 0;
+                int isSet = 0;
                 m_pListWork[LIST_NO + i]->m_Number = pData->m_SortNo + 1;
                 m_pListWork[LIST_NAME + i]->m_MessageNo = pData->m_NameNo + MESS_SKILL_NAME;
                 for (j = 0; j < CoreSave.getComboMax(0); j++) {
