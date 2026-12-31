@@ -212,6 +212,10 @@ class Unit:
         self.info['names'] = {'func_%08X' % a: n for a, n in given_in(table[unit]).items()}
         self.info['places'] = tables()
         self.info['called'] = {**{a: ns[0][0] for a, ns in names.items()}, **given.names('main')}
+        import cc
+        if '--inline-in-text' not in cc.settings(os.path.join(ROOT, 'src', unit + '.cpp'))[2]['asflags']:      # without -g: its inline functions are not in .text
+            self.info['apart'] = {n: a for a, ns in names.items() for n, _ in ns} | {n: a for a, n in given.names('main').items()}
+            self.info['length'] = lambda a: m.func(a).size
 
 
 def given_in(places):

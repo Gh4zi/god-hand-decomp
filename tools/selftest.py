@@ -1544,10 +1544,10 @@ INCLUDE_ASM("asm/em10", setFindPL__5cEm10);
     def stub(n):
         return ".align 3\n.globl %s\n.type %s, @function\n%s:\n    .word 0x00DEC0DE\n    .word 0\n.size %s, 8" % (n, n, n, n)
 
-    def fitted(self, u, body, partial, module=None):
+    def fitted(self, u, body, partial, module=None, say=lambda x: None):
         """tools/deadstrip.py on an object of this assembly -> (its .text, {address: name} of the relocations there)"""
         import deadstrip as D
-        z = D.Elf(D.fit(self.assemble("ds", HEAD + body), u.info, lambda a, n: u.m.data[a - u.m.bias:a - u.m.bias + n], partial, module))
+        z = D.Elf(D.fit(self.assemble("ds", HEAD + body), u.info, lambda a, n: u.m.data[a - u.m.bias:a - u.m.bias + n], partial, module, say))
         at, lo = z.name.index(".text"), u.info["sections"][".text"][0]
         return bytes(z.body[at]), {lo + o: (i & 255, z.sym_name(z.syms[i >> 8])) for o, i in z.rels.get(at, [])}
 
@@ -1595,10 +1595,46 @@ INCLUDE_ASM("asm/em10", setFindPL__5cEm10);
         for what, body, partial, want in (
                 ("a wrong function", wrong, True, "differs from the game"),
                 ("a missing function", stubs[:k] + stubs[k + 1:], True, "function %d of the file is %s in the game" % (k + 1, fs[k][0])),
-                ("an inline function that the game does not have", stubs + extra, True, "does not have: extra__Fv"),
                 ("a file that should be complete", stubs, False, " of the file " if u.info["inline"] else "INCLUDE_ASM in a file")):
             try:
                 self.fitted(u, body, partial)
+                check("deadstrip.py: %s is an error" % what, False)
+            except D.Error as x:
+                check("deadstrip.py: %s is an error" % what, want in str(x), x)
+        self.apart(extra)
+
+    def apart(self, extra):
+        """A file of main without -g: its inline functions have sections of their own. The game's are compared; one that the game does not have is
+        taken out, with its name, and stays an error when it is used."""
+        import deadstrip as D
+        import split
+        org = self.org["main"]
+        img, sym = org.img, self.sym(org)
+        v = next(v for n, _ in split.units() if n.startswith("sde_") for v in [split.Unit(n)] if v.info.get("apart") and len(v.info["functions"]) > 1)
+        stubs = [self.stub(f[0]) for f in v.info["functions"]]
+        say = []
+        self.fitted(v, stubs + extra, True, say=say.append)
+        check("deadstrip.py: an inline function of a file without -g that the game does not have is named", any(x.startswith("taken out: extra__Fv ") for x in say), say)
+        check("deadstrip.py: ... and has no place in the game, so it cannot count", v.info["gone"] == ["extra__Fv"] and "extra__Fv" not in v.info["apart"], v.info["gone"])
+
+        def plain(f):
+            rel = [org.target(x) for x in range(f.addr, f.addr + f.size, 4) if img.reloc_at.get(x)]
+            return f.named and 16 <= f.size < 0x200 and v.info["apart"].get(f.name) == f.addr and all(t and t[0] == "a" and org.at.get(t[1]) for t in rel)
+        g = next(f for f in reversed(img.funcs) if f.name in v.info["once"] and f.name not in [x[0] for x in v.info["inline"] + v.info["functions"]] and plain(f))          # the last ones: behind the libraries
+        text = disassemble(img, g, sym)
+        i = next(i for i, l in enumerate(text) if re.match(r"    (addiu|daddu|lw|lb|lbu|sw|sd|move|li) ", l))
+        own = lambda t: stubs + ['.section ".gnu.linkonce.t.%s", "ax"' % g.name, ".align 3"] + t + [".text"]       # noqa: E731
+        try:
+            self.fitted(v, own(text), True)
+            check("deadstrip.py: an inline function of a file without -g that is the game's", True)
+        except D.Error as x:
+            check("deadstrip.py: an inline function of a file without -g that is the game's", False, x)
+        n = v.info["functions"][0][0]
+        call = [".align 3", ".globl %s" % n, ".type %s, @function" % n, n + ":", "    jal extra__Fv", "    nop", ".size %s, 8" % n]
+        for what, body, want in (("another word in an inline function of a file without -g", own(text[:i] + ["    addiu $2,$2,77"] + text[i + 1:]), "%s differs from the game" % g.name),
+                                 ("a call of an inline function that was taken out", call + stubs[1:] + extra, "extra__Fv is used, but the game has no function of this name")):
+            try:
+                self.fitted(v, body, True)
                 check("deadstrip.py: %s is an error" % what, False)
             except D.Error as x:
                 check("deadstrip.py: %s is an error" % what, want in str(x), x)
@@ -1672,12 +1708,14 @@ INCLUDE_ASM("asm/em10", setFindPL__5cEm10);
         off = [a for f in fs for a in range(f[1], f[1] + f[2], 4) if a not in want and code[a - lo:a - lo + 4] != u.m.read(a, 4)]
         check("deadstrip.py --module: the module's code", not off, off)
         check("deadstrip.py --module: its relocations", len(want) > 8 and rel == want, (rel, want))
-        for bad, text in ((names[:-1], "function %d of the file" % len(names)), (["other__Fv"] + names[1:], "function 1 of the file is " + names[0])):
+        extra = ['.section ".gnu.linkonce.t.extra__Fv", "ax"', self.stub("extra__Fv").replace(".globl", ".weak"), ".text"]
+        for bad, text in ((names[:-1], "function %d of the file" % len(names)), (["other__Fv"] + names[1:], "function 1 of the file is " + names[0]),
+                          (names + [None], "does not have: extra__Fv")):
             try:
-                build(bad)
-                check("deadstrip.py --module: a wrong function is an error", False)
+                self.fitted(u, [self.stub(n) for n in names] + extra, True, u) if None in bad else build(bad)
+                check("deadstrip.py --module: a wrong function is an error (%s)" % text, False)
             except D.Error as x:
-                check("deadstrip.py --module: a wrong function is an error", text in str(x), x)
+                check("deadstrip.py --module: a wrong function is an error (%s)" % text, text in str(x), x)
 
     # ---- names that do not exist, and near-copies written from a function that matches
     def names_and_sisters(self):

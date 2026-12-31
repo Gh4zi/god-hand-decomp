@@ -86,6 +86,7 @@ What it means for the source: where a line begins changes the code. A division g
 
 The sound code (0x372c80 to 0x3874c0, `sde_...` and the file at 0x375860) was compiled without `-g`: 0x37c720 has two `div.s` that start a line; it matches without `-g` and has one `nop` too much with it. None of the 15 `div.s` of the range is padded,
 the files whose functions match show no difference. The setting stands under `units` in `config/compiler.json`.
+Without `-g` the inline functions keep sections of their own: the linker put those of the sound code behind the libraries (0x3bb058 to 0x3bbec0, the table `_vt$4cAdx` at 0x3bafe0) and removed the unused ones without a leftover (`tools/deadstrip.py`).
 
 ## Files with another level
 

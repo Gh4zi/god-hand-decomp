@@ -2,7 +2,7 @@
 """Compiled object -> the object that is linked: compares it with the file's place in the game and fills the gaps.
 
     tools/dk.sh python3 tools/deadstrip.py OBJ --unit cModel [--partial] [-v] -o OUT        (a step of build.ninja)
-    tools/dk.sh python3 tools/deadstrip.py --notes                    the wrong leftovers of all files of main in the last build
+    tools/dk.sh python3 tools/deadstrip.py --notes                    the wrong leftovers of all files of main in the last build, and what was taken out of those without -g
     tools/dk.sh python3 tools/deadstrip.py OBJ --module r001 --unit r001 [--partial] -o OUT
 
 How the original linker put a module together: the .text of every file, the runtime library, and behind it the
@@ -12,7 +12,9 @@ be linked nearly as it is. Every function and table that is not compiled yet has
 assembly, which stands behind all compiled files on the linker's command line (tools/split.py, tools/modsplit.py): it
 counts only as long as no compiled file has it.
 
-The main program is different. Its inline functions stand in .text among the others, where the compiler wrote them
+The main program is different. (Not its files without -g, those of the sound, tools/cc.py: their inline functions have sections as in a module. The game has them behind
+the libraries, and the unused ones disappeared without a leftover. inline() compares the first word by word and names the others, with -v and in --notes; one that is used is
+an error.) Its inline functions stand in .text among the others, where the compiler wrote them
 (tools/ps2as.py --inline-in-text), and its linker took out the functions that nobody uses and every copy but the first of
 an inline function. It cut whole units of 8 bytes, and a function starts at a multiple of 8. So one with an odd number of
 instructions left its last instruction and the padding word behind (`residue` in tools/image.py), one with an even number nothing:
@@ -441,10 +443,10 @@ def strip(e, unit, read, partial, say):
             s[1] = moved(s[1]) or 0
 
 
-def inline(e, unit, partial):
+def inline(e, unit, read, partial, say):
     """The sections of their own: inline functions and virtual tables. -> the functions that belong to this file; the
     copies of functions that an earlier file has are taken out."""
-    out, theirs = [], {f[0]: f for f in unit['inline']}
+    out, theirs, gone = [], {f[0]: f for f in unit['inline']}, []
     for i, n in enumerate(e.name):
         if not n.startswith('.gnu.linkonce.') or e.sh[i][1] != 1:
             continue
@@ -456,13 +458,27 @@ def inline(e, unit, partial):
             if n in theirs:
                 f[0].game(theirs[n])
                 out += f
-            elif n in unit['once']:
+            elif n in unit['once'] and not unit.get('apart'):
+                e.drop(i)
+            elif unit.get('apart'):                          # a file of main without -g: the game has it behind the libraries, or the linker took it out
+                if n in unit['apart']:
+                    f[0].at, f[0].long = unit['apart'][n], unit['length'](unit['apart'][n])
+                    same(e, f[0], read, None)
+                else:
+                    gone.append(n)
                 e.drop(i)
             else:
                 raise Error('the source gives an inline function that the game does not have: %s%s' % (n, unit['why'](n)))
         elif kind == 'd.' and n not in unit['tables'] and not n.startswith('_vt$') and unit['elsewhere'](n, len(e.body[i])) is not None:
             if e.rels.get(i) or unit['elsewhere'](n, len(e.body[i])) != bytes(e.body[i]):
                 raise Error('%s differs from the game' % n)
+            e.drop(i)
+        elif kind == 'd.' and unit.get('apart') and n in unit['places']:  # a file of main without -g: the table stands behind the libraries too
+            at, ours = unit['places'][n], {off: e.sym_name(e.syms[info >> 8]) for off, info in e.rels.get(i, [])}
+            for off in range(0, len(e.body[i]), 4):
+                w = read(at + off)
+                if ours.get(off, word(e.body[i], off)) != (unit['called'].get(w, 'func_%08X' % w) if off in ours else w):
+                    raise Error('%s: another word at 0x%X in the game' % (n, at + off))
             e.drop(i)
         elif kind == 'd.' and n not in unit['tables']:
             raise Error('the source gives a virtual table that the game does not have: %s' % n)
@@ -475,6 +491,12 @@ def inline(e, unit, partial):
                 raise Error('the jump tables of %s have no place in a complete file yet (the row `inline` of config/module_sections.csv)' % n)
         elif kind not in ('t.', 'd.'):
             raise Error('unknown section %s' % e.name[i])
+    used = {e.sym_name(e.syms[info >> 8]) for i, rel in e.rels.items() if e.sh[i][2] & 2 for _, info in rel}
+    for n in gone:                                      # never without a word, and never for one that is needed
+        if n in used:
+            raise Error('%s is used, but the game has no function of this name%s' % (n, unit['why'](n)))
+        say('taken out: %s (inline, not used, no function of the game has this name)' % n)
+    unit['gone'] = unit.get('gone', []) + gone
     lost = [n for n in theirs if n not in [f.name for f in out]]
     if lost and not partial:
         raise Error('%d inline functions of the file are not in the source yet: %s (INCLUDE_DATA keeps the file open)' % (len(lost), ' '.join(lost)))
@@ -655,7 +677,7 @@ def fit(data, unit, bytes_of, partial, module=None, say=lambda s: None):
     elif any(f.inline for i, n in enumerate(e.name) if n.startswith(('.text', '.gnu.linkonce.t.')) and e.sh[i][1] == 1 for f in functions(e, i)):
         raise Error('INCLUDE_INLINE in a module, where an inline function needs no line')
     plain = ordinary(e, unit, module)
-    own = inline(e, unit, partial)
+    own = inline(e, unit, read, partial, say)
     check_tables(e, unit)
     if not partial:
         if any(f.stub for f in plain):
@@ -702,13 +724,13 @@ def partial(src):
 
 
 def notes():
-    """The wrong leftovers that the steps of the last build have written down."""
+    """The wrong leftovers and the inline functions taken out of files without -g, as the steps of the last build have written them down."""
     n = 0
     for d, _, files in sorted(os.walk(os.path.join(ROOT, 'build', 'src'))):
         for x in sorted(x for x in files if x.endswith('.notes') and os.path.exists(os.path.join(ROOT, 'src', os.path.relpath(d, os.path.join(ROOT, 'build', 'src')), x[:-6] + '.cpp'))):
             with open(os.path.join(d, x), encoding='utf-8') as f:
                 rows = [r for r in f.read().split('\n') if r]
-            n += len(rows)
+            n += sum(': WRONG' in r for r in rows)
             print(''.join('leftovers: %s\n' % r for r in rows), end='')
     print('leftovers: %d wrong' % n)
     return 0
@@ -743,7 +765,7 @@ def main():
     image.save(a.out, new)
     wrong = ['%s: %s' % (a.unit, x) for x in say if x.startswith('WRONG')]
     if not module:
-        image.save(a.out[:-2] + '.notes', ''.join(x + '\n' for x in wrong))
+        image.save(a.out[:-2] + '.notes', ''.join('%s: %s\n' % (a.unit, x) for x in say if x.startswith(('WRONG', 'taken out'))))
     for x in ['%s: %s' % (a.unit, x) for x in say] if a.v else wrong:
         print(x, file=sys.stderr)
     return 0

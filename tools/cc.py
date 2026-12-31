@@ -124,7 +124,8 @@ def settings(src, profile=None, flags=None, image=None, add=""):
     pre = [w for w in words if w[:2] in ("-D", "-U", "-I")]
     out = {"cppflags": shlex.split(prof.get("cppflags", "")) + pre,
            "cflags": [w for w in words if w not in pre], "asflags": shlex.split(prof.get("asflags", ""))}
-    if re.match(r"src/(?!modules/).*\.cpp$", rel(src)) and any("ps2as.py" in w for s in prof["steps"] for w in s["cmd"]):     # in the main program inline functions stand in .text (tools/ps2as.py)
+    debug = next((w for w in reversed(words) if re.match(r"-g\d?$", w)), "") != "-g0"     # without -g they keep their sections, also in the main program
+    if debug and re.match(r"src/(?!modules/).*\.cpp$", rel(src)) and any("ps2as.py" in w for s in prof["steps"] for w in s["cmd"]):     # in the main program inline functions stand in .text (tools/ps2as.py)
         out["asflags"].append("--inline-in-text")
     return pid, prof, out
 
