@@ -1,4 +1,6 @@
-/* 46.94%: ours 98, original 97  [code] +ori. First version, only one or two forms tried. */
+/* 91.8%, only registers: the address of m_StePan[trk % 2] stands in $a0 in the game and in $a1 here, the three values of m_SteVol, m_SrdVol, m_StePan behind it change with it ($a1, $v1, $a1 in the game).
+   The order of all stores is right (m_Free in the order 1, 0, 3, 2, as in SdeSsqNotePlay). Excluded: trk & 1, a local for the index or for the array, all 120 orders of the five statements from m_Attr to m_SrdDir
+   (m_SrdDir or m_SteVol in front of m_Attr gives the right registers, but moves that store), 5 minutes of tools/permute.py. Next: a local for 0x17, as in SdeSsqNotePlay. */
 int SdeStrTrkPlay(SDE_STR_WORK *work, SDE_STR_TBL *tbl, unsigned int trk) {
     work->m_TrkId[trk] = SdeSndIdGet();
     SDE_ISS_REQ *req = SdeIssReqGet();
@@ -21,11 +23,11 @@ int SdeStrTrkPlay(SDE_STR_WORK *work, SDE_STR_TBL *tbl, unsigned int trk) {
     req->m_Pitch = 0;
     req->m_Tbl.m_BlkNo = -1;
     req->m_Tbl.m_ReqNo = -1;
-    req->m_Tbl.field_0x04 = -1;
+    req->m_Tbl.m_SmpNo = -1;
     req->m_Tbl.m_ChNo = tbl->m_ChNo + trk;
     req->m_Tbl.m_ChMax = 0;
     req->m_Tbl.m_Prio = 127;
-    req->m_Tbl.field_0x09 = 0;
+    req->m_Tbl.m_SrdType = 0;
     req->m_Tbl.m_SetFlag = 0;
     if (work->m_Flag & SDE_STR_TBL::FLAG_EFX) {
         req->m_Tbl.m_Flag = 1;
@@ -41,9 +43,9 @@ int SdeStrTrkPlay(SDE_STR_WORK *work, SDE_STR_TBL *tbl, unsigned int trk) {
     req->m_Tbl.m_PitchMax = 0;
     req->m_Tbl.m_PitchAdd = 0;
     req->m_Tbl.m_Curve = -1;
-    req->m_Tbl.field_0x20[0] = 0;
-    req->m_Tbl.field_0x20[1] = 0;
-    req->m_Tbl.field_0x20[2] = 0;
-    req->m_Tbl.field_0x20[3] = 0;
+    req->m_Tbl.m_Free[1] = 0;
+    req->m_Tbl.m_Free[0] = 0;
+    req->m_Tbl.m_Free[3] = 0;
+    req->m_Tbl.m_Free[2] = 0;
     return 0;
 }

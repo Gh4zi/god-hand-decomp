@@ -238,7 +238,20 @@ void SdeSsqVolReset() {
     }
 }
 
-INCLUDE_ASM(SdeSsqReqMain);
+void SdeSsqReqMain() {
+    for (int i = 0; i < SDE_SSQ_REQ_MAX; i++) {
+        SDE_SSQ_REQ *req = &Sde_ssq_req[i];
+
+        if (req->m_BeFlag) {
+            if (req->m_Type & SDE_SSQ_REQ::TYPE_CTRL) {
+                SdeSsqReqCtrl(req);
+            } else {
+                SdeSsqReqPlay(req);
+            }
+            req->m_BeFlag = 0;
+        }
+    }
+}
 
 int SdeSsqReqPlay(SDE_SSQ_REQ *req) {
     SDE_SSQ_WORK *work = SdeSsqWorkGet(&req->m_Tbl);
@@ -362,7 +375,29 @@ void SdeSsqEndWait(SDE_SSQ_WORK *work) {
     }
 }
 
-INCLUDE_ASM(SdeSsqCmdMain);
+void SdeSsqCmdMain(SDE_SSQ_WORK *work) {
+    while (1) {
+        if (work->m_Wait == 0) {
+            int ret = Sde_ssq_cmd[work->m_Cmd](work, &work->m_Note[work->m_Trk]);
+            if (work->m_BeFlag & SDE_SSQ_WORK::BE_END) {
+                break;
+            }
+            if (ret == 0) {
+                work->m_pCmd++;
+            }
+            work->m_Wait = work->m_pCmd->m_Wait;
+            work->m_Trk = work->m_pCmd->m_Trk;
+            work->m_Cmd = work->m_pCmd->m_Cmd;
+            if (work->m_Wait) {
+                work->m_Wait--;
+                break;
+            }
+        } else {
+            work->m_Wait--;
+            break;
+        }
+    }
+}
 
 int SdeSsqCmdNop(SDE_SSQ_WORK *work, SDE_SSQ_NOTE *note) {
     return 0;
@@ -380,7 +415,24 @@ int SdeSsqCmdNoteOn(SDE_SSQ_WORK *work, SDE_SSQ_NOTE *note) {
     return 0;
 }
 
-INCLUDE_ASM(SdeSsqCmdNoteOff);
+int SdeSsqCmdNoteOff(SDE_SSQ_WORK *work, SDE_SSQ_NOTE *note) {
+    SDE_ISS_REQ *req = SdeIssReqGet();
+
+    if (req == 0) {
+        return 0;
+    }
+    req->m_BeFlag = 1;
+    req->m_SndId = note->m_SndId;
+    req->m_OwnerId = work->m_SndId;
+    req->m_Type = SDE_ISS_REQ::TYPE_CTRL;
+    req->m_Kind = SDE_KIND_SSQ;
+    req->m_Time = -1;
+    req->m_Ctrl = 0;
+    req->m_OwnerNo = work->m_No;
+    req->m_OwnerTrk = note->m_No;
+    SdeSsqIssReqSet(work, req);
+    return 0;
+}
 
 int SdeSsqCmdNoteParam(SDE_SSQ_WORK *work, SDE_SSQ_NOTE *note) {
     SdeSsqNoteSet(work, note);
@@ -422,7 +474,20 @@ int SdeSsqCmdEnd(SDE_SSQ_WORK *work, SDE_SSQ_NOTE *note) {
     return 1;
 }
 
-INCLUDE_ASM(SdeSsqNoteMain);
+void SdeSsqNoteMain(SDE_SSQ_WORK *work) {
+    for (int i = 0; i < SDE_SSQ_WORK::NOTE_MAX; i++) {
+        SDE_SSQ_NOTE *note = &work->m_Note[i];
+
+        if (note->m_BeFlag && !(note->m_BeFlag & SDE_SSQ_NOTE::BE_PLAY)) {
+            if (note->m_Delay == 0) {
+                note->m_BeFlag |= SDE_SSQ_NOTE::BE_PLAY;
+                SdeSsqNotePlay(work, note);
+            } else {
+                note->m_Delay--;
+            }
+        }
+    }
+}
 
 void SdeSsqFadeMain(SDE_SSQ_WORK *work) {
     if (work->m_BeFlag & SDE_SSQ_WORK::BE_FADE) {
@@ -544,7 +609,51 @@ void SdeSsqWorkStop(SDE_SSQ_WORK *work, short time) {
     work->m_SndId = 0;
 }
 
-INCLUDE_ASM(SdeSsqNotePlay);
+void SdeSsqNotePlay(SDE_SSQ_WORK *work, SDE_SSQ_NOTE *note) {
+    SDE_ISS_TBL *tbl = Sde_ssq_hed[work->m_BlkNo].m_pIss;
+    tbl += note->m_ReqNo;
+
+    if (tbl->m_Attr & SDE_ISS_TBL::ATTR_DUMMY) {
+        return;
+    }
+    SDE_ISS_REQ *req = SdeIssReqGet();
+    if (req) {
+        unsigned short attr = SDE_ISS_TBL::ATTR_NO_DIST | SDE_ISS_TBL::ATTR_NO_SRD | SDE_ISS_TBL::ATTR_NO_SRD_DPL | SDE_ISS_TBL::ATTR_PRIO_F;
+
+        req->m_BeFlag = 3;
+        req->m_SndId = note->m_SndId;
+        req->m_OwnerId = work->m_SndId;
+        req->m_Type = work->m_Type;
+        req->m_Kind = SDE_KIND_SSQ;
+        req->m_Ctrl = -1;
+        req->m_Time = 0;
+        req->m_OwnerNo = work->m_No;
+        req->m_OwnerTrk = note->m_No;
+        SdeSsqIssReqSet(work, req);
+        req->m_Tbl.m_BlkNo = note->m_BlkNo;
+        req->m_Tbl.m_ReqNo = note->m_ReqNo;
+        req->m_Tbl.m_SmpNo = tbl->m_SmpNo;
+        req->m_Tbl.m_ChNo = work->m_ChNo + note->m_No;
+        req->m_Tbl.m_ChMax = 0;
+        req->m_Tbl.m_Prio = 127;
+        req->m_Tbl.m_SrdType = 0;
+        req->m_Tbl.m_SetFlag = 0;
+        req->m_Tbl.m_Flag = work->m_Flag;
+        req->m_Tbl.m_Attr = attr;
+        req->m_Tbl.m_SteVol = note->m_Vol;
+        req->m_Tbl.m_SrdVol = note->m_Vol;
+        req->m_Tbl.m_StePan = note->m_Pan;
+        req->m_Tbl.m_SrdDir = 0;
+        req->m_Tbl.m_PitchMin = tbl->m_PitchMin;
+        req->m_Tbl.m_PitchMax = tbl->m_PitchMax;
+        req->m_Tbl.m_PitchAdd = note->m_Pitch;
+        req->m_Tbl.m_Curve = -1;
+        req->m_Tbl.m_Free[1] = 0;
+        req->m_Tbl.m_Free[0] = 0;
+        req->m_Tbl.m_Free[3] = 0;
+        req->m_Tbl.m_Free[2] = 0;
+    }
+}
 
 void SdeSsqIssReqSet(SDE_SSQ_WORK *work, SDE_ISS_REQ *req) {
     req->m_SsqFlag = work->m_Attr;
@@ -733,7 +842,17 @@ void SdeStrStateInit(SDE_STR_WORK *work) {
     work->m_State = SDE_STR_WORK::STATE_WAIT;
 }
 
-INCLUDE_ASM(SdeStrStateWait);
+void SdeStrStateWait(SDE_STR_WORK *work) {
+    if ((work->m_BeFlag & SDE_STR_WORK::BE_FADE) && work->m_Fade[0].m_End == 0) {
+        work->m_BeFlag &= ~SDE_STR_WORK::BE_FADE;
+        SdeStrWorkEnd(work);
+        return;
+    }
+    if ((work->m_BeFlag & SDE_STR_WORK::BE_PLAY) && work->m_StopReq) {
+        work->m_BeFlag |= SDE_STR_WORK::BE_END;
+        work->m_State = SDE_STR_WORK::STATE_PLAY;
+    }
+}
 
 void SdeStrStatePlay(SDE_STR_WORK *work) {
     if (!(work->m_BeFlag & SDE_STR_WORK::BE_ERROR)) {
@@ -768,7 +887,18 @@ void SdeStrFadeMain(SDE_STR_WORK *work) {
     }
 }
 
-INCLUDE_ASM(SdeStrFadeTrk);
+void SdeStrFadeTrk(SDE_STR_WORK *work, int no) {
+    int bit = 1 << no;
+
+    if (bit & work->m_FadeBit) {
+        if (work->m_Fade[no].m_Vol == work->m_Fade[no].m_End) {
+            work->m_FadeBit &= ~bit;
+        } else {
+            SdeFadeStep(&work->m_Fade[no]);
+            work->m_SetFlag |= SDE_STR_WORK::SET_VOL;
+        }
+    }
+}
 
 void SdeStrOutMain(SDE_STR_WORK *work) {
     if (work->m_SetFlag & SDE_STR_WORK::SET_VOL) {
@@ -822,7 +952,32 @@ void SdeStrIopStatGet() {
     }
 }
 
-INCLUDE_ASM(SdeStrOutSet);
+void SdeStrOutSet() {
+    for (int i = 0; i < SDE_STR_MAX; i++) {
+        SDE_STR_WORK *work = &Sde_str_work[i];
+        SDE_STR_OUT *out = &Sde_str_out[i];
+
+        if (work->m_BeFlag == 0) {
+            out->m_BeFlag = 0;
+            out->m_SndId = 0;
+        } else {
+            out->m_BeFlag = work->m_BeFlag;
+            out->m_Type = work->m_Type;
+            out->m_Kind = work->m_Kind;
+            out->m_SndId = work->m_SndId;
+            out->m_BlkNo = work->m_BlkNo;
+            out->m_ReqNo = work->m_ReqNo;
+            out->m_StrNo = work->m_StrNo;
+            out->m_Flag = work->m_Flag;
+            out->m_TrkMax = work->m_TrkMax;
+            out->m_SmpRate = work->m_SmpRate;
+            out->m_Ofst = work->m_Ofst;
+            out->m_Size = work->m_Size;
+            out->m_LoopTop = work->m_LoopTop;
+            out->m_LoopEnd = work->m_LoopEnd;
+        }
+    }
+}
 
 SDE_STR_REQ *SdeStrReqGet() {
     for (int i = 0; i < SDE_STR_REQ_MAX; i++) {
@@ -858,11 +1013,59 @@ void SdeStrWorkEnd(SDE_STR_WORK *work) {
     work->m_State = SDE_STR_WORK::STATE_END;
 }
 
-INCLUDE_ASM(SdeStrVoiceSet);
+void SdeStrVoiceSet(SDE_STR_WORK *work, unsigned short type) {
+    for (int i = 0; i < SDE_VOICE_HARD; i++) {
+        SDE_VOICE *voice = &Sde_voice[i];
 
-INCLUDE_ASM(SdeWorkInit);
+        if (voice->m_BeFlag && (voice->m_Kind & SDE_KIND_STR) && voice->m_OwnerId == work->m_SndId) {
+            switch (type) {
+            case SDE_STR_WORK::SET_VOL:
+                voice->m_ReqSteVol = work->m_OutSteVol[(short)voice->m_OwnerTrk / 2];
+                voice->m_ReqSrdVol = work->m_OutSrdVol[(short)voice->m_OwnerTrk / 2];
+                voice->m_SetFlag |= SDE_VOICE::SET_VOL | SDE_VOICE::SET_OUT;
+                break;
+            case SDE_STR_WORK::SET_PAN:
+                voice->m_ReqPan = work->m_StePan[(short)voice->m_OwnerTrk % 2];
+                voice->m_SetFlag |= SDE_VOICE::SET_PAN | SDE_VOICE::SET_OUT;
+                break;
+            }
+        }
+    }
+}
 
-INCLUDE_ASM(SdeEfxInit);
+void SdeWorkInit() {
+    SDE_SYSTEM_WORK *sys = &Sde_system;
+
+    memset(sys, 0, sizeof(SDE_SYSTEM_WORK));
+    strcpy(sys->m_Version, "Version 1.100");
+    sys->m_IopStat[0] = -1;
+    sys->m_VoiceGet = 1;
+    sys->m_Rnd = SDE_RND_SEED;
+    SdeEfxInit();
+    memset(&Sde_rpc, 0, sizeof(SDE_RPC));
+    memset(Sde_voice_out, 0, SDE_IOP_BUF_SIZE);
+    memset(Sde_voice_stat, 0, SDE_IOP_BUF_SIZE);
+    SdeIssInit();
+    SdeStrInit();
+    SdeSsqInit();
+    SdeVoiceWorkInit();
+    SdeTestMenuInit();
+}
+
+void SdeEfxInit() {
+    for (int i = 0; i < SDE_SYSTEM_WORK::CORE_MAX; i++) {
+        SDE_EFX *efx = &Sde_system.m_Efx[i];
+
+        efx->m_Type = 1;
+        efx->m_DepthL = SDE_EFX::DEPTH_MAX;
+        efx->m_DepthR = SDE_EFX::DEPTH_MAX;
+        efx->m_Delay = 0;
+        efx->m_FeedBack = 0;
+        efx->m_EndAdrs = 0x1FFFFF - i * 0x20000;
+        efx->m_Size = SdeEfxSizeGet(1);
+        efx->m_No = i;
+    }
+}
 
 void SdeIssInit() {
     memset(Sde_iss_hed, 0, sizeof(SDE_ISS_HED) * 48);
@@ -1068,8 +1271,103 @@ float Sde_pan_tbl[361][2] = {
 
 INCLUDE_ASM(SdePanVolGet);
 
-INCLUDE_ASM(SdeAngToPan);
+int SdeAngToPan(short ang, short *pan) {
+    int val = ang;
+    val %= 360;
 
-INCLUDE_ASM(SdeCurveVolGet);
+    if (val >= 180) {
+        ang = 360 - val;
+        val = ang;
+    }
+    *pan = val * 127.0f / 180.0f + 0.5f;
+    return 0;
+}
 
-INCLUDE_ASM(SdeCurvePitchGet);
+int SdeCurveVolGet(short dist, SDE_ISS_TBL *tbl, short *vol) {
+    if (dist < 0) {
+        *vol = 0;
+        return -1;
+    }
+    SDE_ISS_HED *iss = &Sde_iss_hed[tbl->m_BlkNo];
+    SDE_CURVE_HED *hed = iss->m_pCurve;
+    SDE_CURVE_SET *set = (SDE_CURVE_SET *)((char *)hed + hed->m_SetOfs) + tbl->m_Curve;
+    int no;
+    if (SdeSystemOutModeGet() == SDE_SYSTEM_WORK::OUT_SURROUND) {
+        no = set->m_SrdVol;
+    } else {
+        no = set->m_SteVol;
+    }
+    if (no < 0) {
+        *vol = 0;
+        return 1;
+    }
+    SDE_CURVE *curve = (SDE_CURVE *)((char *)hed + hed->m_VolOfs) + no;
+    SDE_CURVE_POINT *top = (SDE_CURVE_POINT *)((char *)hed + curve->m_PointOfs);
+    SDE_CURVE_POINT *point = &top[curve->m_PointMax - 1];
+    if (dist < point->m_Dist) {
+        for (short i = 0; i < curve->m_PointMax; i++) {
+            point = &top[i];
+            if (dist == point->m_Dist) {
+                *vol = point->m_Val;
+                goto end; /* FAKE: a return of its own here gives each way its own 0 */
+            }
+            if (dist < point->m_Dist) {
+                SDE_CURVE_POINT *prev = point - 1;
+                short x = point->m_Dist - prev->m_Dist;
+                short y = prev->m_Val - point->m_Val;
+                *vol = prev->m_Val - (int)((float)y / (float)x * (float)(dist - prev->m_Dist));
+                goto end;
+            }
+        }
+        *vol = 0;
+        return -1;
+    }
+    *vol = point->m_Val;
+end:
+    return 0;
+}
+
+int SdeCurvePitchGet(short dist, SDE_ISS_TBL *tbl, short *pitch) {
+    if (dist < 0) {
+        *pitch = 0;
+        return -1;
+    }
+    SDE_ISS_HED *iss = &Sde_iss_hed[tbl->m_BlkNo];
+    SDE_CURVE_HED *hed = iss->m_pCurve;
+    SDE_CURVE_SET *set = (SDE_CURVE_SET *)((char *)hed + hed->m_SetOfs) + tbl->m_Curve;
+    int no;
+    if (SdeSystemOutModeGet() == SDE_SYSTEM_WORK::OUT_SURROUND) {
+        no = set->m_SrdPitch;
+    } else {
+        no = set->m_StePitch;
+    }
+    if (no < 0) {
+        *pitch = 0;
+        return 1;
+    }
+    SDE_CURVE *curve = (SDE_CURVE *)((char *)hed + hed->m_PitchOfs) + no;
+    SDE_CURVE_POINT *top = (SDE_CURVE_POINT *)((char *)hed + curve->m_PointOfs);
+    SDE_CURVE_POINT *point = &top[curve->m_PointMax - 1];
+    if (dist < point->m_Dist) {
+        for (short i = 0; i < curve->m_PointMax; i++) {
+            point = &top[i];
+            if (dist == point->m_Dist) {
+                *pitch = point->m_Val;
+                goto end; /* FAKE: a return of its own here gives each way its own 0 */
+            }
+            if (dist < point->m_Dist) {
+                SDE_CURVE_POINT *prev = point - 1;
+                short x = point->m_Dist - prev->m_Dist;
+                short y = prev->m_Val - point->m_Val;
+                *pitch = prev->m_Val - (int)((float)y / (float)x * (float)(dist - prev->m_Dist));
+                goto end;
+            }
+        }
+        *pitch = 0;
+        return -1;
+    }
+    *pitch = point->m_Val;
+end:
+    return 0;
+}
+

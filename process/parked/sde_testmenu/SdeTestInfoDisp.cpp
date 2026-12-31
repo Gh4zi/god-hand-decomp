@@ -1,5 +1,5 @@
 /* 95.3%, 3 forms. 7 registers: the address of Sde_test_stat_disp stands in $a1 in the game, the index in $v1, the function in $v0.
-   Next: another way to write the call through the table (a second argument, a return value). */
+   Excluded: the function, its address or the kind in a local. Next: another way to write the call through the table (a second argument, a return value). */
 void SdeTestInfoDisp(sdeTestMenu *menu) {
     short blk;
     short req;

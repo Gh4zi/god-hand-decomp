@@ -1,15 +1,17 @@
-/* 40.91%: ours 20, original 22  [flow] +bnel -bnez; 3 blocks, the original 3. First version, only one or two forms tried. */
+/* 86.4%, only registers: rnd needs $v0 and ret $a0, ours has them the other way round (3 places). The three loads of m_Rnd (lh, lhu, lhu) are right: (short), a 16 bit sum, and the test.
+   The value in the `if` has to be made in two steps, else the compiler writes movz in place of the branch. Excluded: types and order of ret and rnd, 4 minutes of tools/permute.py. Next: another return type of the function. */
 unsigned char SdeRnd() {
     SDE_SYSTEM_WORK *sys = &Sde_system;
-    short old = sys->m_Rnd;
-    unsigned char hi = (short)(old * 3) >> 8;
-    unsigned char lo = old + hi;
-    short rnd = lo | (hi << 8);
-
-    if (rnd == sys->m_Rnd) {
-        sys->m_Rnd++;
-    } else {
-        sys->m_Rnd = rnd;
+    short x = (short)sys->m_Rnd * 3;
+    unsigned short lo = sys->m_Rnd + (x >> 8);
+    int hi = (x >> 8) & 0xFF;
+    lo &= 0xFF;
+    int rnd = lo | (hi << 8);
+    int ret = rnd;
+    if (sys->m_Rnd == (short)rnd) {
+        rnd = sys->m_Rnd;
+        rnd++;
     }
-    return rnd;
+    sys->m_Rnd = rnd;
+    return ret;
 }

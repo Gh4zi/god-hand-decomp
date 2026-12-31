@@ -38,17 +38,20 @@ enum {
     ADX_READ_SMPL = 44
 };
 
-/* what a player reads ahead, in whole sectors */
-static inline int getReadSize(int ch, int rate, int time) {
-    int size = rate / 1000 * ADX_READ_RATE;
+/* the bytes a player reads for one channel in a second */
+static inline int getReadRate(int rate) {
+    return rate / 1000 * ADX_READ_RATE;
+}
 
+/* what a player reads ahead, in whole sectors */
+static inline int getReadSize(int ch, int size, int time) {
     return (ch * size / ADX_READ_SMPL * (time + 1) + ADX_SCT_SIZE) / ADX_SCT_SIZE * ADX_SCT_SIZE;
 }
 
-static inline int getWorkSize(int ch, int rate, int time) {
+static inline int getWorkSize(int ch, int size, int time) {
     int work = ch * ADX_WORK_CH + ADX_WORK_FILE;
 
-    return getReadSize(ch, rate, time) + work;
+    return getReadSize(ch, size, time) + work;
 }
 
 cAdx::cAdx() {
@@ -494,7 +497,7 @@ int ADX_WORK::create(int rate, int time, int mem, int srd) {
         if (mem == 1) {
             m_WorkSize = m_ChNum * ADX_WORK_CH + ADX_WORK_ALIGN;
         } else {
-            m_WorkSize = getWorkSize(m_ChNum, rate, time) + ADX_WORK_ALIGN;
+            m_WorkSize = getWorkSize(m_ChNum, getReadRate(rate), time) + ADX_WORK_ALIGN;
         }
         m_pWork = MemAlloc(m_WorkSize, ADX_WORK_ALIGN, SoundHeap);
         if (m_pWork == 0) {
@@ -505,7 +508,7 @@ int ADX_WORK::create(int rate, int time, int mem, int srd) {
         if (mem == 1) {
             m_WorkSize = ADX_WORK_3D;
         } else {
-            m_WorkSize = getReadSize(1, rate, time) + (ADX_WORK_3D + ADX_WORK_FILE);
+            m_WorkSize = getReadSize(1, getReadRate(rate), time) + (ADX_WORK_3D + ADX_WORK_FILE);
         }
         m_pWork = MemAlloc(m_WorkSize, ADX_WORK_ALIGN, SoundHeap);
         if (m_pWork == 0) {
@@ -652,7 +655,23 @@ void ADX_WORK::setReloadTime(float time) {
     }
 }
 
-INCLUDE_ASM(create__8AIX_WORKiii);
+int AIX_WORK::create(int rate, int time, int trk) {
+    int size = getWorkSize(m_ChNum, getReadRate(rate), time);
+
+    m_WorkSize = size * trk + ADX_WORK_ALIGN;
+    m_pWork = MemAlloc(m_WorkSize, ADX_WORK_ALIGN, SoundHeap);
+    if (m_pWork == 0) {
+        return 0;
+    }
+    m_Handle = AIXP_Create(trk, m_ChNum, m_pWork, m_WorkSize);
+    if (m_Handle == 0) {
+        MemFree(m_pWork, SoundHeap);
+        m_pWork = 0;
+        return 0;
+    }
+    return 1;
+}
+
 
 void AIX_WORK::release() {
     if (m_Handle) {
@@ -741,7 +760,41 @@ void AIX_WORK::setOutVol(float vol, int type, int trk) {
     }
 }
 
-INCLUDE_ASM(setFade__8AIX_WORKffi);
+void AIX_WORK::setFade(float vol, float time, int trk) {
+    float frame;
+
+    if (m_Handle == 0) {
+        return;
+    }
+    if (trk == cAdx::CH_ALL) {
+        for (int i = 0; i < m_TrkNum; i++) {
+            if (time == 0.0f) {
+                if (vol <= m_FadeEnd[i]) {
+                    frame = m_DownTime;
+                } else {
+                    frame = m_UpTime;
+                }
+            } else {
+                frame = time;
+            }
+            m_FadeTime[i] = frame;
+            m_FadeEnd[i] = vol;
+        }
+        return;
+    }
+    if (time == 0.0f) {
+        if (vol <= m_FadeEnd[trk]) {
+            frame = m_DownTime;
+        } else {
+            frame = m_UpTime;
+        }
+    } else {
+        frame = time;
+    }
+    m_FadeTime[trk] = frame;
+    m_FadeEnd[trk] = vol;
+}
+
 
 void AIX_WORK::setPan(int ch, int pan) {
     if (m_Handle) {
@@ -1024,6 +1077,7 @@ int SdeIssIsUse() {
 
 INCLUDE_ASM(SdeIssDistSet);
 
+
 int SdeIssDirSet(SDE_ISS_TBL *tbl, short ang) {
     int ret = 0;
     short pan;
@@ -1104,7 +1158,36 @@ void SdeSystemOrderSet(SDE_SYSTEM_WORK *sys) {
     Sde_iop_order = sys->m_IopOrder;
 }
 
-INCLUDE_ASM(SdeSystemSend);
+void SdeSystemSend() {
+    SDE_SYSTEM_WORK *sys = &Sde_system;
+    int sec;
+    int usec;
+
+    sys->m_SendFlag = 0;
+    int startTime = GetTimerSystemTime();
+    unsigned int start = *T1_COUNT;
+    char *buf = (char *)Sde_voice_out;
+    SyncDCache(buf, buf + SDE_IOP_BUF_SIZE - 1);
+    buf = (char *)Sde_voice_stat;
+    SyncDCache(buf, buf + SDE_IOP_BUF_SIZE - 1);
+    SdeRpcCall(SDE_RPC::CMD_FRAME);
+    unsigned int end = *T1_COUNT;
+    int endTime = GetTimerSystemTime();
+    if (end < start) {
+        sys->m_SendTime = 0;
+    } else {
+        sys->m_SendTime = end - start;
+    }
+    TimerBusClock2USec((unsigned int)(endTime - startTime), &sec, &usec);
+    sys->m_SendUsec = usec;
+    if (sys->m_SendTime > sys->m_SendTimeMax) {
+        sys->m_SendTimeMax = sys->m_SendTime;
+    }
+    if (sys->m_SendUsec > sys->m_SendUsecMax) {
+        sys->m_SendUsecMax = sys->m_SendUsec;
+    }
+}
+
 
 void SdeSystemVolGet(SDE_SYSTEM_VOL *vol) {
     *vol = Sde_system.m_Vol;

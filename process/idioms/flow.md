@@ -48,6 +48,7 @@
 - `beqz; li s,2; b; move s,zero` for a bit that a test sets or takes away (ours `movn`) -> written as bits: `if (x) flag &= ~2; else flag |= 2;`; both become constants only after the pass that makes `movn`.
 - `bc1tl; li v1,1` where ours has `bc1t; li; li; movn` for `if (f(a, b) <= r) ret = 1;` -> the result into a variable first: `f32 dist = f(a, b); if (dist <= r) ret = 1;`.
 - `bc1f; addiu s,1; daddu s,0` -> both ways written: `if (x < y) side = 0; else side = 1;`.
+- `slti; beql; subu` (or `bne; move; addiu`) around one short value where ours makes `movz` -> the arm makes the value in two steps, over another variable: `ang = 360 - val; val = ang;`, `x = y; x++;`. One plain assignment is always turned into `movz`.
 - `x = b; if (!x) x = a;` becomes `movz`, the game has `bnez; move; move` -> a third case: `if (b) x = b; else if (a) x = a; else x = 0;`.
 - `beqz v0,+2; x = y` where ours makes `movn` -> the arm works its value out itself: `if (k > data->num - 1) { k = data->num - 1; }`.
 - `x = p ? &p[n] : 0;` where the game works out the whole value first (`beqz` + `b`) -> the value comes from an inline function.

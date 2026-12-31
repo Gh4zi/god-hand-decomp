@@ -583,7 +583,35 @@ void SdeTestTblGet(sdeTestMenu *menu) {
     menu->m_Item = menu->m_ItemSave[menu->m_Kind];
 }
 
-INCLUDE_ASM(SdeTestTblSet);
+void SdeTestTblSet(sdeTestMenu *menu) {
+    short blk = menu->m_BlkNo[menu->m_Kind];
+    short req = menu->m_ReqNo[menu->m_Kind];
+    SDE_ISS_HED *iss;
+    SDE_ISS_TBL *issTbl;
+    SDE_STR_HED *str;
+    SDE_STR_TBL *strTbl;
+    SDE_SSQ_HED *ssq;
+    SDE_SSQ_TBL *ssqTbl;
+
+    switch (menu->m_Kind) {
+    case sdeTestMenu::KIND_ISS:
+        iss = &Sde_iss_hed[blk];
+        issTbl = &iss->m_pTbl[req];
+        *issTbl = menu->m_Iss;
+        break;
+    case sdeTestMenu::KIND_STR:
+        str = &Sde_str_hed[blk];
+        strTbl = &str->m_pTbl[req];
+        *strTbl = menu->m_Str;
+        break;
+    case sdeTestMenu::KIND_SSQ:
+        ssq = &Sde_ssq_hed[blk];
+        ssqTbl = &ssq->m_pTbl[req];
+        *ssqTbl = menu->m_Ssq;
+        break;
+    }
+    menu->m_ItemSave[menu->m_Kind] = menu->m_Item;
+}
 
 int SdeTestPlayMove(sdeTestMenu *menu) {
     if (menu->m_KeyTrg & sdeTestMenu::KEY_CROSS) {
@@ -971,7 +999,31 @@ int SdeTestVolEdit(sdeTestMenu *menu) {
     return 0;
 }
 
-INCLUDE_ASM(SdeTestVolDisp);
+void SdeTestVolDisp(sdeTestMenu *menu) {
+    SDE_SYSTEM_VOL *vol = &menu->m_Vol;
+    SDE_SYSTEM_WORK *sys = &Sde_system;
+    int x = 27;
+    int y;
+    int strY = 20;
+
+    DebugPrintf(x, 3, 13, "- SYSTEM VOLUME TEST -");
+    DebugPrintf(x, 5, 8, "MASTER  BGM VOL : %3d", vol->m_MasterBgm);
+    DebugPrintf(x, 6, 8, "MASTER  SE  VOL : %3d", vol->m_MasterSe);
+    DebugPrintf(x, 8, 8, "ADJ ISS SE  VOL : %3d", vol->m_AdjIssSe);
+    DebugPrintf(x, 10, 8, "ADJ STR BGM VOL : %3d", vol->m_AdjStrBgm);
+    DebugPrintf(x, 11, 8, "ADJ STR SE  VOL : %3d", vol->m_AdjStrSe);
+    DebugPrintf(x, 13, 8, "ADJ SSQ BGM VOL : %3d", vol->m_AdjSsqBgm);
+    DebugPrintf(x, 14, 8, "ADJ SSQ SE  VOL : %3d", vol->m_AdjSsqSe);
+    DebugPrintf(x, 16, 13, "-----------------------");
+    DebugPrintf(x, 18, 8, "OUT ISS SE  VOL : %04XH", sys->m_VolNow.m_IssSe);
+    DebugPrintf(x, strY, 8, "OUT STR BGM VOL : %04XH", sys->m_VolNow.m_StrBgm);
+    DebugPrintf(x, 21, 8, "OUT STR SE  VOL : %04XH", sys->m_VolNow.m_StrSe);
+    DebugPrintf(x, 23, 8, "OUT SSQ BGM VOL : %04XH", sys->m_VolNow.m_SsqBgm);
+    DebugPrintf(x, 24, 8, "OUT SSQ SE  VOL : %04XH", sys->m_VolNow.m_SsqSe);
+    y = Sde_test_item_vol[menu->m_VolItem].m_Y + 3;
+    DebugPrintf(25, y, 12, ">");
+    DebugPrintf(49, y, 12, "<");
+}
 
 const char *Sde_test_kind_name[] = {"I.S.S.", "STREAM", "S.SEQ "};
 void (*Sde_test_stat_disp[])(sdeTestMenu *) = {SdeTestIssStatDisp, SdeTestStrStatDisp, SdeTestSsqStatDisp};
