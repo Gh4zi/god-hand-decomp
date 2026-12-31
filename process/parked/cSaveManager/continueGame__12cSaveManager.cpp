@@ -1,6 +1,5 @@
 /* 81.64%, 4 runs. continueNum gets $fp, in the game it is on the stack (0x190) and $fp holds the address of the array for m_Skill.
    Excluded: int, u32 or u16 for the two numbers, the type of flag28, a pointer for the player. Next idea: a shorter life of skill, or a struct for the values that are kept. */
-#include "cSaveManager.h"
 
 void cSaveManager::continueGame() {
     s16 levelPoint = CoreSave.getGameLevelPoint();
@@ -23,7 +22,7 @@ void cSaveManager::continueGame() {
     int vibration = CoreSave.m_pSave->m_Vibration;
     int language = CoreSave.m_pSave->m_Language;
     int option = CoreSave.m_pSave->m_Option;
-    bool isPaper = ((pl00 *)Getplayer())->m_pHair != 0;
+    bool isPaper = ((pl00 *)Getplayer())->m_pPaper != 0;
 
     getCheckPoint(false);
 

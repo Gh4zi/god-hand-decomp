@@ -1,6 +1,5 @@
 /* 95.48%: only four places on the stack for addresses. The game: end of reelCommand 0x1A8, pos 0x1AC, posOld 0x1A0, rot 0x1A4; ours in the order 0x1A0, 0x1A8, 0x1AC, 0x1A4
    is reel, posOld, rot, pos. Excluded: isPaper earlier or later, getPos(), an own line for setPos. The sister endExtraGame matches with the same statements. */
-#include "cSaveManager.h"
 
 void cSaveManager::endKurohukuBattle() {
     COMBO_SAVE combo[6];
@@ -13,7 +12,7 @@ void cSaveManager::endKurohukuBattle() {
     int vibration = CoreSave.m_pSave->m_Vibration;
     int option = CoreSave.m_pSave->m_Option;
     pl00 *pPl = (pl00 *)Getplayer();
-    bool isPaper = pPl->m_pHair != 0;
+    bool isPaper = pPl->m_pPaper != 0;
     cVec pos(*pPl->m_pPos);
     cVec posOld(pPl->m_PosOld);
     cVec rot(pPl->m_Rot);

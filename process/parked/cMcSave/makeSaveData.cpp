@@ -1,5 +1,5 @@
 /* 99.2%, one branch: the choice of the room number is bnel to the one of m_pReserve in the game, beql to the one of pJump in ours.
-   Excluded: ?:, if / else both ways round, a value before the test, flagTest. Next: an inline function of cEvent that gives the reservation or 0. */
+   Excluded: ?:, if / else both ways round, a value before the test, flagTest. Also excluded (31 December): the store in both arms, inline functions that give the bit, the reservation or the number of the room (96.8 to 99.2%). */
 void cMcSave::makeSaveData() {
     const DOOR_JUMP *pJump;
 
