@@ -2,8 +2,8 @@
    Left: m_ParamB[0], [1], [2] at the top are read into $v1, $v0, $v1, ours $v0, $v1, $v0: the row changes registers each time, so one more scratch value stood in front that is gone at the end.
       A second store there that stays (`m_RadiusX` again, `m_SideNum = m_ParamB[0]`) turns all three (99.4 to 99.6%, two instructions too many). Excluded: other types of the members, locals, another order, `++`, `?:`, `if`,
       a member set twice to the same constant, the counts worked out from the members in place of the constants.
-   Found: 1. `int half = div / 2;` behind the loop over k, read by nobody, gives `li 3; addiu $s7, 1` in front of the loop over j and `slti 4` on entry, as in the game: a use of div / 2 stood there that leaves nothing
-      (not in j + div / 2, not in the head of the loop, not div / 2 + 1). It stays a FAKE until its cause is known. 2. `k < div`: its test on entry keeps the address of the cVec ($s1) in front of the loop over k.
+   With -mvu0-use-vf0-vf15 (31 December 2026) the same 11 rows are left, and the FAKE `int half = div / 2;` behind the loop over k is not needed any more: it only made up for the wrong threshold of the loop pass. Taken out.
+   Found: 2. `k < div`: its test on entry keeps the address of the cVec ($s1) in front of the loop over k.
       3. `(j & 1) * 0.5f` written out in each of the four angles, no local. */
 int esp03::setup(tagEFF_PARAM *pParam) {
     m_RadiusX = m_pEst->m_ParamF[0];
@@ -118,7 +118,6 @@ int esp03::setup(tagEFF_PARAM *pParam) {
                 m_pBallShape[no++] = cVec(sin2 * radius1, y1, cos2 * radius1);
                 m_pBallShape[no++] = cVec(sin3 * radius0, y0, cos3 * radius0);
             }
-            int half = div / 2; /* FAKE: not used, keeps the end of the loop apart from its first test */
         }
     }
     return 1;

@@ -14,3 +14,4 @@
 - A `while` whose test is not doubled in front of the loop and whose addresses are made anew in it: the condition had two parts (`while (!a && !a)`, 0x1dfde0 and 0x1e4970).
 - `slot_reel` is whole, `Slot1` but for `moveStart` (matches as parked with `-mvu0-use-vf0-vf15`).
 - Not touched on 31 December 2026: `offSunglass` of `cEm00`, `esp03::setup` and `esp03::Trans`, whose drafts need `cVram.h` and `EspHeap` again.
+- Measured with `-mvu0-use-vf0-vf15`, no other text: `esp03::setup` 99.02% (without its FAKE), `esp03::Trans` 94.09%, `pl00::kickBomb` 97.37%, 0x249960 94.05%: the option does not solve these four. 0x268dc8 does not compile with today's headers (`isRightHandFree`).
