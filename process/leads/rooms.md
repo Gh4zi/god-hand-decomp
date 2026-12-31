@@ -270,6 +270,10 @@ Function (bytes) = likeness and the other function; `*`: that one is finished, b
 - `min(max(0, x), 15)` of `range.h` (references) keeps the upper limit in the register of the result; `minInt`, `limitInt` or a written-out test give other code (r501 `result`).
 - A loop `for (..; T[no + i] != 0xFF; ..)` whose first test is `xori; beqz` and whose last one is `bne` with a saved register: an inline comparison with the constant as `const int &` (`isNotSame(T[no + i], 0xFF)`); by value it is `xori` in both places. 1,300 other forms do not give it.
 - A constant of a call that is loaded only behind the branches of the statements before it: these statements stand in another function (`setStartPos(); goToPlayer(20.0f, 0.09f, 1.0f);`), not in one with the constants as parameters.
+- In since 31 December 2026, evening: func_00002C50, `StateMove`, `StateWait`, `StateNeutral`. Left: `EmControlTask` (matches in the draft, waits for the option in config/compiler.json), `BossControlTask`, `EnemyShipTask`, `game`, `Move`, `MoveScroll`; what is known stands at the top of the draft.
+- A member that is loaded again right behind its own store (r501 `StateNeutral`): both arms of the `if` in front of it hold all statements in full, and the compiler joined their ends. Written out there, not in an inline function with parameters (that changes the registers).
+- A test in front of an inline call whose pointer the game loads before the branch (`bnez` with the load behind it, ours `bnel`): the test stands inside the inline function (r501 `UFO::start`).
+- Slots of the stack: a slot that is not used again belongs to a variable that lives to the end; a temporary in the argument list frees its slot at the `;` (r501 `StateMove`).
 - Not begun: r700.
 ## r600, r000 (each lacks one function), r100 (whole)
 

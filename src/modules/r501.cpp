@@ -591,6 +591,89 @@ public:
 static cVec BossRoomPos = cVec(-2.09f, 1.49f, 2.42f);
 static cVec BossRoomAng = cVec(0.0f, 0.15707964f, 0.0f);
 
+class cR501 {
+public:
+    enum {
+        LAYER_NUM = 10,      /* the layers of the sea, 1 to 10 */
+        LAYER_PIECE_NUM = 16,
+        SKY_NUM = 10,
+        BOSS_SHIP_NUM = 4
+    };
+    enum {
+        ID_DATA_CANNON = 24 /* eIdData of the file */
+    };
+    enum eState {
+        STATE_GAME,
+        STATE_JUMP, /* the ship is empty: the room begins again for the bosses */
+        STATE_JUMP_WAIT,
+        STATE_BOSS
+    };
+
+    /* in the table of the enemies */
+    enum { NO_END = 0xFE, NO_GROUP_END = 0xFF };
+
+    cR501();
+    /* the ones that are static are tasks */
+    static void EnemyShipTask(cR501 *room);
+    static void UFOTask(cR501 *room);
+    static void CannonTask(cR501 *room);
+    void Move();
+    static void EventTask(cR501 *room);
+    void MakeBoss1();
+    void MakeBoss2();
+    static void EmControlTask(cR501 *room);
+    static void BossControlTask();
+    static int NumberEm();  /* the enemies that live */
+    static int NumberNpc(); /* the others that live */
+    static void VillagerTask(cR501 *room);
+    void MoveScroll();
+    /* the scenery follows the ship of the scene. GUESS: the name */
+    void moveScrollEvent() {
+        cObjBase *ship = Event.getObjPtr(OBJ_ID_EM17, 1);
+        if (ship) {
+            for (int i = 0; i < BOSS_SHIP_NUM && m_pBossShip[i]; i++) {
+                m_pBossShip[i]->m_pPos->z = ship->m_pPos->z;
+            }
+            m_ScrollZ = ship->m_pPos->z;
+            MoveScroll();
+        }
+    }
+
+    enum { ROOM_FLAG_BOSS = 0x40000000 };
+
+    static const f32 ShipSpeed;
+    static const f32 ShipPitch1;
+    static const f32 ShipPitch2;
+    static const f32 ShipPitchSpeed;
+
+    cObj *m_pLayer[LAYER_NUM][LAYER_PIECE_NUM]; /* 0x000 */
+    cObj *m_pSky[SKY_NUM];                      /* 0x280 */
+    cObj *m_pBossShip[BOSS_SHIP_NUM];           /* 0x2A8 */
+    f32 m_LayerZ[LAYER_NUM];                    /* 0x2B8 */
+    u16 field_0x2e0;                            /* 0x2E0 */
+    f32 m_Pitch;                                /* 0x2E4 the ship goes up and down, in turns */
+    cIDBase m_Id;                               /* 0x2F0 */
+    int m_State;                                /* 0x340 eState */
+    cOmBase *m_pShell[SHELL_NUM];               /* 0x344 */
+    EnemyShip *m_pShip;                         /* 0x380 */
+    UFO *m_pUFO;                                /* 0x384 */
+    cOmBase *m_pUFOModel;                       /* 0x388 */
+    u8 m_IsCannonEnd;                           /* 0x38C */
+    int m_JumpTimer;                            /* 0x390 */
+    f32 m_ScrollZ;                              /* 0x394 */
+    u8 m_IsVillager;                            /* 0x398 the man can be spoken to */
+    u8 m_IsFadeOut;                             /* 0x399 */
+    /* size 0x3A0 */
+};
+
+const f32 cR501::ShipSpeed = 0.11f;
+const f32 cR501::ShipPitch1 = 0.9f;
+const f32 cR501::ShipPitch2 = 0.3f;
+const f32 cR501::ShipPitchSpeed = 0.002f;
+
+static cR501 *pRoom;
+inline cR501 *&Room() { return pRoom; }
+
 class CannonGame {
 public:
     enum eState {
@@ -601,6 +684,18 @@ public:
 
     /* GUESS: the name */
     struct Shell {
+        Shell(const cVec &pos, const cVec &speed, cOmBase *obj) {
+            m_pObj = obj;
+            if (m_pObj) {
+                m_pObj->setPos(pos);
+            }
+            m_Speed = speed;
+            m_Life = 90;
+            m_Delay = 10;
+            m_IsDead = 0;
+            m_IsHit = 0;
+        }
+
         cOmBase *m_pObj; /* 0x00 */
         cVec m_Speed; /* 0x10 */
         int m_Life;   /* 0x20 */
@@ -628,6 +723,12 @@ public:
                     delete m_pShell[i];
                 }
             }
+        }
+        cVec getShellSpeed() const {
+            cVec speed;
+            VecRotVec(speed, cVec(*(const cVec *)V0011), cVec(m_Pitch, m_Yaw, 0.0f), 4);
+            speed *= 3.8f;
+            return speed;
         }
 
         int m_State;                /* 0x00 eState */
@@ -669,7 +770,56 @@ public:
             }
         }
     }
-    static void StateNeutral(Cannon &cannon);
+    /* the stick turns the cannon, a button fires it */
+    static void StateNeutral(Cannon &cannon) {
+        f32 x = (Sys.m_Pad[0].m_RawLx - 128.0f) * 0.0078125f;
+        f32 y = (Sys.m_Pad[0].m_RawLy - 128.0f) * 0.0078125f;
+        if (fpuAbs(y) < 0.25f) {
+            y = 0.0f;
+        }
+        if (fpuAbs(x) < 0.25f) {
+            x = 0.0f;
+        }
+        if (cannon.m_Wait > 0) {
+            cannon.m_Wait--;
+            return;
+        }
+        if (cannon.m_Reload > 0) {
+            cannon.m_Reload--;
+        }
+        if (CoreSave.getGameLevel() < 4) {
+            cannon.m_PitchSpeed -= y * CannonPitchSpeed;
+            cannon.m_YawSpeed += x * CannonYawSpeed;
+            cannon.m_Pitch += cannon.m_PitchSpeed;
+            cannon.m_Yaw += cannon.m_YawSpeed;
+            cannon.m_PitchSpeed *= CannonPitchSpeedFriction;
+            cannon.m_YawSpeed *= CannonYawSpeedFriction;
+        } else {
+            cannon.m_PitchSpeed -= y * CannonPitchSpeed5;
+            cannon.m_YawSpeed += x * CannonYawSpeed5;
+            cannon.m_Pitch += cannon.m_PitchSpeed;
+            cannon.m_Yaw += cannon.m_YawSpeed;
+            cannon.m_PitchSpeed *= CannonPitchSpeedFriction5;
+            cannon.m_YawSpeed *= CannonYawSpeedFriction5;
+        }
+        cannon.m_Pitch = limit2(cannon.m_Pitch, -20.0f * (PI / 180.0f), -3.0f * (PI / 180.0f));
+        cannon.m_Yaw = limit2(cannon.m_Yaw, -20.0f * (PI / 180.0f), 20.0f * (PI / 180.0f));
+        if (cannon.m_Reload <= 0 && (Sys.m_Pad[0].m_Push & (PAD_TRIANGLE | PAD_CIRCLE | PAD_CROSS | PAD_SQUARE))) {
+            int i;
+            for (i = 0; i < SHELL_NUM; i++) {
+                if (!cannon.m_pShell[i]) {
+                    break;
+                }
+            }
+            if (i < SHELL_NUM) {
+                Snd.SeCall(SE_BLK_0, 260, -1, -1, 0, 0);
+                cannon.m_Wait = 1;
+                cannon.m_Reload = 35;
+                cannon.m_pShell[i] = new Shell(CannonPosition, cannon.getShellSpeed(), pRoom->m_pShell[i]);
+                cannon.m_ShakeCount = 1;
+            }
+        }
+    }
     static void StateFire(Cannon &cannon) {}
     void setgamecamera() {
         CamManager.setSubScrCamera(0);
@@ -925,89 +1075,6 @@ const f32 CannonGame::CannonYawSpeedFriction5 = 0.92f;
 const cVec CannonGame::CameraTranslation = cVec(0.0f, 5.33f, 24.32f);
 const cVec CannonGame::CameraTarget = cVec(0.0f, 5.32f, 34.77f);
 const cVec CannonGame::CannonPosition = cVec(0.0f, 4.52f, 26.27f);
-
-class cR501 {
-public:
-    enum {
-        LAYER_NUM = 10,      /* the layers of the sea, 1 to 10 */
-        LAYER_PIECE_NUM = 16,
-        SKY_NUM = 10,
-        BOSS_SHIP_NUM = 4
-    };
-    enum {
-        ID_DATA_CANNON = 24 /* eIdData of the file */
-    };
-    enum eState {
-        STATE_GAME,
-        STATE_JUMP, /* the ship is empty: the room begins again for the bosses */
-        STATE_JUMP_WAIT,
-        STATE_BOSS
-    };
-
-    /* in the table of the enemies */
-    enum { NO_END = 0xFE, NO_GROUP_END = 0xFF };
-
-    cR501();
-    /* the ones that are static are tasks */
-    static void EnemyShipTask(cR501 *room);
-    static void UFOTask(cR501 *room);
-    static void CannonTask(cR501 *room);
-    void Move();
-    static void EventTask(cR501 *room);
-    void MakeBoss1();
-    void MakeBoss2();
-    static void EmControlTask(cR501 *room);
-    static void BossControlTask();
-    static int NumberEm();  /* the enemies that live */
-    static int NumberNpc(); /* the others that live */
-    static void VillagerTask(cR501 *room);
-    void MoveScroll();
-    /* the scenery follows the ship of the scene. GUESS: the name */
-    void moveScrollEvent() {
-        cObjBase *ship = Event.getObjPtr(OBJ_ID_EM17, 1);
-        if (ship) {
-            for (int i = 0; i < BOSS_SHIP_NUM && m_pBossShip[i]; i++) {
-                m_pBossShip[i]->m_pPos->z = ship->m_pPos->z;
-            }
-            m_ScrollZ = ship->m_pPos->z;
-            MoveScroll();
-        }
-    }
-
-    enum { ROOM_FLAG_BOSS = 0x40000000 };
-
-    static const f32 ShipSpeed;
-    static const f32 ShipPitch1;
-    static const f32 ShipPitch2;
-    static const f32 ShipPitchSpeed;
-
-    cObj *m_pLayer[LAYER_NUM][LAYER_PIECE_NUM]; /* 0x000 */
-    cObj *m_pSky[SKY_NUM];                      /* 0x280 */
-    cObj *m_pBossShip[BOSS_SHIP_NUM];           /* 0x2A8 */
-    f32 m_LayerZ[LAYER_NUM];                    /* 0x2B8 */
-    u16 field_0x2e0;                            /* 0x2E0 */
-    f32 m_Pitch;                                /* 0x2E4 the ship goes up and down, in turns */
-    cIDBase m_Id;                               /* 0x2F0 */
-    int m_State;                                /* 0x340 eState */
-    cOmBase *m_pShell[SHELL_NUM];               /* 0x344 */
-    EnemyShip *m_pShip;                         /* 0x380 */
-    UFO *m_pUFO;                                /* 0x384 */
-    cOmBase *m_pUFOModel;                       /* 0x388 */
-    u8 m_IsCannonEnd;                           /* 0x38C */
-    int m_JumpTimer;                            /* 0x390 */
-    f32 m_ScrollZ;                              /* 0x394 */
-    u8 m_IsVillager;                            /* 0x398 the man can be spoken to */
-    u8 m_IsFadeOut;                             /* 0x399 */
-    /* size 0x3A0 */
-};
-
-const f32 cR501::ShipSpeed = 0.11f;
-const f32 cR501::ShipPitch1 = 0.9f;
-const f32 cR501::ShipPitch2 = 0.3f;
-const f32 cR501::ShipPitchSpeed = 0.002f;
-
-static cR501 *pRoom;
-inline cR501 *&Room() { return pRoom; }
 
 void R501Init() {
     pRoom = new cR501;

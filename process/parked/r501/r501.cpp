@@ -1,21 +1,21 @@
 /* The whole room as a draft. Compile it with `tools/try.py process/parked/r501/r501.cpp --all --image r501`.
    What matches of the room's own functions and does not need the fraction is in src/modules/r501.cpp.
    All scores: 31 December 2026, with -mvu0-use-vf0-vf15 (until config/compiler.json has it: --add " -mvu0-use-vf0-vf15").
-   EmControlTask (500 instructions) matches with that option as it stands here, and only with it. It is not in src/modules/r501.cpp yet: it names BossRoomPos and BossRoomAng, whose constructor is func_00002C50.
-   func_00002C50 is the constructor of the five static vectors here (69 instructions, the game 68; 29%): the zeros are `sw $zero` in the game, here one float register for all five; the three vectors of CannonGame come behind.
-   Solve it first (or a way to name the two vectors in an open file): then both go in, 2,000 and 272 bytes.
-   BossControlTask (97.40%, 4 places): only the registers $s5 and $s6 of the addresses of g_CollScr and "High_WAL" are exchanged. The compiler sorts them by a hash of the name of the string, that is by its number:
-   with 38 or 39 literals in front of "High_WAL" in the file it matches (tried with 30 and 31 more than src/modules/r501.cpp had), this draft has 19. So the text is right, and the literals of inline functions are missing in front of
-   the constructor (texts for debugPrint, probably in CannonGame::game, StateNeutral, StateMove, StateWait). Compile it again after each of these; do not change its text.
-   CannonTask, setgamecamera, result, SetView, UFOTask, UFO::move, WorldPosition, VillagerTask, EventTask match and are in src/modules/r501.cpp; the texts here are the same.
-   StateNeutral (48.5%, 237 instructions, the game 236): it stands in the class, and cR501 with pRoom in front of CannonGame, else the constants are folded. Left: the game stores the four values of the cannon and
-   then loads m_Pitch again (0x17C); its limits end with bc1tl (the result shares the register of the upper limit), here the value is kept in a register; the 0.25f is loaded behind the two products.
-   Excluded: limit, limit2, clamp, clampTo, min(max()) of range.h in 6 forms; / 128.0f. Next: a form in which the limit reads the member again (a reference to it, or an inline for one axis).
-   CannonPanel: a function that names its parts by constants keeps &m_Panel in a register ($a1 + 0x28, as in the game), m_pWork[no] with a parameter gives the offset from `this`: use the first for setDamage in game() too.
+   In src/modules/r501.cpp since then: the static constructor (`static cVec X = cVec(..)`, not `X(..)`: the zeros are `sw $zero`), StateMove, StateWait, StateNeutral.
+   EmControlTask (500 instructions) matches with that option as it stands here, and only with it: when the option is in config/compiler.json copy it with isNotSame, arrive() and stop() into src (the two vectors are there).
+   BossControlTask (97.40%, 4 places): only the registers $s5 and $s6 of the addresses of g_CollScr and "High_WAL" are exchanged. The compiler sorts them by the number of the string: with 38 or 39 literals in front of
+   "High_WAL" in the file it matches, this draft has 19. So the text is right, and literals of inline functions are missing in front of the constructor (probably texts for debugPrint in CannonGame::game). Compile it again after game(); do not change its text.
+   EnemyShipTask 57.7% (322 instructions, the game 331). Read from the game, none of it compiled yet:
+   - `EnemyShip *p = &ship;` in front of the loop and p-> in it, as in UFOTask (everything goes through $s1; the test of m_IsSunk too);
+   - m_Timer = 30 is written through the pointer of the Ship, so it is the last line of setNextTarget() (StateWait writes it directly behind the call, so it can go in there for both);
+   - WorldPosition(): the test is the other way round (the sum first, `return m_Pos` last: if (state != TO_PLAYER && state != END) return sum;);
+   - the address of m_Ship is kept on the stack over the loop (0x110) for the call of the state and for m_Height: a reference or pointer to it in move();
+   - the search for the parts: the game has the first round in front of the loop (test, load, compare, store in [0], number = 1). The compiler copies the end of a loop there when it has no label and at most 20 instructions; ours begins with a jump.
+     Compare with the loops of the constructor of cR501.
+   game 36.4%: not touched. CannonPanel: a function that names its parts by constants keeps &m_Panel in a register ($a1 + 0x28, as in the game), m_pWork[no] with a parameter gives the offset from `this`: use the first for setDamage there too.
+   checkHit (with both isHit) is inline in it in the game, here it is called.
    Move and MoveScroll match with fpuFraction and fpuRemainder (process/leads/asm_conv_review.md). fpuRemainder is not allowed: they stay as they are. Not looked at: C++ around fpuFraction in its place.
-   EnemyShipTask 57.7%, game 36.4%: not touched; begin with the order of the methods of EnemyShip (a method that is called stands behind its caller) and the constructor of Ship, as in UFO.
-   StateWait 92.9% (one instruction too many: `bnel` in place of `bnez` in front of the call of UFO::start, 0x178; there the game writes m_Alpha, m_State, m_RotZ, m_IsRetire; eight orders in start() change nothing).
-   StateMove 81.4%: the game keeps the address of `dir` in one more register ($s4) and has 0x10 more on the stack; without the block around `front` there is one instruction too many. */
+   Not looked at again: the FAKE in EnemyShip::leave; the place of the inline jump tables in tools/deadstrip.py. */
 #include <new>
 #include <stl_algobase.h>
 #include "bit.h"
@@ -828,7 +828,7 @@ public:
 
     /* GUESS: the name */
     struct Shell {
-        Shell(cOmBase *obj, const cVec &pos, const cVec &speed) {
+        Shell(const cVec &pos, const cVec &speed, cOmBase *obj) {
             m_pObj = obj;
             if (m_pObj) {
                 m_pObj->setPos(pos);
@@ -1058,12 +1058,12 @@ public:
     }
     /* the stick turns the cannon, a button fires it */
     static void StateNeutral(Cannon &cannon) {
-        f32 y = (Sys.m_Pad[0].m_RawLy - 128.0f) * 0.0078125f;
         f32 x = (Sys.m_Pad[0].m_RawLx - 128.0f) * 0.0078125f;
-        if (fabsf(y) < 0.25f) {
+        f32 y = (Sys.m_Pad[0].m_RawLy - 128.0f) * 0.0078125f;
+        if (fpuAbs(y) < 0.25f) {
             y = 0.0f;
         }
-        if (fabsf(x) < 0.25f) {
+        if (fpuAbs(x) < 0.25f) {
             x = 0.0f;
         }
         if (cannon.m_Wait > 0) {
@@ -1073,25 +1073,21 @@ public:
         if (cannon.m_Reload > 0) {
             cannon.m_Reload--;
         }
-        f32 pitchSpeed;
-        f32 yawSpeed;
-        f32 pitchFriction;
-        f32 yawFriction;
         if (CoreSave.getGameLevel() < 4) {
-            pitchSpeed = cannon.m_PitchSpeed - y * CannonPitchSpeed;
-            yawSpeed = cannon.m_YawSpeed + x * CannonYawSpeed;
-            pitchFriction = CannonPitchSpeedFriction;
-            yawFriction = CannonYawSpeedFriction;
+            cannon.m_PitchSpeed -= y * CannonPitchSpeed;
+            cannon.m_YawSpeed += x * CannonYawSpeed;
+            cannon.m_Pitch += cannon.m_PitchSpeed;
+            cannon.m_Yaw += cannon.m_YawSpeed;
+            cannon.m_PitchSpeed *= CannonPitchSpeedFriction;
+            cannon.m_YawSpeed *= CannonYawSpeedFriction;
         } else {
-            pitchSpeed = cannon.m_PitchSpeed - y * CannonPitchSpeed5;
-            yawSpeed = cannon.m_YawSpeed + x * CannonYawSpeed5;
-            pitchFriction = CannonPitchSpeedFriction5;
-            yawFriction = CannonYawSpeedFriction5;
+            cannon.m_PitchSpeed -= y * CannonPitchSpeed5;
+            cannon.m_YawSpeed += x * CannonYawSpeed5;
+            cannon.m_Pitch += cannon.m_PitchSpeed;
+            cannon.m_Yaw += cannon.m_YawSpeed;
+            cannon.m_PitchSpeed *= CannonPitchSpeedFriction5;
+            cannon.m_YawSpeed *= CannonYawSpeedFriction5;
         }
-        cannon.m_Pitch += pitchSpeed;
-        cannon.m_Yaw += yawSpeed;
-        cannon.m_PitchSpeed = pitchSpeed * pitchFriction;
-        cannon.m_YawSpeed = yawSpeed * yawFriction;
         cannon.m_Pitch = limit2(cannon.m_Pitch, -20.0f * (PI / 180.0f), -3.0f * (PI / 180.0f));
         cannon.m_Yaw = limit2(cannon.m_Yaw, -20.0f * (PI / 180.0f), 20.0f * (PI / 180.0f));
         if (cannon.m_Reload <= 0 && (Sys.m_Pad[0].m_Push & (PAD_TRIANGLE | PAD_CIRCLE | PAD_CROSS | PAD_SQUARE))) {
@@ -1105,7 +1101,7 @@ public:
                 Snd.SeCall(SE_BLK_0, 260, -1, -1, 0, 0);
                 cannon.m_Wait = 1;
                 cannon.m_Reload = 35;
-                cannon.m_pShell[i] = new Shell(pRoom->m_pShell[i], CannonPosition, cannon.getShellSpeed());
+                cannon.m_pShell[i] = new Shell(CannonPosition, cannon.getShellSpeed(), pRoom->m_pShell[i]);
                 cannon.m_ShakeCount = 1;
             }
         }
