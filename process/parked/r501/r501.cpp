@@ -5,7 +5,7 @@
    Excluded for the loop over the groups: for, do, while (1), a comparison by value; `no` declared later.
    func_00002C50 is the constructor of the five static vectors here (69 instructions, the game 68): the zeros are `sw $zero` in the game, here one register for all five; the three vectors of CannonGame come behind.
    EventTask, BossControlTask: flagCk is a call in the game: the call must stand in an inline function that is defined before flagCk. VillagerTask 89%.
-   result matches (442 instructions) with this file. In src/modules/r501.cpp it is not compiled as long as nothing there calls it: it goes in with CannonTask (84%), like setgamecamera, SetView and game.
+   CannonTask, setgamecamera, result, SetView match and are in src/modules/r501.cpp; the texts here are the same.
    StateNeutral (48.5%, 237 instructions, the game 236): it stands in the class, and cR501 with pRoom in front of CannonGame, else the constants are folded. Left: the game stores the four values of the cannon and
    then loads m_Pitch again (0x17C); its limits end with bc1tl (the result shares the register of the upper limit), here the value is kept in a register; the 0.25f is loaded behind the two products.
    Excluded: limit, limit2, clamp, clampTo, min(max()) of range.h in 6 forms; / 128.0f. Next: a form in which the limit reads the member again (a reference to it, or an inline for one axis).
@@ -455,6 +455,8 @@ public:
     /* the cannon did not sink it */
     void leave() {
         m_Ship.setStartPos();
+        do {
+        } while (0); /* FAKE: the constants behind it are loaded anew, like behind the end of a loop, but there is no loop */
         m_Ship.goToPlayer(110.0f, 0.9f, 0.0f);
         m_Ship.m_IsLeaving = 1;
     }
@@ -568,10 +570,10 @@ public:
         m_pWork[0] = id->getIDWork(5);
         m_pWork[1] = id->getIDWork(6);
         m_pWork[2] = id->getIDWork(7);
+        m_AlphaRate = m_pWork[0]->m_Color.c.a * 0.0078125f;
+        m_ScaleSpeed = TargetScaleVector;
         m_TargetScale = 1.0f;
         m_Scale = 1.0f;
-        m_ScaleSpeed = TargetScaleVector;
-        m_AlphaRate = m_pWork[0]->m_Color.c.a * 0.0078125f;
         SetView(true);
     }
     void SetView(bool isView) {
@@ -880,8 +882,8 @@ public:
             m_Yaw = 0.0f;
             m_Pitch = CannonInitialPitch;
             m_State = STATE_NEUTRAL;
-            m_Reload = 5;
             m_Wait = 5;
+            m_Reload = 5;
             for (int i = 0; i < SHELL_NUM; i++) {
                 m_pShell[i] = 0;
             }
@@ -889,7 +891,9 @@ public:
         }
         ~Cannon() {
             for (int i = 0; i < SHELL_NUM; i++) {
-                delete m_pShell[i];
+                if (m_pShell[i]) {
+                    delete m_pShell[i];
+                }
             }
         }
         cVec getShellSpeed() const {
@@ -935,9 +939,9 @@ public:
         m_pBase = scrArray.SearchScroll("dai");
         m_pCannon->setRotationOrder(4);
         m_pShip = ship;
-        m_pShip->m_Ship.m_IsTarget = 1;
-        m_pShip->m_Ship.m_State = EnemyShip::STATE_GAME_START_WAIT;
-        m_pShip->m_Ship.m_Timer = 90;
+        ship->m_Ship.m_State = EnemyShip::STATE_GAME_START_WAIT;
+        ship->m_Ship.m_IsTarget = 1;
+        ship->m_Ship.m_Timer = 90;
         m_pUFO = ufo;
         m_HitTimer = -1;
         m_IsFadeOut = 0;
@@ -1104,9 +1108,10 @@ public:
     static void StateFire(Cannon &cannon) {}
     void setgamecamera() {
         CamManager.setSubScrCamera(0);
-        CamManager.m_SubScrCamera.m_Pos = CameraTranslation;
-        CamManager.m_SubScrCamera.m_Target = CameraTarget;
-        CamManager.m_SubScrCamera.m_Rot = CamManager.m_SubScrCamera.calcRotation(CameraTarget, CameraTranslation);
+        cCamera &cam = CamManager.m_SubScrCamera;
+        cam.m_Pos = CameraTranslation;
+        cam.m_Target = CameraTarget;
+        cam.m_Rot = cam.calcRotation(cam.m_Pos, cam.m_Target);
     }
     void game() {
         m_Panel.hide(CannonPanel::WORK_DAMAGE_BACK);

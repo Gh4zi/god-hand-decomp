@@ -1,6 +1,7 @@
 #include <new>
 #include <stl_algobase.h>
 #include "bit.h"
+#include "capVu0.h"
 #include "cCamManager.h"
 #include "cCockpit.h"
 #include "cCollisionScroll.h"
@@ -14,14 +15,16 @@
 #include "cHeap.h"
 #include "cIDBase.h"
 #include "cIDManager.h"
+#include "classFADE.h"
 #include "cObjBaseArray.h"
+#include "cOm4f.h"
 #include "cOmBase.h"
 #include "cPlBase.h"
 #include "cRoomSave.h"
 #include "cSaveManager.h"
 #include "cScenario.h"
 #include "cScrArray.h"
-#include "capVu0.h"
+#include "cSnd.h"
 #include "dbObj.h"
 #include "include_asm.h"
 #include "math.h"
@@ -40,8 +43,14 @@
    What is left of the enemies' ship decides how many enemies come over; then the bosses are there. */
 
 enum {
+    DAMAGE_MAX = 15, /* so many hits sink the ship */
+    UFO_HIT_NUM = 2,
     SHELL_NUM = 15
 };
+
+inline int minInt(int a, int b) { return a < b ? a : b; }
+
+inline int getBetween(int a, int b, int rate, int max) { return (a * rate + b * (max - rate)) / max; }
 
 class UFO {
 public:
@@ -124,6 +133,22 @@ public:
             return m_Center + m_Pos + cVec(0.0f, m_Height, 0.0f);
         }
 
+        /* beside the ship of the player */
+        void setStartPos() {
+            m_Target = m_Start;
+            m_Pos = m_Start;
+        }
+        /* it comes to the ship of the player */
+        void goToPlayer(f32 z, f32 speed, f32 alpha) {
+            m_Pos.z = z;
+            m_Rot.set(0.0f, 0.0f, 0.0f);
+            m_Speed = speed;
+            m_State = STATE_TO_PLAYER;
+            m_Alpha = alpha;
+            m_Scale = 1.0f;
+        }
+        bool isLost() const { return m_IsLost; }
+
         int m_State;     /* 0x00 eState */
         cVec m_Pos;      /* 0x10 */
         cVec m_Center;   /* 0x20 */
@@ -145,6 +170,15 @@ public:
         UFO *m_pUFO;     /* 0x84 */
         /* size 0x90 */
     };
+
+    /* the cannon did not sink it */
+    void leave() {
+        m_Ship.setStartPos();
+        do {
+        } while (0); /* FAKE: the constants behind it are loaded anew, like behind the end of a loop, but there is no loop */
+        m_Ship.goToPlayer(110.0f, 0.9f, 0.0f);
+        m_Ship.m_IsLeaving = 1;
+    }
 
     static void StartWait(Ship &ship) { ship.m_Alpha = 0.0f; }
     static void GameStartWait(Ship &ship) {
@@ -194,6 +228,16 @@ class Site {
 public:
     enum { WORK_NUM = 3 };
 
+    Site(cIDBase *id) {
+        m_pWork[0] = id->getIDWork(5);
+        m_pWork[1] = id->getIDWork(6);
+        m_pWork[2] = id->getIDWork(7);
+        m_AlphaRate = m_pWork[0]->m_Color.c.a * 0.0078125f;
+        m_ScaleSpeed = TargetScaleVector;
+        m_TargetScale = 1.0f;
+        m_Scale = 1.0f;
+        SetView(true);
+    }
     void SetView(bool isView) {
         if (isView) {
             m_pWork[0]->show();
@@ -236,6 +280,87 @@ public:
         WORK_NUM
     };
 
+    CannonPanel(cIDBase *id) {
+        m_pWork[WORK_DAMAGE_BACK] = id->getIDWork(9);
+        m_pWork[WORK_DAMAGE_BACK2] = id->getIDWork(33);
+        m_pWork[WORK_DAMAGE1] = id->getIDWork(2);
+        m_pWork[WORK_DAMAGE2] = id->getIDWork(3);
+        m_pWork[WORK_HIT_GOLD] = id->getIDWork(18);
+        m_pWork[WORK_HIT_NUM] = id->getIDWork(20);
+        m_pWork[WORK_HIT_TOTAL] = id->getIDWork(24);
+        m_pWork[WORK_UFO_GOLD] = id->getIDWork(25);
+        m_pWork[WORK_CLEAR_GOLD] = id->getIDWork(26);
+        m_pWork[WORK_TOTAL] = id->getIDWork(27);
+        m_pWork[WORK_HIT_TEXT] = id->getIDWork(13);
+        m_pWork[WORK_HIT_TEXT]->m_MessageNo = 0x1002;
+        m_pWork[WORK_UFO_TEXT] = id->getIDWork(32);
+        m_pWork[WORK_CLEAR_TEXT] = id->getIDWork(11);
+        m_pWork[WORK_CLEAR_TEXT]->m_MessageNo = 0x1003;
+        m_pWork[WORK_TOTAL_TEXT] = id->getIDWork(10);
+        m_pWork[WORK_TOTAL_TEXT]->m_MessageNo = 0x1004;
+        m_pWork[WORK_CLEAR] = id->getIDWork(8);
+    }
+    void show(int no) { m_pWork[no]->show(); }
+    void hide(int no) { m_pWork[no]->hide(); }
+    void setAlpha(int no, int alpha) { m_pWork[no]->m_Color.c.a = alpha; }
+    void setNumber(int no, int number) { m_pWork[no]->m_Number = number; }
+    void showBack() {
+        m_pWork[WORK_DAMAGE_BACK]->show();
+        m_pWork[WORK_DAMAGE_BACK2]->show();
+        m_pWork[WORK_DAMAGE_BACK2]->m_Color.c.a = 0;
+    }
+    void hideGold() {
+        m_pWork[WORK_HIT_TEXT]->hide();
+        m_pWork[WORK_HIT_TOTAL]->hide();
+        m_pWork[WORK_HIT_GOLD]->hide();
+        m_pWork[WORK_HIT_NUM]->hide();
+        m_pWork[WORK_UFO_TEXT]->hide();
+        m_pWork[WORK_UFO_GOLD]->hide();
+        m_pWork[WORK_CLEAR_TEXT]->hide();
+        m_pWork[WORK_CLEAR_GOLD]->hide();
+        m_pWork[WORK_TOTAL_TEXT]->hide();
+        m_pWork[WORK_TOTAL]->hide();
+    }
+    void startHit(int hitGold) {
+        m_pWork[WORK_HIT_TEXT]->show();
+        m_pWork[WORK_HIT_TOTAL]->show();
+        m_pWork[WORK_HIT_GOLD]->show();
+        m_pWork[WORK_HIT_NUM]->show();
+        m_pWork[WORK_HIT_GOLD]->m_Number = hitGold;
+        m_pWork[WORK_HIT_NUM]->m_Number = 0;
+        m_pWork[WORK_HIT_TOTAL]->m_Number = 0;
+    }
+    void setHit(int value, int gold) {
+        m_pWork[WORK_HIT_NUM]->m_Number = value;
+        m_pWork[WORK_HIT_TOTAL]->m_Number = gold;
+    }
+    void startUFO() {
+        m_pWork[WORK_UFO_TEXT]->show();
+        m_pWork[WORK_UFO_GOLD]->show();
+        m_pWork[WORK_UFO_GOLD]->m_Number = 0;
+    }
+    void startShip(int shipGold) {
+        m_pWork[WORK_CLEAR_TEXT]->show();
+        m_pWork[WORK_CLEAR_GOLD]->show();
+        m_pWork[WORK_CLEAR_GOLD]->m_Number = shipGold;
+    }
+    void startTotal() {
+        m_pWork[WORK_TOTAL_TEXT]->show();
+        m_pWork[WORK_TOTAL]->show();
+        m_pWork[WORK_TOTAL]->m_Number = 0;
+    }
+    void setClear(int alpha, f32 scale) {
+        m_pWork[WORK_CLEAR]->m_Color.c.a = alpha;
+        m_pWork[WORK_CLEAR]->m_ScaleX = m_pWork[WORK_CLEAR]->m_ScaleY = scale;
+    }
+    void hideClear() { m_pWork[WORK_CLEAR]->hide(); }
+    void setUFO(int gold) { m_pWork[WORK_UFO_GOLD]->m_Number = gold; }
+    void setTotal(int gold) { m_pWork[WORK_TOTAL]->m_Number = gold; }
+    void setScale(int no, f32 scale) {
+        m_pWork[no]->m_ScaleX = scale;
+        m_pWork[no]->m_ScaleY = scale;
+    }
+
     cIDWork *m_pWork[WORK_NUM]; /* 0x00 */
 };
 
@@ -259,6 +384,25 @@ public:
     };
 
     struct Cannon {
+        Cannon() {
+            m_Yaw = 0.0f;
+            m_Pitch = CannonInitialPitch;
+            m_State = STATE_NEUTRAL;
+            m_Wait = 5;
+            m_Reload = 5;
+            for (int i = 0; i < SHELL_NUM; i++) {
+                m_pShell[i] = 0;
+            }
+            m_ShakeCount = 0;
+        }
+        ~Cannon() {
+            for (int i = 0; i < SHELL_NUM; i++) {
+                if (m_pShell[i]) {
+                    delete m_pShell[i];
+                }
+            }
+        }
+
         int m_State;                /* 0x00 eState */
         f32 m_Pitch;                /* 0x04 */
         f32 m_PitchSpeed;           /* 0x08 */
@@ -271,16 +415,244 @@ public:
         /* size 0x5C */
     };
 
+    CannonGame(EnemyShip *ship, UFO *ufo, cIDBase *id) : m_Site(id), m_Panel(id) {
+        m_pCannon = scrArray.SearchScroll("Cannon");
+        m_pBase = scrArray.SearchScroll("dai");
+        m_pCannon->setRotationOrder(4);
+        m_pShip = ship;
+        ship->m_Ship.m_State = EnemyShip::STATE_GAME_START_WAIT;
+        ship->m_Ship.m_IsTarget = 1;
+        ship->m_Ship.m_Timer = 90;
+        m_pUFO = ufo;
+        m_HitTimer = -1;
+        m_IsFadeOut = 0;
+        m_pId = id;
+        m_pHitWork = id->getIDWork(0);
+        m_pHitWork->hideFamily();
+    }
+    void exec() {
+        if (m_pCannon && m_pBase) {
+            Snd.SetBgmState(BGM_STATE_3);
+            setgamecamera();
+            game();
+            Snd.SetBgmState(BGM_STATE_0);
+            result();
+            if (!m_pShip->m_Ship.isLost()) {
+                m_pShip->leave();
+            }
+        }
+    }
     static void StateNeutral(Cannon &cannon);
     static void StateFire(Cannon &cannon) {}
     void setgamecamera() {
         CamManager.setSubScrCamera(0);
-        CamManager.m_SubScrCamera.m_Pos = CameraTranslation;
-        CamManager.m_SubScrCamera.m_Target = CameraTarget;
-        CamManager.m_SubScrCamera.m_Rot = CamManager.m_SubScrCamera.calcRotation(CameraTarget, CameraTranslation);
+        cCamera &cam = CamManager.m_SubScrCamera;
+        cam.m_Pos = CameraTranslation;
+        cam.m_Target = CameraTarget;
+        cam.m_Rot = cam.calcRotation(cam.m_Pos, cam.m_Target);
     }
     void game();
-    void result();
+    /* the panel with the gold for each hit, for the UFO and for the ship */
+    void result() {
+        enum {
+            STEP_START,
+            STEP_CLEAR_START, /* the ship is sunk: the word for it comes and goes */
+            STEP_CLEAR_IN,
+            STEP_CLEAR_OUT_START,
+            STEP_CLEAR_OUT,
+            STEP_FADE_IN,
+            STEP_HIT_START,
+            STEP_HIT,
+            STEP_HIT_WAIT_START,
+            STEP_HIT_WAIT,
+            STEP_UFO_START,
+            STEP_UFO,
+            STEP_UFO_WAIT_START,
+            STEP_UFO_WAIT,
+            STEP_SHIP_START,
+            STEP_SHIP,
+            STEP_TOTAL_START,
+            STEP_TOTAL,
+            STEP_KEY_START,
+            STEP_KEY
+        };
+        int hitGold = 0;
+        int ufoGold = 0;
+        int shipGold = 0;
+
+        m_Site.SetView(false);
+        bool isUFO = m_pUFO->m_Damage >= UFO_HIT_NUM;
+        int hitNum = min(max(0, m_pShip->m_Ship.m_Damage), DAMAGE_MAX);
+        if (CoreSave.getGameLevel() < 2) {
+            hitGold = 100;
+            ufoGold = 2000;
+            shipGold = 1000;
+        } else if (CoreSave.getGameLevel() == 2) {
+            hitGold = 100;
+            ufoGold = 4000;
+            shipGold = 2000;
+        } else if (CoreSave.getGameLevel() == 3) {
+            hitGold = 100;
+            ufoGold = 10000;
+            shipGold = 5000;
+        } else if (CoreSave.getGameLevel() >= 4) {
+            hitGold = 300;
+            ufoGold = 20000;
+            shipGold = 10000;
+        }
+        int ufo = ufoGold * isUFO;
+        if (!m_pShip->m_Ship.m_IsLost) {
+            shipGold = 0;
+        }
+        int total = hitGold * hitNum + ufo + shipGold;
+        int value = 0;
+        int timer = 0;
+        int isFade = 0;
+        int step = m_pShip->m_Ship.m_IsLost == true ? STEP_CLEAR_START : STEP_START;
+        while (1) {
+            bool isEnd = false;
+            bool isPush = (Sys.m_Pad[0].m_Push & (PAD_TRIANGLE | PAD_CIRCLE | PAD_CROSS | PAD_SQUARE)) != 0;
+            switch (step) {
+            case STEP_CLEAR_START:
+                m_Panel.show(CannonPanel::WORK_CLEAR);
+                timer = 60;
+                value = 0;
+                step = STEP_CLEAR_IN;
+            case STEP_CLEAR_IN:
+                value = getBetween(value, 128, 85, 100);
+                m_Panel.setAlpha(CannonPanel::WORK_CLEAR, value);
+                timer--;
+                if (timer <= 0) {
+                    step = STEP_CLEAR_OUT_START;
+                }
+                break;
+            case STEP_CLEAR_OUT_START:
+                timer = 60;
+                value = 0;
+                step = STEP_CLEAR_OUT;
+            case STEP_CLEAR_OUT:
+                value += 6;
+                m_Panel.setClear(limitInt(128 - value, 0, 128), value / 320.0f + 1.0f);
+                timer--;
+                if (timer <= 0) {
+                    step = STEP_START;
+                    m_Panel.hideClear();
+                }
+                break;
+            case STEP_START:
+                m_Panel.showBack();
+                value = 0;
+                step = STEP_FADE_IN;
+                m_Panel.hideGold();
+            case STEP_FADE_IN:
+                value += 4;
+                m_Panel.setAlpha(CannonPanel::WORK_DAMAGE_BACK2, value);
+                if (value >= 128) {
+                    step = STEP_HIT_START;
+                }
+                break;
+            case STEP_HIT_START:
+                value = 0;
+                timer = 1;
+                step = STEP_HIT;
+                m_Panel.startHit(hitGold);
+            case STEP_HIT:
+                timer--;
+                if (timer <= 0) {
+                    timer = 2;
+                    if (value < hitNum) {
+                        value++;
+                        m_Panel.setHit(value, hitGold * value);
+                    } else {
+                        step = STEP_HIT_WAIT_START;
+                    }
+                }
+                break;
+            case STEP_HIT_WAIT_START:
+                timer = 30;
+                step = STEP_HIT_WAIT;
+            case STEP_HIT_WAIT:
+                timer--;
+                if (timer <= 0) {
+                    step = STEP_UFO_START;
+                }
+                break;
+            case STEP_UFO_START:
+                value = 0;
+                timer = 30;
+                step = STEP_UFO;
+                m_Panel.startUFO();
+            case STEP_UFO:
+                value = getBetween(value, ufo, 800, 1000);
+                m_Panel.setUFO(value);
+                timer--;
+                if (timer <= 0) {
+                    step = STEP_UFO_WAIT_START;
+                    m_Panel.setUFO(ufo);
+                }
+                break;
+            case STEP_UFO_WAIT_START:
+                timer = 30;
+                step = STEP_UFO_WAIT;
+            case STEP_UFO_WAIT:
+                timer--;
+                if (timer <= 0) {
+                    step = STEP_SHIP_START;
+                }
+                break;
+            case STEP_SHIP_START:
+                timer = 30;
+                step = STEP_SHIP;
+                m_Panel.startShip(shipGold);
+            case STEP_SHIP:
+                timer--;
+                if (timer <= 0) {
+                    step = STEP_TOTAL_START;
+                }
+                break;
+            case STEP_TOTAL_START:
+                value = 0;
+                timer = 30;
+                step = STEP_TOTAL;
+                m_Panel.startTotal();
+            case STEP_TOTAL:
+                value = getBetween(value, total, 80, 100);
+                m_Panel.setTotal(value);
+                timer--;
+                if (timer <= 0) {
+                    step = STEP_KEY_START;
+                    m_Panel.setTotal(total);
+                }
+                break;
+            case STEP_KEY_START:
+                timer = 90;
+                step = STEP_KEY;
+            case STEP_KEY:
+                if (isPush) {
+                    if (m_pShip->m_Ship.m_IsLost == true) {
+                        isFade = 1;
+                        Fade.start(0, FADE_NO_ZTEST | FADE_KEEP, FADE_BLEND_NORMAL, 0, 0xFF000000, 15);
+                    }
+                    isEnd = true;
+                }
+                break;
+            }
+            if (isEnd) {
+                break;
+            }
+            m_pId->move();
+            m_pId->trans();
+            Sce()->sleep(1);
+        }
+        while (isFade == 1) {
+            if (Fade.isEnd()) {
+                m_IsFadeOut = 1;
+                break;
+            }
+            Sce()->sleep(1);
+        }
+        CoreSave.addGold(CoreSave.getClearNum() ? total * 2 : total, false);
+    }
 
     static void (*const StateFunctions[])(Cannon &);
     static const f32 CannonInitialPitch;
@@ -517,7 +889,35 @@ INCLUDE_ASM(EnemyShipTask__5cR501P5cR501);
 
 INCLUDE_ASM(UFOTask__5cR501P5cR501);
 
-INCLUDE_ASM(CannonTask__5cR501P5cR501);
+void cR501::CannonTask(cR501 *room) {
+    cOm4f *lever = (cOm4f *)objbaseArray.SearchOM("Lever");
+    if (!lever) {
+        room->m_IsCannonEnd = 1;
+        return;
+    }
+    lever->setOpenCloseRot(0.17453292f, -PI / 2.0f);
+    if (!(g_RoomSave.m_pSave->m_Flag & ROOM_FLAG_BOSS)) {
+        while (!lever->isOpen()) {
+            Sce()->sleep(1);
+        }
+        lever->setLock(true);
+        if (!room->m_IsCannonEnd) {
+            Sce()->startSoftEvent(SOFT_EVENT_0);
+            CannonGame game(room->m_pShip, room->m_pUFO, &room->m_Id);
+            game.exec();
+            if (!game.m_IsFadeOut) {
+                Sce()->endSoftEvent();
+            }
+            room->m_IsCannonEnd = 1;
+            room->m_IsFadeOut = game.m_IsFadeOut;
+        }
+    } else {
+        lever->setOpenFix();
+        lever->setLock(true);
+        room->m_IsCannonEnd = 1;
+    }
+    Sce()->exit();
+}
 
 INCLUDE_ASM(Move__5cR501);
 

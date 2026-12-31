@@ -46,7 +46,7 @@ A file that is not complete (INCLUDE_ASM, INCLUDE_INLINE or INCLUDE_DATA of incl
   - in main they stand in .text, so one that is not written yet needs its line, INCLUDE_INLINE with name and size. It is put where
     the game has it (waiting()): a function of this file, of this size, behind all ordinary ones. All others are compared;
   - every written function must already be the game's: the same size and words;
-  - .data, .rodata and .bss come from the game's file, so the object's own go: a variable with a name becomes a
+  - .data, .rodata (also the jump tables of its inline functions, `.gnu.linkonce.r.NAME`) and .bss come from the game's file, so the object's own go: a variable with a name becomes a
     reference to that name (its contents are compared here), a literal or static variable the address that the
     game's code has at the same instruction (tools/progress.py compares what stands there).
 """
@@ -466,6 +466,13 @@ def inline(e, unit, partial):
             e.drop(i)
         elif kind == 'd.' and n not in unit['tables']:
             raise Error('the source gives a virtual table that the game does not have: %s' % n)
+        elif kind == 'r.':                              # the jump tables of an inline function
+            if n in unit['once']:
+                e.drop(i)
+            elif n not in theirs:
+                raise Error('the source gives jump tables of an inline function that the game does not have: %s' % n)
+            elif not partial:
+                raise Error('the jump tables of %s have no place in a complete file yet (the row `inline` of config/module_sections.csv)' % n)
         elif kind not in ('t.', 'd.'):
             raise Error('unknown section %s' % e.name[i])
     lost = [n for n in theirs if n not in [f.name for f in out]]
@@ -607,7 +614,7 @@ def check_data(e, unit, bytes_of):
 
 def without_data(e):
     """The object's own data goes; the linker finds the variables with a name in the game's."""
-    own = {i for i, s in enumerate(e.sh) if s[2] & 2 and not s[2] & 4 and not e.name[i].startswith('.gnu.')}
+    own = {i for i, s in enumerate(e.sh) if s[2] & 2 and not s[2] & 4 and (not e.name[i].startswith('.gnu.') or e.name[i].startswith('.gnu.linkonce.r.'))}
     for s in e.syms:
         if s[5] in own and s[3] & 15 != SECTION:
             s[1] = s[2] = 0
