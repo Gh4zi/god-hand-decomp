@@ -58,10 +58,16 @@ public:
     void setDisp(bool isDisp) {
         if (m_pObj) {
             if (isDisp) {
-                m_pObj->m_ModelFlag &= ~2;
+                m_pObj->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
             } else {
-                m_pObj->m_ModelFlag |= 2;
+                m_pObj->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
             }
+        }
+    }
+    void show() { /* GUESS: the name */
+        if (m_pObj) {
+            u32 mask = ~cModel::MODEL_NO_CLIP_OUT;
+            m_pObj->m_ModelFlag &= mask;
         }
     }
     void setSpeed(f32 speed) { SetMotionStep(m_pObj, speed); }
