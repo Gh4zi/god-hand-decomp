@@ -293,6 +293,16 @@ public:
         m_SubStep = 0;
         m_Step = step;
     }
+    /* a place in m_pPlayerCard or m_pDealerCard */
+    static BlackJackCard *&GetCard(BlackJackCard **ppCard, int no) {
+        return ppCard[no];
+    }
+
+    /* what m_TestPlayerCard and m_TestDealerCard hold where no card is chosen */
+    static int GetTestCardNone() {
+        return TEST_CARD_NONE;
+    }
+
     static bool IsBust(int point) {
         return point >= POINT_BUST;
     }

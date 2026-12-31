@@ -1,3 +1,4 @@
+#include <new>
 #include "BlackJack.h"
 #include "bit.h"
 #include "capVu0.h"
@@ -440,7 +441,167 @@ void BlackJack::StepExit() {
     }
 }
 
-INCLUDE_ASM(StepDealCard__9BlackJack);
+void BlackJack::StepDealCard() {
+    switch (m_SubStep) {
+    case 0:
+        for (int i = 0; i < HAND_NUM; i++) {
+            if (m_TestPlayerCard[i] != GetTestCardNone()) {
+                DrawCard(&m_pPlayerCard[i], m_TestPlayerCard[i]);
+                GetCard(m_pPlayerCard, i)->Open(false);
+                GetCard(m_pPlayerCard, i)->m_pObj->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+                f32 z = i * 0.001f;
+                cVec pos(1.0f, PlayerCardPos[i].y, PlayerCardPos[i].z + z);
+                GetCard(m_pPlayerCard, i)->m_pObj->setPos(pos);
+            }
+        }
+        for (int i = 0; i < HAND_NUM; i++) {
+            if (m_TestPlayerCard[i] == GetTestCardNone()) {
+                DrawCard(&m_pPlayerCard[i], CARD_RANDOM);
+                GetCard(m_pPlayerCard, i)->Open(false);
+                GetCard(m_pPlayerCard, i)->m_pObj->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+                f32 z = i * 0.001f;
+                cVec pos(1.0f, PlayerCardPos[i].y, PlayerCardPos[i].z + z);
+                GetCard(m_pPlayerCard, i)->m_pObj->setPos(pos);
+            }
+        }
+        for (int i = 0; i < HAND_NUM; i++) {
+            if (m_TestDealerCard[i] != GetTestCardNone()) {
+                DrawCard(&m_pDealerCard[i], m_TestDealerCard[i]);
+                if (i == 0) {
+                    GetCard(m_pDealerCard, i)->Open(false);
+                } else {
+                    GetCard(m_pDealerCard, i)->Close(false);
+                }
+                GetCard(m_pDealerCard, i)->m_pObj->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+                cVec pos(1.0f, DealerCardPos[i].y, DealerCardPos[i].z + i * 0.001f);
+                GetCard(m_pDealerCard, i)->m_pObj->setPos(pos);
+            }
+        }
+        for (int i = 0; i < HAND_NUM; i++) {
+            if (m_TestDealerCard[i] == GetTestCardNone()) {
+                DrawCard(&m_pDealerCard[i], CARD_RANDOM);
+                if (i == 0) {
+                    GetCard(m_pDealerCard, i)->Open(false);
+                } else {
+                    GetCard(m_pDealerCard, i)->Close(false);
+                }
+                GetCard(m_pDealerCard, i)->m_pObj->m_ModelFlag |= cModel::MODEL_NO_CLIP_OUT;
+                cVec pos(1.0f, DealerCardPos[i].y, DealerCardPos[i].z + i * 0.001f);
+                GetCard(m_pDealerCard, i)->m_pObj->setPos(pos);
+            }
+        }
+        m_Timer = MOVE_FRAMES;
+        m_SubStep++;
+        break;
+    case 1:
+        if (m_Timer == 0) {
+            SetBetMove(MOVE_AWAY);
+            SetMaxBetMove(MOVE_AWAY);
+            SetDealMove(MOVE_AWAY);
+            SetExitMove(MOVE_AWAY);
+            SetHitMove(MOVE_OUT);
+            SetStandMove(MOVE_OUT);
+            SetDoubleMove(MOVE_OUT);
+            m_Timer = MOVE_FRAMES;
+            m_SubStep++;
+        } else {
+            m_Timer--;
+        }
+        break;
+    case 2:
+        if (m_Timer == 0) {
+            SetHitMove(MOVE_IN);
+            SetStandMove(MOVE_IN);
+            if (CoreSave.getGold() >= m_Bet) {
+                bitOn(m_Flag, FLAG_CAN_DOUBLE);
+                SetDoubleMove(MOVE_IN);
+            } else {
+                bitOff(m_Flag, FLAG_CAN_DOUBLE);
+                SetDoubleMove(MOVE_IN_OFF);
+            }
+            m_Timer = MOVE_FRAMES;
+            m_SubStep++;
+        } else {
+            m_Timer--;
+        }
+        break;
+    case 3:
+        if (m_Timer == 0) {
+            m_pPlayerCard[m_PlayerCardNum]->m_pObj->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+            Snd.SeCall(SE_BLK_2, SE_CARD_MOVE, *m_pPlayerCard[m_PlayerCardNum]->m_pObj, 0, 0, 0, 0);
+            m_Timer = MOVE_FRAMES;
+            m_SubStep++;
+        } else {
+            m_Timer--;
+        }
+        break;
+    case 4: {
+        cVec from(PlayerCardPos[m_PlayerCardNum].x + 1.0f, PlayerCardPos[m_PlayerCardNum].y, PlayerCardPos[m_PlayerCardNum].z);
+        f32 rate = ((f32)MOVE_FRAMES - m_Timer) / MOVE_FRAMES;
+        m_pPlayerCard[m_PlayerCardNum]->m_pObj->m_pPos->x = rate * (PlayerCardPos[m_PlayerCardNum].x - from.x) + from.x;
+        if (m_Timer == 0) {
+            m_PlayerCardNum++;
+            m_pDealerCard[m_DealerCardNum]->m_pObj->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+            Snd.SeCall(SE_BLK_2, SE_CARD_MOVE, *m_pDealerCard[m_DealerCardNum]->m_pObj, 0, 0, 0, 0);
+            m_Timer = MOVE_FRAMES;
+            m_SubStep++;
+        } else {
+            m_Timer--;
+        }
+        break;
+    }
+    case 5: {
+        cVec from(DealerCardPos[m_DealerCardNum].x + 1.0f, DealerCardPos[m_DealerCardNum].y, DealerCardPos[m_DealerCardNum].z);
+        f32 rate = ((f32)MOVE_FRAMES - m_Timer) / MOVE_FRAMES;
+        m_pDealerCard[m_DealerCardNum]->m_pObj->m_pPos->x = rate * (DealerCardPos[m_DealerCardNum].x - from.x) + from.x;
+        if (m_Timer == 0) {
+            m_DealerCardNum++;
+            m_pPlayerCard[m_PlayerCardNum]->m_pObj->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+            Snd.SeCall(SE_BLK_2, SE_CARD_MOVE, *m_pPlayerCard[m_PlayerCardNum]->m_pObj, 0, 0, 0, 0);
+            m_Timer = MOVE_FRAMES;
+            m_SubStep++;
+        } else {
+            m_Timer--;
+        }
+        break;
+    }
+    case 6: {
+        cVec from(PlayerCardPos[m_PlayerCardNum].x + 1.0f, PlayerCardPos[m_PlayerCardNum].y, PlayerCardPos[m_PlayerCardNum].z);
+        f32 rate = ((f32)MOVE_FRAMES - m_Timer) / MOVE_FRAMES;
+        m_pPlayerCard[m_PlayerCardNum]->m_pObj->m_pPos->x = rate * (PlayerCardPos[m_PlayerCardNum].x - from.x) + from.x;
+        if (m_Timer == 0) {
+            m_PlayerCardNum++;
+            m_pDealerCard[m_DealerCardNum]->m_pObj->m_ModelFlag &= ~cModel::MODEL_NO_CLIP_OUT;
+            Snd.SeCall(SE_BLK_2, SE_CARD_MOVE, *m_pDealerCard[m_DealerCardNum]->m_pObj, 0, 0, 0, 0);
+            m_Timer = MOVE_FRAMES;
+            m_SubStep++;
+        } else {
+            m_Timer--;
+        }
+        break;
+    }
+    case 7: {
+        cVec from(DealerCardPos[m_DealerCardNum].x + 1.0f, DealerCardPos[m_DealerCardNum].y, DealerCardPos[m_DealerCardNum].z);
+        f32 rate = ((f32)MOVE_FRAMES - m_Timer) / MOVE_FRAMES;
+        m_pDealerCard[m_DealerCardNum]->m_pObj->m_pPos->x = rate * (DealerCardPos[m_DealerCardNum].x - from.x) + from.x;
+        if (m_Timer == 0) {
+            m_DealerCardNum++;
+            m_Timer = MOVE_FRAMES;
+            m_SubStep++;
+        } else {
+            m_Timer--;
+        }
+        break;
+    }
+    case 8:
+        if (IsPlayerBlackJack()) {
+            SetStep(STEP_BLACK_JACK);
+        } else {
+            SetStep(STEP_HIT);
+        }
+        break;
+    }
+}
 
 void BlackJack::StepHit() {
     switch (m_SubStep) {
