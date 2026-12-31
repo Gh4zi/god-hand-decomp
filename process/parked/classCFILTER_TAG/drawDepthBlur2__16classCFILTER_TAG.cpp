@@ -1,9 +1,11 @@
 /* main:0x2a39a8. 68.0%, 949 of 959 instructions. The palette loop is solved: a test of alpha whose two arms are dead at
    flow, an (u32) conversion of a float in one of them (its call makes the loop pass count with 64 in place of 128, so 0xE0, 2031585.0f and pCamWork stay inside) and ftou(rate) + 1.
-   calcDepthDist is in the source. Open: a variable of the function (int, declared before the loop, stack slot 0x400 below frame / 32) is 0 in front of the palette loop (sw $zero, 0x400($sp))
-   and never read. A value of pSys that the combine pass folds to 0 gives just that zero: u8 x = pSys->m_Flag5e4[0] & 0x20000000 (a truncated flag; then pSys also keeps its own
-   register, addiu %lo(Sys), as in the game). Its use has to vanish after flow; tried as test in the loop, behind it and at the end: gone too early, or a register is left.
-   All other differences (the saved registers of DISPLAY_H, DISPLAY_TEX_W, 0x800, 0xFFFF << 32) follow from the one more spilled variable. Next: where x is used. */
+   What stands in these arms is not known, only that they are dead. calcDepthDist is in the source. Open: a variable of the function that is 0 in front of the palette loop
+   (sw $zero, 0x400($sp)) and never read. Measured in drawDepthBlur: a value that only the combine pass folds to 0 gives this store, the frame and the second use of pSys (addiu %lo(Sys));
+   the stand-in is x = *(u8 *)&pSys->m_Flag5e4[0] & 0x100, NOT the game's expression, which is unknown. Excluded: u8 x = m_Flag5e4[0] & 0x20000000 (the front end folds it at once, nothing
+   is left of it); x tested in the palette loop (x gets a register there: daddu, no sw). Tested at the end of the function with two dead arms one lw of x is too much.
+   Still open besides: DISPLAY_H and DISPLAY_TEX_W get $s7 and $fp here; the game makes them anew each time and has 0x800 and 0xFFFF << 32 there.
+   Next: a member of cSystem read as a byte or a half word whose test is always false; where its result is used. */
 /* needs fpu.h */
 /* a number below zero gives 0 */
 static inline u32 ftou(f32 x) {
