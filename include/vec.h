@@ -139,6 +139,7 @@ public:
         f32 sq = x * x + z * z;
         return sqrtf(sq);
     }
+    f32 magnitudeSqXZ() const { return x * x + z * z; } /* the square of it */
     f32 dot(const cVec &o) const { return x * o.x + y * o.y + z * o.z; }
     cVec cross(const cVec &o) const { return cVec(y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x); }
 } __attribute__((aligned(16)));

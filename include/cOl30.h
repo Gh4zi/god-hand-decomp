@@ -27,6 +27,12 @@ public:
     virtual void setPos(const cVec &pos);
     virtual void setRot(const cVec &rot);
 
+    static const u8 ColumnParts[7]; /* the first joint of each column that has joints */
+    static const f32 ClothMass;     /* of the whole cloth */
+    static const u32 ClothMassSum;  /* the sum of all m_Mass in PointData */
+    static const CLOTH_POINT_DATA PointData[POINT_NUM];
+    static const CLOTH_SPRING_DATA SpringData[SPRING_NUM];
+
     CLOTH_POINT m_Point[POINT_NUM];    /* 0x0600 */
     CLOTH_SPRING m_Spring[SPRING_NUM]; /* 0x0A60 */
     Cloth m_Cloth;                     /* 0x0B10 */

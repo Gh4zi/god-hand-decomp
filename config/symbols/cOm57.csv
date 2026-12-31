@@ -3,6 +3,9 @@ main,0x1a8b38,R0_wait__5cOm57,ours
 main,0x1a91f0,R0_die__5cOm57,ours
 main,0x1a9210,SetInitialPosition__5cOm57RC4cVecT1,ours
 main,0x3bdbf0,R0_func,static
-main,0x427948,ColumnParts,static
-main,0x427958,PointData,static
-main,0x427998,SpringData,static
+main,0x3bdc00,s_IsReset,static
+main,0x427948,_5cOm57$ColumnParts,ours
+main,0x42794c,_5cOm57$ClothMass,ours
+main,0x427950,_5cOm57$ClothMassSum,ours
+main,0x427958,_5cOm57$PointData,ours
+main,0x427998,_5cOm57$SpringData,ours

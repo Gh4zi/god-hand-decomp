@@ -1,14 +1,12 @@
 #include <new>
 #include "cOl0c.h"
-#include "include_asm.h"
 #include "mtx.h"
 
-/* the first joint of each column that has joints */
-static const u8 ColumnParts[] = { 0, 7, 14, 21, 28 };
-static const f32 ClothMass = 5.0f;
-static const u32 ClothMassSum = 212;
+const u8 cOl0c::ColumnParts[5] = { 0, 7, 14, 21, 28 };
+const f32 cOl0c::ClothMass = 5.0f;
+const u32 cOl0c::ClothMassSum = 212;
 
-static const CLOTH_POINT_DATA PointData[cOl0c::POINT_NUM] = {
+const CLOTH_POINT_DATA cOl0c::PointData[POINT_NUM] = {
     { 0, 0, 3, 1 }, { 4, 0, 3, 1 }, { 0, 6, 3, 0 }, { 4, 6, 3, 0 }, { 0, 1, 5, 0 }, { 0, 2, 5, 0 }, { 0, 3, 5, 0 }, { 0, 4, 5, 0 },
     { 0, 5, 5, 0 }, { 4, 1, 5, 0 }, { 4, 2, 5, 0 }, { 4, 3, 5, 0 }, { 4, 4, 5, 0 }, { 4, 5, 5, 0 }, { 1, 0, 5, 1 }, { 2, 0, 5, 1 },
     { 3, 0, 5, 1 }, { 1, 6, 5, 0 }, { 2, 6, 5, 0 }, { 3, 6, 5, 0 }, { 1, 1, 8, 0 }, { 1, 2, 8, 0 }, { 1, 3, 8, 0 }, { 1, 4, 8, 0 },
@@ -16,7 +14,7 @@ static const CLOTH_POINT_DATA PointData[cOl0c::POINT_NUM] = {
     { 3, 3, 8, 0 }, { 3, 4, 8, 0 }, { 3, 5, 8, 0 }
 };
 
-static const CLOTH_SPRING_DATA SpringData[cOl0c::SPRING_NUM] = {
+const CLOTH_SPRING_DATA cOl0c::SpringData[SPRING_NUM] = {
     { 0, 0, 0, 1, 0 }, { 0, 1, 0, 2, 0 }, { 0, 2, 0, 3, 0 }, { 0, 3, 0, 4, 0 }, { 0, 4, 0, 5, 0 }, { 0, 5, 0, 6, 0 },
     { 1, 0, 1, 1, 0 }, { 1, 1, 1, 2, 0 }, { 1, 2, 1, 3, 0 }, { 1, 3, 1, 4, 0 }, { 1, 4, 1, 5, 0 }, { 1, 5, 1, 6, 0 },
     { 2, 0, 2, 1, 0 }, { 2, 1, 2, 2, 0 }, { 2, 2, 2, 3, 0 }, { 2, 3, 2, 4, 0 }, { 2, 4, 2, 5, 0 }, { 2, 5, 2, 6, 0 },
@@ -45,6 +43,7 @@ static void (cOl0c::*R0_func[])() = {
     &cOl0c::R0_wait,
     &cOl0c::R0_die
 };
+static u8 s_IsReset = 0; /* 1: hang the cloth up anew. GUESS: the name */
 
 cOl0c::cOl0c() : m_Cloth(GRID_X - 1, GRID_Y - 1, m_Point, m_Spring, SPRING_NUM) {
 }
@@ -75,7 +74,47 @@ void cOl0c::Move() {
     }
 }
 
-INCLUDE_ASM(R0_wait__5cOl0c);
+void cOl0c::R0_wait() {
+    calcNullPart();
+    for (int x = 0; x < GRID_X; x++) {
+        if (x == x / STEP_X * STEP_X) {
+            cParts *parts = getParts(ColumnParts[x / STEP_X]);
+            parts->calcLocalMtx();
+            parts->calcWorldMtx(m_ModelFlag);
+            m_Cloth.getPoint(x, 0).m_Pos = parts->getWorldTranslation();
+        }
+    }
+    m_Cloth.move(1.0f / 30.0f);
+    if (s_IsReset) {
+        s_IsReset = 0;
+        SetInitialPosition(*m_pPos, m_Rot);
+    }
+
+    /* each joint points to the next one of its column */
+    for (int x = 0; x < GRID_X; x++) {
+        for (int y = 0; y < GRID_Y; y++) {
+            if (x == x / STEP_X * STEP_X && y == y / STEP_Y * STEP_Y) {
+                cParts *parts = getParts(ColumnParts[x / STEP_X] + y / STEP_Y);
+                cVec dir = m_Cloth.getPoint(x, y + STEP_Y).m_Pos - m_Cloth.getPoint(x, y).m_Pos;
+                Quaternion parentRot;
+                parentRot.SetRotationMatrix(parts->m_pParentParts->m_Mtx);
+                Quaternion rot;
+                rot.SetVectorRotation(cVec(0.0f, -1.0f, 0.0f), dir.normalize());
+                rot = parentRot.Inverse() * rot;
+                MtxInitTransVec(parts->m_LocalMtx, *parts->m_pLocalPos);
+                MtxMulRotQuaternion(parts->m_LocalMtx, parts->m_LocalMtx, rot);
+                parts->calcWorldMtx(m_ModelFlag);
+            }
+        }
+    }
+    for (int x = 0; x < GRID_X; x++) {
+        if (x == x / STEP_X * STEP_X) {
+            cParts *parts = getParts(ColumnParts[x / STEP_X] + (GRID_Y - 1) / STEP_Y);
+            MtxInitTransVec(parts->m_LocalMtx, *parts->m_pLocalPos);
+            parts->calcWorldMtx(m_ModelFlag);
+        }
+    }
+}
 
 void cOl0c::R0_die() {
     dieCommon();

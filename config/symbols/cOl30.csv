@@ -2,6 +2,9 @@ image,addr,name,from
 main,0x182ae0,R0_wait__5cOl30,ours
 main,0x182fd8,R0_die__5cOl30,ours
 main,0x3bdb20,R0_func,static
-main,0x422a10,ColumnParts,static
-main,0x422a20,PointData,static
-main,0x422a58,SpringData,static
+main,0x3bdb30,s_IsReset,static
+main,0x422a10,_5cOl30$ColumnParts,ours
+main,0x422a18,_5cOl30$ClothMass,ours
+main,0x422a1c,_5cOl30$ClothMassSum,ours
+main,0x422a20,_5cOl30$PointData,ours
+main,0x422a58,_5cOl30$SpringData,ours
