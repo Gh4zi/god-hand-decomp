@@ -193,7 +193,64 @@ void cEm63::R0_move() {
     (this->*R1_move_func[m_Rno1])();
 }
 
-INCLUDE_ASM(R1_move_00__5cEm63);
+void cEm63::R1_move_00() {
+    cPlBase *pPl = Getplayer();
+    cEm00 *pEm = m_pParent;
+    m_Flag |= FLAG_TURN;
+    switch (m_Rno2) {
+    case 0:
+        SetMotion(this, m_pData[4] + (u32)m_pData, m_pData[5] + (u32)m_pData, 5, 0.0f, 0, 0);
+        m_Rno2++;
+    case 1:
+        if (!moveMotion(this)) {
+            break;
+        }
+        if (pPl->m_Hp <= 0) {
+            break;
+        }
+        if (m_ShootWait > 0.0f) {
+            break;
+        }
+        if (pEm && pEm->m_Hp > 0) {
+            int isShoot = 0;
+            if (pEm->m_TgtDistSq > 36.0f) {
+                isShoot = 1;
+            }
+            if (pEm->m_PlayerAngAbs > PI / 6.0f) {
+                isShoot = 1;
+            }
+            if (CoreSave.getGameLevel() >= 3 && pEm->m_Hp <= pEm->m_HpMax / 2) {
+                isShoot = 1;
+            }
+            if (CoreSave.getGameLevel() >= 5) {
+                isShoot = 1;
+            }
+            if (isShoot) {
+                cParts *pParts = getParts(0);
+                if (pParts) {
+                    cVec dir;
+                    dir.x = 0.0f;
+                    dir.y = 0.0f;
+                    dir.z = 1.0f;
+                    dir *= pParts->m_Mtx;
+                    dir -= *pParts->m_pPos;
+                    f32 ang = capVu0Atan2(dir.x, dir.z);
+                    f32 turn = Turn_dest(*pParts->m_pPos, ang, *Getplayer()->m_pPos, PI);
+                    turn = absF(turn);
+                    if (turn < PI / 6.0f) {
+                        if ((pEm->m_TgtDistSq > 100.0f && (irand() & 1) && CoreSave.getGameLevel() < 3) || CoreSave.getGameLevel() == 1) {
+                            setRno(this, 0, 2, 0, 0);
+                        } else {
+                            setRno(this, 0, 1, 0, 0);
+                            m_ShootWait = 450.0f;
+                        }
+                    }
+                }
+            }
+        }
+        break;
+    }
+}
 
 void cEm63::R1_move_01() {
     m_Flag |= FLAG_SHOOT | FLAG_TURN;
@@ -237,7 +294,46 @@ void cEm63::R1_move_01() {
     }
 }
 
-INCLUDE_ASM(R1_move_02__5cEm63);
+void cEm63::R1_move_02() {
+    m_Flag |= FLAG_SHOOT | FLAG_TURN;
+    switch (m_Rno2) {
+    case 0:
+        SetMotion(this, m_pData[48] + (u32)m_pData, m_pData[49] + (u32)m_pData, 5, 0.0f, 0, 0);
+        m_WorkTime[0] = 15.0f;
+        m_Rno2++;
+    case 1:
+        if (moveMotion(this)) {
+            m_Rno0 = 0;
+            m_Rno1 = 0;
+            m_Rno2 = 0;
+            m_Rno3 = 0;
+        }
+        if (m_WorkTime[0] > 0.0f) {
+            m_WorkTime[0] -= m_MotionSpeed;
+            if (m_WorkTime[0] <= 0.0f) {
+                switch (irand() % 5) {
+                case 0:
+                default:
+                    Snd.SeCall(SE_BLK_EM, 10, *this, 0, 0, 0, 0);
+                    break;
+                case 1:
+                    Snd.SeCall(SE_BLK_EM, 11, *this, 0, 0, 0, 0);
+                    break;
+                case 2:
+                    Snd.SeCall(SE_BLK_EM, 14, *this, 0, 0, 0, 0);
+                    break;
+                case 3:
+                    Snd.SeCall(SE_BLK_EM, 15, *this, 0, 0, 0, 0);
+                    break;
+                case 4:
+                    Snd.SeCall(SE_BLK_EM, 16, *this, 0, 0, 0, 0);
+                    break;
+                }
+            }
+        }
+        break;
+    }
+}
 
 void cEm63::R1_move_03() {
     switch (m_Rno2) {

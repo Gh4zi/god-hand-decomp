@@ -26,7 +26,22 @@ cCollisionUserData::Entry *cCollisionUserData::findFree() {
     return 0;
 }
 
-INCLUDE_ASM(set__18cCollisionUserDataiPv);
+#include "cCollisionUnit.h"
+
+int cCollisionUserData::set(int key, void *p) {
+    Entry *pEntry = find(key);
+    if (pEntry) {
+        pEntry->m_pData = p;
+    } else {
+        Entry *pFree = findFree();
+        if (!pFree) {
+            return 0;
+        }
+        pFree->m_Key = key;
+        pFree->m_pData = p;
+    }
+    return 1;
+}
 
 void *cCollisionUserData::get(int key) {
     Entry *pEntry = find(key);

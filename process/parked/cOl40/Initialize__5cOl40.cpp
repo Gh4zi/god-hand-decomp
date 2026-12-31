@@ -1,8 +1,9 @@
-/* 93.7%, same length. The address of PartHp gets $s6 in ours; in the game the HIGH of Ol40ShadowList is kept in $fp and PartHp is loaded anew at both uses
-   (it lost in global allocation: only two references, or a longer life). `hp = 0` in the loop is right: the game has that dead zero in front of it.
-   Excluded: pointer to the table, order of initHp and field_0x4a8, a getter for the table. */
-static const s16 PartHp[cOl40::PART_NUM] = { 10000, 200, 200, 200, 200, 100, 100 };
-
+/* 95.4%, two instructions short: only the loop that fills the parts from PartHp differs, and the saved registers that follow from it.
+   The plain loop (as here) has the game's loop, two things are missing in front of it:
+   1. a dead `li $a0, 0` in the register of the value: the value has a 0 from outside of the loop and still lives into it when the registers are given;
+   2. a second `lui %hi(PartHp)`: in ours the pass cse2 joins the one of the loop with the one of initHp, so the pseudo has 4 references and gets $s6. With 3 it would lose
+      against Ol40ShadowList (as in the game). So something (a label that goes away later) stands between initHp and the loop.
+   Excluded: a getter with `int hp = 0` (all types of result, number, local; the counter goes away or the test stands twice), hp outside of the loop, a pointer to the table, switch, do, int i. */
 int cOl40::Initialize() {
     cOmBase::Initialize();
 
@@ -72,9 +73,8 @@ int cOl40::Initialize() {
         }
     }
     {
-        cVec box(size.x, size.y, size.z);
+        cVec box(size.x, 20.0f, size.z);
         box += 0.1f;
-        box.y = 20.0f;
         cVec ofs(0.0f, 10.0f, 0.0f);
         cVec rot(0.0f, 0.0f, 0.0f);
         AK_HIT_INFO attr[] = {
@@ -94,11 +94,7 @@ int cOl40::Initialize() {
     initHp(this, PartHp[PART_ALL]);
     field_0x4a8 |= 0x20000000;
     for (u32 i = 0; i < PART_NUM; i++) {
-        int hp = 0;
-        if (i < PART_NUM) {
-            hp = PartHp[i];
-        }
-        setPartHp(i, hp);
+        setPartHp(i, PartHp[i]);
     }
     setBodyLook(LOOK_WHOLE);
     setFrontLook(LOOK_WHOLE);
