@@ -1,8 +1,4 @@
-/* main:0x29bab8. 95.6%, 1261 of 1261 instructions. All that is left comes from the loop with addSt: the game takes 0x800 ($s6) and 0xFFFF << 32 ($s5)
-   out of it in the second run of the loop pass (they stand behind the start value 63), ours leaves them in (tools/loops.py: 82, then 74 instructions; the game's
-   second run must have 61 at most, or a longer life). DISPLAY_HF then gets no saved register. The other differences (temporaries of DISPLAY_H, FILTER_SIZE) follow.
-   Excluded: spreadSmall as an inline function (its constants are not shared: +54 instructions); the macro is right.
-   Next: another form of the four values of addSt or of the coordinates, in variants for tools/loops.py. */
+/* main:0x29bab8. MATCH with the option. Needs the option -mvu0-use-vf0-vf15 (process/leads/vu0_option.md); without it the old form stays. */
 /* GUESS: the name. A small picture over itself, moved by x and y and weaker with the distance */
 #define SPREAD_SMALL(from, to, x, y, dist) \
     copySmall(from, to); \

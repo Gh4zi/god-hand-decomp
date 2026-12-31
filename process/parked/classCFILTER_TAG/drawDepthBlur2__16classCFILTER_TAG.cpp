@@ -1,12 +1,11 @@
-/* main:0x2a39a8. 68.0%, 949 of 959 instructions. The palette loop is solved: a test of alpha whose two arms are dead at
-   flow, an (u32) conversion of a float in one of them (its call makes the loop pass count with 64 in place of 128, so 0xE0, 2031585.0f and pCamWork stay inside) and ftou(rate) + 1.
-   What stands in these arms is not known, only that they are dead. calcDepthDist is in the source. Open: a variable of the function that is 0 in front of the palette loop
-   (sw $zero, 0x400($sp)) and never read. Measured in drawDepthBlur: a value that only the combine pass folds to 0 gives this store, the frame and the second use of pSys (addiu %lo(Sys));
-   the stand-in is x = *(u8 *)&pSys->m_Flag5e4[0] & 0x100, NOT the game's expression, which is unknown. Excluded: u8 x = m_Flag5e4[0] & 0x20000000 (the front end folds it at once, nothing
-   is left of it); x tested in the palette loop (x gets a register there: daddu, no sw). Tested at the end of the function with two dead arms one lw of x is too much.
-   Still open besides: DISPLAY_H and DISPLAY_TEX_W get $s7 and $fp here; the game makes them anew each time and has 0x800 and 0xFFFF << 32 there.
-   Next: a member of cSystem read as a byte or a half word whose test is always false; where its result is used. */
+/* main:0x2a39a8. 97.08%, 959 of 959 instructions, class order: 35 places, also other registers. Compile it with the option of the file (-mvu0-use-vf0-vf15, config/compiler.json):
+   the constants of all loops are then right by themselves. Solved: the variable that is 0 (sw $zero, 0x400($sp)): a u8 that gets flag & 0x20000000 out of an inline function that
+   returns u32 (only the combine pass knows that it is 0), used once near the end in a sum. NOT known: its real name and where it is added (y of the last XYZ3 and v of the last UV give the
+   same code). The formula of alpha at the top of the palette loop is calculated and not used in the game; which one is not known (FAKE when it lands).
+   Open: as in drawDepthBlur; its palette loop still has the old stand-in for the unused formula (if (alpha) ...): take the one of Fil_clut_set.
+   Next: the order of the two distances and of the last statements in the palette loop, tools/lreg.py for the float registers. */
 /* needs fpu.h */
+static inline u32 flagGetQ(u32 f, u32 m) { return f & m; }
 /* a number below zero gives 0 */
 static inline u32 ftou(f32 x) {
     return x < 0.0f ? 0 : ftoi(x);
@@ -28,6 +27,7 @@ void classCFILTER_TAG::drawDepthBlur2() {
         frame = 0xE00;
         disp = 0;
     }
+    u8 x = flagGetQ(pSys->m_Flag5e4[0], 0x20000000);
     for (int i = 256; i; i--) {
         u32 alpha = (FilClutDepth[i - 1] >> 24) / 2;
         f32 rate;
@@ -121,7 +121,7 @@ void classCFILTER_TAG::drawDepthBlur2() {
     for (int i = 0; i < DISPLAY_W / 32; i++) {
         addReg(SCE_GS_SCISSOR_2, SCE_GS_SET_SCISSOR(i * 32, i * 32 + 31, 0, DISPLAY_H - 1));
         addReg(SCE_GS_UV, SCE_GS_SET_UV(16, 16));
-        addReg(SCE_GS_XYZ3, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2) * 16, DISPLAY_TOP * 16, 0xFFFF));
+        addReg(SCE_GS_XYZ3, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2) * 16, DISPLAY_TOP * 16 + x, 0xFFFF));
         addReg(SCE_GS_UV, SCE_GS_SET_UV(DISPLAY_W / 2 * 16 + 16, FILTER_H * 16 + 16));
         addReg(SCE_GS_XYZ2, SCE_GS_SET_XYZ((0x800 - DISPLAY_W / 2 + DISPLAY_W) * 16, (DISPLAY_TOP + DISPLAY_H) * 16, 0xFFFF));
     }
