@@ -6,8 +6,7 @@
    func_00002C50 is the constructor of the five static vectors here (69 instructions, the game 68): the zeros are `sw $zero` in the game, here one register for all five; the three vectors of CannonGame come behind.
    EventTask, BossControlTask: flagCk is a call in the game: the call must stand in an inline function that is defined before flagCk. VillagerTask 89%.
    Not written: StateNeutral, result (their meaning can be read from the states in the lead).
-   MoveScroll (95.5%, 199 of 199 instructions): only two registers differ, the 550 gets $f2 and needs $f3, m_ScrollZ gets $f1 and needs $f2.
-   Excluded for MoveScroll: a local for the scroll or for the quotient, an inline function for the remainder. */
+   Move, MoveScroll and UFO::move (compared with the line `void (UFO::*UfoMove)() = &UFO::move;` at the end, here it goes into UFOTask, in the game it is called) match with the two helpers fpuFraction and fpuRemainder (process/leads/asm_conv_review.md); they wait for the decision about these. */
 #include <new>
 #include <stl_algobase.h>
 #include "bit.h"
@@ -78,9 +77,10 @@ inline f32 fpuFraction(f32 x) {
 inline f32 getTurnAngle(f32 turn) { return fpuFraction(turn) * (PI * 2.0f) - PI; }
 
 /* what is left of x when the range is taken off as often as possible. GUESS: the name */
-inline f32 getRemainder(f32 x, f32 range) {
-    f32 rate = x / range;
-    return fpuFraction(rate) * range;
+inline f32 fpuRemainder(f32 x, f32 range) {
+    f32 r;
+    __asm__ __volatile__("div.s $f1, %1, %2\n cvt.w.s $f0, $f1\n cvt.s.w $f0, $f0\n sub.s $f0, $f1, $f0\n mul.s %0, $f0, %2" : "=f"(r) : "f"(x), "f"(range) : "$f0", "$f1");
+    return r;
 }
 
 inline int minInt(int a, int b) { return a < b ? a : b; }
@@ -161,8 +161,7 @@ public:
                 m_Speed = V0001;
             } else {
                 f32 speed = frand(0.05f, 0.1f);
-                m_Speed.x = m_Pos.x < 0.0f ? speed : -speed;
-                m_Speed.y = m_Speed.z = 0.0f;
+                m_Speed.set(m_Pos.x < 0.0f ? speed : -speed, 0.0f, 0.0f);
             }
             m_State = STATE_ENTER;
             m_AnimFrame = 0;
@@ -209,10 +208,10 @@ public:
             m_Timer -= 1.0f;
             if (m_Timer <= 0.0f) {
                 m_Alpha = 0.0f;
-                if (!m_IsRetire) {
-                    m_State = STATE_START;
-                } else {
+                if (m_IsRetire) {
                     m_State = STATE_WAIT;
+                } else {
+                    m_State = STATE_START;
                 }
             }
             break;
@@ -1260,7 +1259,7 @@ void cR501::Move() {
     if (bitCk(&Sys.m_Flag5ec, 31)) {
         f32 rate = Sys.m_SpeedRate * scrArray.m_SpeedRate;
         m_Pitch = fpuFraction(m_Pitch + rate * ShipPitchSpeed);
-        m_ScrollZ = getRemainder(m_ScrollZ - rate * ShipSpeed, 550.0f);
+        m_ScrollZ = fpuRemainder(m_ScrollZ - rate * ShipSpeed, 550.0f);
         MoveScroll();
     }
     if (m_State == STATE_JUMP) {
@@ -1557,7 +1556,7 @@ void cR501::MoveScroll() {
         max -= 125.0f;
     }
     for (int i = 0; i < LAYER_NUM; i++) {
-        f32 z = m_LayerZ[i] + getRemainder(m_ScrollZ, 550.0f);
+        f32 z = m_LayerZ[i] + fpuRemainder(m_ScrollZ, 550.0f);
         if (z < min) {
             z += 550.0f;
         } else if (z > max) {

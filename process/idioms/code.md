@@ -90,3 +90,5 @@ Conditional moves: flow.md. Constants in and out of loops: loops.md. Packets and
   (`inline bool isNoHand(const int &hand)`): each use then has its own copy, and the pass that joins equal expressions misses it (`cEm00::createBomb`).
 - **An address on the stack is set in front of a call, ours sets it behind the call, in front of the next branch** -> the call and all behind it stand in an `if` whose condition is a constant that was set several branches earlier (`cEm00::Move`).
 - A `static` number is loaded again after a store to a member, or stored in front of a load of a member -> `static f32 s_X; inline f32 &X() { return s_X; }` in the file. A struct around it does it too, but lies on 8 bytes.
+- The address of a matrix or vector on the stack is made anew for a call (`addiu a0,sp,0x10`), ours keeps it in a saved register, or the other way round -> `sceVu0...(view.m)` / `pos.v` gives the address directly, `sceVu0...(view)` goes through the conversion of the class and keeps it.
+  Also the direction of a counting loop hangs on it (`update` of `cCollisionSolidBox`: `.v` counts down). Choose for each call: `cModel::makeTag` 75 -> 97%.

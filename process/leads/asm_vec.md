@@ -61,3 +61,24 @@ Why: a called helper gets its own copies of the two addresses, made after the co
 - The other blocks written directly in their members instead of helpers: also the same code everywhere. So helpers or not is open for them; the patch leaves them.
 - Not matched yet, with the same score in both forms: `calcParabolaVector__7cOmBase...` 96%, 0x1c20d8 62%, 0x2bb488 and 0x2bcd58 57%, `AddWind__5Cloth...` 54%.
 - The same block gives `cOl2c::Initialize` (0x180a10, 708 bytes) as MATCH: `process/parked/cOl2c/`. Second proof next to `cOmDoor::setObjCollision`.
+
+## The product of two matrices, inline (31 December 2026): waits for a second agent, then for the decision
+
+`d = a * b`: `lqc2 $vf4..7` from a, `lqc2 $vf8..11` from b, four times `vmulax.xyzw; vmadday; vmaddaz; vmaddw` into `$vf12..15`, `sqc2` to d. 28 instructions, always the same words but for base and offset.
+Places, own scan of every word of the code of main and the 81 modules: the 9 known ones in main (0x133c24; 0x14cb88, 0x14cd84, 0x14cdf8, 0x14cfb8; 0x14d188, 0x14d204, 0x14d468, 0x14d62c), none in a module. 3 functions in 2 files.
+
+**`cModel::makeTag` (0x14d0e8, 1,556 bytes, 4 products) matches completely**, with the headers of the project: `process/parked/cModel/makeTag__6cModel.cpp`. So does `cCollisionSolidBox::update` (472 bytes): `process/parked/cCollisionSolid/`.
+| the helper `: : "r"(d), "r"(a), "r"(b)` with | `makeTag` | `update` |
+| --- | --- | --- |
+| **clobber `"memory"`** | match | match |
+| no clobber | 47.8 | match |
+| d as an output `"=m"` | 90.0 | match |
+| instead of it: a call of `sceVu0MulMatrix` | 60.9 | 67.8 |
+| instead of it: C++ with loops over 16 numbers | not tried | 18.2 |
+
+So the operands, which the review could not decide, are decided by `makeTag`. (With no output an `__asm__` is volatile by itself, so `__volatile__` cannot be seen.)
+1. The game shows it: **holds** (no `vmadd` or `vmula` among the texts of the compiler; the same block in 3 functions).
+2. C++ was tried: **holds**, but few forms: two in `update`, the call in `makeTag`. More cannot help: the compiler has no instruction of this kind.
+3. A second agent: **open**. What it should attack: the clobber `"memory"` is different from the copy of a matrix, which refuses it.
+4. Nothing more inside: **holds**. The name `vu0MulMatrix` is ours.
+Next, if allowed: `makeTagRate` (0x14c7e8, 2,300 bytes), nearly the same text as `makeTag`; not written yet.

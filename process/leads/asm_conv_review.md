@@ -91,3 +91,41 @@ Of the block itself, from `mtc1` to the call of `capVu0Sin`, all 17 instructions
 The fraction stands in `Move` (2), `MoveScroll` (3), `UFOTask` (1), `UFO::move` (4) and `CannonGame::game` (2), always `cvt.w.s $f0, x; cvt.s.w $f0, $f0; sub.s`. **No full match yet, the question stays open.**
 The nearest is `MoveScroll` with the helper of the r505 draft: 95.5%, 199 of 199 instructions, what differs in the part looked at are the registers of 550 and `m_ScrollZ` in front of the third place ($f2, $f1; the game $f3, $f2). A form without the helper was not compiled for r501.
 In the same file `UFO::move` has `(f32)(int)frand(..)` as `cvt.w.s; mfc1; mtc1; cvt.s.w`: the plain C++ form goes through a general register there, the fraction does not.
+
+## The fraction is decided by four full matches (31 December 2026); a second helper for the remainder. Waits for a second agent
+
+**`fpuFraction`, `cvt.w.s $f0, x; cvt.s.w $f0, $f0; sub.s y, x, $f0`.** Places, own scan of all words `cvt.w.s` with `cvt.s.w` behind them, main and 81 modules: 13 (0x1574ac; r501 0xfa0, 0x178c, 0x17c4, 0x2968, 0x29b0, 0x2b3c, 0x5c38, 0x5c84, 0x6f94, 0x6fbc, 0x71a0; r505 0xcc4).
+11 of them are the fraction; 0x17c4 and 0x2b3c are the middle of another block (below). Only these two have the result in `$f0`, which a helper that names `$f0` as used up can never give: that was the reason why `MoveScroll` stayed at 95.5%.
+
+**`fpuRemainder(x, range)` (new): `div.s $f1, x, range; cvt.w.s $f0, $f1; cvt.s.w $f0, $f0; sub.s $f0, $f1, $f0; mul.s y, $f0, range`**, all with fixed registers. 2 places in 2 functions of one file: `cR501::Move` 0x17c4, `cR501::MoveScroll` 0x2b3c.
+
+With both `cR501::Move` (428), `cR501::MoveScroll` (796), `UFO::move` (1,500 bytes, 3 fractions) and `RoundFloat` (84) match completely: `process/parked/r501/r501.cpp`, `process/parked/motion_math/`. Scores in percent, MATCH = all equal:
+| instead of `fpuFraction` | `MoveScroll` | `Move` | `UFO::move` | `RoundFloat` |
+| --- | --- | --- | --- | --- |
+| **the block, volatile, clobbers `"$f0", "memory"`** (as `fpuTruncate`) | MATCH | MATCH | MATCH | MATCH |
+| the same without `"memory"` | MATCH | MATCH | 99.5 | MATCH |
+| the same, not volatile | 91.0 | 80.4 | 96.8 | MATCH |
+| x as input and output | MATCH | MATCH | 99.5 | 52.4 |
+| no clobber | 98.5 | 85.1 | 96.0 | 90.5 |
+| `x - fpuTruncate(x)` | 98.0 | 97.2 | 98.1 | 90.5 |
+| the pair into a variable in `$f0`, the subtraction in C++ | 98.5 | 87.9 | 97.9 | 90.5 |
+| the pair into any register, the subtraction in C++ | 97.0 | 84.1 | 95.2 | 66.7 |
+| C++: `x - (f32)(int)x`, also with a local | 85.4 | 78.2 | 89.2 | 62.5 |
+| C++: through a `volatile int`; through `long` | 75.6; 82.3 | 69.6; 71.7 | 80.3; 89.2 | 40.7; 28.6 |
+
+| instead of `fpuRemainder` | `MoveScroll` | `Move` |
+| --- | --- | --- |
+| **the block, volatile, clobbers `"$f0", "$f1"`**, also with `"memory"` | MATCH | MATCH |
+| not volatile; no clobber; only `"$f0"` | 92.0; 94.0; 96.0 | 97.2; 86.0; 85.1 |
+| `fpuFraction(x / range) * range`, five spellings, also with the quotient in `$f1` | 95.5 | 84.1 (94.4 with two statements) |
+| `x - fpuTruncate(x / range) * range` | 98.5 | 87.9 |
+| C++ with `(int)`, two forms | 86.9; 87.9 | 80.0; 92.7 |
+
+| condition | `fpuFraction` | `fpuRemainder` |
+| --- | --- | --- |
+| 1 the game shows it | **holds**: `cvt.w.s` and `cvt.s.w` in one register never come from the compiler; 11 places, 3 files | **holds** by the same pair; as a block of five only 2 places in one file |
+| 2 C++ was tried | **holds** | **holds** |
+| 3 a second agent | open | open |
+| 4 nothing more inside | **holds**: the subtraction outside does not match | **not certain**: `div.s` and `mul.s` are ordinary; inside because no form with them outside matches, and `$f1` is fixed in both places |
+
+Not tried for `fpuRemainder`: `fmodf` (not in `math.h`). `UFOTask`, `CannonGame::game` and `ElectricTask` hold the other places and are open for other reasons.

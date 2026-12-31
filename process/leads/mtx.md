@@ -29,3 +29,21 @@ Mixed, compiler and vector code in one function, not tried: `MtxInverse` (its te
 - `motion_math`: the leftover 27bd0020 at 0x157560 stands behind `_GLOBAL_$I$`, where no function of this file can be: probably the first, removed function of `Quaternion` (see `Quaternion.md`); then that file starts at 0x157560. Not tested.
 - Open: the scaled `cArea::hitCheckQuad` (parked at 93.01%), `cArea` from 0x1f8ad8 on (not started), `LengthPositionToGivenLine` and `MtxInterpolate`. In `LengthPositionToGivenLine` the sum under the root written in one or two statements,
   as reference or with the lengths swapped gives no better result.
+
+## Functions that are as a whole assembly: study of 31 December 2026, waits for a second agent
+
+Own scan of the open functions of main and of all functions of the 81 modules for `add`, `sub`, `addi`, `cop0`, instructions of 128 bits and of the vector unit outside of the blocks that are allowed: **the modules have none**. In the code of the game `add` stands only in
+`Adjust_theta` and `unpackF16`; the compiler has the text `addu` and no `add`.
+
+| functions | verdict |
+| --- | --- |
+| `Adjust_theta`, `Adjust_theta_vec`, `capVu0Length`, `LengthSq`, `LengthAB`, `MagnitudeXZ`, `MagnitudeSqXZ`, `AddVectorXYZ`, `ApplyMatrixXYZ` (`cArea`, 9) | **holds**: only `$t0` to `$t5` or `$v0`, `$vf4` up; `add` or the vector unit from the first to the last instruction |
+| `capVu0Sin`, `capVu0Cos`, `capVu0SinCos` (3) | **holds, nearly certain**: also the test for the sign is by hand (`j` over the other half with an empty slot where the compiler writes `b`, a flag in `$a3`, no slot filled) |
+| `unpackF16`, `unpackF16x4` (`motion_math`) | **holds**: `add`; `paddw`, `pand`, `por` on four numbers at once |
+| 0x2a38e8, 0x2a3930 (`classCFILTER_TAG`, 72 and 56 bytes), 0x133948 (32, `asm_minmax.md`) | **holds** by the instructions (`vclipw`, `vmini`, `vmax`): new in this list; the second uses `$vf4` to `$vf7` that the first has loaded, which C++ cannot say |
+| `WaitDma` (`asm_waitdma.md`) | the same kind |
+| `capVu0Atan2` (436) | **does not hold**: compiled code (branches with filled slots, `bc1tl`) around one block from `mfc1 $t0, $f2` (0x1f824c) to `mtc1 $t0, $f1` (0x1f82c4). C++ with one helper, a single place: not written yet |
+| `MtxInverse` (356) | **does not hold**: the determinant (0x147568 to 0x1475dc) and `setUnit()` are compiled; one block from `mfc1 $t0, $f0` (0x14760c) to the last `sq` (0x1476c0), a single place: not written yet |
+| 0x2d7e50 (`CustomIDWork`, 436) | **does not hold** as a whole: compiled, with one block at 0x2d7fa0 (a clip); not looked at closely |
+
+C++ compiled: `Adjust_theta` 5 forms, best 9.5%; `unpackF16` 1 form, 11.8%. The others were not tried: the compiler has no instruction of the vector unit for them.
