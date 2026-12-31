@@ -1,6 +1,6 @@
 # `main` (0x30ac40, 27 functions, 14,664 bytes)
 
-17 functions stand in `src/main.cpp` with all names, data and variables. Open: eight parked in `process/parked/main/` (each says what is stuck), and
+21 functions stand in `src/main.cpp` with all names, data and variables. Open: four parked in `process/parked/main/` (`main`, `setDispEnv`, `clearVram`, `drawScaledPicture`; each says what is stuck), and
 - `VSyncHandler__Fi`, `TimerHandler__Fi`: plain C++ but for `sync; ei` at the end, see `asm_exit_handler.md`;
 - `drawScaledPicture__Fv` (2,652): parked at 99.25%, its head says what is left (the order of constants in front of three loops).
 
@@ -15,3 +15,5 @@ What was learned:
 - `VSyncCount`, `DispPacketReady` and `TimerCount` are `volatile`: a store to one never goes into a delay slot, and `VSyncCount >= 0` (always true, it has no sign) leaves a load that nobody uses in `main` and `VSyncHandler`.
 - `sceGsDBuffDc` has bit fields now (`disp[0].display.DX += ..`), as `setDispEnv` shows.
 - .bss from 0x752AF0 to 0x752C00 has no user; 0x752D3C is only set to 0.
+- `systemInit`: `cSys *sys = &Sys` for the first and the last use only, plain `Sys` between them. `checkSoftReset`: the mask in a local in front of an `if` that does not use it, so that its constant is loaded in the branch slot.
+- `sceGsDisplay` has u32 fields, the other registers u64.

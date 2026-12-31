@@ -1,6 +1,6 @@
 # `setScrollFlagScrollLayer` (0x2da038, 74 functions, 18,576 bytes)
 
-65 of 74 stand in `src/`; eight are in `process/parked/setScrollFlagScrollLayer/` with what is stuck; `hitCkBox` (0x2dace8) is not begun (it is `hitCkCylinder` with a box).
+67 of 74 stand in `src/`; seven are open (with parked versions in `process/parked/setScrollFlagScrollLayer/`). `hitCkCylinder` and `hitCkBox` matched with the vector (0, 0, z) in a local instead of a temporary.
 - An angle without its sign: `diff = f(..); diff = absV(diff);` with `const f32 &` and two `return`s. In `Turn_dest_dir` only a copy (`f32 a = ang; a = absAng(a);`) matches.
 - `slti; xori; beqz` for a number in a range: an inline `id >= min` with a `bool` result inside of the inline function (`isIdIn`), not `isIdInRange`.
 - A test for the player (`IS_ACT_ENABLE`) is a macro: an inline function keeps its result in a register.

@@ -36,14 +36,14 @@ struct sceGsDispfb {
     u64 pad54 : 10;
 };
 struct sceGsDisplay {
-    u64 DX : 12;
-    u64 DY : 11;
-    u64 MAGH : 4;
-    u64 MAGV : 2;
-    u64 pad29 : 3;
-    u64 DW : 12;
-    u64 DH : 11;
-    u64 pad55 : 9;
+    u32 DX : 12;
+    u32 DY : 11;
+    u32 MAGH : 4;
+    u32 MAGV : 2;
+    u32 pad29 : 3;
+    u32 DW : 12;
+    u32 DH : 11;
+    u32 pad55 : 9;
 };
 struct sceGsFrame {
     u64 FBP : 9;

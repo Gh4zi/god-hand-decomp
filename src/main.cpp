@@ -47,6 +47,7 @@
 #include "worldLight.h"
 
 enum {
+    SOFT_RESET_KEYS = 0x90F, /* L1, L2, R1, R2, START and SELECT together */
     ROOM_TITLE = 0x20
 };
 
@@ -159,13 +160,117 @@ void func_0031C348();
 
 INCLUDE_ASM(main);
 
-INCLUDE_ASM(checkSoftReset__Fv);
+void checkSoftReset() {
+    if (bitCk(Sys.m_Flag58c, 148) && !bitCk(&Sys.m_Flag584, 15)) {
+        u32 keys = SOFT_RESET_KEYS;
+        if (bitCk(&Sys.m_Flag584, 14)) {
+            Sys.m_SoftResetTime = 0;
+        }
+        if ((Sys.m_Pad[0].m_On & keys) == keys) {
+            Sys.m_SoftResetTime++;
+            if (Sys.m_SoftResetTime >= 15.0f && !bitCk(&Sys.m_Flag584, 12)) {
+                bitOn(&Sys.m_Flag584, 15);
+                Sys.m_SoftResetTime = 0;
+                bitOn(&Sys.m_Flag584, 12);
+            }
+        } else {
+            bitOff(&Sys.m_Flag584, 12);
+            Sys.m_SoftResetTime = 0;
+        }
+    }
+}
 
 INCLUDE_ASM(VSyncHandler__Fi);
 
-INCLUDE_ASM(systemInit__Fv);
+void systemInit() {
+    clearVram();
+    MemoryInit(0);
+    Gp_init();
+    RndInit();
+    cSys *sys = &Sys;
+    memset(sys, 0, sizeof(cSys));
+    Sys.m_Language = cSys::LANGUAGE_US;
+    Sys.m_Unknown578 = 0;
+    bitOff(Sys.m_Flag58c, 148);
+    if (!bitCk(Sys.m_Flag58c, 117) || bitCk(Sys.m_Flag58c, 152)) {
+        Sys.m_RoomNo = ROOM_TITLE;
+    } else {
+        bitOn(&Sys.m_Flag584, 9);
+    }
+    if (bitCk(Sys.m_Flag58c, cSys::FLAG58C_E3)) {
+        Sys.m_Language = cSys::LANGUAGE_US;
+    }
+    Sys.m_DispX = 0;
+    Sys.m_DispY = 0;
+    if (!Sys.isType578()) {
+        FLICKER_RATE = 0x40;
+    } else {
+        FLICKER_RATE = 0x50;
+    }
+    g_ps2.systemInit();
+    setDispEnv();
+    if (Sys.isType578()) {
+        sceGsResetGraph(0, 1, 3, 0);
+        sceGsSyncV(0);
+    }
+    sceGsSyncVCallback(VSyncHandler);
+    initTimer();
+    Dir.init("host0:d:/GodHand/data");
+    sys->m_FrameRate = 2;
+    D_00752D3C = 0;
+    RelSys.init();
+}
 
-INCLUDE_ASM(softReset__Fv);
+void softReset() {
+    printf("SOFT RESET START\n");
+    sceGsSyncV(0);
+    sceGsSyncV(0);
+    releaseObjAll();
+    releasePartsPool();
+    releaseMeshPool();
+    Set_bg_mode(1, 0, 0, 0);
+    GlobalTask.m_pWork[0].kill();
+    GlobalTask.m_pWork[1].kill();
+    GlobalTask.m_pWork[2].kill();
+    GlobalTask.m_pWork[3].kill();
+    Movie.StopAll();
+    while (Movie.MoveEndCk() == 0) {
+        sceGsSyncV(0);
+    }
+    Movie.Finish();
+    bitOff(&Sys.m_Flag584, 25);
+    bitOff(&Sys.m_Flag584, 1);
+    bitOff(&Sys.m_Flag584, 3);
+    bitOff(&Sys.m_Flag584, 7);
+    bitOff(&Sys.m_Flag584, 27);
+    Fade.kill();
+    Snd.End();
+    Dvd.CancelAll();
+    sceGsSyncV(0);
+    sceGsSyncV(0);
+    Mc.DllRelease();
+    sceGsSyncV(0);
+    Snd.InitWork();
+    Dvd.Init();
+    Movie.Init();
+    RelSys.unlinkRoom();
+    Event.release();
+    Sce()->init();
+    CollScr().clearData();
+    g_DmgManage.releaseAll();
+    g_CollisionManager.releaseAll();
+    g_CollisionManager.free();
+    World_light_work.roomExit();
+    Dir.loadPartition("_DATA.AFS");
+    MemoryInit(1);
+    VSyncCount = 0;
+    sceGsSyncV(0);
+    bitOff(&Sys.m_Flag584, 15);
+    bitOn(&Sys.m_Flag584, 55);
+    Sys.m_SoftResetTime = 0;
+    Sys.m_RoomNo = ROOM_TITLE;
+    g_ps2.update();
+}
 
 void taskInit() {
     bitOn(&Sys.m_Flag584, 14);
@@ -404,7 +509,29 @@ void swapDisplay() {
 
 INCLUDE_ASM(setDispEnv__Fv);
 
-INCLUDE_ASM(initDispTex__Fv);
+/* a picture of the GS memory in the list, as large as the picture on the screen */
+#define SET_DISP_TEX(p, addr, psm, th) \
+    (p)->m_On = 1; \
+    (p)->m_No = 0xFF; \
+    (p)->m_Unknown2 = 0; \
+    (p)->m_W = DisplayW(); \
+    (p)->m_H = DisplayH(); \
+    (p)->m_Unknown8 = 0; \
+    (p)->m_Tex0 = SCE_GS_SET_TEX0(addr, (DisplayW() + 63) / 64, psm, Tim2GetLog2(DisplayW()), th, 1, 0, 0, 0, 0, 0, 0); \
+    (p)->m_Tex1 = 0
+
+void initDispTex() {
+    DISP_TEX *p = DispTex;
+    SET_DISP_TEX(p, 0, SCE_GS_PSMCT32, 8);
+    p++;
+    SET_DISP_TEX(p, DISP_TEX_ADDR, SCE_GS_PSMCT32, 8);
+    p++;
+    SET_DISP_TEX(p, 0x1F00, SCE_GS_PSMCT16S, 4);
+    p++;
+    SET_DISP_TEX(p, FILTER_ADDR, SCE_GS_PSMCT32, 8);
+    p++;
+    SET_DISP_TEX(p, 0x1B00, SCE_GS_PSMCT32, 8);
+}
 
 void SetEventFrame(int frame) {
     if (frame < 2) {

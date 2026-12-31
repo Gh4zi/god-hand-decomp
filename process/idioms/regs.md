@@ -122,3 +122,6 @@ So ask for each wrong register: does the value live in one block or in the whole
 - `lui` of a constant vector moved out of a loop, ours not (or the other way round) -> bind it to a reference in front of the call (`const cVec &origin = ..;`).
 - The address of a local matrix or vector is made twice, ours keeps it in one saved register (also: other order of the stack places of kept addresses) -> the first use stands in an inline function that gets it by reference.
 - Several loops use the same register for the counter -> one `u16 i;` at the top of the function, not one per `for`.
+
+- **`lui` of address halves alternates between `$v0` and `$v1` (or the other way round) far above the real difference**: these halves were moved in front of a loop, found no register and are made again at each use, with the spare registers in turn.
+  One place that needs a second spare register changes all of them. Look at the end of the block first: in `softReset` the order of the last three stores put 20 rows right.
