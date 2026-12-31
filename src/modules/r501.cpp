@@ -327,6 +327,17 @@ public:
         m_Ship.m_IsLeaving = 1;
     }
 
+    /* the picture of the fight begins */
+    void arrive() {
+        m_Ship.setStartPos();
+        m_Ship.goToPlayer(20.0f, 0.09f, 1.0f);
+    }
+    /* it lies beside the ship of the player */
+    void stop() {
+        m_Ship.m_Pos = m_Ship.m_Target;
+        m_Ship.m_State = STATE_END;
+        m_Ship.m_IsSunk = 1;
+    }
     static void StartWait(Ship &ship) { ship.m_Alpha = 0.0f; }
     static void GameStartWait(Ship &ship) {
         if (--ship.m_Timer <= 0) {
@@ -510,6 +521,10 @@ public:
 
     cIDWork *m_pWork[WORK_NUM]; /* 0x00 */
 };
+
+/* where the player goes on for the fight with the bosses */
+static cVec BossRoomPos = cVec(-2.09f, 1.49f, 2.42f);
+static cVec BossRoomAng = cVec(0.0f, 0.15707964f, 0.0f);
 
 class CannonGame {
 public:
@@ -842,6 +857,9 @@ const f32 CannonGame::CannonPitchSpeed5 = 0.05f * (PI / 180.0f);
 const f32 CannonGame::CannonYawSpeed5 = 0.06f * (PI / 180.0f);
 const f32 CannonGame::CannonPitchSpeedFriction5 = 0.92f;
 const f32 CannonGame::CannonYawSpeedFriction5 = 0.92f;
+const cVec CannonGame::CameraTranslation = cVec(0.0f, 5.33f, 24.32f);
+const cVec CannonGame::CameraTarget = cVec(0.0f, 5.32f, 34.77f);
+const cVec CannonGame::CannonPosition = cVec(0.0f, 4.52f, 26.27f);
 
 class cR501 {
 public:
@@ -1180,7 +1198,3 @@ void cR501::VillagerTask(cR501 *room) {
 }
 
 INCLUDE_ASM(MoveScroll__5cR501);
-
-INCLUDE_ASM(func_00002C50);
-
-INCLUDE_ASM(_GLOBAL_$I$D__GodHand_Prog_st5_r501.cppmGcaaa);

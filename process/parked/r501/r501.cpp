@@ -740,8 +740,8 @@ public:
 };
 
 /* where the player goes on for the fight with the bosses */
-static cVec BossRoomPos(-2.09f, 1.49f, 2.42f);
-static cVec BossRoomAng(0.0f, 0.15707964f, 0.0f);
+static cVec BossRoomPos = cVec(-2.09f, 1.49f, 2.42f);
+static cVec BossRoomAng = cVec(0.0f, 0.15707964f, 0.0f);
 
 class cR501 {
 public:
@@ -1395,9 +1395,9 @@ const f32 CannonGame::CannonPitchSpeed5 = 0.05f * (PI / 180.0f);
 const f32 CannonGame::CannonYawSpeed5 = 0.06f * (PI / 180.0f);
 const f32 CannonGame::CannonPitchSpeedFriction5 = 0.92f;
 const f32 CannonGame::CannonYawSpeedFriction5 = 0.92f;
-const cVec CannonGame::CameraTranslation(0.0f, 5.33f, 24.32f);
-const cVec CannonGame::CameraTarget(0.0f, 5.32f, 34.77f);
-const cVec CannonGame::CannonPosition(0.0f, 4.52f, 26.27f);
+const cVec CannonGame::CameraTranslation = cVec(0.0f, 5.33f, 24.32f);
+const cVec CannonGame::CameraTarget = cVec(0.0f, 5.32f, 34.77f);
+const cVec CannonGame::CannonPosition = cVec(0.0f, 4.52f, 26.27f);
 
 const f32 cR501::ShipSpeed = 0.11f;
 const f32 cR501::ShipPitch1 = 0.9f;
