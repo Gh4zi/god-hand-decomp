@@ -77,9 +77,12 @@
 - `esp06` (glow: the small copy of the screen, blurred to the sides and up and down): all but `blur` (parked). A packet written with `*p++` in the text: macros, not inline functions (`p` by reference changes the first pass:
   84% for 56%). `p` that has an address on the stack shows the text: `*p = v; p++;` loads `p` again after each store, `*p++ = v` does not. The pointer to the quad is one variable of the function for all quads. `(x - DisplayW() / 2) * 16` in an
   inline function, else the constants are joined. Next to it: `cOm46`, `cOm47`, `cCollisionScroll` have the same quad (`A26A`).
-- `esp03` (a layer around an arm: two tubes with eight sides, a ball at each joint; the family of `esp37`): constructor, destructor and `update` match. `setup` (99.02%, three registers at the top) and `Trans` (66%) are written out completely in
+- `esp03` (a layer around an arm: two tubes with eight sides, a ball at each joint; the family of `esp37`): constructor, destructor and `update` match. `setup` (99.02%, three registers at the top) and `Trans` (94.1%, only registers and order) are written out completely in
   `process/parked/esp03/`, each head says what is stuck. Found there: `cVec start; cVec end;`, not an array; a pointer from `getParts()` that is copied once more before its translation is read; a number in `.rodata` behind an array
   (6 at 0x44e2ec) = a local set in front of the loops that is only used as `(f32)div` inside them; `f32 y0;` declared in front of the first division puts it before the divisor on the stack.
+- For `Trans` of `espStrip`, found in `esp03::Trans` (66 to 94% with them): a variable that lies on the stack and is only written in one loop is one variable for both loops; an index that the game multiplies in each pass
+  (`madd`) is a local set at the top of the body (`u32 p = j * 6 + first;`); `do { } while (0)` around the two TEX0 lines ends a part of the schedule there. Each `getParts()` with its `getWorldTranslation()` written out in both arms.
+- `esp37`: `.rodata` 0x10 bytes short with everything matched = `#include <new>` first.
 - **`espWork.cpp`**: open are `addScreenCopy` (0x2fa620, 1,008 bytes, not begun: `m2c` gives a readable draft; a packet of 0x3C0 bytes, strips of 64 points width), `draw`, `calcCorner`, `calcCornerFlat`, `TransEsp`, `stepColor`, `detach`
   (all with a complete text in `process/parked/espWork/`). `espEmitter` and the three wrong leftovers were not begun in that session.
 - The test of a place on the screen in all four functions of `espWork.cpp`: `if (z < 0) return -1; int x = place[0]; int y = place[1]; if (x < 0xA0 || x > 0xFF60) return -1; if (y ..) return -1;`: x and y are read before the

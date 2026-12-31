@@ -39,7 +39,8 @@ asm gives a window for the number of instructions at that time, and instructions
 - `list[i].x` in place of a running pointer; `u32 kind` for a `u8`; a value in a local; `no > -1` for `no >= 0`;
 - a counter raised by an inline with a reference: `static inline void add(int &size, int num) { size += num; }` (3 each);
 - steps: `a -= x; a *= y; a += x;`; code that stands twice and is joined later: `if (a) { if (b) x = 1; else x = 0; } else { x = 0; }`;
-- block notes of inline functions between a constant and its use lengthen its `life`.
+- block notes of inline functions between a constant and its use lengthen its `life`. So does a block of its own with a local (`{ f32 u = s; .. }`): `esp37::Trans`, where the `%hi` of an array has to go out only in the second pass
+  (then the outer loop leaves it alone: it does not touch what the inner one has just made).
 
 - the `%hi` of global objects (`g_X.f()`) taken out of a loop, or `lui v0; addiu a0,v0` for `lui a0; addiu a0,a0` at each call -> `inline cX &X() { return g_X; }` in the header, used as `X().f()` (`cOmSetParam::setOmData`).
 
